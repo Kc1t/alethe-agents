@@ -76,7 +76,6 @@ enum ImagePasteMonitor {
         let terminal = content.flatMap { $0.hitTest($0.convert(event.locationInWindow, from: nil))?.enclosingTerminal }
         if hoverTerminal !== terminal { hoverTerminal?.highlightWebLink(at: nil) }
         hoverTerminal = terminal
-        if event.type == .scrollWheel { terminal?.highlightWebLink(at: nil); return false }
         terminal?.highlightWebLink(at: event.locationInWindow)
         if event.type == .leftMouseDown, let terminal,
            let hit = terminal.webLink(at: event.locationInWindow) {
