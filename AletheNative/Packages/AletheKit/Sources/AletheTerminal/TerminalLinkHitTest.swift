@@ -1,5 +1,13 @@
 import AletheDesign
 import AppKit
+import GhosttyTerminal
+
+@MainActor
+final class LinkHoverState {
+    var grid: TerminalGridMetrics?
+    var point: CGPoint?
+    var refresh: Task<Void, Never>?
+}
 
 @MainActor
 final class TerminalLinkHighlightView: NSView {
@@ -30,9 +38,9 @@ extension TerminalPaneView {
         let columns = Int(gridSize.columns)
         let rows = text.components(separatedBy: "\n")
         let scale = window?.backingScaleFactor ?? 1
-        let cellWidth = linkGrid.map { CGFloat($0.cellWidthPixels) / scale }
+        let cellWidth = linkHover.grid.map { CGFloat($0.cellWidthPixels) / scale }
             ?? terminalView.bounds.width / CGFloat(columns)
-        let cellHeight = linkGrid.map { CGFloat($0.cellHeightPixels) / scale }
+        let cellHeight = linkHover.grid.map { CGFloat($0.cellHeightPixels) / scale }
             ?? terminalView.bounds.height / CGFloat(gridSize.rows)
         guard cellWidth > 0, cellHeight > 0 else { return nil }
         let topY = terminalView.isFlipped ? local.y : terminalView.bounds.height - local.y
@@ -80,15 +88,33 @@ extension TerminalPaneView {
 
     public func highlightWebLink(at point: CGPoint?) {
         guard Self.inputMetrics()?.isWebInterface == true else {
-            linkHighlight.rectangles = []
-            linkHighlight.needsDisplay = true
+            linkHover.point = nil
+            show(rectangles: [])
             return
         }
+        linkHover.point = point
         let hit = point.flatMap { webLink(at: $0) }
         hoveredLink = hit?.link.target
         linkHighlight.frame = bounds
-        linkHighlight.rectangles = hit?.rects ?? []
+        show(rectangles: hit?.rects ?? [])
+        if point != nil { keepLinkHighlightFresh() }
+    }
+
+    private func show(rectangles: [CGRect]) {
+        guard linkHighlight.rectangles != rectangles else { return }
+        linkHighlight.rectangles = rectangles
         linkHighlight.needsDisplay = true
         window?.invalidateCursorRects(for: linkHighlight)
+    }
+
+    private func keepLinkHighlightFresh() {
+        guard linkHover.refresh == nil else { return }
+        linkHover.refresh = Task { [weak self] in
+            while let self, linkHover.point != nil, window != nil {
+                try? await Task.sleep(for: .milliseconds(150))
+                if let point = linkHover.point { highlightWebLink(at: point) }
+            }
+            self?.linkHover.refresh = nil
+        }
     }
 }

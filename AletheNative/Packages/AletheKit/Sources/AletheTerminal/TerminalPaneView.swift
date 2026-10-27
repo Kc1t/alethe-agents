@@ -24,7 +24,7 @@ public final class TerminalPaneView: NSView {
     public var onOpenLink: ((String) -> Void)?
     public internal(set) var hoveredLink: String?
     let linkHighlight = TerminalLinkHighlightView()
-    var linkGrid: TerminalGridMetrics?
+    let linkHover = LinkHoverState()
     public var onLocalServer: ((URL) -> Void)? {
         get { servers.onFound }
         set { servers.onFound = newValue }
@@ -530,7 +530,7 @@ private final class DeferredSpawn: @unchecked Sendable {
 
 extension TerminalPaneView: TerminalSurfaceGridResizeDelegate {
     public func terminalDidResize(_ size: TerminalGridMetrics) {
-        linkGrid = size
-        highlightWebLink(at: nil)
+        linkHover.grid = size
+        highlightWebLink(at: linkHover.point)
     }
 }

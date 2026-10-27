@@ -10,6 +10,9 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 ## [Unreleased]
 
 ### Terminal links
+- The underline under a hovered link now follows the terminal output and survives a resize or a scroll. It used to be
+  recomputed only when the pointer moved, so it went stale or disappeared while an agent kept printing and could not be
+  picked up again until the pointer moved.
 - Relative paths that end in a `.app` bundle (for example `worktrees/std/build/Alethe.app`) are now detected as a whole
   path and resolved against the terminal's directory. Before, the trailing `Alethe.app` was read as the `.app` web domain
   and the path was never linked. A name that follows a `/` is no longer taken for a bare domain.
