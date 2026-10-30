@@ -10,6 +10,8 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 ## [Unreleased]
 
 ### Terminal links
+- Clicks and hovers on the terminal behind an open modal are ignored, so a path or URL printed under a modal's dropdown
+  can no longer swallow the click that should open it.
 - The underline under a hovered link now follows the terminal output and survives a resize or a scroll. It used to be
   recomputed only when the pointer moved, so it went stale or disappeared while an agent kept printing and could not be
   picked up again until the pointer moved.

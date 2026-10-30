@@ -8,8 +8,11 @@ enum ImagePasteMonitor {
     private static weak var hoverTerminal: TerminalPaneView?
     private static var consumedLinkDown = false
     private static weak var rightClickTerminal: TerminalPaneView?
+    private static var isCovered: @MainActor () -> Bool = { false }
 
-    static func install(metrics: @escaping @MainActor () -> Metrics? = { nil }) {
+    static func install(isCovered: @escaping @MainActor () -> Bool = { false },
+                        metrics: @escaping @MainActor () -> Metrics? = { nil }) {
+        Self.isCovered = isCovered
         TerminalPaneView.inputMetrics = metrics
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .rightMouseDown, .rightMouseUp,
@@ -68,7 +71,7 @@ enum ImagePasteMonitor {
     }
 
     private static func handleLinkEvent(_ event: NSEvent) -> Bool {
-        guard WebMenuHost.shared.presentation == nil else {
+        guard WebMenuHost.shared.presentation == nil, !isCovered() else {
             hoverTerminal?.highlightWebLink(at: nil)
             return false
         }
