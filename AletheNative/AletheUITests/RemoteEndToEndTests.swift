@@ -104,7 +104,8 @@ final class RemoteEndToEndTests: XCTestCase {
         var found: URL?
         _ = eventually(timeout: 5) {
             let label = [text.label, text.value as? String ?? ""].joined(separator: " ")
-            found = label.firstMatch(of: #/http:
+            found = label.firstMatch(of: #/http:\/\/127\.0\.0\.1:\d+/\?pair=[A-Za-z0-9_-]+/#)
+                .flatMap { URL(string: String($0.output)) }
             return found != nil
         }
         return try XCTUnwrap(found, "the pairing URL is shown")
