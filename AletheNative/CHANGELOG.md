@@ -10,6 +10,9 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 ## [Unreleased]
 
 ### Dialogs
+- The mode, agent, folder and layout dropdowns of the New Session dialog now open. They were attached to the window as a
+  separate AppKit view that never showed up on screen, so clicking a select only flipped its arrow. They are drawn inside
+  the dialog's own view tree now, and a click outside the list or Esc closes them as before.
 - A click inside an open dialog no longer also focuses and selects the terminal pane behind it. The dialog sits over
   the panes, so a click on a dropdown of the New Terminal dialog used to re-focus a terminal and switch the selected
   project at the same moment.
