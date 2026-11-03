@@ -317,7 +317,7 @@ final class PaneHostView: NSView {
     }
 
     private func focusPane(at event: NSEvent) {
-        guard event.window === window, let context else { return }
+        guard event.window === window, let context, !context.environment.hasModalOpen else { return }
         if let view = floatingPane, let owner = context.workspace?.document.pane(view.paneID)?.project.id {
             context.focus(view.paneID, in: owner)
             return
