@@ -76,12 +76,11 @@ struct NewTerminalRowSelect<Selection: Hashable, Icon: View>: View {
         }
         .onKeyPress(.tab) { open = false; return .ignored }
         .onAppear { if autofocus { focused = true } }
-        .background {
-            WebDropdownPortal(open: open && enabled, height: dropdownHeight, metrics: metrics,
-                minimumWidth: 0, maximumWidth: .infinity, gap: 6, rowSelect: true,
-                content: AnyView(dropdown.environment(\.metrics, metrics).environment(\.theme, theme)
-                    .environment(\.locale, locale).environment(\.colorScheme, colorScheme)),
-                dismiss: { restoreFocus in open = false; if restoreFocus { focused = true } })
+        .anchorPreference(key: NewTerminalDropdownKey.self, value: .bounds) { anchor in
+            guard open && enabled else { return [] }
+            return [NewTerminalDropdown(anchor: anchor, content: AnyView(dropdown.environment(\.metrics, metrics)
+                .environment(\.theme, theme).environment(\.locale, locale).environment(\.colorScheme, colorScheme)),
+                height: dropdownHeight, dismiss: { open = false; focused = true })]
         }
         .animation(metrics.reducesMotion ? nil : .easeOut(duration: 0.12), value: open)
     }
