@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
         ImagePasteMonitor.install(isCovered: { [weak self] in
-            self?.environment?.editorRequest != nil || !WebDialogCenter.shared.queue.isEmpty
+            self?.environment?.hasModalOpen ?? false
         }, metrics: { [weak self] in self?.environment?.metrics })
     }
 

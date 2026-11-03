@@ -9,6 +9,11 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 
 ## [Unreleased]
 
+### Dialogs
+- A click inside an open dialog no longer also focuses and selects the terminal pane behind it. The dialog sits over
+  the panes, so a click on a dropdown of the New Terminal dialog used to re-focus a terminal and switch the selected
+  project at the same moment.
+
 ### Terminal links
 - Clicks and hovers on the terminal behind an open modal are ignored, so a path or URL printed under a modal's dropdown
   can no longer swallow the click that should open it.
