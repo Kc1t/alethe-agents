@@ -10,6 +10,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### File drop on a project (macOS)
+- Dropping a markdown, image or video file on a project in the left sidebar opens it as a pane in that project's
+  grid (or focuses it if already open). Works from Finder and from the Files tab. Folders still add a project.
+
 ### Terminal links (macOS)
 - A path wrapped in markdown bold (`**/path/file.md**`) is detected as a link again.
 

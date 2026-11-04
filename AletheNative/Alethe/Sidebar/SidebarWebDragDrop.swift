@@ -311,10 +311,20 @@ private struct SidebarFileDropDelegate: DropDelegate {
             state.clearHover()
             guard case .addFolders(let container)? = plan?.action else { return false }
             let location: ProjectLocation = container.map { .group($0) } ?? .ungrouped
+            var onProject: ProjectID?
+            if case .project(let id)? = plan?.fill { onProject = id }
             for provider in info.itemProviders(for: [.fileURL]) {
-                _ = provider.loadObject(ofClass: NSURL.self) { [actions] object, _ in
+                _ = provider.loadObject(ofClass: NSURL.self) { [actions, onProject] object, _ in
                     guard let url = object as? URL else { return }
-                    Task { @MainActor in actions.addProjects(folders: [url], in: location) }
+                    Task { @MainActor in
+                        var isDirectory: ObjCBool = false
+                        let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+                        if exists, !isDirectory.boolValue, let onProject {
+                            actions.openFile(url, in: onProject)
+                        } else {
+                            actions.addProjects(folders: [url], in: location)
+                        }
+                    }
                 }
             }
             return true
@@ -323,6 +333,25 @@ private struct SidebarFileDropDelegate: DropDelegate {
 }
 
 extension SidebarActions {
+    /// Opens a dropped markdown, image or video file as a pane in the project's grid.
+    /// A file that is already open in that project is focused instead of duplicated.
+    func openFile(_ url: URL, in project: ProjectID) {
+        guard let content = PaneContent.forFile(url.standardizedFileURL.path) else {
+            NSSound.beep()
+            return
+        }
+        if let existing = workspace.document.project(project)?.panes.first(where: { $0.content == content }) {
+            workspace.update {
+                $0.open(project)
+                $0.workspace.focusedPaneID = existing.id
+            }
+            return
+        }
+        workspace.update(undoManager: undoManager, actionName: String(localized: "undo.openLink")) {
+            $0.addPane(to: project, content: content)
+        }
+    }
+
     func webDrop(_ action: SidebarDropPlan.Action) {
         workspace.update(undoManager: undoManager, actionName: String(localized: "undo.move")) { doc in
             if case .place(let item, let container, let before) = action {
