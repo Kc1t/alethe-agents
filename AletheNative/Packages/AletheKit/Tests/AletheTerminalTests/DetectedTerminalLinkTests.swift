@@ -33,7 +33,11 @@ import Testing
         ("worktrees/std/AletheNative/build/Debug/Alethe.app", ["worktrees/std/AletheNative/build/Debug/Alethe.app"]),
         ("open /Users/me/build/Debug/Alethe.app now", ["/Users/me/build/Debug/Alethe.app"]),
         ("/Users/me/nostromo/UK-2026/context.md.", ["/Users/me/nostromo/UK-2026/context.md"]),
-        ("vercel.app", ["vercel.app"])
+        ("vercel.app", ["vercel.app"]),
+        ("**/Users/me/app-avenida/dev-run-instructions.md**", ["/Users/me/app-avenida/dev-run-instructions.md"]),
+        ("**/Users/me/app-avenida/dev-run-instructions.md:12**", ["/Users/me/app-avenida/dev-run-instructions.md:12"]),
+        ("Criado: **docs/dev-run-instructions.md** pronto", ["docs/dev-run-instructions.md"]),
+        ("- `/Users/me/app-avenida/dev-run-instructions.md`", ["/Users/me/app-avenida/dev-run-instructions.md"])
     ])
     func detection(_ input: String, _ expected: [String]) {
         #expect(TerminalLinks.detect(input).map(\.text) == expected)
