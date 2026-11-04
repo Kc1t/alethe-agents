@@ -19,7 +19,7 @@ public enum TerminalLinks {
         + #"xyz))(?::\d{1,5})?(?:\/[^\s<>"'`|]*)?|(?:[A-Za-z]:\\|\\\\)|(?<![\w])(?:~[\\/]|"#
         + #"\/)(?=[A-Za-z0-9_.~])|(?<![@\w.-])(?:\.\.?[\\/])?(?:[A-Za-z0-9_.-]+[\\/])*[A-Za-z0-9_.-]+\.(?:m"#
         + #"d|markdown|mdx|png|jpe?g|gif|webp|bmp|avif|ico|svg|txt|tsx?|jsx?|json|ya?ml|toml|csv|pdf|mp4|"#
-        + #"m4v|mov|avi|mkv|webm|mp3|wav|flac|m4a|zip|7z|rar|tar|gz|exe|msi|dll|app)(?=$|[\s),.;:\]}`])"#
+        + #"m4v|mov|avi|mkv|webm|mp3|wav|flac|m4a|zip|7z|rar|tar|gz|exe|msi|dll|app)(?=$|[\s),.;:*\]}`])"#
     private static let bareURL =
         #"^(?:localhost(?::\d{1,5})?|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:app|ai|biz|br|ca|"#
         + #"cloud|co|com|de|dev|edu|fr|gg|gov|info|io|jp|live|me|net|online|org|page|sh|site|tech|tools|tv|"#
@@ -135,7 +135,7 @@ public enum TerminalLinks {
             let candidate = source.substring(with: match.range)
             let isURL = matches(#"^https?://"#, candidate) || matches(bareURL, candidate)
             let raw = source.substring(with: NSRange(location: index, length: end(in: source, start: index, url: isURL) - index))
-            let display = raw.replacingOccurrences(of: #"[\s),.;:]+$"#, with: "", options: .regularExpression)
+            let display = raw.replacingOccurrences(of: #"[\s),.;:*]+$"#, with: "", options: .regularExpression)
             guard !display.isEmpty else { continue }
             let text = isURL ? display : display.replacingOccurrences(of: "\\ ", with: " ")
             if !isURL, matches(#"^(?:~[\\/]|/)"#, text) {
@@ -184,7 +184,7 @@ public enum TerminalLinks {
             if !url, classify(line.substring(with: NSRange(location: start, length: end - start))) != nil {
                 let next = char(end)
                 let suffix = next == ":" && matches(#"\d"#, char(end + 1))
-                if next.isEmpty || (!suffix && matches(#"[\s),.;:]"#, next)) { break }
+                if next.isEmpty || (!suffix && matches(#"[\s),.;:*]"#, next)) { break }
             }
         }
         return end
