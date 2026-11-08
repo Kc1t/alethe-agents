@@ -49,6 +49,11 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
   choices, so short menus have no empty band below their options. The macOS interface keeps its controls.
 
 ### Title bar
+- [Mac-different] The window buttons (close, minimize, full screen) are drawn by the app at a fixed spot in the title
+  bar and follow the UI zoom. The system buttons used to be moved into the bar by hand, and AppKit kept moving them
+  back on every resize and full-screen menu-bar reveal, so they jumped and changed size. In native full screen the
+  yellow button now leaves full screen and minimizes, instead of doing nothing (macOS cannot minimize a full-screen
+  window). Option-click on the green button zooms the window. See MD-024.
 - Web interface: the title bar's buttons, menus and pills now respond in a normal (non-full-screen) window. They
   were dead there because SwiftUI drops pointer events inside the title-bar safe-area band; the window now cancels
   that inset while a title bar exists.

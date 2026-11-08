@@ -5,7 +5,6 @@ import SwiftUI
 
 struct WebTitleBar: View {
     @Binding var sidebarVisible: Bool
-    let trafficLightTrailingEdge: CGFloat
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.theme) private var theme
     @Environment(\.metrics) private var metrics
@@ -20,6 +19,8 @@ struct WebTitleBar: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: metrics.size(4)) {
+                WebWindowControls()
+                    .padding(.trailing, metrics.size(2))
                 Button { showsMenu.toggle() } label: {
                     Image(systemName: "line.3.horizontal")
                         .resizable().scaledToFit()
@@ -42,10 +43,9 @@ struct WebTitleBar: View {
                 }
                 if threeAreas { Spacer(minLength: 0) }
             }
-            .padding(.leading, trafficLightTrailingEdge + metrics.size(6))
             .padding(.trailing, metrics.size(8))
-            .frame(width: threeAreas ? max(trafficLightTrailingEdge + metrics.size(96), metrics.size(sidebarVisible ?
-                leftWidth : 38)) : nil)
+            .frame(width: threeAreas ? max(WebWindowControls.trailingEdge(metrics) + metrics.size(96),
+                                           metrics.size(sidebarVisible ? leftWidth : 38)) : nil)
             .fixedSize(horizontal: !threeAreas, vertical: false)
             .overlay(alignment: .trailing) { theme[.border].frame(width: metrics.size(1)) }
             if AppIdentity.isDebugBuild { DebugBuildBadge().padding(.leading, metrics.size(8)) }

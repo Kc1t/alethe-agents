@@ -7,49 +7,33 @@ extension Notification.Name {
 
 struct WindowChromeBridge: NSViewRepresentable {
     let web: Bool
-    let barHeight: CGFloat
-    @Binding var trafficLightTrailingEdge: CGFloat
 
     func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
     func updateNSView(_ view: ChromeView, context: Context) {
-        let trailingEdgeBinding = $trafficLightTrailingEdge
-        view.trafficLightTrailingEdgeChanged = { value in
-            Task { @MainActor in
-                if trailingEdgeBinding.wrappedValue != value { trailingEdgeBinding.wrappedValue = value }
-            }
-        }
         view.web = web
-        view.barHeight = barHeight
         view.apply()
     }
 
     final class ChromeView: NSView {
+        private static let lights: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+        private static let observed: [Notification.Name] = [
+            NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification,
+            NSWindow.willEnterFullScreenNotification, NSWindow.didEnterFullScreenNotification,
+            NSWindow.willExitFullScreenNotification, NSWindow.didExitFullScreenNotification,
+        ]
         var web = false
-        var barHeight: CGFloat = 32
-        var trafficLightTrailingEdgeChanged: (@MainActor (CGFloat) -> Void)?
-        private var previousTrailingEdge: CGFloat?
         private var previousWeb: Bool?
         private var savedToolbar: NSToolbar?
         private var savedTitleVisibility: NSWindow.TitleVisibility = .visible
         private var savedTransparent = false
         private var savedFullSize = false
-        private var savedLightFrames: [NSWindow.ButtonType: NSRect] = [:]
-        private final class LightHost {
-            weak var view: NSView?
-            init(_ view: NSView?) { self.view = view }
-        }
-        private var savedLightHosts: [NSWindow.ButtonType: LightHost] = [:]
         private var savedLightVisibility: [NSWindow.ButtonType: Bool] = [:]
         private weak var observedWindow: NSWindow?
 
         override var isFlipped: Bool { true }
 
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            guard web else { return nil }
-            let hit = super.hitTest(point)
-            return hit === self ? nil : hit
-        }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -57,8 +41,7 @@ struct WindowChromeBridge: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(self)
                 observedWindow = window
                 if let window {
-                    for name in [NSWindow.didResizeNotification, NSWindow.didEnterFullScreenNotification,
-                                 NSWindow.didExitFullScreenNotification, NSWindow.didUpdateNotification] {
+                    for name in Self.observed {
                         NotificationCenter.default.addObserver(self, selector: #selector(windowChanged(_:)),
                                                                name: name, object: window)
                     }
@@ -69,56 +52,59 @@ struct WindowChromeBridge: NSViewRepresentable {
 
         override func layout() {
             super.layout()
-            positionLights()
+            sync()
         }
 
         @objc private func windowChanged(_ notification: Notification) {
-            positionLights()
-        }
-
-        override func viewDidChangeEffectiveAppearance() {
-            super.viewDidChangeEffectiveAppearance()
-            positionLights()
+            sync()
         }
 
         func apply() {
             guard let window else { return }
             if previousWeb != web {
                 if web {
-                    savedToolbar = window.toolbar
-                    for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-                        if let button = window.standardWindowButton(kind) {
-                            savedLightFrames[kind] = button.frame
-                            savedLightHosts[kind] = LightHost(button.superview)
-                            savedLightVisibility[kind] = button.isHidden
-                        }
-                    }
-                    savedTitleVisibility = window.titleVisibility
-                    savedTransparent = window.titlebarAppearsTransparent
-                    savedFullSize = window.styleMask.contains(.fullSizeContentView)
-                    window.toolbar = nil
-                    window.isMovableByWindowBackground = false
-                    window.titleVisibility = .hidden
-                    window.titlebarAppearsTransparent = true
-                    window.styleMask.insert(.fullSizeContentView)
+                    enterWeb(window)
                 } else if previousWeb != nil {
-                    window.titleVisibility = savedTitleVisibility
-                    window.titlebarAppearsTransparent = savedTransparent
-                    if !savedFullSize { window.styleMask.remove(.fullSizeContentView) }
-                    if window.toolbar == nil { window.toolbar = savedToolbar }
-                    for (kind, frame) in savedLightFrames {
-                        guard let button = window.standardWindowButton(kind) else { continue }
-                        savedLightHosts[kind]?.view?.addSubview(button)
-                        button.frame = frame
-                        button.isHidden = savedLightVisibility[kind] ?? false
-                    }
-                    savedLightHosts.removeAll()
-                    savedLightFrames.removeAll()
-                    savedLightVisibility.removeAll()
+                    leaveWeb(window)
                 }
                 previousWeb = web
             }
-            positionLights()
+            sync()
+        }
+
+        private func enterWeb(_ window: NSWindow) {
+            savedToolbar = window.toolbar
+            for kind in Self.lights {
+                if let button = window.standardWindowButton(kind) { savedLightVisibility[kind] = button.isHidden }
+            }
+            savedTitleVisibility = window.titleVisibility
+            savedTransparent = window.titlebarAppearsTransparent
+            savedFullSize = window.styleMask.contains(.fullSizeContentView)
+            window.toolbar = nil
+            window.isMovableByWindowBackground = false
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.styleMask.insert(.fullSizeContentView)
+        }
+
+        private func leaveWeb(_ window: NSWindow) {
+            window.titleVisibility = savedTitleVisibility
+            window.titlebarAppearsTransparent = savedTransparent
+            if !savedFullSize { window.styleMask.remove(.fullSizeContentView) }
+            if window.toolbar == nil { window.toolbar = savedToolbar }
+            for kind in Self.lights {
+                window.standardWindowButton(kind)?.isHidden = savedLightVisibility[kind] ?? false
+            }
+            savedLightVisibility.removeAll()
+        }
+
+        private func sync() {
+            syncTitleBarSafeArea()
+            guard web, let window else { return }
+            for kind in Self.lights {
+                guard let button = window.standardWindowButton(kind), !button.isHidden else { continue }
+                button.isHidden = true
+            }
         }
 
         private func syncTitleBarSafeArea() {
@@ -126,28 +112,6 @@ struct WindowChromeBridge: NSViewRepresentable {
             let titleBar = web ? max(0, window.frame.height - window.contentLayoutRect.height) : 0
             guard content.additionalSafeAreaInsets.top != -titleBar else { return }
             content.additionalSafeAreaInsets = NSEdgeInsets(top: -titleBar, left: 0, bottom: 0, right: 0)
-        }
-
-        private func positionLights() {
-            syncTitleBarSafeArea()
-            guard web, let window else { return }
-            var trailingEdge: CGFloat = 0
-            for (index, kind) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
-                guard let button = window.standardWindowButton(kind) else { continue }
-                if button.superview !== self { addSubview(button) }
-                if button.isHidden { button.isHidden = false }
-                let scale = barHeight / 32
-                let origin = NSPoint(x: (12 + CGFloat(index) * 20) * scale,
-                                     y: (barHeight - button.frame.height) / 2)
-                if button.frame.origin != origin { button.setFrameOrigin(origin) }
-                if !button.isHiddenOrHasHiddenAncestor, button.alphaValue > 0 {
-                    trailingEdge = max(trailingEdge, button.frame.maxX)
-                }
-            }
-            if previousTrailingEdge != trailingEdge {
-                previousTrailingEdge = trailingEdge
-                trafficLightTrailingEdgeChanged?(trailingEdge)
-            }
         }
     }
 }
