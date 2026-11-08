@@ -50788,50 +50788,34 @@
         }
       }
     },
-    "leftSidebar.focusExpand.hint" : {
+    "leftSidebar.focusExpand.on" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gives the focused terminal more room · ⌥⌘F"
+            "value" : "Expand the focused terminal (⌥⌘F)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dá mais espaço ao terminal em foco · ⌥⌘F"
+            "value" : "Expandir o terminal em foco (⌥⌘F)"
           }
         }
       }
     },
-    "leftSidebar.focusExpand.active" : {
+    "leftSidebar.focusExpand.off" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click a terminal to expand it"
+            "value" : "Stop expanding the focused terminal (⌥⌘F)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clique num terminal para expandi-lo"
-          }
-        }
-      }
-    },
-    "leftSidebar.focusExpand.paused" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused: needs 5 or more terminals"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pausado: precisa de 5 ou mais terminais"
+            "value" : "Parar de expandir o terminal em foco (⌥⌘F)"
           }
         }
       }
