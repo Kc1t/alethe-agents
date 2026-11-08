@@ -9,6 +9,12 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 
 ## [Unreleased]
 
+### Grid
+- [Mac-only] Expand the focused terminal: with five or more terminals on screen, a toggle in the sidebar's
+  Organization row (or View › Expand Focused Terminal, ⌥⌘F) makes the focused terminal's column and row larger and
+  the others smaller. Clicking or moving to another terminal shifts the extra space to it, with an animation. The
+  setting is remembered. See MD-025.
+
 ### Dialogs
 - The mode, agent, folder and layout dropdowns of the New Session dialog now open. They were attached to the window as a
   separate AppKit view that never showed up on screen, so clicking a select only flipped its arrow. They are drawn inside

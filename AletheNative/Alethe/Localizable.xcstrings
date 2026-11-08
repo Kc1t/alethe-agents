@@ -50723,6 +50723,70 @@
           }
         }
       }
+    },
+    "menu.view.expandFocused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand Focused Terminal"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expandir terminal em foco"
+          }
+        }
+      }
+    },
+    "leftSidebar.focusExpand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand focused terminal"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expandir terminal em foco"
+          }
+        }
+      }
+    },
+    "leftSidebar.focusExpand.on" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand the focused terminal in the grid and shrink the others (⌥⌘F)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expandir o terminal em foco no grid e diminuir os outros (⌥⌘F)"
+          }
+        }
+      }
+    },
+    "leftSidebar.focusExpand.off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop expanding the focused terminal (⌥⌘F)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar de expandir o terminal em foco (⌥⌘F)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

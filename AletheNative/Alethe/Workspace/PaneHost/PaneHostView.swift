@@ -371,7 +371,7 @@ struct PaneHost: NSViewRepresentable {
     let document: WorkspaceDocument
     let terminalStates: [TabID: TerminalRegistry.State]
     let terminalGenerations: [TabID: Int]
-    let focusModePane: PaneID?
+    let focus: PaneHostFocus
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.theme) private var theme
     @Environment(\.metrics) private var metrics
@@ -384,9 +384,9 @@ struct PaneHost: NSViewRepresentable {
     }
 
     func updateNSView(_ view: PaneHostView, context: Context) {
-        view.update(document: document, focusModePane: focusModePane, context: PaneHostContext(
+        view.update(document: document, focusModePane: focus.floatingPane, context: PaneHostContext(
             environment: environment, theme: theme, metrics: metrics,
-            undoManager: { [weak view] in view?.window?.undoManager }))
+            undoManager: { [weak view] in view?.window?.undoManager }, expandsFocus: focus.expandsFocusedPane))
     }
 }
 

@@ -129,6 +129,7 @@ private struct FileCommands: Commands {
 
 private struct ViewCommands: Commands {
     let environment: AppEnvironment
+    @AppStorage(AppEnvironment.expandFocusedPaneKey) private var expandsFocusedPane = false
 
     @MainActor private var isolated: Bool { environment.workspace?.document.workspace.isolatedPaneID != nil }
     @MainActor private var fullscreen: Bool { environment.workspace?.document.workspace.fullscreenProjectID != nil }
@@ -178,6 +179,9 @@ private struct ViewCommands: Commands {
             }
             .keyboardShortcut("f", modifiers: [.command, .shift])
             .disabled(environment.workspace?.document.workspace.focusedPaneID == nil && environment.focusModePaneID == nil)
+            Toggle("menu.view.expandFocused", isOn: $expandsFocusedPane)
+                .keyboardShortcut("f", modifiers: [.command, .option])
+                .disabled(!expandsFocusedPane && !environment.canExpandFocusedPane)
             Button(environment.rightSidebarVisible ? LocalizedStringKey("menu.view.hideRightSidebar") : "menu.view.showRightSidebar") {
                 environment.rightSidebarVisible.toggle()
             }
