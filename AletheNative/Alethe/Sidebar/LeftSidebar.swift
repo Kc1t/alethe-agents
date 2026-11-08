@@ -191,7 +191,7 @@ struct LeftSidebar: View {
     private var webFooter: some View {
         VStack(spacing: 0) {
             if let project = selectedProject, project.panes.count >= 2 {
-                SidebarOrganizationRows(spacing: metrics.size(8)) {
+                HStack(spacing: metrics.size(8)) {
                     ViewThatFits(in: .horizontal) {
                         Text("leftSidebar.organization")
                             .textCase(.uppercase)
@@ -201,7 +201,7 @@ struct LeftSidebar: View {
                             .fixedSize()
                         theme[.bg].opacity(0).frame(width: metrics.size(0), height: metrics.size(0))
                     }
-                    Spacer(minLength: 0)
+                    FocusExpandSlot(side: 26, spacing: metrics.size(8))
                     HStack(spacing: metrics.size(metrics.style == .clean ? 1 : 2)) {
                         ForEach(PaneLayoutMode.allCases, id: \.self) { mode in
                             Button { environment.workspace?.update { $0.setLayoutMode(mode, for: project.id) } } label: {
@@ -281,10 +281,10 @@ struct LeftSidebar: View {
     private var footer: some View {
         VStack(spacing: 0) {
             if let project = selectedProject, project.panes.count >= 2 {
-                SidebarOrganizationRows(spacing: metrics.space(.xs)) {
+                HStack(spacing: metrics.space(.xs)) {
                     Text("leftSidebar.organization")
                         .font(metrics.font(.caption))
-                    Spacer(minLength: 0)
+                    FocusExpandSlot(side: 24, spacing: metrics.space(.xs))
                     ForEach(PaneLayoutMode.allCases, id: \.self) { mode in
                         Button {
                             environment.workspace?.update { $0.setLayoutMode(mode, for: project.id) }

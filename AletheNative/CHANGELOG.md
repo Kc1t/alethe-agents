@@ -13,7 +13,7 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 - [Mac-only] Expand the focused terminal: with five or more terminals on screen, every terminal header shows an
   expand button that makes that terminal's column and row larger and the others smaller. Clicking another terminal
   shifts the extra space to it, with an animation; the expanded terminal's button (lit) turns the mode off. The same
-  mode is a labeled checkbox under the sidebar's Organization row, View › Expand Focused Terminal and ⌥⌘F. The
+  mode is an icon button next to the sidebar's Organization label, View › Expand Focused Terminal and ⌥⌘F. The
   setting is remembered. See MD-025.
 
 ### Dialogs
