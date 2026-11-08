@@ -97,3 +97,14 @@ sidebar toggling, and restoration of the reserve on fullscreen exit. No build or
 performed here; the reviewer still needs to inspect hidden/absent-button windows and widths
 800–1920 visually. No ai-memory service or skill is available; this existing handoff document
 records the decision and remaining checks. Changes remain unstaged and uncommitted.
+
+## Drawn window controls (2026-11-08)
+
+The web title bar no longer moves the system window buttons into its own view. AppKit kept laying them out in its
+title bar on every resize and on the full-screen menu-bar reveal, and the bridge moved them back, so they jumped and
+resized; in native full screen the minimize button stayed visible but disabled, because macOS does not minimize a
+full-screen window. `WebWindowControls` now draws close, minimize and full screen at the start of the bar with the
+geometry measured on macOS 26 (14pt lights at x = 9, 32 and 55 in a 32pt bar), scaled by `Metrics`, and
+`WindowChromeBridge` only hides the system buttons in the web interface and restores them in the `.mac` interface.
+The yellow light leaves full screen and minimizes once the window is out of it. The green light's system hover menu
+(window tiling) has no equivalent in the drawn controls. See `DIVERGENCES.md` MD-024.

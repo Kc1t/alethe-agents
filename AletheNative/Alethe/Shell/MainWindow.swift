@@ -14,7 +14,6 @@ struct MainWindow: View {
     @AppStorage("main.webLeftWidth") private var webLeftWidth = 286.0
     @State private var webSidebarDragging = false
     @State private var webPopoverOpen = false
-    @State private var webTrafficLightTrailingEdge: CGFloat = 0
     @State private var showsTitleBarNews = false
     @State private var showsTitleBarMemory = false
     @State private var showsTitleBarCustomization = false
@@ -56,8 +55,7 @@ struct MainWindow: View {
             if metrics.isWebInterface { sidebarVisible.toggle() }
         }
         .overlay {
-            WindowChromeBridge(web: metrics.isWebInterface, barHeight: metrics.size(32),
-                               trafficLightTrailingEdge: $webTrafficLightTrailingEdge)
+            WindowChromeBridge(web: metrics.isWebInterface)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea(.container, edges: .top)
         }
@@ -168,7 +166,7 @@ struct MainWindow: View {
     private var webShell: some View {
         GeometryReader { windowGeometry in
             VStack(spacing: 0) {
-                WebTitleBar(sidebarVisible: $sidebarVisible, trafficLightTrailingEdge: webTrafficLightTrailingEdge)
+                WebTitleBar(sidebarVisible: $sidebarVisible)
                     .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
                 GeometryReader { geometry in

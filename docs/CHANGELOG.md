@@ -10,6 +10,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Window buttons (macOS)
+- The close, minimize and full-screen buttons stay at a fixed spot in the title bar, also in native full screen, and
+  follow the UI zoom. They no longer jump or resize on window resizes or when the menu bar drops down in full screen.
+  In full screen the yellow button now leaves full screen and minimizes the window instead of doing nothing.
+
 ### File drop on a project (macOS)
 - Dropping a markdown, image or video file on a project in the left sidebar opens it as a pane in that project's
   grid (or focuses it if already open). Works from Finder and from the Files tab. Folders still add a project.
