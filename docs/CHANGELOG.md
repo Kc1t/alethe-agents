@@ -11,8 +11,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 ## [Unreleased]
 
 ### Expand the focused terminal (macOS)
-- With five or more terminals on screen, a toggle next to the layout buttons in the sidebar (or ⌥⌘F) makes the
-  focused terminal larger inside the grid and shrinks the others; the extra space follows the focus.
+- With five or more terminals on screen, the expand button in a terminal's header makes that terminal larger
+  inside the grid and shrinks the others; clicking another terminal moves the extra space to it, and the lit
+  button on the expanded terminal turns it off. Also a checkbox in the sidebar's Organization area and ⌥⌘F.
 
 ### Window buttons (macOS)
 - The close, minimize and full-screen buttons stay at a fixed spot in the title bar, also in native full screen, and

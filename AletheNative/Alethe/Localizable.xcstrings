@@ -50756,34 +50756,82 @@
         }
       }
     },
-    "leftSidebar.focusExpand.on" : {
+    "pane.web.expandInGrid" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expand the focused terminal in the grid and shrink the others (⌥⌘F)"
+            "value" : "Expand this terminal in the grid (⌥⌘F)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expandir o terminal em foco no grid e diminuir os outros (⌥⌘F)"
+            "value" : "Expandir este terminal no grid (⌥⌘F)"
           }
         }
       }
     },
-    "leftSidebar.focusExpand.off" : {
+    "pane.web.stopExpanding" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop expanding the focused terminal (⌥⌘F)"
+            "value" : "Stop expanding this terminal (⌥⌘F)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parar de expandir o terminal em foco (⌥⌘F)"
+            "value" : "Parar de expandir este terminal (⌥⌘F)"
+          }
+        }
+      }
+    },
+    "leftSidebar.focusExpand.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gives the focused terminal more room · ⌥⌘F"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dá mais espaço ao terminal em foco · ⌥⌘F"
+          }
+        }
+      }
+    },
+    "leftSidebar.focusExpand.active" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click a terminal to expand it"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique num terminal para expandi-lo"
+          }
+        }
+      }
+    },
+    "leftSidebar.focusExpand.paused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: needs 5 or more terminals"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausado: precisa de 5 ou mais terminais"
           }
         }
       }
