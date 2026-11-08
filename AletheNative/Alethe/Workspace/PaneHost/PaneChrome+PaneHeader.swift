@@ -121,8 +121,8 @@ struct PaneHeader: View {
                         OpenInActions.vsCode(tab.workingDirectory ?? project.folder, launchers: environment.launchers)
                     }
                 }
-                webAction(isInFocusMode ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                          isInFocusMode ? "pane.web.exitFocusModeEsc" : "pane.web.focusModeFullscreen", action: onToggleFocus)
+                PaneExpandAction(tab: tab, isFocused: isFocused, pinned: topbarPinned)
+                webAction(focusModeSymbol, focusModeLabel, action: onToggleFocus)
                 if hasProcess {
                     webAction("arrow.clockwise", "pane.web.restart") {
                         if let project = location?.project { environment.terminals.restart(tab, in: project, environment: environment) }

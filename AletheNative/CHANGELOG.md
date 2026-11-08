@@ -10,9 +10,10 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 ## [Unreleased]
 
 ### Grid
-- [Mac-only] Expand the focused terminal: with five or more terminals on screen, a toggle in the sidebar's
-  Organization row (or View › Expand Focused Terminal, ⌥⌘F) makes the focused terminal's column and row larger and
-  the others smaller. Clicking or moving to another terminal shifts the extra space to it, with an animation. The
+- [Mac-only] Expand the focused terminal: with five or more terminals on screen, every terminal header shows an
+  expand button that makes that terminal's column and row larger and the others smaller. Clicking another terminal
+  shifts the extra space to it, with an animation; the expanded terminal's button (lit) turns the mode off. The same
+  mode is a labeled checkbox under the sidebar's Organization row, View › Expand Focused Terminal and ⌥⌘F. The
   setting is remembered. See MD-025.
 
 ### Dialogs
