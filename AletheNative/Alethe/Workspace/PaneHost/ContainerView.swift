@@ -43,6 +43,7 @@ final class ContainerView: NSView {
     var strip: NSHostingView<AnyView>?
     var owners: [PaneID: Project] = [:]
     var showsHeader = true
+    var emphasizedPane: PaneID?
     private var focus: (pane: PaneID, frame: CGRect)?
 
     init(projectID: ProjectID) {
@@ -92,10 +93,22 @@ final class ContainerView: NSView {
         if let liveColumns { current.columns = TrackMath.weights(liveColumns) }
         if let liveRows { current.rows = TrackMath.weights(liveRows) }
         let mode = lastProject?.layout ?? .auto
+        let grid = mode == .grid ? lastProject?.effectiveGrid : nil
+        let ids = order.map(\.rawValue)
+        if let emphasis = focusEmphasis() {
+            current = emphasis.weights(current, count: order.count, mode: mode, grid: grid, ids: ids)
+        }
         return PaneGridGeometry(count: order.count, in: paneArea, weights: current, gap: gap,
                                 handle: max(gap, context?.metrics.size(8) ?? 8), mode: mode,
-                                grid: mode == .grid ? lastProject?.effectiveGrid : nil, ids: order.map(\.rawValue),
+                                grid: grid, ids: ids,
                                 handlesInsideLeadingCell: context?.metrics.isWebInterface == true)
+    }
+
+    func focusEmphasis() -> FocusEmphasis? {
+        guard let pane = emphasizedPane, liveColumns == nil, liveRows == nil else { return nil }
+        let slot = stacks.first { $0.paneIds.contains(pane) }?.paneIds.first ?? pane
+        guard let index = order.firstIndex(of: slot) else { return nil }
+        return FocusEmphasis(index: index, area: paneArea.size, minimum: minimumPane, gap: gap)
     }
 
     override func layout() {
@@ -137,7 +150,7 @@ final class ContainerView: NSView {
             return
         }
         panes.values.forEach { $0.isHidden = false }
-        dividers.values.forEach { $0.isHidden = false }
+        dividers.values.forEach { $0.isHidden = focusEmphasis() != nil }
         let geometry = geometry()
         layoutPanes(geometry, animated: animated)
         layoutDividers(geometry)

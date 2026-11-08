@@ -9,8 +9,17 @@ struct PaneHostContext {
     let theme: Theme
     let metrics: Metrics
     let undoManager: () -> UndoManager?
+    var expandsFocus = false
 
     var workspace: WorkspaceModel? { environment.workspace }
+
+    var emphasizedPane: PaneID? {
+        guard expandsFocus, let document = workspace?.document,
+              FocusEmphasis.applies(toPaneCount: document.onScreenPaneCount(web: metrics.isWebInterface)) else {
+            return nil
+        }
+        return document.workspace.focusedPaneID
+    }
 
     var focusBorder: ThemeToken { metrics.style == .clean ? .borderStrong : .focusRing }
 

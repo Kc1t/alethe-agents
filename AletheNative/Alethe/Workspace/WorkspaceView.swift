@@ -7,6 +7,7 @@ struct WorkspaceView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.theme) private var theme
     @Environment(\.metrics) private var metrics
+    @AppStorage(AppEnvironment.expandFocusedPaneKey) private var expandsFocusedPane = false
 
     var body: some View {
         ZStack {
@@ -64,7 +65,8 @@ struct WorkspaceView: View {
                }) || doc.activeWorkspaceTab?.webPaneID != nil {
                 PaneHost(document: doc, terminalStates: environment.terminals.states,
                          terminalGenerations: environment.terminals.generations,
-                         focusModePane: environment.focusModePaneID)
+                         focus: PaneHostFocus(floatingPane: environment.focusModePaneID,
+                                              expandsFocusedPane: expandsFocusedPane))
             } else if metrics.isWebInterface, emptyGroupID == nil, emptyProject == nil, let workspace = environment.workspace {
                 WorkspaceQuickStartCard(workspace: workspace)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

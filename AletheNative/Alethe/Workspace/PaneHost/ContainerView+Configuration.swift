@@ -19,7 +19,6 @@ extension ContainerView {
                    context: PaneHostContext, onHeaderDrag: @escaping (CGSize?) -> Void) {
         let isSelected = configuration.isSelected
         let focusedPane = configuration.focusedPane
-        let weights = configuration.weights
         let isCollapsed = configuration.isCollapsed
         let isFullscreen = configuration.isFullscreen
         let isolatedPane = configuration.isolatedPane
@@ -38,7 +37,8 @@ extension ContainerView {
         self.isFullscreen = isFullscreen
         self.isolatedPane = project.visiblePanes.contains { $0.id == isolatedPane } ? isolatedPane : nil
         self.onHeaderDrag = onHeaderDrag
-        if liveColumns == nil, liveRows == nil { self.weights = weights }
+        if liveColumns == nil, liveRows == nil { self.weights = configuration.weights }
+        updateEmphasis(context.emphasizedPane)
         setAccessibilityIdentifier("container.\(project.name)")
         configureHeader(project: project, isSelected: isSelected, isFullscreen: isFullscreen, context: context,
                         onHeaderDrag: onHeaderDrag)
@@ -59,6 +59,12 @@ extension ContainerView {
             emptyState = nil
         }
         needsLayout = true
+    }
+
+    private func updateEmphasis(_ pane: PaneID?) {
+        guard pane != emphasizedPane else { return }
+        emphasizedPane = pane
+        animateNextLayout = true
     }
 
     private func configureStrip(project: Project, context: PaneHostContext) {
