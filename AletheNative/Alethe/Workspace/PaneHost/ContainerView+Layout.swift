@@ -9,7 +9,7 @@ extension ContainerView {
         while slotViews.count < slots.count {
             let view = NSView()
             view.wantsLayer = true
-            let border = CAShapeLayer()
+            let border = ImmediateShapeLayer()
             border.fillColor = nil
             border.lineDashPattern = [4, 4]
             view.layer?.addSublayer(border)

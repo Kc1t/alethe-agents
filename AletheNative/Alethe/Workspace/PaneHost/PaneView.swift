@@ -56,7 +56,7 @@ final class PaneView: NSView {
     var webTopbarPinned = true
     private var headerHeight: CGFloat = 28
     private var laneWidth: CGFloat = 36
-    private let focusInset = CALayer()
+    private let focusInset = ImmediateLayer()
     private var hoverTracking: NSTrackingArea?
     private var pointerInside = false
     private var onPaneDrag: (CGSize?) -> Void = { _ in }
