@@ -70,6 +70,23 @@ import Testing
         #expect(doc.project(project)?.panes.map(\.id) == [panes[0]])
     }
 
+    @Test func closingATerminalInAnotherGridLeavesTheShownGridSizesAlone() throws {
+        var (doc, project, _) = sample()
+        let created = doc.createGrid(named: "Review", in: project)
+        let added = doc.addPane(to: project, tab: PaneTab(agent: "shell"))
+        let grid = try #require(created)
+        let hidden = try #require(added)
+        doc.activateGrid(nil, in: project)
+        let mainKey = try #require(doc.project(project)?.weightsKey)
+        let reviewKey = "\(project.rawValue):\(grid.rawValue)"
+        doc.workspace.gridWeights[mainKey] = GridWeights(columns: [2, 1], rows: [1])
+        doc.workspace.gridWeights[reviewKey] = GridWeights(columns: [1, 3], rows: [1])
+        #expect(doc.project(project)?.weightsKey(of: hidden) == reviewKey)
+        doc.closePane(hidden)
+        #expect(doc.workspace.gridWeights[mainKey] == GridWeights(columns: [2, 1], rows: [1]))
+        #expect(doc.workspace.gridWeights[reviewKey] == nil)
+    }
+
     @Test func olderPanesAndProjectsDecodeWithoutGrids() throws {
         let pane = try JSONDecoder().decode(Pane.self, from: Data(#"{"id":"x","content":{"kind":"terminal"},"tabs":[]}"#.utf8))
         #expect(pane.gridID == nil)

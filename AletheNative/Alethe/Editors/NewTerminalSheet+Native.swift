@@ -45,14 +45,14 @@ extension NewTerminalSheet {
                 } label: { Text("newTerminal.project") }
                     .onChange(of: projectID) { _, _ in
                         folder = project?.folder ?? ""
-                        gridID = project?.shownGridID
+                        gridChoice = NewTerminalGridChoice(project?.shownGridID)
                         loadWorktreeDefaults()
                     }
                 if let project, !project.namedGrids.isEmpty {
-                    Picker(selection: $gridID) {
-                        Text("projectGrid.main").tag(ProjectGridID?.none)
+                    Picker(selection: $gridChoice.target) {
+                        Text("projectGrid.main").tag(NewTerminalGridChoice.Target.main)
                         ForEach(project.namedGrids) { grid in
-                            Text(verbatim: grid.name).tag(Optional(grid.id))
+                            Text(verbatim: grid.name).tag(NewTerminalGridChoice.Target.grid(grid.id))
                         }
                     } label: { Text("newTerminal.grid") }
                         .accessibilityIdentifier("newTerminal.grid")

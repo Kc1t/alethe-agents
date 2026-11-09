@@ -72,6 +72,47 @@ enum ProjectGridPrompts {
         }
     }
 
+    static func renameGrid(_ grid: ProjectGridID, in project: ProjectID, workspace: WorkspaceModel,
+                           undoManager: UndoManager?) {
+        guard let current = workspace.document.project(project)?.gridName(grid) else { return }
+        let problem = { (name: String) in workspace.document.gridNameProblem(name, in: project, except: grid) }
+        let apply = { (name: String) in
+            workspace.update(undoManager: undoManager, actionName: String(localized: "undo.renameGrid")) {
+                $0.renameGrid(grid, in: project, to: name)
+            }
+        }
+        if WebDialogCenter.shared.themed {
+            Task {
+                guard let name = await webName(rename: true, initial: current, problem: problem) else { return }
+                apply(name)
+            }
+            return
+        }
+        guard let name = name(title: String(localized: "projectGrid.rename.title"), initial: current,
+                              action: String(localized: "projectGrid.rename"), problem: problem) else { return }
+        apply(name)
+    }
+
+    static func deleteGrid(_ grid: ProjectGridID, in project: ProjectID, workspace: WorkspaceModel,
+                           undoManager: UndoManager?) {
+        guard let model = workspace.document.project(project), let name = model.gridName(grid) else { return }
+        let count = model.panes(in: grid).count
+        let apply = { (choice: DeleteChoice) in
+            workspace.update(undoManager: undoManager, actionName: String(localized: "undo.deleteGrid")) {
+                $0.deleteGrid(grid, in: project, closingPanes: choice == .closePanes)
+            }
+        }
+        if WebDialogCenter.shared.themed {
+            Task {
+                guard let choice = await webDelete(grid: name, paneCount: count) else { return }
+                apply(choice)
+            }
+            return
+        }
+        guard let choice = delete(grid: name, paneCount: count) else { return }
+        apply(choice)
+    }
+
     enum DeleteChoice { case keepPanes, closePanes }
 
     static func delete(grid: String, paneCount: Int) -> DeleteChoice? {

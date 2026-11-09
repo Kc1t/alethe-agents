@@ -15,6 +15,13 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
   shifts the extra space to it, with an animation; the expanded terminal's button (lit) turns the mode off. The same
   mode is an icon button next to the sidebar's Organization label, View › Expand Focused Terminal and ⌥⌘F. The
   setting is remembered. See MD-025.
+- [Mac-only] Grid tabs: when a project has named grids, a tab bar above the grid shows Main and each grid with its
+  terminal count. Click a tab to switch, + to create a grid, right-click for a new terminal in that grid, rename or
+  delete. The sidebar groups each project's terminals under a small collapsible header per grid. New Terminal ›
+  Advanced always offers the grid, including New grid… to create one together with the terminal.
+  See MD-026.
+- A new, empty grid stays on screen with the new-terminal actions instead of showing the start screen, and closing a
+  terminal no longer resets the sizes of the grid on screen when the terminal belonged to another grid.
 
 ### Dialogs
 - The mode, agent, folder and layout dropdowns of the New Session dialog now open. They were attached to the window as a

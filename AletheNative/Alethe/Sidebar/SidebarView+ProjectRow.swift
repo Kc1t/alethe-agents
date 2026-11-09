@@ -32,14 +32,7 @@ struct ProjectRow: View {
                     }
                 ) : nil) {
                     if metrics.isWebInterface {
-                        ForEach(project.panes) { pane in
-                            if let tab = pane.activeTab {
-                                SidebarTerminalRow(tab: tab, project: project, actions: actions)
-                                    .id(pane.id)
-                            } else if !pane.content.isTerminal {
-                                SidebarFileRow(pane: pane, project: project, actions: actions)
-                            }
-                        }
+                        SidebarProjectPanes(project: project, actions: actions)
                     } else {
                         ForEach(tabs) { tab in
                             SidebarTerminalRow(tab: tab, project: project, actions: actions)
