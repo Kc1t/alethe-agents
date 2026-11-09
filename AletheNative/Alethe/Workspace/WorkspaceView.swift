@@ -8,6 +8,7 @@ struct WorkspaceView: View {
     @Environment(\.theme) private var theme
     @Environment(\.metrics) private var metrics
     @AppStorage(AppEnvironment.expandFocusedPaneKey) private var expandsFocusedPane = false
+    @AppStorage(ProjectGridTabsVisibility.key) private var hiddenGridTabs = ""
 
     var body: some View {
         ZStack {
@@ -91,7 +92,8 @@ struct WorkspaceView: View {
         guard metrics.isWebInterface, let document = environment.workspace?.document,
               document.activeWorkspaceTab?.webPaneID == nil, !document.workspace.flat,
               let id = document.workspace.selectedProjectID, document.workspace.openProjectIDs.contains(id),
-              let project = document.project(id), !project.namedGrids.isEmpty else { return nil }
+              let project = document.project(id), !project.namedGrids.isEmpty,
+              !ProjectGridTabsVisibility.isHidden(id, in: hiddenGridTabs) else { return nil }
         return project
     }
 

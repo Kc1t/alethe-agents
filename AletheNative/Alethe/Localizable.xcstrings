@@ -50883,6 +50883,38 @@
           }
         }
       }
+    },
+    "projectGrid.web.hideTabs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide grid tabs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esconder abas dos grids"
+          }
+        }
+      }
+    },
+    "projectGrid.web.showTabs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show grid tabs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar abas dos grids"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

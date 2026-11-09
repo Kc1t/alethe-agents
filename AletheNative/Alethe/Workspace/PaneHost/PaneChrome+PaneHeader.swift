@@ -38,6 +38,7 @@ struct PaneHeader: View {
     private var hasProcess: Bool { environment.terminals.states[tab.id] != nil }
 
     @State private var renaming = false
+    @State private var headerHovering = false
     @State private var renameDraft = ""
     @FocusState private var renameFocused: Bool
 
@@ -57,6 +58,7 @@ struct PaneHeader: View {
         HStack(spacing: metrics.size(8)) {
             if !isShell || topbarPinned {
                 HStack(spacing: metrics.size(6)) {
+                    if canDragPane && !isLaneVisible { webGrip }
                     AgentLogo(agent: tab.agent, size: 16,
                               templateColor: theme[AgentTokens.accent(for: tab.agent)])
                         .frame(width: metrics.size(18), height: metrics.size(18))
@@ -102,6 +104,7 @@ struct PaneHeader: View {
                 if !topbarPinned { Spacer(minLength: 0) }
             } else { Spacer(minLength: 0) }
             HStack(spacing: metrics.size(2)) {
+                if canDragPane && isShell && !topbarPinned && !isLaneVisible { webGrip }
                 webAction(topbarPinned ? "pin.slash" : "pin", topbarPinned ? "pane.web.unpinTopbar"
                     : "pane.web.pinTopbar", active: topbarPinned, action: onToggleTopbar)
                 webAction(isLaneVisible ? "sidebar.left" : "sidebar.leading", isLaneVisible
@@ -156,20 +159,17 @@ struct PaneHeader: View {
                         .onChanged { onDrag($0.translation) }.onEnded { _ in onDrag(nil) })
             }
         }
+        .onHover { hovering in
+            let animation = Motion.animation(Motion.quick, reduceMotion: metrics.reducesMotion)
+            withAnimation(animation) { headerHovering = hovering }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pane.header.\(tab.title ?? tab.agent)")
     }
 
     private var webGrip: some View {
-        Image(systemName: "circle.grid.2x3.fill")
-            .font(metrics.font(size: 12))
-            .foregroundStyle(theme[.fgMuted]).opacity(0.7)
-            .frame(width: metrics.size(topbarPinned ? 22 : 20), height: metrics.size(topbarPinned ? 22 : 20))
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: metrics.size(4), coordinateSpace: .global)
-                .onChanged { onDrag($0.translation) }.onEnded { _ in onDrag(nil) })
-            .help(Text("pane.web.dragToReorder"))
-            .accessibilityLabel(Text("pane.web.dragToReorder"))
+        PaneHeaderGrip(visible: headerHovering && !renaming, pinned: topbarPinned,
+                       onDrag: onDrag)
     }
 
     private func webAction(_ symbol: String, _ label: LocalizedStringKey, active: Bool = false,

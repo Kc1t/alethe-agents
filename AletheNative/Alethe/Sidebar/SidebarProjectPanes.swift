@@ -62,7 +62,10 @@ private struct SidebarGridHeader: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.metrics) private var metrics
     @Environment(\.theme) private var theme
+    @Environment(\.sidebarDropGeometry) private var dropGeometry
     @State private var hovering = false
+    @State private var dropToken = UUID()
+    @AppStorage(ProjectGridTabsVisibility.key) private var hiddenGridTabs = ""
 
     private var isShown: Bool {
         project.shownGridID == grid && actions.workspace.document.workspace.openProjectIDs.contains(project.id)
@@ -103,7 +106,11 @@ private struct SidebarGridHeader: View {
         .font(metrics.font(size: 10.5, weight: .medium))
         .foregroundStyle(theme[isShown ? .fgMuted : .fgFaint])
         .padding(.leading, -metrics.size(12))
-        .modifier(SidebarWebRow(kind: .terminal, project: project.id))
+        .modifier(SidebarWebRow(kind: .terminal))
+        .background {
+            SidebarDropProbe(token: dropToken, target: .gridHeader(project.id, grid), geometry: dropGeometry,
+                             unit: metrics.size(1))
+        }
         .onHover { hovering = $0 }
         .webContextMenu { menu }
         .animation(Motion.animation(Motion.quick, reduceMotion: metrics.reducesMotion), value: isExpanded)
@@ -111,8 +118,14 @@ private struct SidebarGridHeader: View {
 
     private var identifier: String { grid?.rawValue ?? "main" }
 
+    private var tabsHidden: Bool { ProjectGridTabsVisibility.isHidden(project.id, in: hiddenGridTabs) }
+
     @ViewBuilder private var menu: some View {
         SidebarMenuButton("projectGrid.web.newTerminalHere", symbol: "plus", action: newTerminal)
+        SidebarMenuButton(tabsHidden ? "projectGrid.web.showTabs" : "projectGrid.web.hideTabs",
+                          symbol: tabsHidden ? "chevron.down" : "chevron.up") {
+            hiddenGridTabs = ProjectGridTabsVisibility.toggled(project.id, in: hiddenGridTabs)
+        }
         if let grid {
             WebMenuDivider()
             SidebarMenuButton("projectGrid.web.rename", symbol: "pencil") {
