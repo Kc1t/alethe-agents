@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class ContainerView: NSView {
     let projectID: ProjectID
-    let accentLine = CALayer()
+    let accentLine = ImmediateLayer()
     let header = NSHostingView(rootView: AnyView(EmptyView()))
     var emptyState: NSHostingView<AnyView>?
     var panes: [PaneID: PaneView] = [:]
