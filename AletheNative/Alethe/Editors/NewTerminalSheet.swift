@@ -27,7 +27,7 @@ struct NewTerminalSheet: View {
     @State var folder = ""
     @State var unrestricted = false
     @State var prompt = ""
-    @State var gridID: ProjectGridID?
+    @State var gridChoice = NewTerminalGridChoice(nil)
     @State var model = ""
     @State var models: [String] = []
     @State var modelsLoading = false
@@ -259,16 +259,16 @@ struct NewTerminalSheet: View {
                 }.accessibilityLabel(Text("newTerminal.project"))
                 .onChange(of: projectID) { _, _ in
                     folder = project?.folder ?? ""
-                    gridID = project?.shownGridID
+                    gridChoice = NewTerminalGridChoice(project?.shownGridID)
                     loadWorktreeDefaults()
                 }
-                if let project, !project.namedGrids.isEmpty {
-                    NewTerminalRowSelect(selection: $gridID,
-                        options: [ProjectGridID?.none] + project.namedGrids.map { Optional($0.id) },
-                        title: { id in id.flatMap { key in project.namedGrids.first { $0.id == key }?.name } ??
-                            String(localized: "projectGrid.main") }) { id in
-                        Image(systemName: id == nil ? "terminal" : "square.grid.2x2").font(metrics.font(size: 15))
-                    }.accessibilityLabel(Text("newTerminal.grid")).accessibilityIdentifier("newTerminal.grid")
+                if let project {
+                    NewTerminalGridRow(
+                        project: project,
+                        choice: $gridChoice
+                    ) {
+                        if problem == nil { create() }
+                    }
                 }
             }
             if ModelDiscovery.modelFlag(for: agent) != nil {

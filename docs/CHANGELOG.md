@@ -10,6 +10,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Grid tabs (macOS)
+- When a project has named grids, tabs above the grid switch between Main and each grid and show how many terminals
+  each one has; + creates a grid and right-click adds a terminal to it, renames or deletes it. The sidebar groups
+  terminals by grid under small headers you can collapse. New Terminal › Advanced
+  can now create a grid along with the terminal. An empty grid stays on screen instead of the start screen, and each
+  grid keeps its own sizes when terminals close elsewhere.
+
 ### Expand the focused terminal (macOS)
 - With five or more terminals on screen, the expand button in a terminal's header makes that terminal larger
   inside the grid and shrinks the others; clicking another terminal moves the extra space to it, and the lit

@@ -12,7 +12,10 @@ extension NewTerminalSheet {
     }
 
     var problem: LocalizedStringKey? {
-        guard project != nil else { return "newTerminal.problem.project" }
+        guard let project else { return "newTerminal.problem.project" }
+        if gridChoice.nameProblem(in: workspace.document, project: project.id) != nil {
+            return "projectGrid.web.invalidName"
+        }
         if let targetPane, workspace.document.pane(targetPane) == nil { return "newSubTab.problem.pane" }
         var isDirectory: ObjCBool = false
         let path = expanded(folder)
@@ -27,7 +30,7 @@ extension NewTerminalSheet {
         agent = last.flatMap { agents.contains($0) ? $0 : nil } ?? (agents.contains(.claude) ? .claude : agents.first ?? .shell)
         projectID = initialProject.flatMap { workspace.document.project($0)?.id } ?? workspace.document.projects.first?.id
         folder = project?.folder ?? ""
-        gridID = project?.shownGridID
+        gridChoice = NewTerminalGridChoice(project?.shownGridID)
         if let targetPane, let found = workspace.document.pane(targetPane) {
             folder = found.pane.activeTab?.workingDirectory ?? found.project.folder
         }
@@ -111,7 +114,7 @@ extension NewTerminalSheet {
                 $0.addTab(tab, to: targetPane)
             }
         } else {
-            let grid = gridID
+            let grid = gridChoice
             let orchestration = orchestrating
             let web = metrics.isWebInterface
             if orchestration, environment.features.isOn(.orchestrator) == false {
@@ -119,7 +122,7 @@ extension NewTerminalSheet {
             }
             let actionName = orchestration ? String(localized: "undo.newOrchestration") : String(localized: "undo.newTerminal")
             workspace.update(undoManager: undoManager, actionName: actionName) {
-                if grid != $0.project(project.id)?.shownGridID { $0.activateGrid(grid, in: project.id) }
+                $0.showGrid(for: grid, in: project.id)
                 let planner = $0.addPane(to: project.id, tab: tab)
                 if orchestration, let planner {
                     let board = $0.addPane(to: project.id, content: .orchestrator)

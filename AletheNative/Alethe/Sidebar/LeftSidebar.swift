@@ -190,7 +190,7 @@ struct LeftSidebar: View {
 
     private var webFooter: some View {
         VStack(spacing: 0) {
-            if let project = selectedProject, project.panes.count >= 2 {
+            if let project = selectedProject, project.visiblePanes.count >= 2 {
                 HStack(spacing: metrics.size(8)) {
                     ViewThatFits(in: .horizontal) {
                         Text("leftSidebar.organization")
@@ -280,7 +280,7 @@ struct LeftSidebar: View {
 
     private var footer: some View {
         VStack(spacing: 0) {
-            if let project = selectedProject, project.panes.count >= 2 {
+            if let project = selectedProject, project.visiblePanes.count >= 2 {
                 HStack(spacing: metrics.space(.xs)) {
                     Text("leftSidebar.organization")
                         .font(metrics.font(.caption))

@@ -59,6 +59,10 @@ struct WorkspaceView: View {
             if !metrics.isWebInterface, let workspace = environment.workspace, !workspace.document.workspace.tabs.isEmpty {
                 WorkspaceTabBar(workspace: workspace)
             }
+            if let workspace = environment.workspace, let project = gridTabsProject {
+                ProjectGridTabs(workspace: workspace, project: project,
+                                showsProjectName: workspace.document.workspace.openProjectIDs.count > 1)
+            }
             if let doc = environment.workspace?.document, !doc.workspace.openProjectIDs.isEmpty,
                !metrics.isWebInterface || doc.workspace.openProjectIDs.contains(where: {
                    !(doc.project($0)?.visiblePanes.isEmpty ?? true)
@@ -81,6 +85,18 @@ struct WorkspaceView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+    }
+
+    private var gridTabsProject: Project? {
+        guard metrics.isWebInterface, let document = environment.workspace?.document,
+              document.activeWorkspaceTab?.webPaneID == nil, !document.workspace.flat,
+              let id = document.workspace.selectedProjectID, document.workspace.openProjectIDs.contains(id),
+              let project = document.project(id), !project.namedGrids.isEmpty else { return nil }
+        return project
+    }
+
+    private func isOpen(_ project: Project) -> Bool {
+        environment.workspace?.document.workspace.openProjectIDs.contains(project.id) ?? false
     }
 
     private var emptyProject: Project? {
@@ -133,7 +149,7 @@ struct WorkspaceView: View {
                 VStack(spacing: metrics.size(2)) {
                     if let group = emptyGroup {
                         groupActions(group)
-                    } else if let project = emptyProject, !project.panes.isEmpty {
+                    } else if let project = emptyProject, !project.panes.isEmpty, !isOpen(project) {
                         webEmptyAction("workspace.webEmpty.openPanes", shortcut: nil, id: "launcher.open") {
                             environment.workspace?.update { $0.openInTab(project.id) }
                         }

@@ -74,6 +74,12 @@ extension Project {
         shownGridID.map { "\(id.rawValue):\($0.rawValue)" } ?? id.rawValue
     }
 
+    public func weightsKey(of paneID: PaneID) -> String {
+        let grid = panes.first { $0.id == paneID }?.gridID
+        let known = grid.flatMap { grid in namedGrids.contains { $0.id == grid } ? grid : nil }
+        return known.map { "\(id.rawValue):\($0.rawValue)" } ?? id.rawValue
+    }
+
     public func gridName(_ id: ProjectGridID?) -> String? {
         id.flatMap { id in namedGrids.first { $0.id == id }?.name }
     }
