@@ -247,4 +247,31 @@ import Testing
         apply(plan(.item(.group(f.other)), f, y: 28), to: &f.doc)
         #expect(f.doc.sidebarChildren(of: nil).prefix(2) == [.group(f.other), .group(f.outer)])
     }
+
+    @Test func aTerminalDroppedOnAGridSectionMovesIntoThatGrid() throws {
+        var fixture = Fixture()
+        let created = fixture.doc.createGrid(named: "Review", in: fixture.first)
+        let review = try #require(created)
+        fixture.doc.activateGrid(nil, in: fixture.first)
+        func row(_ target: SidebarWebDropTarget, y: CGFloat) -> SidebarDropRegion {
+            let rect = CGRect(x: 24, y: y, width: 204, height: 28)
+            return SidebarDropRegion(target: target, hit: rect, visual: rect)
+        }
+        let regions = [project(fixture.first, y: 86), row(.gridHeader(fixture.first, nil), y: 117),
+                       row(.terminals(fixture.first), y: 145),
+                       row(.gridHeader(fixture.first, review), y: 173), row(.terminals(fixture.first), y: 201),
+                       project(fixture.foreign, y: 247)]
+        func drop(_ y: CGFloat) -> SidebarDropPlan? {
+            SidebarWebDropRules.plan(.item(.pane(fixture.pane)), regions: regions, at: CGPoint(x: 90, y: y),
+                                     width: 257, in: fixture.doc)
+        }
+        let target = SidebarGridTarget(review)
+        let intoReview = SidebarDropPlan.Action.movePane(fixture.pane, to: fixture.first, grid: target)
+        #expect(drop(180)?.action == intoReview)
+        #expect(drop(210)?.action == intoReview)
+        #expect(drop(150) == nil, "already in the main grid")
+        #expect(drop(255)?.action == .movePane(fixture.pane, to: fixture.foreign))
+        fixture.doc.moveWebPane(fixture.pane, to: fixture.first, grid: SidebarGridTarget(review))
+        #expect(fixture.doc.pane(fixture.pane)?.pane.gridID == review)
+    }
 }

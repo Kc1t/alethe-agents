@@ -9,6 +9,7 @@ public enum SidebarWebDropTarget: Hashable, Sendable {
     case terminals(ProjectID)
     case groupHeader(GroupID)
     case groupBody(GroupID)
+    case gridHeader(ProjectID, ProjectGridID?)
     case ungrouped
 }
 
@@ -27,7 +28,7 @@ public struct SidebarDropRegion: Equatable, Sendable {
 public struct SidebarDropPlan: Equatable, Sendable {
     public enum Action: Equatable, Sendable {
         case place(SidebarChild, container: GroupID?, before: SidebarChild?)
-        case movePane(PaneID, to: ProjectID)
+        case movePane(PaneID, to: ProjectID, grid: SidebarGridTarget? = nil)
         case addFolders(container: GroupID?)
     }
 
@@ -83,6 +84,7 @@ public enum SidebarWebDropRules {
         let document: WorkspaceDocument
         var projects: [ProjectID: SidebarDropRegion] = [:]
         var terminals: [ProjectID: [SidebarDropRegion]] = [:]
+        var gridHeaders: [ProjectID: [SidebarDropRegion]] = [:]
         var headers: [GroupID: SidebarDropRegion] = [:]
         var placeholders: [GroupID: SidebarDropRegion] = [:]
 
@@ -93,6 +95,9 @@ public enum SidebarWebDropRules {
                 if case .project(let id) = row.target {
                     projects[id] = row
                 } else if case .terminals(let id) = row.target {
+                    terminals[id, default: []].append(row)
+                } else if case .gridHeader(let id, _) = row.target {
+                    gridHeaders[id, default: []].append(row)
                     terminals[id, default: []].append(row)
                 } else if case .groupHeader(let id) = row.target {
                     headers[id] = row
@@ -198,7 +203,7 @@ public enum SidebarWebDropRules {
             if case .project(let other) = row.target {
                 guard other != id else { return nil }
                 return beside(row, child: .project(other), container: container(of: other), item: item, y: y)
-            } else if case .terminals(let other) = row.target {
+            } else if let other = row.target.terminalsOwner {
                 guard other != id else { return nil }
                 return afterNode(of: other, item: item, fallback: row.visual)
             } else if case .groupHeader(let target) = row.target {
@@ -222,7 +227,7 @@ public enum SidebarWebDropRules {
                 if let parent = container(of: other), document.isGroup(parent, inside: id) { return nil }
                 guard let parent = container(of: other) else { return topLevelEnd(item) }
                 return beside(row, child: .project(other), container: parent, item: item, y: y)
-            } else if case .terminals(let other) = row.target {
+            } else if let other = row.target.terminalsOwner {
                 if let parent = container(of: other), document.isGroup(parent, inside: id) { return nil }
                 guard container(of: other) != nil else { return topLevelEnd(item) }
                 return afterNode(of: other, item: item, fallback: row.visual)
@@ -256,22 +261,29 @@ public enum SidebarWebDropRules {
         }
 
         func pane(_ id: PaneID, _ row: SidebarDropRegion) -> SidebarDropPlan? {
-            if case .project(let other) = row.target {
-                guard document.pane(id)?.project.id != other else { return nil }
+            guard let (source, pane) = document.pane(id),
+                  let other = row.target.terminalsOwner ?? projectRow(row) else { return nil }
+            let sections = SidebarGridSections(headers: gridHeaders[other] ?? [], rows: terminals[other] ?? [])
+            guard projectRow(row) == nil, let section = sections.section(containing: row) else {
+                guard source.id != other else { return nil }
                 let rect = node(of: other) ?? row.visual
                 return SidebarDropPlan(action: .movePane(id, to: other), mark: .box(rect), fill: .project(other))
-            } else if case .terminals(let other) = row.target {
-                guard document.pane(id)?.project.id != other else { return nil }
-                let rect = node(of: other) ?? row.visual
-                return SidebarDropPlan(action: .movePane(id, to: other), mark: .box(rect), fill: .project(other))
-            } else { return nil }
+            }
+            let current = source.namedGrids.contains { $0.id == pane.gridID } ? pane.gridID : nil
+            guard source.id != other || current != section.target.grid else { return nil }
+            return SidebarDropPlan(action: .movePane(id, to: other, grid: section.target), mark: .box(section.rect))
+        }
+
+        func projectRow(_ row: SidebarDropRegion) -> ProjectID? {
+            if case .project(let id) = row.target { return id }
+            return nil
         }
 
         func files(_ row: SidebarDropRegion) -> SidebarDropPlan? {
             if case .project(let other) = row.target {
                 return SidebarDropPlan(action: .addFolders(container: container(of: other)),
                 mark: .box(node(of: other) ?? row.visual), fill: .project(other))
-            } else if case .terminals(let other) = row.target {
+            } else if let other = row.target.terminalsOwner {
                 return SidebarDropPlan(action: .addFolders(container: container(of: other)),
                 mark: .box(node(of: other) ?? row.visual), fill: .project(other))
             } else if case .groupHeader(let target) = row.target {

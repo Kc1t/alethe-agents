@@ -10,12 +10,16 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Terminal drag grip (macOS)
+- Hovering a terminal's header shows a drag grip next to its logo; drag it to move the terminal around the grid.
+
 ### Grid tabs (macOS)
 - When a project has named grids, tabs above the grid switch between Main and each grid and show how many terminals
   each one has; + creates a grid and right-click adds a terminal to it, renames or deletes it. The sidebar groups
-  terminals by grid under small headers you can collapse. New Terminal › Advanced
-  can now create a grid along with the terminal. An empty grid stays on screen instead of the start screen, and each
-  grid keeps its own sizes when terminals close elsewhere.
+  terminals by grid under small headers you can collapse, and dragging a terminal onto a grid moves it there. The
+  grid tab bar can be hidden per project with its chevron and shown again from a sidebar grid header's menu. New
+  Terminal › Advanced can now create a grid along with the terminal. An empty grid stays on screen instead of the
+  start screen, and each grid keeps its own sizes when terminals close elsewhere.
 
 ### Expand the focused terminal (macOS)
 - With five or more terminals on screen, the expand button in a terminal's header makes that terminal larger

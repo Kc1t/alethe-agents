@@ -356,8 +356,8 @@ extension SidebarActions {
         workspace.update(undoManager: undoManager, actionName: String(localized: "undo.move")) { doc in
             if case .place(let item, let container, let before) = action {
                 doc.place(item, in: container, before: before)
-            } else if case .movePane(let id, let project) = action {
-                doc.moveWebPane(id, to: project)
+            } else if case .movePane(let id, let project, let grid) = action {
+                doc.moveWebPane(id, to: project, grid: grid)
             } else if case .addFolders = action {
             }
         }

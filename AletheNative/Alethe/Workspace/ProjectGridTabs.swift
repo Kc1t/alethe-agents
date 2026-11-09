@@ -10,6 +10,7 @@ struct ProjectGridTabs: View {
     @Environment(\.metrics) private var metrics
     @Environment(\.theme) private var theme
     @Environment(\.undoManager) private var undoManager
+    @AppStorage(ProjectGridTabsVisibility.key) private var hiddenGridTabs = ""
 
     var body: some View {
         HStack(spacing: metrics.size(4)) {
@@ -23,6 +24,12 @@ struct ProjectGridTabs: View {
             .help(Text("projectGrid.web.create"))
             .accessibilityIdentifier("projectGrid.tabs.new")
             Spacer(minLength: 0)
+            Button(action: hide) {
+                Label { Text("projectGrid.web.hideTabs") } icon: { Image(systemName: "chevron.up") }
+            }
+            .buttonStyle(ProjectGridTabStyle(isActive: false, iconOnly: true))
+            .help(Text("projectGrid.web.hideTabs"))
+            .accessibilityIdentifier("projectGrid.tabs.hide")
         }
         .padding(.horizontal, metrics.size(8))
         .frame(height: metrics.size(34))
@@ -78,6 +85,12 @@ struct ProjectGridTabs: View {
                 ProjectGridPrompts.deleteGrid(grid, in: project.id, workspace: workspace, undoManager: undoManager)
             }
         }
+        WebMenuDivider()
+        SidebarMenuButton("projectGrid.web.hideTabs", symbol: "chevron.up", action: hide)
+    }
+
+    private func hide() {
+        hiddenGridTabs = ProjectGridTabsVisibility.toggled(project.id, in: hiddenGridTabs)
     }
 
     private func createGrid() {
