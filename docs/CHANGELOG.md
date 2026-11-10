@@ -22,6 +22,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Quick shell.** A shell button in the chat header, `/shell` and Ctrl+Shift+` (the key left of
   1) open a plain shell in a new pane of the project, in the chat's folder. Outside the chat view
   the shortcut opens it in the active project's folder.
+- **Terminal chat history.** Each agent tab remembers the chats it held before the current one.
+  Recent chats lists this terminal's current chat first, then its earlier ones, each tagged, and
+  shows the full date and time on hover.
+
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
@@ -55,6 +59,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - A profile deletion that fails (for example on Windows, while a file in the profile's folder is
   still open) now leaves the profile as it was. Before, it signed the profile out of GitHub sync,
   Cloud sync, Spotify and the voice providers but kept it in the list.
+- **A tab no longer loses its chat when another tab holds the same one.** Opening a chat from
+  another tab with `/resume` left both tabs on it; on the next start one of them opened an empty chat.
+  That tab now reopens the chat it had before.
 - Restarting a Claude terminal that was stopped before its first message no longer fails with
   "No conversation found with session ID"; it opens again as an empty conversation.
 - Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,

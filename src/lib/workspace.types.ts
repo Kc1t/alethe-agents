@@ -19,6 +19,8 @@ export type SubTab = {
   completionUnread?: boolean
 
   sessionId?: string
+  /** Conversations this tab held before `sessionId`, newest first. */
+  previousSessionIds?: string[]
   /** Extra args passed to the launcher (e.g. --dangerously-skip-permissions). */
   extraArgs?: string[]
   /** Start a plain Windows shell with administrator privileges. */

@@ -173,6 +173,7 @@ export function params(): Parameters<typeof useXtermSession>[0] {
     usedResumeRef: ref(false),
     earlyExitRetriedRef: ref(false),
     forceFreshRef: ref(false),
+    previousSessionIdsRef: ref<string[] | undefined>(undefined),
     onSpawnedRef: ref(vi.fn()),
     onSessionIdRef: ref(vi.fn()),
     onInitialInputSentRef: ref(vi.fn()),
