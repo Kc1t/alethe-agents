@@ -45,6 +45,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   instead of on top of it.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
+- **An existing empty graph no longer reports a false timeout.** Generating the Graphify
+  knowledge graph for a repository whose graph file already exists but has zero nodes now shows
+  that graph immediately, instead of polling for a minute and failing with a generation timeout
+  ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 
 ## [1.7.9] — 2026-12-13
 
