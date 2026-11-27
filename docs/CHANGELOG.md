@@ -10,6 +10,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- **Backups carry agent conversations.** Exporting a backup now includes the Claude Code and
+  Codex transcripts the profile's tabs resume from, and importing it on another computer puts
+  them back where each agent looks for them, so the tabs pick up their chats there. A longer copy
+  already on that computer is kept. Projects must sit at the same paths on both computers.
+
 ### Changed
 
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover

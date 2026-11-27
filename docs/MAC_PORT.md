@@ -36,6 +36,15 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(backup): carry agent transcripts in profile backups
+  - Files: `src-tauri/src/backup.rs`, `src-tauri/src/backup_sessions.rs`
+  - Contract: the backup zip gains `agent-sessions/claude/<project-dir>/<id>.jsonl` and
+    `agent-sessions/codex/<yyyy>/<mm>/<dd>/<file>.jsonl` for every `sessionId` and
+    `previousSessionIds` entry in `projects.json`. Import writes them under `~/.claude/projects`
+    and `~/.codex/sessions` (never into the profile), skips any name that could leave those roots,
+    and keeps a local copy that is the same size or longer. Reports gain `agentSessions` and
+    `agentSessionsRestored`.
+
 - `pending` · `ui` · feat(chat): open chat links through the link actions menu
   - Files: `src/components/ChatView/ChatLink.tsx`, `src/components/ui/LinkMenu/index.tsx`
 - `skip` (repository metadata and README links; nothing changes in the app) · `ui` · `d1320e38` Add CITATION.cff and video/author links to README (#415)

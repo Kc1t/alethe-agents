@@ -10,6 +10,7 @@ mod antigravity_usage;
 mod app_exit;
 mod audio_out;
 mod backup;
+mod backup_sessions;
 mod browser_pane;
 mod browser_session;
 mod cdp;
