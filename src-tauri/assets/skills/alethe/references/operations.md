@@ -15,6 +15,7 @@ python scripts/orchestrate.py policy show
 python scripts/orchestrate.py playbook --pick
 python scripts/orchestrate.py playbook scout-then-build
 python scripts/orchestrate.py usage
+python scripts/orchestrate.py spend [--transcript PATH] [--session ID] [--json]
 python scripts/orchestrate.py models
 python scripts/orchestrate.py scaffold research --workers 3 --cwd .
 python scripts/orchestrate.py validate <plan.json>
@@ -55,6 +56,31 @@ with briefs so short that each worker's startup costs more than the work, Kimi r
 brief that mentions MCP while servers are off, and a writer in a checkout that already has
 uncommitted changes. `dry-run` also warns per worker on a low provider. Fix warnings or say why
 they do not apply. An effort alone does not pin a model; default-model warnings still apply.
+
+## Lead session spend
+
+`spend` reads Claude Code transcripts locally from `$CLAUDE_CONFIG_DIR/projects/<cwd-slug>`
+(default config: `~/.claude`); the slug replaces each non-alphanumeric character in the absolute
+cwd with `-`. Without flags it first tries `<CLAUDE_CODE_SESSION_ID>.jsonl` when set, falling
+back to the latest modified `*.jsonl` if absent or missing. `--session ID` selects that session
+in the same folder; `--transcript PATH` selects a file directly. `--json` exposes
+per-model and total input, output, cache-read and cache-write tokens, cache-read share of input,
+response counts, first/last timestamps, and USD list-price estimates for lead and delegated work.
+Sidechain responses and `<session>/subagents/*.jsonl` are delegated. Response ids are deduplicated
+across files; malformed complete lines are skipped and unfinished lines retried. Unknown model
+prices stay unknown. Subscription estimates are a yardstick, not a per-token bill.
+
+Incremental totals, response ids and hook throttles live under `orchestrations/passive/`
+(`ALETHE_ORCHESTRATE_HOME` overrides the parent). Appends read only new complete lines;
+truncation, replacement or a changed boundary rebuild totals. Original transcripts stay read-only.
+Delete a session's cache to force a full recount and a new first-prompt brief. Hooks stay silent
+on errors and in workers; explicit non-passive reminders remain prompt-only. Both plugin hooks
+start through the small, stdlib-only `scripts/hook.py` wrapper with `python -S` to skip site
+initialization, importing the runner only when needed. On
+`PostToolUse`, a cached `checkEveryMinutes` interval gates the full check: spend-step and quota
+transitions wait until the timed check is due. `UserPromptSubmit` still checks spend and quota on
+every prompt. A changed interval takes effect after the next full check; `orchestrate.py hook`
+remains available with its original full-check behavior.
 
 ## Quota and model prices
 
@@ -108,6 +134,7 @@ folder is given. The current one is the folder `new` created, the one `use <fold
 the last folder a `run` wrote to: the parent of `--run-dir`, or the run itself when the runner
 picked a temporary directory. `list` shows recent orchestrations with their waves and spend, and
 marks the current one with `*`.
+`CLAUDE_CODE_SESSION_ID` (or `ALETHE_SESSION` when absent) uses `current/<safe-session>.json` with no global fallback; `use` selects that session's pointer, while no id keeps global `current.json`.
 
 `--run-dir <empty-directory>` still works when a fixed location is useful; give each wave its own
 folder inside one parent, such as `<folder>/01-explore` and `<folder>/02-build`. Without either
@@ -121,10 +148,16 @@ orchestration on for the repository that holds `--cwd` (or that folder outside g
 up to 8, and `--clear-rules` drops them. `mode show` prints the mode, and `mode off` removes it. A
 mode with no prompt for 12 hours is dropped.
 
-`mode on --everywhere` sets a default that applies in every project and never expires. `mode off`
+`mode on --everywhere` applies in every project for 30 days from the last time it was set.
+`mode show` reports `expiresAt`, and setting the mode again renews it. Legacy everywhere modes
+count from a valid `since`, or from their first read when missing/invalid, then persist the expiry.
+After expiry the built-in passive default applies again; passive itself never expires. `mode off`
 inside a project then turns it off there only (listed under `offIn` in `modes.json`), `mode on`
 there brings it back, and `mode off --everywhere` removes the default and those exceptions. A
 project mode always wins over the default. `mode show` says which one applies, as `source`.
+Rules are validated on both write and read: at most 8 strings of 300 characters, with C0/C1
+controls removed and invalid or overlong entries dropped when reading. Invalid goal/care values
+fall back to `balanced`/`normal`; invalid project `seenAt` values expire that override.
 
 `hook` reads an agent hook's JSON from stdin and prints a one-paragraph reminder of the goal, care
 level and rules when the hook's `cwd` is inside a project with a mode on, and nothing otherwise.

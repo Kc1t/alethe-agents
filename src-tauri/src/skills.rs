@@ -43,7 +43,7 @@ impl BundledSkill {
 /// Official skills; `npm run skill:sync` rewrites the version and the file list.
 const BUNDLED_SKILLS: [BundledSkill; 1] = [BundledSkill {
     name: "alethe",
-    version: 21,
+    version: 24,
     repository: "https://github.com/Kc1t/alethe-orchestrate-skill",
     legacy_names: &["alethe-orchestrate"],
     agents: &["claude", "codex"],
@@ -128,6 +128,10 @@ const BUNDLED_SKILLS: [BundledSkill; 1] = [BundledSkill {
         BundledSkillFile {
             path: "scripts/diagram.py",
             content: include_str!("../assets/skills/alethe/scripts/diagram.py"),
+        },
+        BundledSkillFile {
+            path: "scripts/hook.py",
+            content: include_str!("../assets/skills/alethe/scripts/hook.py"),
         },
         BundledSkillFile {
             path: "scripts/orchestrate.py",
