@@ -2,7 +2,6 @@ import { Plus } from 'lucide-react'
 
 import {
   EFFORT_CLASSES,
-  EFFORTS,
   GATE_WINDOWS,
   KINDS,
   type RoutingRoleDef,
@@ -18,6 +17,7 @@ import {
 import {
   builtInProviders,
   canFallBack,
+  effortOptionsFor,
   modelsOf,
   providerLabel,
   type RoutingWorkflow,
@@ -56,6 +56,7 @@ export function RoutingRoleEditor({ wf, role }: { wf: RoutingWorkflow; role: Rou
   const roleOption = useRoleOption()
   const users = wf.rules.map((rule, i) => (rule.role === role.name ? i + 1 : null)).filter(Boolean)
   const models = modelsOf(s, role.agent)
+  const efforts = effortOptionsFor(s, role.agent, role.model, role.effort)
   return (
     <>
       <PanelHead kind={t('playbooks.kindRoutingRole')} title={role.name} />
@@ -101,7 +102,7 @@ export function RoutingRoleEditor({ wf, role }: { wf: RoutingWorkflow; role: Rou
           ariaLabel={t('playbooks.fieldEffort')}
           options={[
             { value: '', label: t('playbooks.default') },
-            ...EFFORTS.map((effort) => ({ value: effort, label: effort })),
+            ...efforts.map((effort) => ({ value: effort, label: effort })),
           ]}
           onChange={(value) => {
             role.effort = value || null

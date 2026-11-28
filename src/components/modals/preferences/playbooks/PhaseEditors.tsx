@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react'
 
 import type { MessageKey } from '../../../../lib/i18n'
-import { EFFORTS, RUNNERS, TIER_NAMES } from '../../../../lib/playbooks/catalog'
+import { RUNNERS, TIER_NAMES } from '../../../../lib/playbooks/catalog'
 import type { RoleNode } from '../../../../lib/playbooks/graph'
 import { condLabel, modelName, prettyModel, tierLabel } from '../../../../lib/playbooks/labels'
 import {
@@ -9,6 +9,7 @@ import {
   type Cond,
   conditionList,
   condList,
+  effortOptionsFor,
   finalize,
   modelsOf,
   nextProvider,
@@ -95,6 +96,7 @@ function UseEditor({ use, baseProvider }: { use: PhaseUse; baseProvider: string 
   const provider = use.provider ?? baseProvider
   const keep = { value: '', label: t('playbooks.keep') }
   const models = modelsOf(s, provider)
+  const efforts = effortOptionsFor(s, provider, use.model ?? null, use.effort)
   const setKey = (key: keyof PhaseUse, value: string) => {
     if (value) use[key] = value
     else delete use[key]
@@ -154,7 +156,7 @@ function UseEditor({ use, baseProvider }: { use: PhaseUse; baseProvider: string 
           <Select
             value={use.effort ?? ''}
             ariaLabel={t('playbooks.fieldEffort')}
-            options={[keep, ...EFFORTS.map((effort) => ({ value: effort, label: effort }))]}
+            options={[keep, ...efforts.map((effort) => ({ value: effort, label: effort }))]}
             onChange={(value) => setKey('effort', value)}
           />
         </Field>
@@ -177,6 +179,7 @@ export function PhaseEditor({
   const base = phaseBase(s, p)
   const defaults = tierOf(s, base.tier, base.provider)
   const models = modelsOf(s, base.provider)
+  const efforts = effortOptionsFor(s, base.provider, p.model ?? defaults.model ?? null, p.effort)
   const rules = p.rules ?? []
   const cliDefault = t('playbooks.cliDefault')
   return (
@@ -308,7 +311,7 @@ export function PhaseEditor({
                 value: '',
                 label: t('playbooks.tierDefault', { value: defaults.effort ?? cliDefault }),
               },
-              ...EFFORTS.map((effort) => ({ value: effort, label: effort })),
+              ...efforts.map((effort) => ({ value: effort, label: effort })),
             ]}
             onChange={(value) => {
               if (value) p.effort = value

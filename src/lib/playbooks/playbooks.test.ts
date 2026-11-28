@@ -4,14 +4,18 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { translate } from '../i18n'
+import { EFFORTS } from './catalog'
 import { buildGraph, fitView, type RoleNode } from './graph'
 import { condLabel } from './labels'
 import { claudeLiveUsage, codexLiveUsage } from './liveUsage'
 import {
   applyLiveUsage,
+  builtInProviders,
   context,
   createPlaybooksState,
+  effortOptionsFor,
   exportData,
+  modelEfforts,
   presetUsage,
   resolvePhase,
   toYaml,
@@ -60,6 +64,137 @@ describe('playbooks yaml', () => {
     expect(() => createPlaybooksState('playbooks:\n  a: { phases: [x] }\n')).toThrow(
       'playbook a needs a phases list',
     )
+  })
+
+  it('round-trips passive, models.efforts, adapter flags and unknown fields without loss', () => {
+    const full = `version: 1
+goal: orchestrate-and-save
+setup:
+  date: "2026-10-01"
+  notes:
+    - Found opencode and copilot
+principles:
+  - Keep briefs small.
+providers: [claude, codex, opencode, copilot, kiro]
+models:
+  claude:
+    - haiku
+    - { id: sonnet, cost: 1, efforts: [low, medium, high] }
+    - { id: gpt-x, efforts: [] }
+  opencode:
+    - { id: opencode-go/glm-5.3, efforts: [minimal, medium, max] }
+  kiro:
+    - { id: kiro-fast, efforts: [low, medium], customModelNote: fast }
+adapters:
+  kiro:
+    command: kiro-cli
+    args: [chat, "--no-interactive"]
+    promptTransport: argument
+    outputFormat: text
+    modelFlag: "--model"
+    effortFlag: "--effort"
+    promptFlag: "-p"
+    denyArgs:
+      - "--deny-tool"
+      - "shell({command})"
+    checked: "kiro-cli chat --help"
+    customAdapterFlag: true
+  opencode:
+    command: opencode
+  copilot:
+    command: copilot
+routes:
+  router9:
+    port: 20128
+    running: false
+    carries: [claude]
+tiers:
+  cheap:
+    claude: { model: haiku, effort: low }
+  standard:
+    claude: { model: sonnet, effort: medium }
+  strong:
+    claude: { model: opus, effort: high }
+quota:
+  criticalThreshold: 80
+  stopAt: 95
+  whenLow: switch-provider
+  onBothCritical: ask
+  whenSpare: spend-strong
+  spareWithinHours: 24
+  spareMinLeft: 30
+  planEnds: {}
+budget:
+  warnAt: 80
+  whenLow: finish-and-report
+profile: base
+profiles:
+  base:
+    name: Base
+    summary: Default tiers.
+pickOrder:
+  - { when: "Anything", playbook: build }
+playbooks:
+  build:
+    name: Build
+    futureBookField: keep-book
+    phases:
+      - id: work
+        role: builder
+        tier: standard
+        does: Implement the change.
+        futurePhaseField: keep-phase
+        rules:
+          - if: deep
+            use: { tier: strong, futureUseField: 2 }
+            futureRuleField: keep-rule
+routing:
+  basedOn: balanced
+  futureRoutingField: true
+  roles:
+    - name: scout
+      agent: opencode
+      model: default
+      effort: low
+      readOnly: true
+      futureRoleField: keep-role
+  rules:
+    - when:
+        kinds: [research]
+        futureWhenField: keep-when
+      onlyIf:
+        - agent: claude
+          window: opus
+          below: 50
+          futureGateField: 3
+      role: scout
+      futureRoutingRuleField: keep-routing-rule
+sources: []
+passive:
+  checkEveryMinutes: 5
+  spendStepUsd: 1.5
+  askAboveWorkers: 4
+  prefer: [opencode, claude]
+futureTopKey:
+  nested: [1, 2]
+`
+    const parsed = parsePlaybooksYaml(full) as Record<string, unknown>
+    const state = createPlaybooksState(full)
+    const exported = exportData(state)
+    expect(exported).toEqual(parsed)
+
+    const saved = toYaml(state)
+    expect(parsePlaybooksYaml(saved)).toEqual(parsed)
+    expect(toYaml(createPlaybooksState(saved))).toBe(saved)
+
+    const other = Object.values(state.workflows).find(
+      (w) => w.kind === 'routing' && w.key !== 'balanced',
+    )!
+    state.routingWf = other.id
+    const switched = exportData(state)
+    expect(switched.routing).toMatchObject({ basedOn: other.key, futureRoutingField: true })
+    expect(switched.passive).toEqual(parsed.passive)
+    expect(switched.futureTopKey).toEqual(parsed.futureTopKey)
   })
 })
 
@@ -119,6 +254,77 @@ describe('playbooks state', () => {
     edited.usage = presetUsage(edited, 'codex-out')
     applyLiveUsage(edited, { claude: { short: 50 } })
     expect(usageKey(edited)).toBe('codex-out')
+  })
+
+  it('treats opencode and copilot as built-in providers even if adapters lists them', () => {
+    const yaml = `version: 1
+providers: [claude, opencode, copilot, kiro]
+adapters:
+  opencode:
+    command: opencode
+  copilot:
+    command: copilot
+  kiro:
+    command: kiro-cli
+    effortFlag: "--effort"
+    promptFlag: "-p"
+    denyArgs: ["--deny-tool", "shell({command})"]
+playbooks:
+  direct:
+    name: Direct
+    phases:
+      - { id: plan, role: planner, who: lead, tier: strong, then: done }
+`
+    const state = createPlaybooksState(yaml)
+    expect(state.catalog.opencode).toMatchObject({
+      label: 'OpenCode',
+      agent: 'opencode',
+      adapter: 'built-in',
+      readOnly: true,
+      effort: true,
+      reader: true,
+    })
+    expect(state.catalog.copilot).toMatchObject({
+      label: 'Copilot',
+      agent: 'copilot',
+      adapter: 'built-in',
+      readOnly: true,
+      effort: true,
+      reader: true,
+    })
+    expect(state.catalog.kiro).toMatchObject({
+      adapter: 'custom',
+      effort: true,
+    })
+    expect(builtInProviders(state)).toEqual(
+      expect.arrayContaining(['claude', 'codex', 'opencode', 'copilot']),
+    )
+    expect(builtInProviders(state)).not.toContain('kiro')
+  })
+
+  it('reads model effort lists and narrows effort options while preserving unknown fallback', () => {
+    const yaml = `version: 1
+providers: [claude]
+models:
+  claude:
+    - haiku
+    - { id: sonnet, cost: 1, efforts: [low, medium, high] }
+    - { id: gpt-x, efforts: [] }
+playbooks:
+  direct:
+    name: Direct
+    phases:
+      - { id: plan, role: planner, who: lead, tier: strong, then: done }
+`
+    const state = createPlaybooksState(yaml)
+    expect(modelEfforts(state, 'claude', 'sonnet')).toEqual(['low', 'medium', 'high'])
+    expect(modelEfforts(state, 'claude', 'gpt-x')).toEqual([])
+    expect(modelEfforts(state, 'claude', 'haiku')).toBeNull()
+
+    expect(effortOptionsFor(state, 'claude', 'sonnet')).toEqual(['low', 'medium', 'high'])
+    expect(effortOptionsFor(state, 'claude', 'gpt-x')).toEqual([])
+    expect(effortOptionsFor(state, 'claude', 'gpt-x', 'high')).toEqual(['high'])
+    expect(effortOptionsFor(state, 'claude', 'haiku')).toEqual(EFFORTS)
   })
 })
 

@@ -107,6 +107,17 @@ export const BUILT_IN_PROVIDERS: Record<string, ProviderDef> = {
     models: [],
     windows: [FIVE_HOURS, WEEK, { key: 'month', token: 'month', label: 'month' }],
   },
+  opencode: {
+    label: 'OpenCode',
+    agent: 'opencode',
+    cli: 'opencode',
+    adapter: 'built-in',
+    readOnly: true,
+    effort: true,
+    reader: true,
+    models: [],
+    windows: [CREDITS],
+  },
   kiro: {
     label: 'Kiro',
     agent: 'kiro',
@@ -122,10 +133,10 @@ export const BUILT_IN_PROVIDERS: Record<string, ProviderDef> = {
     label: 'Copilot',
     agent: 'copilot',
     cli: 'copilot',
-    adapter: 'custom',
-    readOnly: false,
-    effort: false,
-    reader: false,
+    adapter: 'built-in',
+    readOnly: true,
+    effort: true,
+    reader: true,
     models: [],
     windows: [{ ...CREDITS, token: 'premium', label: 'premium', cycle: 'premiumCycle' }],
   },
@@ -192,6 +203,7 @@ export const PLENTY: Usage = {
   codex: { short: 14, week: 26, reset: 120, expires: null },
   agy: { gemini: 18, claude: 30, gpt: 6, reset: null, expires: null },
   kimi: { short: 10, week: 21, month: 15, reset: 110, expires: null },
+  opencode: { month: 20, reset: null, expires: null },
   kiro: { month: 34, reset: 400, expires: null },
   copilot: { month: 12, reset: 300, expires: null },
   gemini: { day: 8, reset: null, expires: null },
@@ -229,15 +241,23 @@ export type RoutingRoleDef = {
   effort: string | null
   readOnly: boolean
   fallback: string | null
+  extra?: Record<string, unknown>
 }
 
-export type QuotaGateDef = { agent: string; window: string; below: number }
+export type QuotaGateDef = {
+  agent: string
+  window: string
+  below: number
+  extra?: Record<string, unknown>
+}
 
 export type RoutingRuleDef = {
   kinds: string[]
   efforts: string[]
   gates: QuotaGateDef[]
   role: string
+  extra?: Record<string, unknown>
+  whenExtra?: Record<string, unknown>
 }
 
 export type RoutingPresetKey = (typeof ROUTING_PRESET_IDS)[number]
