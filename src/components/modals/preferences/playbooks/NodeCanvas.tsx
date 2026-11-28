@@ -538,7 +538,12 @@ export function NodeCanvas({
           </g>
         ) : null}
       </svg>
-      <Palette open={paletteOpen} onToggle={() => setPaletteOpen(!paletteOpen)} onDrop={drop} />
+      <Palette
+        open={paletteOpen}
+        reserved={reserved}
+        onToggle={() => setPaletteOpen(!paletteOpen)}
+        onDrop={drop}
+      />
       <div className={styles.zoom}>
         <button
           type="button"

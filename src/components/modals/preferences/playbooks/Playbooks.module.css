@@ -1352,6 +1352,10 @@ button.select {
   width: auto;
 }
 
+.paletteReserved {
+  bottom: calc(45% + 8px);
+}
+
 .paletteToggle {
   height: 28px;
   display: flex;
