@@ -548,6 +548,8 @@ export const zhCN: Record<MessageKey, string> = {
   'prefs.settingsLabel': '设置',
   'prefs.searchPlaceholder': '搜索设置',
   'prefs.clearSearch': '清除搜索',
+  'prefs.maximizeWindow': '最大化窗口',
+  'prefs.restoreWindowSize': '还原窗口大小',
   'prefs.noSearchResults': '未找到设置。',
   'prefs.editProfile': '编辑资料',
   'prefs.profile': '个人资料',

@@ -7,7 +7,9 @@ import {
   ChevronRight,
   Info,
   type LucideIcon,
+  Maximize2,
   Mic,
+  Minimize2,
   MonitorPlay,
   Palette,
   Plug,
@@ -20,12 +22,13 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { settingsContributions, useContributions } from '../../lib/plugins'
 import { getProfileImageUrl, getProfileInitial } from '../../lib/profile'
 import { setSectionCollapsed } from '../../lib/settingsSections'
+import { readScopedStorage, writeScopedStorage } from '../../lib/storageNamespace'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
@@ -80,6 +83,25 @@ type SearchItem = {
   keywords: string
 }
 
+const ROOMY_PAGES: ReadonlySet<CategoryId> = new Set<CategoryId>(['playbooks'])
+
+const WINDOW_SIZE_KEY = 'preferences.windowSize'
+
+type SizeKind = 'regular' | 'roomy'
+type SizeChoices = Partial<Record<SizeKind, boolean>>
+
+function readSizeChoices(): SizeChoices {
+  try {
+    const parsed = JSON.parse(readScopedStorage(WINDOW_SIZE_KEY) ?? '{}') as SizeChoices | null
+    const choices: SizeChoices = {}
+    if (typeof parsed?.regular === 'boolean') choices.regular = parsed.regular
+    if (typeof parsed?.roomy === 'boolean') choices.roomy = parsed.roomy
+    return choices
+  } catch {
+    return {}
+  }
+}
+
 export function PreferencesModal() {
   const t = useT()
   const open = useUiStore((state) => state.openModal === 'preferences')
@@ -91,6 +113,7 @@ export function PreferencesModal() {
   const [query, setQuery] = useState('')
   const [resultCursor, setResultCursor] = useState(0)
   const [pendingTarget, setPendingTarget] = useState<string | null>(null)
+  const [sizeChoices, setSizeChoices] = useState<SizeChoices>({})
   const contributedSettings = useContributions(settingsContributions)
   const contentRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -535,6 +558,24 @@ export function PreferencesModal() {
     return () => window.cancelAnimationFrame(frame)
   }, [category, pendingTarget])
 
+  useLayoutEffect(() => {
+    if (open) setSizeChoices(readSizeChoices())
+  }, [open])
+
+  const sizeKind: SizeKind = ROOMY_PAGES.has(category) ? 'roomy' : 'regular'
+  const expanded = sizeChoices[sizeKind] ?? sizeKind === 'roomy'
+  const sizeToggleLabel = t(expanded ? 'prefs.restoreWindowSize' : 'prefs.maximizeWindow')
+
+  const toggleExpanded = () => {
+    const next = { ...sizeChoices, [sizeKind]: !expanded }
+    setSizeChoices(next)
+    try {
+      writeScopedStorage(WINDOW_SIZE_KEY, JSON.stringify(next))
+    } catch {
+      return
+    }
+  }
+
   const openSearchResult = (item: SearchItem) => {
     setCategory(item.category)
     setPendingTarget(item.target)
@@ -564,7 +605,7 @@ export function PreferencesModal() {
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           ref={dialogRef}
-          className={styles.dialog}
+          className={expanded ? `${styles.dialog} ${styles.dialogExpanded}` : styles.dialog}
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => {
             if (document.querySelector('[data-alethe-dropdown-menu]')) event.preventDefault()
@@ -666,11 +707,22 @@ export function PreferencesModal() {
                 <h1>{activeCategory.label}</h1>
                 <p>{activeCategory.description}</p>
               </div>
-              <Dialog.Close asChild>
-                <button type="button" className={styles.close} aria-label={t('common.close')}>
-                  <X size={18} />
+              <div className={styles.headerActions}>
+                <button
+                  type="button"
+                  className={`${styles.close} ${styles.sizeToggle}`}
+                  aria-label={sizeToggleLabel}
+                  title={sizeToggleLabel}
+                  onClick={toggleExpanded}
+                >
+                  {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                 </button>
-              </Dialog.Close>
+                <Dialog.Close asChild>
+                  <button type="button" className={styles.close} aria-label={t('common.close')}>
+                    <X size={18} />
+                  </button>
+                </Dialog.Close>
+              </div>
             </header>
 
             <div

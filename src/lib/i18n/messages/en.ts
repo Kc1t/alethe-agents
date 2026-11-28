@@ -595,6 +595,8 @@ export const en = {
   'prefs.settingsLabel': 'Settings',
   'prefs.searchPlaceholder': 'Search settings',
   'prefs.clearSearch': 'Clear search',
+  'prefs.maximizeWindow': 'Maximize window',
+  'prefs.restoreWindowSize': 'Restore window size',
   'prefs.noSearchResults': 'No settings found.',
   'prefs.editProfile': 'Edit profile',
   'prefs.profile': 'Profile',
