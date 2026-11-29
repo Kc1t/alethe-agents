@@ -67,6 +67,7 @@ final class WebMenuHost {
         let placement: Placement
         var content: AnyView
         var usesDefaultChrome = true
+        var capturesKeyboard = true
     }
 
     var presentation: Presentation?

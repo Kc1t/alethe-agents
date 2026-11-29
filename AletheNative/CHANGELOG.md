@@ -9,6 +9,10 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 
 ## [Unreleased]
 
+### Terminal
+- [Mac-different] Typing with the link popup open closes it and every key, including space, reaches the terminal.
+  See MD-028.
+
 ### Grid
 - [Mac-only] Expand the focused terminal: with five or more terminals on screen, every terminal header shows an
   expand button that makes that terminal's column and row larger and the others smaller. Clicking another terminal

@@ -24,6 +24,7 @@ extension AppEnvironment {
         let content = TerminalLinkActions(environment: self, project: project.id, text: raw,
                                           target: target, isURL: isURL, fileKind: kind, availableSize: view.bounds.size)
         host.present(at: CGPoint(x: mouse.x + offset, y: top), content: AnyView(content), usesDefaultChrome: false)
+        host.presentation?.capturesKeyboard = false
         guard !isURL, let relative = TerminalLinks.relativePath(printed),
               !FileManager.default.fileExists(atPath: target), let request = host.presentation?.id else { return }
         Task {
