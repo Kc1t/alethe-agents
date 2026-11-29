@@ -62,8 +62,9 @@ struct GridTarget: Identifiable {
     var id: String { grid?.rawValue ?? "" }
 
     static func all(for pane: Pane, in project: Project) -> [GridTarget] {
-        guard !project.namedGrids.isEmpty else { return [] }
-        let targets = [GridTarget(grid: nil, name: nil)] + project.namedGrids.map { GridTarget(grid: $0.id, name: $0.name) }
+        guard !project.openGrids.isEmpty else { return [] }
+        let targets = [GridTarget(grid: nil, name: nil)]
+            + project.openGrids.map { GridTarget(grid: $0.id, name: $0.name) }
         return targets.filter { $0.grid != project.shownGridID }
     }
 }

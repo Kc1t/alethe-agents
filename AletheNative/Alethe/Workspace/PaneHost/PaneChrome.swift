@@ -55,7 +55,7 @@ struct ContainerHeader: View {
                              id: "container.fullscreen.\(project.name)", action: onFullscreen)
                 headerButton("minus", label: "workspace.container.close", id: "container.close.\(project.name)", action: onClose)
                 layoutMenu
-                if !project.namedGrids.isEmpty { gridMenu }
+                if !project.openGrids.isEmpty { gridMenu }
             }
             .opacity(webHovered ? 1 : 0)
             .allowsHitTesting(webHovered)
@@ -83,7 +83,7 @@ struct ContainerHeader: View {
                 .foregroundStyle(theme[metrics.isWebInterface || isSelected ? .fg : .fgMuted])
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if !project.namedGrids.isEmpty { gridMenu }
+            if !project.openGrids.isEmpty { gridMenu }
             layoutMenu
             if !isFullscreen {
                 headerButton("sidebar.left", label: "workspace.container.collapse", id: "container.collapse.\(project.name)",
@@ -128,7 +128,7 @@ struct ContainerHeader: View {
             }
             WebMenuDivider()
             Button("workspace.layout.design", action: onDesignLayout)
-            if project.namedGrids.isEmpty {
+            if project.openGrids.isEmpty {
                 Button("projectGrid.newEllipsis") { onGrid(.new) }
             }
         } label: {
@@ -152,7 +152,7 @@ struct ContainerHeader: View {
                 Button { onGrid(.activate(nil)) } label: {
                     WebMenuCheckRow(title: Text("projectGrid.main"), symbol: "square.grid.2x2", selected: project.shownGridID == nil)
                 }
-                ForEach(project.namedGrids) { grid in
+                ForEach(project.openGrids) { grid in
                     Button { onGrid(.activate(grid.id)) } label: {
                         WebMenuCheckRow(title: Text(verbatim: grid.name), symbol: "square.grid.2x2",
                             selected: project.shownGridID == grid.id)
@@ -161,7 +161,7 @@ struct ContainerHeader: View {
             } else {
                 Picker(selection: Binding(get: { project.shownGridID }, set: { onGrid(.activate($0)) })) {
                     Text("projectGrid.main").tag(ProjectGridID?.none)
-                    ForEach(project.namedGrids) { grid in
+                    ForEach(project.openGrids) { grid in
                         Text(verbatim: grid.name).tag(Optional(grid.id))
                     }
                 } label: {

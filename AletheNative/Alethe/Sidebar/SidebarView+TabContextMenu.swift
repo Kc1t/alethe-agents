@@ -19,10 +19,10 @@ struct TabContextMenu: View {
 
     @ViewBuilder private var webMenu: some View {
         if let pane = actions.workspace.document.paneHolding(tab.id)?.pane {
-            if !project.namedGrids.isEmpty {
+            if !project.openGrids.isEmpty {
                 WebSubmenu("pane.moveToGrid") {
                     Button("projectGrid.main") { move(pane.id, to: nil) }
-                    ForEach(project.namedGrids) { grid in
+                    ForEach(project.openGrids) { grid in
                         Button { move(pane.id, to: grid.id) } label: { Text(verbatim: grid.name) }
                     }
                 }
@@ -144,11 +144,11 @@ struct TabContextMenu: View {
                     environment.focusModePaneID = pane.id
                 }
             }
-            if !project.namedGrids.isEmpty {
+            if !project.openGrids.isEmpty {
                 WebSubmenu("pane.moveToGrid") {
                     SidebarMenuButton("projectGrid.main", symbol: "square.grid.2x2") { move(pane.id, to: nil) }
                         .disabled(pane.gridID == nil)
-                    ForEach(project.namedGrids) { grid in
+                    ForEach(project.openGrids) { grid in
                         Button { move(pane.id, to: grid.id) } label: { Text(verbatim: grid.name) }
                             .disabled(pane.gridID == grid.id)
                     }

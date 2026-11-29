@@ -31,7 +31,9 @@ struct FindJumpSheet: View {
     }
 
     private var items: [Item] {
-        let terminals = document.projects.flatMap { project in project.panes.flatMap { $0.tabs.map { Item.terminal($0.id) } } }
+        let terminals = document.projects.flatMap { project in
+            project.panes.filter { !project.isArchived($0) }.flatMap { $0.tabs.map { Item.terminal($0.id) } }
+        }
         let projects = document.projects.map { Item.project($0.id) }
         let commands = JumpCommand.allCases.filter { $0.isAvailable(document) }.map(Item.command)
         let plugin = pluginCommands.map { Item.plugin($0.id) }

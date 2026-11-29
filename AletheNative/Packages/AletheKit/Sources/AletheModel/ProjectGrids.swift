@@ -22,6 +22,7 @@ public struct ProjectGrid: Codable, Hashable, Sendable, Identifiable {
     public var layoutMode: PaneLayoutMode?
     public var gridLayout: CustomGrid?
     public var gridLayoutHistory: [CustomGridHistoryEntry]?
+    public var archived: Bool?
 
     public init(id: ProjectGridID = .make(), name: String, layoutMode: PaneLayoutMode? = nil,
                 gridLayout: CustomGrid? = nil, gridLayoutHistory: [CustomGridHistoryEntry]? = nil) {
@@ -37,7 +38,7 @@ extension Project {
     public var namedGrids: [ProjectGrid] { grids ?? [] }
 
     public var shownGridID: ProjectGridID? {
-        activeGridID.flatMap { id in namedGrids.contains { $0.id == id } ? id : nil }
+        activeGridID.flatMap { id in openGrids.contains { $0.id == id } ? id : nil }
     }
 
     public var visiblePanes: [Pane] {
@@ -122,7 +123,8 @@ extension WorkspaceDocument {
     }
 
     public mutating func activateGrid(_ gridID: ProjectGridID?, in projectID: ProjectID) {
-        guard let project = project(projectID), gridID == nil || project.namedGrids.contains(where: { $0.id == gridID }) else { return }
+        guard let project = project(projectID),
+              gridID == nil || project.openGrids.contains(where: { $0.id == gridID }) else { return }
         if project.activeGridID != gridID { updateProject(projectID) { $0.activeGridID = gridID } }
         open(projectID)
         if let focused = workspace.focusedPaneID, self.pane(focused)?.project.id == projectID,
@@ -134,7 +136,7 @@ extension WorkspaceDocument {
 
     public mutating func movePane(_ paneID: PaneID, toGrid gridID: ProjectGridID?) {
         guard let (project, pane) = pane(paneID), pane.gridID != gridID,
-              gridID == nil || project.namedGrids.contains(where: { $0.id == gridID }) else { return }
+              gridID == nil || project.openGrids.contains(where: { $0.id == gridID }) else { return }
         updateProject(project.id) { project in
             if var grids = project.grids {
                 for index in grids.indices { grids[index].gridLayout?.cells.removeValue(forKey: paneID.rawValue) }
@@ -161,6 +163,7 @@ extension WorkspaceDocument {
     }
 
     mutating func reveal(_ paneID: PaneID) {
+        restoreGrid(holding: paneID)
         guard let (project, pane) = pane(paneID) else { return }
         let grid = pane.gridID.flatMap { id in project.namedGrids.contains { $0.id == id } ? id : nil }
         if project.shownGridID != grid { updateProject(project.id) { $0.activeGridID = grid } }

@@ -39,7 +39,9 @@ extension WorkspaceDocument {
     }
 
     public var disabledTabIDs: Set<TabID> {
-        Set(projects.flatMap(\.panes).filter(\.isDisabled).flatMap { $0.tabs.map(\.id) })
+        Set(projects.flatMap { project in
+            project.panes.filter { $0.isDisabled || project.isArchived($0) }.flatMap { $0.tabs.map(\.id) }
+        })
     }
 }
 

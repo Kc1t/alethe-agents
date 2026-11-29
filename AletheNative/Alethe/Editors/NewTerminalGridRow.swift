@@ -23,7 +23,7 @@ struct NewTerminalGridRow: View {
     }
 
     private var options: [NewTerminalGridChoice.Target] {
-        [.main] + project.namedGrids.map { .grid($0.id) } + [.new]
+        [.main] + project.openGrids.map { .grid($0.id) } + [.new]
     }
 
     private var nameField: some View {

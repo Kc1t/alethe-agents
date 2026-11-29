@@ -92,7 +92,7 @@ struct WorkspaceView: View {
         guard metrics.isWebInterface, let document = environment.workspace?.document,
               document.activeWorkspaceTab?.webPaneID == nil, !document.workspace.flat,
               let id = document.workspace.selectedProjectID, document.workspace.openProjectIDs.contains(id),
-              let project = document.project(id), !project.namedGrids.isEmpty,
+              let project = document.project(id), !project.namedGrids.isEmpty || !project.panes.isEmpty,
               !ProjectGridTabsVisibility.isHidden(id, in: hiddenGridTabs) else { return nil }
         return project
     }
