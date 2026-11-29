@@ -14,14 +14,9 @@ struct SidebarListAppearance: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         if metrics.isWebInterface {
-            content.listStyle(.plain)
+            content
                 .scrollBounceBehavior(.basedOnSize)
-                .listItemTint(.clear)
-                .contentMargins(.horizontal, 0, for: .scrollContent)
-                .scrollContentBackground(.hidden)
                 .webScrollStyle()
-                .environment(\.defaultMinListRowHeight, 0)
-                .contentMargins(.top, metrics.size(4), for: .scrollContent)
                 .contentMargins(.bottom, metrics.size(10), for: .scrollContent)
                 .background(theme[.bg])
         } else { content.listStyle(.sidebar) }
@@ -92,12 +87,9 @@ struct SidebarDisclosure<Content: View, Label: View>: View {
                     .padding(.trailing, metrics.size(isGroup ? 6 : 8))
                     .padding(.bottom, metrics.size(isGroup ? 5 : 4))
                 }
-                .listRowInsets(EdgeInsets(top: 0, leading: metrics.size(8 + CGFloat(depth) * (metrics.style == .clean ? 11 : 10)),
-                                          bottom: 0, trailing: metrics.size(8)))
-                .listRowSeparator(.hidden)
-                .listRowBackground(theme[.bg])
             if binding.wrappedValue {
                 content.environment(\.sidebarGroupDepth, depth + (isGroup ? 1 : 0))
+                    .padding(.leading, metrics.size(isGroup ? (metrics.style == .clean ? 11 : 10) : 0))
                     .environment(\.sidebarFirstRootGroup, inheritedFirstRootGroup || firstRootGroup)
                     .transition(metrics.reducesMotion ? .identity : .opacity.animation(
                         Motion.SidebarEffect.collapseOpacity.animation(reduceMotion: false)))
@@ -181,10 +173,6 @@ struct SidebarWebRow: ViewModifier {
                                 : 7) + CGFloat(level) * (metrics.style == .clean ? 11 : 10)))
                     }
                 }
-                .listRowInsets(EdgeInsets(top: 0, leading: metrics.size(8 + CGFloat(depth) * (metrics.style == .clean ? 11 : 10)),
-                                          bottom: 0, trailing: metrics.size(8)))
-                .listRowSeparator(.hidden)
-                .listRowBackground(theme[.bg])
                 .modifier(SidebarWebTerminalBodyDrop(enabled: kind == .terminal, project: project))
         } else { content }
     }
@@ -218,9 +206,5 @@ struct SidebarWebGroupEmpty: View {
                         .offset(x: -metrics.size((metrics.style == .clean ? 8 : 7) + CGFloat(level) * (metrics.style == .clean ? 11 : 10)))
                 }
             }
-            .listRowInsets(EdgeInsets(top: 0, leading: metrics.size(8 + CGFloat(depth) * (metrics.style == .clean ? 11 : 10)),
-                                      bottom: 0, trailing: metrics.size(8)))
-            .listRowSeparator(.hidden)
-            .listRowBackground(theme[.bg])
     }
 }

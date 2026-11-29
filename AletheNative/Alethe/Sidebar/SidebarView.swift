@@ -13,6 +13,7 @@ struct SidebarView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.undoManager) private var undoManager
     @Environment(\.metrics) private var metrics
+    @Environment(\.theme) private var theme
 
     var body: some View {
         if let workspace = environment.workspace {
@@ -73,6 +74,52 @@ struct SidebarView: View {
         let projectIDs = doc.ungroupedProjectIDs.filter {
             !metrics.isWebInterface || SidebarProjectVisibility.visible(doc.project($0), reveal: revealHidden)
         }
+        return Group {
+            if metrics.isWebInterface {
+                webList(doc, projectIDs: projectIDs, actions: actions)
+            } else { nativeList(workspace, projectIDs: projectIDs, actions: actions) }
+        }
+        .modifier(SidebarListAppearance())
+        .modifier(SidebarWebDropSurface(actions: actions))
+        .environment(\.sidebarRowSize, metrics.style == .clean ? .small : .medium)
+        .accessibilityIdentifier("sidebar.list")
+        .modifier(SidebarNativeFolderDrop(actions: actions))
+        .webContextMenu {
+            SidebarMenuButton("menu.file.newProject", symbol: "plus") { environment.editorRequest = .newProject(.ungrouped) }
+            SidebarMenuButton("sidebar.addProject", symbol: "folder.badge.plus") { actions.chooseFolders() }
+            SidebarMenuButton("menu.file.newGroup", symbol: "folder.badge.plus") { environment.editorRequest = .newGroup(parent: nil) }
+            if metrics.isWebInterface {
+                visibilityControls(workspace)
+            }
+        }
+    }
+
+    private func webList(_ doc: WorkspaceDocument, projectIDs: [ProjectID], actions: SidebarActions) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Group {
+                    ForEach(doc.childGroups(of: nil).filter {
+                        !SidebarProjectVisibility.containsGroup(archivedGroups, group: $0.id,
+                                                                profile: environment.profileID)
+                    }) { group in
+                        GroupRow(group: group, actions: actions)
+                    }
+                    if projectIDs.isEmpty { SidebarUngroupedDropArea(actions: actions) }
+                    ForEach(projectIDs, id: \.self) { id in
+                        if let project = doc.project(id) { ProjectRow(project: project, actions: actions) }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.leading, metrics.size(8) + 8)
+            .padding(.trailing, metrics.size(8) + 9)
+            .background(theme[.bg])
+        }
+    }
+
+    private func nativeList(_ workspace: WorkspaceModel, projectIDs: [ProjectID],
+                            actions: SidebarActions) -> some View {
+        let doc = workspace.document
         return List(selection: selection(workspace, actions)) {
             Section {
                 if doc.projects.isEmpty && doc.groups.isEmpty {
@@ -86,46 +133,25 @@ struct SidebarView: View {
                     .padding(metrics.space(.s))
                     .accessibilityIdentifier("sidebar.empty")
                 }
-                ForEach(doc.childGroups(of: nil).filter {
-                    !metrics.isWebInterface || !SidebarProjectVisibility.containsGroup(archivedGroups, group: $0.id,
-                        profile: environment.profileID)
-                }) { group in
+                ForEach(doc.childGroups(of: nil)) { group in
                     GroupRow(group: group, actions: actions)
                 }
-                .onInsert(of: metrics.isWebInterface ? [] : [.plainText]) { index, providers in
+                .onInsert(of: [.plainText]) { index, providers in
                     SidebarDrag.load(providers) { actions.insertGroup($0, under: nil, at: index) }
-                }
-                if metrics.isWebInterface && projectIDs.isEmpty {
-                    SidebarUngroupedDropArea(actions: actions)
                 }
                 ForEach(projectIDs, id: \.self) { id in
                     if let project = doc.project(id) {
                         ProjectRow(project: project, actions: actions)
                     }
                 }
-                .onMove(perform: metrics.isWebInterface ? nil : { source, destination in actions.reorder(in: .ungrouped,
-                    from: source, to: destination, visibleIDs: nil)
-                })
-                .onInsert(of: metrics.isWebInterface ? [] : [.plainText]) { index, providers in
-                    SidebarDrag.load(providers) { actions.insert($0, into: .ungrouped,
-                        at: metrics.isWebInterface ? actions.insertionIndex(index, in: .ungrouped, visibleIDs: projectIDs) : index)
-                    }
+                .onMove { source, destination in
+                    actions.reorder(in: .ungrouped, from: source, to: destination, visibleIDs: nil)
+                }
+                .onInsert(of: [.plainText]) { index, providers in
+                    SidebarDrag.load(providers) { actions.insert($0, into: .ungrouped, at: index) }
                 }
             } header: {
-                if !metrics.isWebInterface { SidebarProjectsHeader(actions: actions) }
-            }
-        }
-        .modifier(SidebarListAppearance())
-        .modifier(SidebarWebDropSurface(actions: actions))
-        .environment(\.sidebarRowSize, metrics.style == .clean ? .small : .medium)
-        .accessibilityIdentifier("sidebar.list")
-        .modifier(SidebarNativeFolderDrop(actions: actions))
-        .webContextMenu {
-            SidebarMenuButton("menu.file.newProject", symbol: "plus") { environment.editorRequest = .newProject(.ungrouped) }
-            SidebarMenuButton("sidebar.addProject", symbol: "folder.badge.plus") { actions.chooseFolders() }
-            SidebarMenuButton("menu.file.newGroup", symbol: "folder.badge.plus") { environment.editorRequest = .newGroup(parent: nil) }
-            if metrics.isWebInterface {
-                visibilityControls(workspace)
+                SidebarProjectsHeader(actions: actions)
             }
         }
     }
