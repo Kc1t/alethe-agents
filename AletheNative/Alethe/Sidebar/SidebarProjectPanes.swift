@@ -8,12 +8,13 @@ struct SidebarProjectPanes: View {
     @AppStorage("sidebar.web.collapsedGrids") private var collapsedGrids = ""
 
     var body: some View {
-        if project.namedGrids.isEmpty {
-            rows(project.panes)
+        if project.openGrids.isEmpty {
+            rows(project.panes(in: nil))
         } else {
             section(nil, name: String(localized: "projectGrid.main"))
-            ForEach(project.namedGrids) { grid in section(grid.id, name: grid.name) }
+            ForEach(project.openGrids) { grid in section(grid.id, name: grid.name) }
         }
+        if !project.archivedGrids.isEmpty { SidebarArchivedGrids(project: project, actions: actions) }
     }
 
     @ViewBuilder private func section(_ grid: ProjectGridID?, name: String) -> some View {
@@ -131,6 +132,10 @@ private struct SidebarGridHeader: View {
             SidebarMenuButton("projectGrid.web.rename", symbol: "pencil") {
                 ProjectGridPrompts.renameGrid(grid, in: project.id, workspace: actions.workspace,
                                          undoManager: actions.undoManager)
+            }
+            SidebarMenuButton("projectGrid.web.archive", symbol: "archivebox") {
+                ProjectGridArchive.archive(grid, in: project.id, environment: environment, workspace: actions.workspace,
+                                           undoManager: actions.undoManager)
             }
             SidebarMenuButton("projectGrid.web.delete", symbol: "trash", role: .destructive) {
                 ProjectGridPrompts.deleteGrid(grid, in: project.id, workspace: actions.workspace,

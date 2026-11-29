@@ -65,6 +65,7 @@ extension WorkspaceDocument {
     }
 
     public mutating func focusWebPane(_ id: PaneID) {
+        restoreGrid(holding: id)
         guard let (project, pane) = pane(id) else { return }
         if !webPaneIsVisible(id) {
             updateProject(project.id) { $0.activeGridID = pane.gridID }
@@ -76,6 +77,7 @@ extension WorkspaceDocument {
     }
 
     public mutating func openWebPane(_ id: PaneID) {
+        restoreGrid(holding: id)
         guard let (project, _) = pane(id) else { return }
         if workspace.activeTabID != nil { syncActiveTab() }
         if let tab = workspace.tabs.first(where: { $0.webPaneID == id }) {

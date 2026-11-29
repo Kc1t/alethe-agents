@@ -109,9 +109,13 @@ public enum WebProjectFile {
         project.grids = raw["grids"]?.arrayValue?.compactMap { value in
             guard let grid = value.objectValue, let id = grid["id"]?.stringValue, id != "default",
                   let name = grid["name"]?.stringValue else { return nil }
-            return ProjectGrid(id: ProjectGridID(rawValue: id), name: name,
-                               layoutMode: grid["layoutMode"]?.stringValue.flatMap(PaneLayoutMode.init(rawValue:)),
-                               gridLayout: decodeValue(grid["gridLayout"]), gridLayoutHistory: decodeValue(grid["gridLayoutHistory"]))
+            var decoded = ProjectGrid(id: ProjectGridID(rawValue: id), name: name,
+                                      layoutMode: grid["layoutMode"]?.stringValue
+                                        .flatMap(PaneLayoutMode.init(rawValue:)),
+                                      gridLayout: decodeValue(grid["gridLayout"]),
+                                      gridLayoutHistory: decodeValue(grid["gridLayoutHistory"]))
+            decoded.archived = boolean(grid["archived"])
+            return decoded
         }
         if let main = raw["grids"]?.arrayValue?.compactMap(\.objectValue).first(where: { $0["id"]?.stringValue == "default" }) {
             project.layoutMode = main["layoutMode"]?.stringValue.flatMap(PaneLayoutMode.init(rawValue:))

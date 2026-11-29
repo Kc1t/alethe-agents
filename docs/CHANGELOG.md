@@ -10,6 +10,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Grid archive and tab options (macOS)
+- Archive a grid and restore it later with its terminals, layout and sessions. Grid tabs can be dragged to reorder and
+  hidden, and an options button at the end of the bar, or a right-click on its empty area, opens Manage grids.
+
 ### Projects sidebar (macOS)
 - Scrolling the projects sidebar no longer changes the list height, which made it jump, and hovering redraws less.
 

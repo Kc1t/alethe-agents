@@ -21,6 +21,11 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
   plugin; catalog plugins that do not run on macOS are hidden until asked for. See MD-030.
 
 ### Grid
+- [Mac-only] Archive a grid from its tab or sidebar menu and restore it later with its terminals, layout and sessions.
+  Grid tabs also show when a project only has Main, and double-clicking a tab renames it. See MD-029.
+- [Mac-only] Drag a grid tab to reorder it, hide a tab from its right-click menu, and use the options button shown at
+  the end of the bar on hover, or right-click the bar's empty area, to create grids and open Manage grids, which lists
+  open and archived grids to show, hide, archive or restore. See MD-031.
 - [Mac-only] Expand the focused terminal: with five or more terminals on screen, every terminal header shows an
   expand button that makes that terminal's column and row larger and the others smaller. Clicking another terminal
   shifts the extra space to it, with an animation; the expanded terminal's button (lit) turns the mode off. The same

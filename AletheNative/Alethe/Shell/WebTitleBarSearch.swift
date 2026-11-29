@@ -35,7 +35,7 @@ struct WebTitleBarSearch: View {
                 symbol: "command", shortcut: $0.keyEquivalent.map { "⌘" + $0.uppercased() }, pluginID: $0.id)
         }
         let terminals = workspace.document.projects.flatMap { project in
-            project.panes.flatMap { pane in pane.tabs.map { tab in
+            project.panes.filter { !project.isArchived($0) }.flatMap { pane in pane.tabs.map { tab in
                 Hit(id: tab.id.rawValue, title: tab.title ?? AgentLabels.name(for: tab.agent), group: project.name,
                     symbol: "terminal", agent: tab.agent, directory: tab.workingDirectory ?? project.folder, tab: tab.id)
             }

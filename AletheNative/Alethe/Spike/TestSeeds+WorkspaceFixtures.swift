@@ -12,6 +12,7 @@ extension TestSeeds {
         "panes": seedPanesFixture,
         "focusExpand": seedFocusExpandFixture,
         "grid": seedGridFixture,
+        "gridTabs": seedGridTabsFixture,
         "subtabs": seedSubtabsFixture,
         "markdown": seedMarkdownFixture,
         "media": seedMediaFixture,
@@ -90,6 +91,17 @@ extension TestSeeds {
         for title in ["one", "two", "three", "four", "five", "six"] {
             doc.addPane(to: api, tab: PaneTab(agent: "shell", title: title))
         }
+    }
+
+    private static func seedGridTabsFixture(_ name: String, into doc: inout WorkspaceDocument) {
+        let api = doc.addProject(name: "api", folder: "/private/tmp", color: .orange)
+        doc.addPane(to: api, tab: PaneTab(agent: "shell", title: "main"))
+        for title in ["Review", "Deploy", "Scratch", "Old"] {
+            let grid = doc.createGrid(named: title, in: api)
+            doc.addPane(to: api, tab: PaneTab(agent: "shell", title: title.lowercased()))
+            if title == "Old", let grid { doc.archiveGrid(grid, in: api) }
+        }
+        doc.activateGrid(nil, in: api)
     }
 
     private static func seedGridFixture(_ name: String, into doc: inout WorkspaceDocument) {

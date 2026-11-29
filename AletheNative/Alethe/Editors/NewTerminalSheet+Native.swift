@@ -48,10 +48,10 @@ extension NewTerminalSheet {
                         gridChoice = NewTerminalGridChoice(project?.shownGridID)
                         loadWorktreeDefaults()
                     }
-                if let project, !project.namedGrids.isEmpty {
+                if let project, !project.openGrids.isEmpty {
                     Picker(selection: $gridChoice.target) {
                         Text("projectGrid.main").tag(NewTerminalGridChoice.Target.main)
-                        ForEach(project.namedGrids) { grid in
+                        ForEach(project.openGrids) { grid in
                             Text(verbatim: grid.name).tag(NewTerminalGridChoice.Target.grid(grid.id))
                         }
                     } label: { Text("newTerminal.grid") }
