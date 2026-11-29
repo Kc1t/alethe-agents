@@ -13,6 +13,10 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 - [Mac-different] Typing with the link popup open closes it and every key, including space, reaches the terminal.
   See MD-028.
 
+### Plugins
+- [Mac-different] The plugins panel has Installed and Browse pages, one filter button and a switch per installed
+  plugin; catalog plugins that do not run on macOS are hidden until asked for. See MD-030.
+
 ### Grid
 - [Mac-only] Expand the focused terminal: with five or more terminals on screen, every terminal header shows an
   expand button that makes that terminal's column and row larger and the others smaller. Clicking another terminal

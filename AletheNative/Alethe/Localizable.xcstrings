@@ -38439,54 +38439,6 @@
         }
       }
     },
-    "rightSidebar.plugins.off" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desativado"
-          }
-        }
-      }
-    },
-    "rightSidebar.plugins.installed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installed"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalado"
-          }
-        }
-      }
-    },
-    "rightSidebar.plugins.manage" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage installed plugins"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gerenciar plugins instalados"
-          }
-        }
-      }
-    },
     "rightSidebar.web.prs" : {
       "localizations" : {
         "en" : {
@@ -49473,22 +49425,6 @@
         }
       }
     },
-    "plugins.web.available" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disponíveis"
-          }
-        }
-      }
-    },
     "plugins.web.updates" : {
       "localizations" : {
         "en" : {
@@ -49501,38 +49437,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atualizações"
-          }
-        }
-      }
-    },
-    "plugins.web.catalog" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catalog"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catálogo"
-          }
-        }
-      }
-    },
-    "plugins.web.relevance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relevance"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relevância"
           }
         }
       }
@@ -50912,6 +50816,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar abas dos grids"
+          }
+        }
+      }
+    },
+    "plugins.web.noneForMac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other catalog plugins do not run on macOS yet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os outros plugins do catálogo ainda não rodam no macOS."
+          }
+        }
+      }
+    },
+    "plugins.web.showUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %ld unavailable"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar %ld indisponíveis"
+          }
+        }
+      }
+    },
+    "plugins.web.hideUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide unavailable"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar indisponíveis"
           }
         }
       }
