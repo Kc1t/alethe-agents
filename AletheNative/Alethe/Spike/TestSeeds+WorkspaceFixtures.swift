@@ -6,6 +6,7 @@ import Foundation
 extension TestSeeds {
     static let workspaceFixtures: [String: @Sendable (String, inout WorkspaceDocument) -> Void] = [
         "sidebar": seedSidebarFixture,
+        "sidebarLarge": seedSidebarLargeFixture,
         "cliOpen": seedCliOpenFixture,
         "terminals": seedTerminalsFixture,
         "panes": seedPanesFixture,
@@ -41,6 +42,26 @@ extension TestSeeds {
         doc.addProject(name: "beta", folder: "/private/tmp", color: .blue, in: .group(work))
         doc.addProject(name: "client-site", folder: "/private/tmp", color: .teal, in: .group(clients))
         doc.addProject(name: "scratch", folder: "/private/tmp", color: .pink)
+    }
+
+    private static func seedSidebarLargeFixture(_ name: String, into doc: inout WorkspaceDocument) {
+        for groupIndex in 0..<4 {
+            let group = doc.addGroup(name: "Group \(groupIndex)", color: .purple)
+            for projectIndex in 0..<6 {
+                let project = doc.addProject(name: "project-\(groupIndex)-\(projectIndex)", folder: "/private/tmp",
+                                             color: .orange, in: .group(group))
+                for title in ["one", "two", "three"] {
+                    doc.addPane(to: project, tab: PaneTab(agent: "shell", title: title))
+                }
+                if projectIndex.isMultiple(of: 2) {
+                    doc.createGrid(named: "Review", in: project)
+                    doc.addPane(to: project, tab: PaneTab(agent: "shell", title: "four"))
+                    doc.activateGrid(nil, in: project)
+                }
+                doc.setProjectDisabled(project, true)
+                doc.close(project)
+            }
+        }
     }
 
     private static func seedCliOpenFixture(_ name: String, into doc: inout WorkspaceDocument) {

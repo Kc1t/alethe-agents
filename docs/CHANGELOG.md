@@ -10,6 +10,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Projects sidebar (macOS)
+- Scrolling the projects sidebar no longer changes the list height, which made it jump, and hovering redraws less.
+
 ### Plugins panel (macOS)
 - The plugins panel has Installed and Browse pages, a single filter button and a switch per installed plugin.
 

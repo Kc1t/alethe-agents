@@ -7,7 +7,6 @@ import AppKit
 import SwiftUI
 
 struct ProjectRow: View {
-    @State private var dropInside = false
     @AppStorage("sidebar.web.collapsedProjects") private var collapsedProjects = "[]"
     let project: Project
     let actions: SidebarActions
@@ -15,15 +14,13 @@ struct ProjectRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.metrics) private var metrics
     @State private var merges = ProjectMergeWatcher()
-    @State private var hovering = false
-    @State private var dropTarget = false
 
     var body: some View {
         let tabs = project.panes.flatMap(\.tabs)
         let planning = environment.gsdSync.sessions(of: project.id)
         Group {
             if !metrics.isWebInterface && tabs.isEmpty && merges.sessions.isEmpty && planning.isEmpty {
-                label
+                ProjectRowLabel(project: project, actions: actions)
             } else {
                 SidebarDisclosure(isGroup: false, item: .project(project.id), isExpanded: metrics.isWebInterface ? Binding(
                     get: { !SidebarProjectVisibility.contains(collapsedProjects, project: project.id, profile: environment.profileID) },
@@ -45,7 +42,7 @@ struct ProjectRow: View {
                         SidebarPlanningStatus(session: session)
                     }
                 } label: {
-                    label
+                    ProjectRowLabel(project: project, actions: actions)
                 }
             }
         }
@@ -54,8 +51,19 @@ struct ProjectRow: View {
             await merges.watch(folder: URL(filePath: project.folder, directoryHint: .isDirectory), projectID: project.id)
         }
     }
+}
 
-    private var label: some View {
+private struct ProjectRowLabel: View {
+    let project: Project
+    let actions: SidebarActions
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.theme) private var theme
+    @Environment(\.metrics) private var metrics
+    @State private var hovering = false
+    @State private var dropTarget = false
+    @State private var dropInside = false
+
+    var body: some View {
         let doc = actions.workspace.document
         let dimmed = doc.isProjectDisabled(project.id) || doc.isSuspended(project.id)
         let selected = doc.workspace.selectedProjectID == project.id

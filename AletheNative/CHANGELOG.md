@@ -13,6 +13,9 @@ baseline lacks is tagged `[Mac-only]`, one about a baseline feature that works d
 - [Mac-different] Typing with the link popup open closes it and every key, including space, reaches the terminal.
   See MD-028.
 
+### Sidebar
+- Fixed the projects sidebar jumping while scrolling: rows now keep their exact height instead of being estimated.
+
 ### Plugins
 - [Mac-different] The plugins panel has Installed and Browse pages, one filter button and a switch per installed
   plugin; catalog plugins that do not run on macOS are hidden until asked for. See MD-030.
