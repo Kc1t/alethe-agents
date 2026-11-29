@@ -10,6 +10,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Link popup (macOS)
+- Typing while the link popup is open closes it and the keys, including space, reach the terminal.
+
 ### Terminal drag grip (macOS)
 - Hovering a terminal's header shows a drag grip next to its logo; drag it to move the terminal around the grid.
 

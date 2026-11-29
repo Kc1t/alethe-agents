@@ -70,7 +70,8 @@ struct WebMenuMonitor: NSViewRepresentable {
             guard let view, let window = view.window, event.window === window else { return false }
             let host = WebMenuHost.shared
             if case .keyDown = event.type {
-                return host.presentation != nil && key(event, host: host)
+                guard let presentation = host.presentation else { return false }
+                return presentation.capturesKeyboard ? key(event, host: host) : passThrough(event, host: host)
             } else if case .rightMouseDown = event.type {
                 return rightClick(event, view: view, window: window, host: host)
             } else if event.type == .leftMouseDown && event.modifierFlags.contains(.control) {
@@ -94,6 +95,12 @@ struct WebMenuMonitor: NSViewRepresentable {
             host.present(at: CGPoint(x: point.x, y: view.isFlipped ? point.y : view.bounds.height - point.y),
                          content: content())
             return true
+        }
+
+        private func passThrough(_ event: NSEvent, host: WebMenuHost) -> Bool {
+            guard !event.modifierFlags.contains(.command) else { return false }
+            host.dismiss()
+            return event.keyCode == 53
         }
 
         private func key(_ event: NSEvent, host: WebMenuHost) -> Bool {
