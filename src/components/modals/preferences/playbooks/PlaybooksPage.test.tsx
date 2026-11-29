@@ -120,6 +120,29 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
     )
   })
 
+  it('saves the edited routing even after viewing another preset', async () => {
+    const { container } = render(<PlaybooksPage />)
+    await screen.findByText('Narrow task?')
+
+    fireEvent.click(screen.getByRole('button', { name: /Economy/ }))
+    const builder = await waitFor(() => {
+      const node = container.querySelector('[data-node="role:builder"]')
+      if (!node) throw new Error('builder role not drawn')
+      return node
+    })
+    fireEvent.pointerDown(builder, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerUp(builder, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'read-only' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /Performance/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(orchestratorSavePlaybooks).toHaveBeenCalledTimes(1))
+    const saved = vi.mocked(orchestratorSavePlaybooks).mock.calls[0][0]
+    expect(saved).toContain('basedOn: economy')
+    expect(saved).toMatch(/name: builder, agent: codex[^\n]*readOnly: true/)
+  })
+
   it('changes a rule for every role on the active profile only', async () => {
     render(<PlaybooksPage />)
     await screen.findByText('Narrow task?')

@@ -607,6 +607,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Playbooks task routing keeps your edits.** Saving now writes the routing preset you edited,
+  not the last one you clicked to look at, so the edits are there the next time you open Task
+  routing.
 - ai-memory installs accept Unix archives with a root directory entry, find manually installed
   binaries outside the app PATH, and avoid duplicating Claude Code capture hooks already configured.
 - **Light terminal contrast.** Light themes, including plugin themes, enforce a WCAG-AA contrast

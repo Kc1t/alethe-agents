@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(playbooks): save the routing preset that was edited, not the last one viewed
+  - Files: `src/components/modals/preferences/playbooks/PlaybooksEditor.tsx`
+  - Contract: the `routing` block in `alethe-playbooks.yaml` follows the routing preset last edited; opening a preset to look at it no longer changes `basedOn`
+
 - `pending` · `contract` · feat(terminal): preserve pane scroll and make Claude Code fullscreen rendering optional
   - Commit: Merge pull request #322 from MarkHiarley/fix/terminal-scroll-ownership
   - Also: `9135adde` fix(terminal): keep a pane's scroll with the reader; `8657a542` feat(terminal): make Claude Code's fullscreen renderer a preference; `0d1f31da` fix(terminal): close the gaps found porting #322

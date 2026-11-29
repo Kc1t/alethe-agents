@@ -135,7 +135,10 @@ export function PlaybooksEditor({
   const touch = (global = false) => {
     const current = workflowNow(s)
     if (global) s.globalEdited = true
-    else current.edited = true
+    else {
+      current.edited = true
+      if (current.kind === 'routing') s.routingWf = current.id
+    }
     if (current.kind === 'playbook') applyDoc(current)
     bump()
   }
@@ -177,7 +180,6 @@ export function PlaybooksEditor({
 
   const openWorkflow = (w: Workflow) => {
     s.wf = w.id
-    if (w.kind === 'routing') s.routingWf = w.id
     setSelectedId(null)
     animate()
     bump()
