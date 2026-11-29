@@ -2,6 +2,31 @@ import AletheDesign
 import AlethePluginKit
 import SwiftUI
 
+struct PluginWebToggle: View {
+    let name: String
+    let isOn: Bool
+    let action: () -> Void
+    @Environment(\.metrics) private var metrics
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Capsule().fill(theme[isOn ? .accentSoft : .bgElevated])
+                .overlay(Capsule().strokeBorder(theme[isOn ? .accentBorder : .borderStrong],
+                                                lineWidth: metrics.size(1)))
+                .overlay(alignment: isOn ? .trailing : .leading) {
+                    Circle().fill(theme[isOn ? .accent : .fgFaint])
+                        .frame(width: metrics.size(12), height: metrics.size(12)).padding(metrics.size(3))
+                }
+                .frame(width: metrics.size(32), height: metrics.size(18))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(Text(isOn ? "settings.web.reference.market.stateEnabled"
+            : "settings.web.reference.market.stateDisabled"))
+    }
+}
+
 struct PluginInstalledWebRow: View {
     let record: PluginHost.Record
     let host: PluginHost
@@ -30,20 +55,10 @@ struct PluginInstalledWebRow: View {
                 HStack(spacing: metrics.size(8)) {
                     Text(record.isEnabled ? "settings.web.reference.market.stateEnabled" : "settings.web.reference.market.stateDisabled")
                         .font(metrics.font(size: 10)).foregroundStyle(theme[.fgFaint])
-                    Button {
+                    PluginWebToggle(name: record.manifest.name, isOn: record.isEnabled) {
                         Task { do { try await host.setEnabled(!record.isEnabled, for: record.id) } catch { failed = true } }
-                    } label: {
-                        Capsule().fill(theme[record.isEnabled ? .accentSoft : .bgElevated])
-                            .overlay(Capsule().strokeBorder(theme[record.isEnabled ? .accentBorder : .borderStrong],
-                                lineWidth: metrics.size(1)))
-                            .overlay(alignment: record.isEnabled ? .trailing : .leading) {
-                                Circle().fill(theme[record.isEnabled ? .accent : .fgFaint])
-                                    .frame(width: metrics.size(12), height: metrics.size(12)).padding(metrics.size(3))
-                            }.frame(width: metrics.size(32), height: metrics.size(18))
-                    }.buttonStyle(.plain).accessibilityLabel(Text(verbatim: record.manifest.name))
-                        .accessibilityValue(Text(record.isEnabled ? "settings.web.reference.market.stateEnabled"
-                            : "settings.web.reference.market.stateDisabled"))
-                        .accessibilityIdentifier("settings.plugins.\(record.id)")
+                    }
+                    .accessibilityIdentifier("settings.plugins.\(record.id)")
                 }
             }
             VStack(alignment: .leading, spacing: metrics.size(8)) {

@@ -10,6 +10,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Plugins panel (macOS)
+- The plugins panel has Installed and Browse pages, a single filter button and a switch per installed plugin.
+
 ### Link popup (macOS)
 - Typing while the link popup is open closes it and the keys, including space, reach the terminal.
 

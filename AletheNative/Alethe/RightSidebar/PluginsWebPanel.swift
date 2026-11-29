@@ -3,208 +3,233 @@ import AlethePluginKit
 import SwiftUI
 
 struct PluginsWebPanel: View {
+    private enum Page { case installed, explore }
+    private enum Filter: CaseIterable {
+        case all, enabled, disabled, updates
+        var title: LocalizedStringKey {
+            if self == .enabled { return "settings.web.reference.market.stateEnabled" }
+            if self == .disabled { return "settings.web.reference.market.stateDisabled" }
+            return self == .updates ? "plugins.web.updates" : "plugins.web.all"
+        }
+    }
+
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.metrics) private var metrics
     @Environment(\.theme) private var theme
-    @State private var query = ""
     @FocusState private var searchFocused: Bool
-
     @State private var model = PluginCatalogWebModel()
+    @State private var query = ""
+    @State private var page = Page.installed
+    @State private var filter = Filter.all
+    @State private var showsUnavailable = false
     @State private var marketplace = false
     @State private var selectedID: String?
-    @State private var status = "all"
-    @State private var source = "all"
-    @State private var sort = "relevance"
+    @State private var loaded = false
 
-    private static let statusTitles: [String: String] = [
-        "all": "plugins.web.all",
-        "installed": "settings.web.reference.market.installed",
-        "available": "plugins.web.available",
-        "enabled": "settings.web.reference.market.stateEnabled",
-        "disabled": "settings.web.reference.market.stateDisabled",
-        "updates": "plugins.web.updates",
-    ]
-
-    private static let sourceTitles: [String: String] = [
-        "all": "plugins.web.all",
-        "bundled": "settings.web.reference.market.sourceBundled",
-        "local": "settings.web.reference.market.sourceLocal",
-        "catalog": "plugins.web.catalog",
-    ]
-
-    private static let sortTitles: [String: String] = [
-        "relevance": "plugins.web.relevance",
-        "name": "settings.web.reference.market.sortName",
-        "installed": "settings.web.reference.market.installed",
-        "updates": "settings.web.reference.market.sortUpdated",
-    ]
-
-    private var records: [PluginCatalogWebModel.Row] {
-        model.rows(environment.plugins).filter { row in
-            let text = [row.name, row.id, row.description, row.author, row.capabilities.joined(separator: " ")].joined(separator: " ")
-            return (query.isEmpty || query.split(whereSeparator: \.isWhitespace)
-                .allSatisfy { text.localizedStandardContains(String($0)) }) &&
-                (source == "all" || source == row.source) &&
-                (status == "all" || status == "installed" && row.installed || status == "available" && !row.installed ||
-                 status == "enabled" && row.enabled || status == "disabled" && row.installed && !row.enabled ||
-                     status == "updates" && row.update)
-        }.sorted {
-            if sort == "relevance", !query.isEmpty {
-                let first = relevance($0), second = relevance($1)
-                if first != second { return first > second }
-            }
-            if sort == "updates", $0.update != $1.update { return $0.update }
-            if sort != "name", $0.installed != $1.installed { return $0.installed }
-            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        }
+    private var rows: [PluginCatalogWebModel.Row] {
+        model.rows(environment.plugins).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    private func relevance(_ row: PluginCatalogWebModel.Row) -> Int {
-        let name = row.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let id = row.id.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-            .split(whereSeparator: \.isWhitespace).reduce(0) { score, token in
-                if name == token || id == token { return score + 4 }
-                if name.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-                    .contains(where: { $0.hasPrefix(token) }) { return score + 3 }
-                return score + (name.contains(token) || id.contains(token) ? 2 : 0)
-            }
+    private func matches(_ row: PluginCatalogWebModel.Row) -> Bool {
+        let text = ([row.name, row.id, row.description, row.author] + row.capabilities).joined(separator: " ")
+        return query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedStandardContains(String($0)) }
+    }
+
+    private func passesFilter(_ row: PluginCatalogWebModel.Row) -> Bool {
+        if filter == .enabled { return row.enabled }
+        if filter == .disabled { return !row.enabled }
+        return filter == .all || row.update
     }
 
     var body: some View {
+        let all = rows
+        let installed = all.filter(\.installed)
+        let unavailable = all.filter { !$0.installed && !$0.native && matches($0) }
         VStack(spacing: 0) {
-            HStack(spacing: metrics.size(7)) {
-                Image(systemName: "square.grid.2x2").resizable().scaledToFit()
-                    .frame(width: metrics.size(16), height: metrics.size(16))
-                Text("rightSidebar.plugins").font(metrics.font(size: 14, weight: .medium)).lineLimit(1)
-                Spacer(minLength: 0)
-                Button { Task { await model.reload(refresh: true) } } label: {
-                    Label("rightSidebar.plugins.refresh", systemImage: "arrow.clockwise").font(metrics.font(size: 13))
-                }
-                .buttonStyle(AletheAnimatedRightSidebarTabStyle(width: 26, height: 26))
-                .disabled(model.loading)
-                .accessibilityIdentifier("plugins.refresh")
-            }
-            .foregroundStyle(theme[.fg]).padding(.horizontal, metrics.size(10)).frame(height: metrics.size(44))
-            .overlay(alignment: .bottom) { Rectangle().fill(theme[.border]).frame(height: metrics.size(1)) }
-            HStack(spacing: metrics.size(6)) {
-                Image(systemName: "magnifyingglass").resizable().scaledToFit()
-                    .frame(width: metrics.size(13), height: metrics.size(13)).foregroundStyle(theme[.fgMuted])
-                TextField("rightSidebar.plugins.search", text: $query).textFieldStyle(.plain)
-                    .font(metrics.font(size: 12)).foregroundStyle(theme[.fg]).focused($searchFocused)
-                    .padding(.horizontal, metrics.size(8)).frame(height: metrics.size(26))
-                    .background(theme[.bgElevated], in: RoundedRectangle(cornerRadius: metrics.radius(.sm)))
-                    .overlay(RoundedRectangle(cornerRadius: metrics.radius(.sm))
-                        .strokeBorder(theme[searchFocused ? .accent : .border], lineWidth: metrics.size(1)))
-            }
-            .padding(.vertical, metrics.size(8)).padding(.horizontal, metrics.size(10))
-            .overlay(alignment: .bottom) { Rectangle().fill(theme[.border]).frame(height: metrics.size(1)) }
-            VStack(spacing: metrics.size(8)) {
-                HStack(spacing: metrics.size(8)) {
-                    VStack(alignment: .leading, spacing: metrics.size(5)) {
-                        Text("plugins.web.status").font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
-                        WebDropdown(selection: $status, options: ["all", "installed", "available", "enabled", "disabled"
-                            , "updates"], appearance: .pluginFilter,
-                            searchText: { value in String(localized: String.LocalizationValue(
-                                Self.statusTitles[value] ?? "plugins.web.status")) }) { value in
-                            Text(LocalizedStringKey(Self.statusTitles[value] ?? "plugins.web.status"))
-                        }.accessibilityLabel(Text("plugins.web.status"))
-                    }
-                    VStack(alignment: .leading, spacing: metrics.size(5)) {
-                        Text("settings.web.reference.market.filterSource").font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
-                        WebDropdown(selection: $source, options: ["all", "bundled", "local", "catalog"], appearance: .pluginFilter,
-                            searchText: { value in String(localized: String.LocalizationValue(
-                                Self.sourceTitles[value] ?? "settings.web.reference.market.filterSource")) }) { value in
-                            Text(LocalizedStringKey(Self.sourceTitles[value] ?? "settings.web.reference.market.filterSource"))
-                        }.accessibilityLabel(Text("settings.web.reference.market.filterSource"))
-                    }
-                }
-                VStack(alignment: .leading, spacing: metrics.size(5)) {
-                        Text("settings.web.reference.market.sort").font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
-                        WebDropdown(selection: $sort, options: ["relevance", "name", "installed", "updates"], appearance: .pluginFilter,
-                            searchText: { value in String(localized: String.LocalizationValue(
-                                Self.sortTitles[value] ?? "settings.web.reference.market.sort")) }) { value in
-                            Text(LocalizedStringKey(Self.sortTitles[value] ?? "settings.web.reference.market.sort"))
-                        }.accessibilityLabel(Text("settings.web.reference.market.sort"))
-                }
-                if model.stale { Text("settings.web.reference.market.stale").foregroundStyle(theme[.statusWaiting]) }
-                if model.failed { Text("settings.web.reference.market.error").foregroundStyle(theme[.fgMuted]) }
-                Button("settings.web.reference.prefs.pluginsMarketplaceOpen") { selectedID = nil; marketplace = true }
-            }.font(metrics.font(size: 11)).padding(metrics.size(10))
-            HStack(spacing: metrics.size(6)) {
-                Text(verbatim: String(records.count))
-                Spacer()
-                Button("settings.web.reference.market.clear") { query = ""; status = "all"; source = "all"; sort = "relevance" }
-            }.font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
-                .padding(.horizontal, metrics.size(10)).padding(.top, metrics.size(8))
+            header
+            tabs(installed: installed.count)
+            if model.stale { status("settings.web.reference.market.stale") }
             ScrollView {
-                if records.isEmpty {
-                    Text("rightSidebar.plugins.empty").font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
-                        .multilineTextAlignment(.center).padding(.vertical, metrics.size(24)).padding(.horizontal, metrics.size(12))
-                        .frame(maxWidth: .infinity)
-                } else {
-                    LazyVStack(spacing: metrics.size(8)) {
-                        ForEach(records) { record in
-                            Button {
-                                selectedID = record.id
-                                marketplace = true
-                            } label: {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    HStack(spacing: metrics.size(8)) {
-                                        Text(verbatim: record.name).font(metrics.font(size: 13, weight: .medium))
-                                            .foregroundStyle(theme[.fg]).lineLimit(1)
-                                        Text(verbatim: record.version).font(metrics.monoFont(size: 10))
-                                            .foregroundStyle(theme[.fgFaint]).fixedSize()
-                                        if record.installed && !record.enabled {
-                                            Text("rightSidebar.plugins.off").font(metrics.monoFont(size: 10))
-                                                .textCase(.uppercase).tracking(metrics.size(0.3))
-                                                .padding(.horizontal, metrics.size(6)).padding(.vertical, metrics.size(1))
-                                                .background(theme[.panelHover], in: Capsule())
-                                                .foregroundStyle(theme[.fgMuted]).fixedSize()
-                                        }
-                                        Spacer(minLength: 0)
-                                    }
-                                    Text(verbatim: record.description).font(metrics.font(size: 11))
-                                        .foregroundStyle(theme[.fgMuted]).lineLimit(2)
-                                        .padding(.top, metrics.size(6))
-                                    Text(record.installed ? "rightSidebar.plugins.installed" :
-                                        "plugins.web.unavailable").font(metrics.monoFont(size: 10))
-                                        .foregroundStyle(theme[.fgFaint]).padding(.top, metrics.size(6))
-                                }
-                                .padding(.vertical, metrics.size(10)).padding(.horizontal, metrics.size(12))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(PluginWebCardStyle())
-                            .help(Text("rightSidebar.plugins.manage"))
-                        }
-                    }
+                LazyVStack(spacing: metrics.size(2)) {
+                    if page == .installed {
+                        installedPage(installed.filter { matches($0) && passesFilter($0) })
+                    } else { explorePage(unavailable) }
                 }
-            }.padding(metrics.size(10))
+                .padding(metrics.size(8))
+            }
+            .webScrollStyle()
         }
         .background(theme[.bg]).accessibilityIdentifier("plugins.panel")
-        .task { model.configure(environment); await model.reload() }
+        .task { model.configure(environment); await model.reload(); loaded = true }
+        .alert("plugins.web.operationError", isPresented: $model.error) { Button("plugins.web.ok", role: .cancel) {} }
         .sheet(isPresented: $marketplace) { PluginMarketplaceWebView(model: model, initialSelection: selectedID) }
     }
-}
 
-private struct PluginWebCardStyle: ButtonStyle {
-    @Environment(\.metrics) private var metrics
-    @Environment(\.theme) private var theme
-    func makeBody(configuration: Configuration) -> some View {
-        PluginWebCardBody(label: configuration.label)
+    private var header: some View {
+        HStack(spacing: metrics.size(6)) {
+            HStack(spacing: metrics.size(6)) {
+                Image(systemName: "magnifyingglass").font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
+                TextField("rightSidebar.plugins.search", text: $query).textFieldStyle(.plain)
+                    .font(metrics.font(size: 12)).foregroundStyle(theme[.fg]).focused($searchFocused)
+            }
+            .padding(.horizontal, metrics.size(8)).frame(height: metrics.size(28))
+            .background(theme[.bgElevated], in: RoundedRectangle(cornerRadius: metrics.radius(.sm)))
+            .overlay(RoundedRectangle(cornerRadius: metrics.radius(.sm))
+                .strokeBorder(theme[searchFocused ? .accent : .border], lineWidth: metrics.size(1)))
+            if page == .installed { filterMenu }
+            Button { Task { await model.reload(refresh: true) } } label: {
+                Label("rightSidebar.plugins.refresh", systemImage: "arrow.clockwise").font(metrics.font(size: 13))
+            }
+            .buttonStyle(AletheAnimatedRightSidebarTabStyle(width: 26, height: 26))
+            .disabled(model.loading)
+            .help(Text("rightSidebar.plugins.refresh"))
+            .accessibilityIdentifier("plugins.refresh")
+        }
+        .padding(.horizontal, metrics.size(10)).frame(height: metrics.size(44))
+    }
+
+    private var filterMenu: some View {
+        WebMenu {
+            ForEach(Filter.allCases, id: \.self) { option in
+                Button { filter = option } label: {
+                    WebMenuCheckRow(title: Text(option.title), symbol: "line.3.horizontal.decrease",
+                                    selected: filter == option)
+                }
+                .buttonStyle(WebMenuButtonStyle())
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease").font(metrics.font(size: 13))
+                .foregroundStyle(theme[filter == .all ? .fgMuted : .accent])
+                .frame(width: metrics.size(26), height: metrics.size(26)).contentShape(Rectangle())
+        }
+        .help(Text("plugins.web.status"))
+        .accessibilityLabel(Text("plugins.web.status"))
+        .accessibilityIdentifier("plugins.filter")
+    }
+
+    private func tabs(installed: Int) -> some View {
+        HStack(spacing: metrics.size(4)) {
+            tab(.installed, "settings.web.reference.market.installed", count: installed)
+            tab(.explore, "settings.web.reference.market.browse", count: nil)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, metrics.size(10)).padding(.bottom, metrics.size(8))
+        .overlay(alignment: .bottom) { theme[.border].frame(height: metrics.size(1)) }
+    }
+
+    private func tab(_ value: Page, _ title: LocalizedStringKey, count: Int?) -> some View {
+        Button { page = value } label: {
+            HStack(spacing: metrics.size(5)) {
+                Text(title)
+                if let count { Text(verbatim: String(count)).foregroundStyle(theme[.fgFaint]) }
+            }
+            .font(metrics.font(size: 11.5, weight: .medium))
+            .foregroundStyle(theme[page == value ? .fg : .fgMuted])
+            .padding(.horizontal, metrics.size(10)).frame(height: metrics.size(24))
+            .background(theme[.panelHover].opacity(page == value ? 1 : 0),
+                        in: RoundedRectangle(cornerRadius: metrics.radius(.sm)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(page == value ? .isSelected : [])
+    }
+
+    @ViewBuilder private func installedPage(_ rows: [PluginCatalogWebModel.Row]) -> some View {
+        if rows.isEmpty {
+            status(query.isEmpty && filter == .all ? "rightSidebar.plugins.empty"
+                : "settings.web.reference.market.emptySearch")
+        }
+        ForEach(rows) { row in
+            PluginWebPanelRow(row: row, open: { open(row.id) }, toggle: row.native ? { toggle(row) } : nil)
+        }
+    }
+
+    @ViewBuilder private func explorePage(_ unavailable: [PluginCatalogWebModel.Row]) -> some View {
+        if !loaded || (model.loading && model.catalog.isEmpty) {
+            status("settings.web.reference.market.loading")
+        } else if model.failed && model.catalog.isEmpty {
+            status("settings.web.reference.market.error")
+            Button("settings.web.reference.market.retry") { Task { await model.reload(refresh: true) } }
+                .buttonStyle(AletheButtonStyle(size: .small))
+        } else if unavailable.isEmpty {
+            status("settings.web.reference.market.emptySearch")
+        } else {
+            status("plugins.web.noneForMac")
+            Button { showsUnavailable.toggle() } label: {
+                Text(verbatim: showsUnavailable ? String(localized: "plugins.web.hideUnavailable")
+                    : format("plugins.web.showUnavailable", unavailable.count))
+            }
+            .buttonStyle(AletheButtonStyle(size: .small))
+            .accessibilityIdentifier("plugins.unavailable")
+            if showsUnavailable {
+                ForEach(unavailable) { row in PluginWebPanelRow(row: row, open: { open(row.id) }, toggle: nil) }
+            }
+        }
+        Button("settings.web.reference.prefs.pluginsMarketplaceOpen") { open(nil) }
+            .buttonStyle(AletheButtonStyle(size: .small))
+            .padding(.top, metrics.size(8))
+    }
+
+    private func status(_ key: LocalizedStringKey) -> some View {
+        Text(key).font(metrics.font(size: 11)).foregroundStyle(theme[.fgMuted])
+            .multilineTextAlignment(.center).padding(metrics.size(12)).frame(maxWidth: .infinity)
+    }
+
+    private func open(_ id: String?) {
+        selectedID = id
+        marketplace = true
+    }
+
+    private func toggle(_ row: PluginCatalogWebModel.Row) {
+        Task {
+            do { try await environment.plugins?.setEnabled(!row.enabled, for: row.id) } catch { model.error = true }
+        }
     }
 }
 
-private struct PluginWebCardBody<Content: View>: View {
-    let label: Content
+private struct PluginWebPanelRow: View {
+    let row: PluginCatalogWebModel.Row
+    let open: () -> Void
+    let toggle: (() -> Void)?
     @Environment(\.metrics) private var metrics
     @Environment(\.theme) private var theme
     @State private var hovering = false
+
     var body: some View {
-        label.background(theme[.bgElevated], in: RoundedRectangle(cornerRadius: metrics.radius(.md)))
-            .overlay(RoundedRectangle(cornerRadius: metrics.radius(.md))
-                .strokeBorder(theme[hovering ? .accent : .border], lineWidth: metrics.size(1)))
-            .contentShape(Rectangle()).onHover { hovering = $0 }
-            .animation(Motion.sidebarColor(reduceMotion: metrics.reducesMotion), value: hovering)
+        HStack(spacing: metrics.size(8)) {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: metrics.size(2)) {
+                    HStack(spacing: metrics.size(6)) {
+                        Text(verbatim: row.name).font(metrics.font(size: 12.5, weight: .medium))
+                            .foregroundStyle(theme[toggle != nil && !row.enabled ? .fgMuted : .fg]).lineLimit(1)
+                        Text(verbatim: row.version).font(metrics.monoFont(size: 10))
+                            .foregroundStyle(theme[.fgFaint]).fixedSize()
+                        if row.update {
+                            Text("plugins.web.updates").font(metrics.font(size: 10))
+                                .foregroundStyle(theme[.accent]).lineLimit(1)
+                        }
+                    }
+                    if !row.description.isEmpty {
+                        Text(verbatim: row.description).font(metrics.font(size: 11))
+                            .foregroundStyle(theme[.fgMuted]).lineLimit(1)
+                    }
+                    if !row.native {
+                        Text("plugins.web.unavailable").font(metrics.font(size: 10)).foregroundStyle(theme[.fgFaint])
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: row.description.isEmpty ? row.name : row.description))
+            if let toggle {
+                PluginWebToggle(name: row.name, isOn: row.enabled, action: toggle)
+                    .accessibilityIdentifier("plugins.toggle.\(row.id)")
+            }
+        }
+        .padding(.vertical, metrics.size(7)).padding(.horizontal, metrics.size(8))
+        .background(theme[.panelHover].opacity(hovering ? 1 : 0),
+                    in: RoundedRectangle(cornerRadius: metrics.radius(.sm)))
+        .onHover { hovering = $0 }
     }
 }
