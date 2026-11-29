@@ -181,10 +181,15 @@ futureTopKey:
     const parsed = parsePlaybooksYaml(full) as Record<string, unknown>
     const state = createPlaybooksState(full)
     const exported = exportData(state)
-    expect(exported).toEqual(parsed)
+    const withPresets = {
+      ...parsed,
+      routing: { ...(parsed.routing as object), presets: (exported.routing as never)['presets'] },
+    }
+    expect(Object.keys((exported.routing as never)['presets'])).toEqual(['economy', 'performance'])
+    expect(exported).toEqual(withPresets)
 
     const saved = toYaml(state)
-    expect(parsePlaybooksYaml(saved)).toEqual(parsed)
+    expect(parsePlaybooksYaml(saved)).toEqual(withPresets)
     expect(toYaml(createPlaybooksState(saved))).toBe(saved)
 
     const other = Object.values(state.workflows).find(
@@ -242,6 +247,61 @@ describe('playbooks state', () => {
     const kept = reloaded.workflows['routing:economy']
     expect(reloaded.routingWf).toBe('routing:economy')
     expect(kept.kind === 'routing' && kept.roles[0].effort).toBe('high')
+  })
+
+  it('keeps every routing preset, not only the active one', () => {
+    const state = createPlaybooksState(BUNDLED)
+    const economy = state.workflows['routing:economy']
+    const balanced = state.workflows['routing:balanced']
+    if (economy.kind !== 'routing' || balanced.kind !== 'routing') throw new Error('not routing')
+    economy.roles[1] = { ...economy.roles[1], agent: 'opencode', model: 'opencode-go/glm-5.3' }
+    balanced.roles[0].effort = 'high'
+    state.routingWf = 'routing:performance'
+    const saved = exportData(state).routing as Record<string, unknown>
+    expect(saved.basedOn).toBe('performance')
+    expect(Object.keys(saved.presets as object)).toEqual(['economy', 'balanced'])
+
+    const reloaded = createPlaybooksState(toYaml(state))
+    const kept = reloaded.workflows['routing:economy']
+    const keptBalanced = reloaded.workflows['routing:balanced']
+    expect(reloaded.routingWf).toBe('routing:performance')
+    expect(kept.kind === 'routing' && kept.roles[1]).toMatchObject({
+      agent: 'opencode',
+      model: 'opencode-go/glm-5.3',
+    })
+    expect(keptBalanced.kind === 'routing' && keptBalanced.roles[0].effort).toBe('high')
+  })
+
+  it('reads the presets the skill editor saves, the active block winning', () => {
+    const yaml = `${BUNDLED}
+routing:
+  basedOn: economy
+  roles:
+    - { name: builder, agent: agy, model: gemini-3.8-flash-high, effort: default, readOnly: false }
+  rules:
+    - when: {}
+      role: builder
+  presets:
+    economy:
+      roles:
+        - { name: ignored, agent: codex, model: default, effort: low, readOnly: true }
+      rules: []
+    performance:
+      roles:
+        - { name: expert, agent: claude, model: opus, effort: high, readOnly: false }
+      rules:
+        - when: { efforts: [deep] }
+          role: expert
+`
+    const state = createPlaybooksState(yaml)
+    const economy = state.workflows['routing:economy']
+    const performance = state.workflows['routing:performance']
+    expect(state.routingWf).toBe('routing:economy')
+    expect(economy.kind === 'routing' && economy.roles.map((r) => r.agent)).toEqual(['agy'])
+    expect(performance.kind === 'routing' && performance.rules[0]).toMatchObject({
+      efforts: ['deep'],
+      role: 'expert',
+    })
   })
 
   it('switches to the live reading only while usage is untouched', () => {

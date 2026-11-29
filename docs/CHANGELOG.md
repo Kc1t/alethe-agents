@@ -607,6 +607,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **All three task routing presets are saved.** Economy, Balanced and Performance are each kept in
+  the playbooks file, so the app and `alethe editor` show the same roles for every preset, not only
+  the active one.
 - **Playbooks task routing keeps your edits.** Saving now writes the routing preset you edited,
   not the last one you clicked to look at, so the edits are there the next time you open Task
   routing.

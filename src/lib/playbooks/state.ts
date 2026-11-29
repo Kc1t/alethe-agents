@@ -285,15 +285,32 @@ function extraOf(
   return entries.length ? clone(Object.fromEntries(entries)) : undefined
 }
 
-function loadedRouting(data: Record<string, unknown>): {
-  key: RoutingPresetKey
-  roles: RoutingRoleDef[]
-  rules: RoutingRuleDef[]
-} | null {
+type SavedRouting = { roles: RoutingRoleDef[]; rules: RoutingRuleDef[] }
+
+function routingBasedOn(data: Record<string, unknown>): RoutingPresetKey | null {
   const routing = data.routing
+  return (isMap(routing) && ROUTING_KEYS.find((id) => id === routing.basedOn)) || null
+}
+
+function loadedRouting(
+  data: Record<string, unknown>,
+): Partial<Record<RoutingPresetKey, SavedRouting>> {
+  const routing = data.routing
+  const found: Partial<Record<RoutingPresetKey, SavedRouting>> = {}
+  if (!isMap(routing)) return found
+  const presets = isMap(routing.presets) ? routing.presets : {}
+  ROUTING_KEYS.forEach((key) => {
+    const preset = savedRoutingPreset(presets[key])
+    if (preset) found[key] = preset
+  })
+  const basedOn = routingBasedOn(data)
+  const active = basedOn ? savedRoutingPreset(routing) : null
+  if (basedOn && active) found[basedOn] = active
+  return found
+}
+
+function savedRoutingPreset(routing: unknown): SavedRouting | null {
   if (!isMap(routing) || !Array.isArray(routing.roles) || !Array.isArray(routing.rules)) return null
-  const key = ROUTING_KEYS.find((id) => id === routing.basedOn)
-  if (!key) return null
   const text = (value: unknown) => (typeof value === 'string' && value !== 'default' ? value : null)
   const strings = (value: unknown) =>
     Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
@@ -319,7 +336,7 @@ function loadedRouting(data: Record<string, unknown>): {
     extra: extraOf(rule, ['when', 'onlyIf', 'role']),
     whenExtra: isMap(rule.when) ? extraOf(rule.when, ['kinds', 'efforts']) : undefined,
   }))
-  return { key, roles, rules }
+  return { roles, rules }
 }
 
 function buildWorkflows(data: Record<string, unknown>): Record<string, Workflow> {
@@ -344,7 +361,7 @@ function buildWorkflows(data: Record<string, unknown>): Record<string, Workflow>
     })
   const loaded = loadedRouting(data)
   ROUTING_KEYS.forEach((key) => {
-    const preset = loaded?.key === key ? loaded : routingPreset(key)
+    const preset = loaded[key] ?? routingPreset(key)
     workflows[`routing:${key}`] = {
       id: `routing:${key}`,
       kind: 'routing',
@@ -367,7 +384,7 @@ export function createPlaybooksState(text: string, today = new Date()): Playbook
       ? (data.profiles as Record<string, Profile>)
       : { base: { name: 'Base', summary: 'The tiers as written.' } },
   )
-  const routingBase = loadedRouting(data)?.key ?? 'balanced'
+  const routingBase = routingBasedOn(data) ?? 'balanced'
   const state: PlaybooksState = {
     data,
     catalog,
@@ -992,6 +1009,55 @@ function ordered(obj: Record<string, unknown>, keys: string[]): Record<string, u
   return out
 }
 
+function routingOut(w: RoutingWorkflow): Record<string, unknown> {
+  return {
+    roles: w.roles.map((r) =>
+      ordered(
+        {
+          ...(r.extra ?? {}),
+          name: r.name,
+          agent: r.agent,
+          model: r.model ?? 'default',
+          effort: r.effort ?? 'default',
+          readOnly: r.readOnly,
+          fallback: r.fallback ?? undefined,
+        },
+        ['name', 'agent', 'model', 'effort', 'readOnly', 'fallback'],
+      ),
+    ),
+    rules: w.rules.map((r) =>
+      ordered(
+        {
+          ...(r.extra ?? {}),
+          when: ordered(
+            {
+              ...(r.whenExtra ?? {}),
+              kinds: r.kinds.length ? r.kinds : undefined,
+              efforts: r.efforts.length ? r.efforts : undefined,
+            },
+            ['kinds', 'efforts'],
+          ),
+          onlyIf: r.gates.length
+            ? r.gates.map((g) =>
+                ordered(
+                  {
+                    ...(g.extra ?? {}),
+                    agent: g.agent,
+                    window: g.window,
+                    below: g.below,
+                  },
+                  ['agent', 'window', 'below'],
+                ),
+              )
+            : undefined,
+          role: r.role,
+        },
+        ['when', 'onlyIf', 'role'],
+      ),
+    ),
+  }
+}
+
 export function exportData(s: PlaybooksState): Record<string, unknown> {
   const routing = s.workflows[s.routingWf] as RoutingWorkflow
   const playbooks: Record<string, unknown> = {}
@@ -1036,54 +1102,16 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
       playbooks,
       routing: ordered(
         {
-          ...(isMap(d.routing) ? extraOf(d.routing, ['basedOn', 'roles', 'rules']) : {}),
+          ...(isMap(d.routing) ? extraOf(d.routing, ['basedOn', 'roles', 'rules', 'presets']) : {}),
           basedOn: routing.key,
-          roles: routing.roles.map((r) =>
-            ordered(
-              {
-                ...(r.extra ?? {}),
-                name: r.name,
-                agent: r.agent,
-                model: r.model ?? 'default',
-                effort: r.effort ?? 'default',
-                readOnly: r.readOnly,
-                fallback: r.fallback ?? undefined,
-              },
-              ['name', 'agent', 'model', 'effort', 'readOnly', 'fallback'],
-            ),
-          ),
-          rules: routing.rules.map((r) =>
-            ordered(
-              {
-                ...(r.extra ?? {}),
-                when: ordered(
-                  {
-                    ...(r.whenExtra ?? {}),
-                    kinds: r.kinds.length ? r.kinds : undefined,
-                    efforts: r.efforts.length ? r.efforts : undefined,
-                  },
-                  ['kinds', 'efforts'],
-                ),
-                onlyIf: r.gates.length
-                  ? r.gates.map((g) =>
-                      ordered(
-                        {
-                          ...(g.extra ?? {}),
-                          agent: g.agent,
-                          window: g.window,
-                          below: g.below,
-                        },
-                        ['agent', 'window', 'below'],
-                      ),
-                    )
-                  : undefined,
-                role: r.role,
-              },
-              ['when', 'onlyIf', 'role'],
-            ),
+          ...routingOut(routing),
+          presets: Object.fromEntries(
+            Object.values(s.workflows)
+              .filter((w): w is RoutingWorkflow => w.kind === 'routing' && w.id !== routing.id)
+              .map((w) => [w.key, routingOut(w)]),
           ),
         },
-        ['basedOn', 'roles', 'rules'],
+        ['basedOn', 'roles', 'rules', 'presets'],
       ),
       sources: d.sources ?? [],
     },

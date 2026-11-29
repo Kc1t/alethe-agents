@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(playbooks): save every task routing preset in the playbooks file
+  - Files: `src/lib/playbooks/state.ts`
+  - Contract: `routing.presets.<economy|balanced|performance>` holds `{ roles, rules }` for each preset other than `basedOn`; the top-level `roles`/`rules` stay the active preset and win over a same-named entry in `presets`
+
 - `pending` · `ui` · fix(playbooks): save the routing preset that was edited, not the last one viewed
   - Files: `src/components/modals/preferences/playbooks/PlaybooksEditor.tsx`
   - Contract: the `routing` block in `alethe-playbooks.yaml` follows the routing preset last edited; opening a preset to look at it no longer changes `basedOn`
