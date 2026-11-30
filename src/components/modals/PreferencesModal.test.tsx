@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { settingsContributions } from '../../lib/plugins'
 import { useUiStore } from '../../stores/uiStore'
@@ -58,7 +58,9 @@ describe('PreferencesModal', () => {
 })
 
 describe('PreferencesModal window size', () => {
-  afterEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+  })
 
   const sizeToggle = () =>
     screen.getByRole('button', { name: /Maximize window|Restore window size/ })
