@@ -18,6 +18,10 @@ vi.mock('./preferences/voice/VoicePage', () => ({
   VoicePage: () => <div data-testid="voice-page" />,
 }))
 
+vi.mock('./preferences/playbooks/PlaybooksPage', () => ({
+  PlaybooksPage: () => <div data-testid="playbooks-page" />,
+}))
+
 describe('PreferencesModal', () => {
   it('opens the core Voice page by its stable modal context id', () => {
     useUiStore.getState().openModal_('preferences', { category: 'voice' })
@@ -50,6 +54,46 @@ describe('PreferencesModal', () => {
 
     expect(screen.queryByRole('listbox', { name: 'Topbar style' })).not.toBeInTheDocument()
     expect(useUiStore.getState().openModal).toBe('preferences')
+  })
+})
+
+describe('PreferencesModal window size', () => {
+  afterEach(() => localStorage.clear())
+
+  const sizeToggle = () =>
+    screen.getByRole('button', { name: /Maximize window|Restore window size/ })
+
+  it('keeps the size when moving from another page to Playbooks', () => {
+    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
+    render(<PreferencesModal />)
+    expect(sizeToggle()).toHaveAccessibleName('Maximize window')
+
+    fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
+
+    expect(screen.getByTestId('playbooks-page')).toBeInTheDocument()
+    expect(sizeToggle()).toHaveAccessibleName('Maximize window')
+  })
+
+  it('keeps a maximized window large on every page and on the next opening', () => {
+    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
+    const { unmount } = render(<PreferencesModal />)
+    fireEvent.click(sizeToggle())
+    fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+    fireEvent.click(screen.getByText('Appearance'))
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+
+    unmount()
+    useUiStore.getState().closeModal()
+    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
+    render(<PreferencesModal />)
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+  })
+
+  it('opens large on Playbooks when no size was chosen', () => {
+    useUiStore.getState().openModal_('preferences', { category: 'playbooks' })
+    render(<PreferencesModal />)
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
   })
 })
 

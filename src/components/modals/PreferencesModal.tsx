@@ -87,18 +87,14 @@ const ROOMY_PAGES: ReadonlySet<CategoryId> = new Set<CategoryId>(['playbooks'])
 
 const WINDOW_SIZE_KEY = 'preferences.windowSize'
 
-type SizeKind = 'regular' | 'roomy'
-type SizeChoices = Partial<Record<SizeKind, boolean>>
-
-function readSizeChoices(): SizeChoices {
+function readSavedExpanded(): boolean | null {
   try {
-    const parsed = JSON.parse(readScopedStorage(WINDOW_SIZE_KEY) ?? '{}') as SizeChoices | null
-    const choices: SizeChoices = {}
-    if (typeof parsed?.regular === 'boolean') choices.regular = parsed.regular
-    if (typeof parsed?.roomy === 'boolean') choices.roomy = parsed.roomy
-    return choices
+    const raw = readScopedStorage(WINDOW_SIZE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { expanded?: unknown } | null
+    return typeof parsed?.expanded === 'boolean' ? parsed.expanded : null
   } catch {
-    return {}
+    return null
   }
 }
 
@@ -113,7 +109,7 @@ export function PreferencesModal() {
   const [query, setQuery] = useState('')
   const [resultCursor, setResultCursor] = useState(0)
   const [pendingTarget, setPendingTarget] = useState<string | null>(null)
-  const [sizeChoices, setSizeChoices] = useState<SizeChoices>({})
+  const [expanded, setExpanded] = useState(false)
   const contributedSettings = useContributions(settingsContributions)
   const contentRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -559,20 +555,20 @@ export function PreferencesModal() {
   }, [category, pendingTarget])
 
   useLayoutEffect(() => {
-    if (open) setSizeChoices(readSizeChoices())
-  }, [open])
+    if (!open) return
+    const initial = (modalContext?.category as CategoryId) ?? 'account'
+    setExpanded(readSavedExpanded() ?? ROOMY_PAGES.has(initial))
+  }, [open, modalContext])
 
-  const sizeKind: SizeKind = ROOMY_PAGES.has(category) ? 'roomy' : 'regular'
-  const expanded = sizeChoices[sizeKind] ?? sizeKind === 'roomy'
   const sizeToggleLabel = t(expanded ? 'prefs.restoreWindowSize' : 'prefs.maximizeWindow')
 
   const toggleExpanded = () => {
-    const next = { ...sizeChoices, [sizeKind]: !expanded }
-    setSizeChoices(next)
+    const next = !expanded
+    setExpanded(next)
     try {
-      writeScopedStorage(WINDOW_SIZE_KEY, JSON.stringify(next))
+      writeScopedStorage(WINDOW_SIZE_KEY, JSON.stringify({ expanded: next }))
     } catch {
-      return
+      // Blocked storage still resizes the window for this session.
     }
   }
 
