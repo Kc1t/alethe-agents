@@ -60,7 +60,11 @@
         },
         "why": { "type": "string", "minLength": 1, "maxLength": 300 },
         "provider": {
-          "enum": ["auto", "codex", "claude", "agy", "antigravity", "kimi", "custom"]
+          "description": "A built-in provider, custom, or the id of an adapter recorded in the playbooks file.",
+          "anyOf": [
+            { "enum": ["auto", "codex", "claude", "agy", "antigravity", "kimi", "opencode", "copilot", "custom"] },
+            { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }
+          ]
         },
         "mode": { "enum": ["read-only", "write"] },
         "cwd": { "type": "string", "minLength": 1 },
@@ -74,7 +78,10 @@
           "default": []
         },
         "model": { "type": "string", "minLength": 1 },
-        "effort": { "type": "string", "minLength": 1 },
+        "effort": {
+          "description": "null runs without an effort flag, dropping the tier effort.",
+          "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
         "tier": { "enum": ["cheap", "standard", "strong"], "default": "standard" },
         "resume": { "type": "string", "minLength": 1 },
         "command": { "type": "string", "minLength": 1 },

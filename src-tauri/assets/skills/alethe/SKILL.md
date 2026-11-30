@@ -1,6 +1,6 @@
 ---
 name: alethe
-description: Orchestrate bounded Codex, Claude Code, Agy, Kimi, or custom CLI workers to finish work with the least lead context and provider usage, following playbooks such as plan big, execute small. Use when the user asks to orchestrate, delegate, compare agents, conserve agent tokens or quota, recover a worker, report what an orchestration did and cost, or work without MCP or Python, when the user types /alethe or a short command such as "alethe report" or "alethe stop", and when they want it on from now on, at any point of a task and alongside other skills. Also use it proactively, without being asked, when a request is large enough to split into bounded independent units, such as a multi-file refactor, a migration, an audit or research across many files. Default passive mode watches session spend and quota and delegates cheaper bounded units; spend reports the lead session. Keep small work with the lead.
+description: Orchestrate bounded Codex, Claude Code, Agy, Kimi, OpenCode, Copilot, or custom CLI workers to finish work with the least lead context and provider usage, following playbooks such as plan big, execute small. Use when the user asks to orchestrate, delegate, compare agents, conserve agent tokens or quota, recover a worker, report what an orchestration did and cost, or work without MCP or Python, when the user types /alethe or a short command such as "alethe report" or "alethe stop", and when they want it on from now on, at any point of a task and alongside other skills. Also use it proactively, without being asked, when a request is large enough to split into bounded independent units, such as a multi-file refactor, a migration, an audit or research across many files. Default passive mode watches session spend and quota and delegates cheaper bounded units; spend reports the lead session. Keep small work with the lead.
 argument-hint: "[task or standing instruction] | on | off | passive | spend | save | max | freestyle | careful | report | status | usage | models | editor | list | stop | clean | skip <phase> | switch <playbook> | freeform | budget <limit> | mark <worker> <used|partial|discarded> | setup | help"
 metadata:
   version: "24"
@@ -104,8 +104,8 @@ Eligible units are read-only scouting or search across many files, mechanical ed
 automatic check, writing or running tests, or an independent review of a finished diff. Keep
 small steps, ambiguous or design work, tightly coupled edits and integration with the lead. The playbook workflow below applies when explicitly requested.
 
-Prefer Codex while both its 5h and week windows are known, fresh and below
-`quota.criticalThreshold`: its subscription quota left at reset is lost. Honor `billing` in
+Prefer Codex while every main window it reports (5h and week, or only month on ChatGPT Go) is
+known, fresh and below `quota.criticalThreshold`: its subscription quota left at reset is lost. Honor `billing` in
 `alethe-prices.json` and `passive.prefer`; compare API prices and ask before using that provider,
 even if its rate-limit windows have room. Run each bounded Codex unit as a one-worker `economy`
 wave through `new`, `run --detach`, and `wait`, pinning model and effort. When Codex is low or the unit needs
@@ -147,8 +147,14 @@ See [references/playbooks.md](references/playbooks.md) for the optional `passive
 
 Both modes take the same options:
 
-- `--goal save` spends as little as possible, `max` gets the most out of the available agents, and
-  `balanced` (the default) delegates only when the playbook says it pays.
+- `--goal save` spends as little as possible, and `balanced` (the default) delegates only when the
+  playbook says it pays.
+- `--goal max` gets the most out of the available agents and makes delegation the default. Stay
+  direct only for one file, one obvious edit or about 5 tool calls. For anything larger, write one
+  line before the first tool call ("Alethe: 3 units -> agy flash reads, sonnet writes, I integrate")
+  and delegate every bounded unit; keep decisions, design and integration. Start workers through
+  `scripts/orchestrate.py`: the Claude Code Agent tool's limit on spawning covers that tool only.
+  This threshold overrides `pickOrder` and the `direct` playbook. Turning on `max` is still not approval; a standing instruction that says to go ahead is.
 - `--goal freestyle` drops playbooks, plans and waves: you work as usual and only watch over cost.
   Check quota before long or heavy steps. When a cheaper or better route exists, say so in one
   line, at most once per reply and not again once declined: "This rename is mechanical, so I'll
@@ -165,7 +171,7 @@ Turn it on when the user says `/alethe on`, gives a standing instruction, or ask
 words as a rule. Confirm in one line what is now on, then go back to what they were doing.
 
 The Claude Code hook reminds you every prompt in explicit non-passive modes; without it, run `mode show` at session start
-and after compaction. Delegate only where the overhead pays under the goal; keep small work yourself.
+and after compaction. Delegate where the overhead pays under the goal; under `max`, delegation is the default and only trivial work stays with you.
 
 ## Join mid-task
 
@@ -174,7 +180,8 @@ Join at any point, including inside another skill's workflow. Do not start over:
 1. Take what already exists as the plan: the conversation, a spec, a task list, a design doc, the
    diff so far. Point workers at those files instead of copying them.
 2. Keep the other workflow's steps and gates: pending tasks become units and its checks become
-   gates. Rewrite its files only when one of its steps says to.
+   gates. Rewrite its files only when one of its steps says to. Under `max` its steps are still
+   units: the other skill keeps the order and the gates, but does not make everything inline.
 3. Use `new` only for delegated work. Keep small, coupled or ambiguous work with the lead; say why
    in one line.
 
@@ -259,6 +266,29 @@ Record each change in one line before the next wave, so the report can explain i
 A freeform wave is an ordinary plan: leave `playbook` out and name the `phase` after what the wave
 does. Stop a wave that is no longer useful with `stop`; workers that already ran keep their results.
 
+## Effort decisions
+
+`dry-run` lists `decisions` when a worker's effort is one its provider or model cannot take: an
+adapter without `effortFlag`, Kimi, or a model whose `models` entry lists other `efforts`. `run`
+refuses that plan. Never drop or change the effort silently. For each decision:
+
+1. Ask the user in a short message rather than a question tool that waits without a timeout:
+   change the provider, the effort or the model? Offer only kinds with options in `decisions`, and
+   name the default you will apply after 2 minutes (`defaultLabel`). An effort name the runner
+   cannot rank, such as a CLI's own variant name, has no default: say so and wait for the answer.
+2. Start a 120-second timer that wakes you, then end your turn: your harness's wake-up or
+   background-task tool, or a background `sleep 120` (POSIX shell) or `Start-Sleep -Seconds 120`
+   (PowerShell). Stop it when the user answers.
+3. Once the user picks a kind, check what is really possible for it: the efforts the CLI's help or
+   the model's `models` entry accept, the models its model list shows, or the providers in
+   `options.provider` (an unverified one has no `models` entry, so check its CLI). Send the user
+   that list with your recommendation, and start the same 120-second timer.
+4. If a timer fires first, apply `default` at the first question, your recommendation at the
+   second, and tell the user in one line what you changed.
+5. Edit the plan (`effort: null` runs without an effort flag and drops the tier's), run `dry-run`
+   again and record it with `note "<worker>: effort <old> to <new>: <why>" --kind switch`. Save a
+   lasting fix in the playbooks copy, such as `efforts` under `models`, only when the user agrees.
+
 ## Orchestrate
 
 1. Delegate when the overhead pays; runner strategies `economy` and `rescue` allow one worker.
@@ -267,13 +297,14 @@ does. Stop a wave that is no longer useful with `stop`; workers that already ran
    runner strategy in the current request wins over saved preferences. Treat the word after an
    explicit skill invocation as the playbook or runner strategy when it matches a name.
 3. Run `scripts/orchestrate.py probe` and use only available providers. Read
-   [references/providers.md](references/providers.md) when using Agy, Kimi, resuming a worker, or
+   [references/providers.md](references/providers.md) when using Agy, Kimi, OpenCode, Copilot, resuming a worker, or
    adding a custom CLI.
 4. Give writers disjoint ownership. Use an isolated worktree for concurrent writers; a single
    writer may use the main checkout when existing user changes are preserved.
 5. Create a version-1 plan JSON outside the repository. `scripts/orchestrate.py scaffold
    <strategy> --workers N` prints a valid skeleton to fill in. Use `strategy`, and use
-   `provider: auto` only when saved provider switching preferences may decide the provider. Set
+   `provider: auto` only when saved provider switching preferences may decide the provider. Use the
+   phase's provider; for a CLI under `adapters`, name its id, not `custom`. Set
    the plan's `budget` when one wave needs hard limits, and run `budget` when a limit covers every
    wave of the orchestration.
    Give the plan a `title`, the `playbook` and `phase` it runs, and a one-line `why`; give each
@@ -287,7 +318,10 @@ does. Stop a wave that is no longer useful with `stop`; workers that already ran
    `alethe-prices.json` next to the policy; never guess. See [references/operations.md](references/operations.md).
    Preview with `dry-run`: runner strategy, providers, concurrency, prompt tokens, budget and
    `listPriceEstimateUsd` (an estimate) and `quotaForecast`. Fix warnings, including default
-   models, low providers and the stop line, or explain why they do not apply.
+   models, low providers and the stop line, or explain why they do not apply. When `validate`,
+   `dry-run` or `run` refuses a plan, tell the user the reason in one line, even for an explicitly
+   requested orchestration, and ask before acting on what the refusal suggests: never switch a
+   phase's provider, run `git init` or otherwise change the user's folder on your own.
    Before the first wave of an unrequested multi-wave or multi-worker orchestration, show that
    preview in a few lines: playbook, worker count, providers/models, estimate and quota. Wait for
    an ok, including under `balanced`/`save`/`max`. Exempt are passive one-worker delegations to
@@ -308,7 +342,16 @@ does. Stop a wave that is no longer useful with `stop`; workers that already ran
    `cmd.exe` only under the argument restrictions in [references/providers.md](references/providers.md).
 8. Read `state.json`, each `outcome.json` (its `workerStatus`, `failureKind` and
    `readOnlyViolation` first), the concise `result.md`, and writer `diff.patch` files. Do not load
-   raw logs unless diagnosing a failure.
+   raw logs unless diagnosing a failure. When a wave ran isolated workers on providers that cannot
+   be confined to their worktree (all but Codex), `checkoutGuard` compares each source
+   checkout and its submodules before and after the wave. Whatever its status, run `git status` and
+   `git diff` yourself in every listed root, and inside each changed submodule, before reviewing or
+   integrating worker diffs. Show the user any change and ask before keeping, moving or discarding
+   it; never revert on your own. `unverified` means the comparison failed: check by hand the same way.
+   A read-only worker on a CLI without read-only (`verifyReadOnly` in `dry-run`) must not have
+   written anything: run `git status` and `git diff` in its worktree and check `checkoutGuard`
+   before using its answer. If it wrote anything, never integrate those writes; tell the user what
+   it touched, `mark` the result `partial` or `discarded`, and remove the worktree once handled.
 9. Integrate reviewed changes, run validation in the combined checkout, `mark` each worker's result
    `used`, `partial` or `discarded`, then remove only temporary data and worktrees whose useful
    changes were handled. `mark <worker> used` finds the worker in the current orchestration.
@@ -337,8 +380,9 @@ briefs, follow [references/briefs.md](references/briefs.md).
 
 Do not put secrets in plans, tasks, arguments, or logs. Do not use bypass flags unless the user
 explicitly requested that loss of isolation; custom workers require `allowUnsafe: true` for known
-unsafe flags and `trust.allowUnsafe: true` in the saved user policy. Read-only Kimi/custom
-workers are refused; use Codex, Claude or Agy, or `mode: write` with `isolate: true`. Worker `cwd`
+unsafe flags and `trust.allowUnsafe: true` in the saved user policy. Agy, Kimi, OpenCode, Copilot and custom CLIs
+cannot enforce read-only, so their `mode: read-only` workers run in a disposable worktree and the
+runner checks with git status that they wrote nothing (`readOnlyViolation`, `touchedFiles`). Worker `cwd`
 must stay in the invoking checkout (or directory outside git), unless the user allows
 `trust.cwdRoots`; task files stay inside the plan directory or orchestration folder.
 The lead never writes `trust` itself; only the user does, or the lead after the user explicitly

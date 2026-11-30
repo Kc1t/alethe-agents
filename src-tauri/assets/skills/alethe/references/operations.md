@@ -332,8 +332,14 @@ Besides its status, error, session, metrics and diff, `outcome.json` carries:
   the logs. `resetHint` keeps a reset time the CLI printed.
 - `permissionDenials` and `billedModels`: the tools Claude refused and the models it billed.
 - `readOnlyViolation` and `touchedFiles`: whether a read-only worker in a checkout changed it,
-  compared with git before and after. `null` means it could not be told, for example because a
-  writer shared the checkout at the same time.
+  compared with git before and after; for a writer in a checkout, the paths it changed.
+- `sharedChanges`: paths that changed while the worker shared the checkout, each with the other
+  workers that could have made it. The runner snapshots a checkout every time a worker there starts
+  or ends, so a change between two snapshots belongs to the workers running in that interval: a
+  worker that was the only writer there gets it in `touchedFiles`; one made beside other writers,
+  or while only read-only workers ran, lands here instead. A read-only worker running beside a
+  writer is credited with nothing, and one beside other readers gets `readOnlyViolation: null` when
+  a reader may have written. The report lists every `sharedChanges` path to check.
 - `dirtyBefore`: for a writer in the main checkout, the paths that already had changes when it
   started; its `diff.patch` includes them.
 - `costCapUsd`, `diffError` and `sharedCheckoutWith`.
@@ -392,15 +398,25 @@ summary. Run it first after compaction or in a new session, instead of reading t
 
 ## Worktrees and dirty state
 
-`isolate: true` creates a detached worktree under `.alethe/worktrees/`. It is allowed only for a
-writer and is never removed automatically. Unless the repository already ignores that folder, the
+`isolate: true` creates a detached worktree under `.alethe/worktrees/`. It is allowed for a writer,
+and is set on its own for a read-only worker on a CLI without read-only (`verifyReadOnly`); it is
+never removed automatically. A worktree needs a git repository, so `validate`, `dry-run` and `run`
+refuse such a worker when its `cwd` is not inside one: run it in a repository, or use Codex or
+Claude, which keep read-only work in place. Unless the repository already ignores that folder, the
 runner adds `/.alethe/worktrees/` to the local `.git/info/exclude`, which is never committed, so
 worktrees stay out of `git status`.
 
 Worktrees start from `HEAD`. To carry necessary uncommitted state, list only repository-relative
-paths in `seedPaths`. The runner applies tracked diffs and copies explicitly listed untracked files.
+paths in `seedPaths`; `validate` and `dry-run` warn about each isolated worker whose checkout has
+uncommitted paths that `seedPaths` leaves out, since that worker will not see them. The runner applies tracked diffs and copies explicitly listed untracked files.
 Symlinked seed paths are rejected so an isolated worker cannot reach back into the main checkout.
 The runner never stashes or commits the main checkout and never copies the whole dirty repository.
+
+`git worktree add` leaves submodules empty, so the runner checks out in the worktree each submodule
+the main checkout has, recursively, cloned from that local copy rather than its remote: no network,
+and the worker gets the commit the lead's checkout records. A submodule the main checkout never
+checked out stays empty in the worktree too. A worktree with submodules needs
+`git worktree remove --force <path>` once handled.
 
 After completion, inspect `status.txt` and `diff.patch`. Apply or reproduce reviewed changes in the
 main checkout, run combined validation there, and remove the worktree only after every useful
