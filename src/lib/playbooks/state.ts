@@ -289,7 +289,8 @@ type SavedRouting = { roles: RoutingRoleDef[]; rules: RoutingRuleDef[] }
 
 function routingBasedOn(data: Record<string, unknown>): RoutingPresetKey | null {
   const routing = data.routing
-  return (isMap(routing) && ROUTING_KEYS.find((id) => id === routing.basedOn)) || null
+  if (!isMap(routing)) return null
+  return ROUTING_KEYS.find((id) => id === routing.basedOn) ?? null
 }
 
 function loadedRouting(
@@ -446,7 +447,7 @@ export const providerLabel = (s: PlaybooksState, id: string) => s.catalog[id]?.l
 const modelIdOf = (model: unknown) =>
   isMap(model) ? (model.id as string | undefined) : (model as string | undefined)
 
-export function recordedModels(s: PlaybooksState, id: string): unknown[] {
+function recordedModels(s: PlaybooksState, id: string): unknown[] {
   const models = isMap(s.data.models) ? s.data.models[id] : undefined
   return Array.isArray(models) ? models : []
 }

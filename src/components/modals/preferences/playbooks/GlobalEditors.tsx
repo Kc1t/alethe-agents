@@ -14,7 +14,6 @@ import {
   daysUntil,
   effortOptionsFor,
   finalize,
-  isMap,
   longWindow,
   modelCost,
   modelEfforts,
@@ -23,7 +22,6 @@ import {
   providerLabel,
   quotaNow,
   type QuotaRule,
-  recordedModels,
   routedVia,
   tiersNow,
   type TierUse,
@@ -227,17 +225,18 @@ export function GlobalRulesEditor() {
   )
 }
 
+type AdapterEntry = {
+  command?: string
+  args?: string[]
+  promptFlag?: string
+  denyArgs?: string[]
+  checked?: string
+}
+
 export function ProviderPanel({ id }: { id: string }) {
   const { s, t, touch } = usePlaybooks()
   const def = s.catalog[id]
   if (!def) return null
-  type AdapterEntry = {
-    command?: string
-    args?: string[]
-    promptFlag?: string
-    denyArgs?: string[]
-    checked?: string
-  }
   const adapters = s.data.adapters as Record<string, AdapterEntry> | undefined
   const adapter = def.adapter === 'custom' ? adapters?.[id] : undefined
   const order = activeOrder(s)
@@ -257,15 +256,8 @@ export function ProviderPanel({ id }: { id: string }) {
   )
   const tiers = tiersNow(s)
   const models = modelsOf(s, id)
-  const modelRows = recordedModels(s, id)
-    .map((entry): [string, string] | null => {
-      const modelId =
-        isMap(entry) && typeof entry.id === 'string'
-          ? entry.id
-          : typeof entry === 'string'
-            ? entry
-            : null
-      if (!modelId) return null
+  const modelRows = models
+    .map((modelId): [string, string] | null => {
       const cost = modelCost(s, id, modelId)
       const efforts = modelEfforts(s, id, modelId)
       if (cost === null && efforts === null) return null
