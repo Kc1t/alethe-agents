@@ -8,5 +8,7 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    // Node 25+ ships its own localStorage global, which hides jsdom's storage in tests.
+    execArgv: ['--no-experimental-webstorage'],
   },
 })
