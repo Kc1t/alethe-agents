@@ -141,9 +141,11 @@ export async function deliverOpenCodePrompt(
 }
 
 // Claude's folder-trust and other startup choices default to the option an Enter would pick.
-const CLAUDE_DIALOG_FINGERPRINTS = ['Enter to confirm', 'trust this folder', 'Quick safety check'].map(
-  normalizeForMatch,
-)
+const CLAUDE_DIALOG_FINGERPRINTS = [
+  'Enter to confirm',
+  'trust this folder',
+  'Quick safety check',
+].map(normalizeForMatch)
 const CLAUDE_SETTLED_MS = 1_000
 
 export function claudeDialogOpen(screenText: string): boolean {

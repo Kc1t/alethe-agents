@@ -139,14 +139,7 @@ export type OrchestratorJobPlaybook = {
 }
 
 export type OrchestratorActivityKind =
-  | 'message'
-  | 'reasoning'
-  | 'command'
-  | 'file'
-  | 'tool'
-  | 'plan'
-  | 'status'
-  | 'error'
+  'message' | 'reasoning' | 'command' | 'file' | 'tool' | 'plan' | 'status' | 'error'
 
 export type OrchestratorActivityState = 'running' | 'done' | 'failed'
 
