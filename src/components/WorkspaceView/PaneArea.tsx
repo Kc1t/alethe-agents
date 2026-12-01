@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core'
 import { Ungroup } from 'lucide-react'
-import { Suspense } from 'react'
+import { type RefObject, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { Panel, Separator } from 'react-resizable-panels'
 
 import {
@@ -13,6 +13,12 @@ import {
 import { useT } from '../../lib/i18n'
 import { paneContributions, useContributions } from '../../lib/plugins'
 import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/types'
+import {
+  type FrameSize,
+  paneCellId,
+  workerColumns,
+  workersOnScreenLayout,
+} from '../../lib/workersOnScreen'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { GridCellHandles } from '../GridCellHandles'
 import { registerCorePanes, TERMINAL_PANE_ID } from './corePanes'
@@ -68,14 +74,21 @@ function PaneGroupView({ projectId, group }: { projectId: string; group: PaneGro
   const terminals = group.paneIds
     .map((id) => project?.terminals.find((terminal) => terminal.id === id))
     .filter((terminal): terminal is Terminal => Boolean(terminal))
+  if (group.kind === 'orchestration') {
+    return (
+      <div className={`${styles.paneGroupBodyVertical} ${styles.paneGroupFlat}`}>
+        {terminals.map((terminal) => (
+          <div key={terminal.id} className={styles.paneGroupItem}>
+            <Pane projectId={projectId} terminal={terminal} grouped />
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <section className={styles.paneGroup}>
       <header className={styles.paneGroupHeader}>
-        <span>
-          {group.kind === 'orchestration'
-            ? t('ws.paneGroup.orchestrationTitle')
-            : t('ws.paneGroup.title')}
-        </span>
+        <span>{t('ws.paneGroup.title')}</span>
         <button
           type="button"
           className={styles.paneGroupAction}
@@ -87,9 +100,7 @@ function PaneGroupView({ projectId, group }: { projectId: string; group: PaneGro
           <Ungroup size={14} />
         </button>
       </header>
-      <div
-        className={`${styles.paneGroupBody} ${group.kind === 'orchestration' ? styles.paneGroupBodyVertical : ''}`}
-      >
+      <div className={styles.paneGroupBody}>
         {terminals.map((terminal) => (
           <div key={terminal.id} className={styles.paneGroupItem}>
             <Pane projectId={projectId} terminal={terminal} grouped />
@@ -124,6 +135,8 @@ export function PaneArea({ projectId, gridId, idPrefix, terminals, layoutMode }:
       </div>
     )
   }
+  if (visibleTerminals.some((terminal) => terminal.kind === 'worker'))
+    return <WorkersLayout projectId={projectId} groups={groups} terminals={visibleTerminals} />
   if (layoutMode === 'grid')
     return (
       <GridLayoutComponent projectId={projectId} gridId={gridId} terminals={visibleTerminals} />
@@ -175,6 +188,67 @@ function GridLayoutComponent({
               layout={reconciled}
               onUpdate={(next) => setProjectGridLayout(projectId, next)}
             />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function useFrameSize(frame: RefObject<HTMLDivElement | null>): FrameSize | null {
+  const [size, setSize] = useState<FrameSize | null>(null)
+  useLayoutEffect(() => {
+    const element = frame.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const measure = () =>
+      setSize((previous) =>
+        previous?.width === element.clientWidth && previous.height === element.clientHeight
+          ? previous
+          : { width: element.clientWidth, height: element.clientHeight },
+      )
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [frame])
+  return size
+}
+
+function WorkersLayout({
+  projectId,
+  groups,
+  terminals,
+}: {
+  projectId: string
+  groups: readonly { paneIds: string[] }[]
+  terminals: Terminal[]
+}) {
+  const frame = useRef<HTMLDivElement | null>(null)
+  const size = useFrameSize(frame)
+  const visible = new Set(terminals.map((terminal) => terminal.id))
+  const anchorIds = [
+    ...new Set(
+      terminals.flatMap((terminal) =>
+        terminal.kind === 'worker' && terminal.workerPlannerId
+          ? [paneCellId(groups, terminal.workerPlannerId)]
+          : [],
+      ),
+    ),
+  ].filter((id) => visible.has(id))
+  const cellIds = terminals.map((terminal) => terminal.id).filter((id) => !anchorIds.includes(id))
+  const layout = workersOnScreenLayout(
+    anchorIds,
+    cellIds,
+    workerColumns(cellIds.length, anchorIds.length > 0, size),
+  )
+  return (
+    <div ref={frame} style={gridContainerStyle(layout)}>
+      {terminals.map((terminal) => {
+        const cell = layout.cells[terminal.id]
+        if (!cell) return null
+        return (
+          <div key={terminal.id} className={styles.gridCell} style={cellStyle(cell)}>
+            <Pane projectId={projectId} terminal={terminal} />
           </div>
         )
       })}

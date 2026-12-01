@@ -92,7 +92,7 @@ export function EditProjectModal() {
       const list = await worktreeList(repoPath)
       setWorktrees(list)
     } catch (err) {
-      console.error('Falha ao listar worktrees:', err)
+      console.error('Could not list worktrees:', err)
     } finally {
       setLoadingWorktrees(false)
     }
@@ -176,14 +176,13 @@ export function EditProjectModal() {
   const handleRemoveWorktree = async (agentId: string) => {
     const repoPath = project.terminals[0]?.cwd
     if (!repoPath) return
-    if (confirm(`Tem certeza que deseja excluir o ambiente do agente "${agentId}"?`)) {
-      try {
-        await worktreeRemove(repoPath, agentId, true)
-        void loadWorktrees(repoPath)
-      } catch (err) {
-        console.error('Falha ao excluir worktree:', err)
-        alert('Erro ao excluir: ' + err)
-      }
+    if (!window.confirm(t('multiAgent.removeEnvConfirm', { agentId }))) return
+    try {
+      await worktreeRemove(repoPath, agentId, true)
+      void loadWorktrees(repoPath)
+    } catch (err) {
+      console.error('Could not delete the worktree:', err)
+      pushToast({ title: t('multiAgent.removeEnvFailed'), body: String(err) })
     }
   }
 
@@ -202,8 +201,8 @@ export function EditProjectModal() {
       setNewAgentName('')
       void loadWorktrees(repoPath)
     } catch (err) {
-      console.error('Falha ao criar ambiente de agente:', err)
-      alert(String(err))
+      console.error('Could not create the agent environment:', err)
+      pushToast({ title: t('multiAgent.createEnvFailed'), body: String(err) })
     } finally {
       setCreatingAgent(false)
     }

@@ -11,6 +11,7 @@ import { PluginDetailPane } from '../PluginDetailPane'
 import { TerminalPane } from '../TerminalPane'
 import { VideoPane } from '../VideoPane'
 import { WebPane } from '../WebPane'
+import { WorkerPane } from '../WorkerPane'
 import styles from './WorkspaceView.module.css'
 
 const GraphifyView = lazy(() =>
@@ -60,5 +61,6 @@ export function registerCorePanes(): void {
   paneContributions.add('core', { id: 'image', component: ImagePane })
   paneContributions.add('core', { id: 'diff', component: DiffPane })
   paneContributions.add('core', { id: 'orchestrator', component: OrchestratorPane })
+  paneContributions.add('core', { id: 'worker', component: WorkerPane })
   paneContributions.add('core', { id: 'plugin', component: PluginDetailPane })
 }

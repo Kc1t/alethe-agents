@@ -36,6 +36,34 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix: narrow orchestration boards hide the summary rail and canvas hints, keep header alerts on one line, and show quota as title bar logo-and-percentage pills
+  - Files: `src/components/OrchestratorPane/index.tsx`, `src/components/OrchestratorPane/OrchestratorPane.module.css`
+
+- `pending` · `ui` · fix: orchestration header shows quota warnings as a compact chip and never wraps its counts
+  - Files: `src/components/OrchestratorPane/index.tsx`, `src/components/OrchestratorPane/OrchestratorPane.module.css`
+- `pending` · `contract` · feat(orchestrator): playbooks through the MCP and a live activity stream per worker
+  - Files: `src-tauri/src/orchestrator_playbooks.rs`, `src-tauri/src/orchestrator_activity.rs`, `src-tauri/src/orchestrator_core.rs`, `src/hooks/usePlaybooksSync.ts`
+  - Contract: new command `orchestrator_set_playbooks { document }` (the parsed playbooks YAML as JSON, `null` clears); new MCP tool `alethe_playbooks` (optional `id`); `alethe_delegate` takes `playbook`, `phase`, `facts` and answers with a `playbook` resolution; jobs carry `playbook { id, name, phase, role, tier, profile }`; new event `orchestrator://job-activity { jobId, items }` (only changed items, upserted by `id`) and command `orchestrator_job_activity { jobId }`
+- `pending` · `ui` · feat: workers on screen, one live pane per delegated worker tiled next to the planner
+  - Files: `src/components/WorkerPane/index.tsx`, `src/hooks/useWorkersOnScreen.ts`, `src/lib/workersOnScreen.ts`, `src/components/modals/preferences/OrchestrationPage.tsx`, `src/components/modals/NewTerminalModal.tsx`
+  - Contract: preference `workersOnScreen` (default false); worker panes are transient and dropped on load
+- `pending` · `contract` · fix(orchestrator): per-planner checks, slot accounting, planner cwd, lean status, approvals, per-turn budgets
+  - Files: `src-tauri/src/orchestrator_core.rs`, `src-tauri/src/orchestrator.rs`, `src/lib/claudeMcpConfigs.ts`
+  - Contract: `alethe_check` deliveries, `ack` and `workersStillBusy` are scoped to the calling planner; a blocked worker pushes a `worker_blocked` delivery; `alethe_status` without `all` returns only the caller's planner and shells, and with `all` caps planners and shells at 20 and adds `omittedPlanners`/`omittedShells`; `alethe_delegate` and `alethe_open_shell` without `cwd` use the planner's registered folder (`orchestrator_mcp_config_path` takes `planner_cwd`), and delegate errors when it is unknown; Codex `turn/completed` with `turn.status` `failed`/`interrupted` settles as failed/cancelled; `alethe_answer` maps `abort` to Codex `cancel`; worktree ids become `job-NN-<6 hex>` for the folder and the `alethe/agent-…` branch; the concurrency limit is persisted in the orchestrator store; a non-JSON body gets JSON-RPC `-32700`; new command `orchestrator_reset_playbooks` renames the user file to `.yaml.bak` and writes the bundled playbooks
+- `pending` · `platform` · fix(orchestrator): Codex planner bridge speaks UTF-8 and finds its instance at runtime
+  - Files: `src-tauri/src/agent_events.rs`
+  - Contract: `<repo>/.codex/config.toml` `[mcp_servers.alethe]` points to the shared `%TEMP%\alethe-codex-mcp-bridge.ps1` with `env_vars = ["ALETHE_PLANNER", "ALETHE_INSTANCE"]`; each instance writes `%TEMP%\alethe-codex-mcp-<install_tag>.json` (port, token) and a `-default.txt` pointer; `/mcp` answers `application/json; charset=utf-8`; workers launch without `ALETHE_PLANNER`
+- `pending` · `ui` · fix(playbooks): unsaved-edit guard, safe YAML quoting, skill-rule validation, read-only routing, preview-only profile chips, reconnect on delete
+  - Files: `src/lib/playbooks/yaml.ts`, `src/lib/playbooks/validate.ts`, `src/lib/playbooks/state.ts`, `src/components/modals/PreferencesModal.tsx`
+  - Contract: saving no longer adds a `routing:` section when the file had none and writes an existing one back unchanged; scalars that are not safely plain are double-quoted
+- `pending` · `backend` · fix(mcp): health check runs in the project, symbol-based status parsing, installed-agent filter, Alethe-managed servers protected, no SSE to Codex
+  - Files: `src-tauri/src/mcp_health.rs`, `src-tauri/src/mcp_store.rs`, `src-tauri/src/mcp_model.rs`, `src/lib/mcp.ts`
+  - Contract: `mcp_health_check` takes `repo`; scan results gain `installed` per agent and `managed` per server; add, remove, toggle and sync refuse managed servers; `mcp_reveal_env` takes `sourceKind`
+- `pending` · `ui` · fix: Codex long-prompt delivery, Shift+Enter only for agents, translated terminal messages, projects.json load-failure backup
+  - Files: `src/lib/agentPromptDelivery.ts`, `src/components/XTermView/useXtermSession.ts`, `src/stores/projectsStore.ts`, `src-tauri/src/projects.rs`
+  - Contract: new command `backup_corrupt_projects` copies `projects.json` to `projects.corrupt-<ms>.json`; saving pauses after a failed load until the next successful one
+- `pending` · `backend` · fix(pty): char-safe PATH preview in the spawn log
+  - Files: `src-tauri/src/pty.rs`
 - `pending` · `contract` · feat(terminal): preserve pane scroll and make Claude Code fullscreen rendering optional
   - Commit: Merge pull request #322 from MarkHiarley/fix/terminal-scroll-ownership
   - Also: `9135adde` fix(terminal): keep a pane's scroll with the reader; `8657a542` feat(terminal): make Claude Code's fullscreen renderer a preference; `0d1f31da` fix(terminal): close the gaps found porting #322
@@ -87,7 +115,6 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `contract` · feat: persist non-secret voice provider connection flags in profile preferences
   - Files: `src/lib/types.ts`, `src/components/modals/preferences/voice/CloudKeyForm.tsx`
   - Contract: additive `preferences.voiceProviders` map keyed by `openai`, `elevenlabs`, `gemini`, or `openrouter`, containing `configured` and `invalid` booleans; defaults to `{}`. Keys remain in the existing profile-scoped system keychain.
-
 - `pending` · `backend` · `cb59a4a4` fix: saving a voice server under a new base URL deletes its keychain key unless the same save passes a new one
   - Files: `src-tauri/src/voice_servers/commands.rs`
 - `pending` · `contract` · feat: route agents through a hosted 9router-compatible gateway

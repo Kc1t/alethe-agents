@@ -38,6 +38,7 @@ type TerminalsSlice = Pick<
   | 'createWebPane'
   | 'createGraphifyPane'
   | 'createOrchestratorPane'
+  | 'createWorkerPane'
   | 'createPluginPane'
   | 'renameTerminal'
   | 'setBrowserEngine'
@@ -349,10 +350,59 @@ export function createTerminalsSlice({
       return pane
     },
 
+    createWorkerPane: (projectId, jobId, cwd, options) => {
+      const existing = get()
+        .projects.find((p) => p.id === projectId)
+        ?.terminals.find((terminal) => terminal.kind === 'worker' && terminal.workerJobId === jobId)
+      if (existing) return existing
+      const pane: Terminal = {
+        id: `worker-${nanoid()}`,
+        name: t('workerPane.name', { id: jobId }),
+        cwd,
+        tabs: [],
+        activeTabId: '',
+        disabled: false,
+        laneVisible: true,
+        lastUsedAt: Date.now(),
+        kind: 'worker',
+        workerJobId: jobId,
+        ...(options?.plannerTerminalId ? { workerPlannerId: options.plannerTerminalId } : {}),
+        ...(options?.gridId ? { gridId: options.gridId } : {}),
+      }
+      update((state) => {
+        if (!state.projects.some((p) => p.id === projectId)) return
+        const projects = state.projects.map((p) =>
+          p.id === projectId ? { ...p, terminals: [...p.terminals, pane] } : p,
+        )
+        const layout = projects.find((p) => p.id === projectId)?.layoutMode ?? 'auto'
+        const container = state.workspace.containers.find((c) => c.projectId === projectId)
+        const containers = container
+          ? state.workspace.containers.map((c) =>
+              c.projectId === projectId
+                ? { ...c, paneIds: [...c.paneIds, pane.id], lastUsedAt: Date.now() }
+                : c,
+            )
+          : [...state.workspace.containers, newContainer(projectId, [pane.id], layout)]
+        return {
+          projects,
+          workspace: {
+            ...state.workspace,
+            containers,
+            recentProjectIds: rememberProjectTab(state.workspace.recentProjectIds, projectId),
+            recentTabs: rememberWorkspaceTab(state.workspace.recentTabs, {
+              kind: 'project',
+              id: projectId,
+            }),
+          },
+        }
+      })
+      return pane
+    },
+
     createGraphifyPane: (projectId, cwd) => {
       const pane: Terminal = {
         id: `graphify-${nanoid()}`,
-        name: 'Visualização de Grafo (Graphify)',
+        name: translate(getLocale(), 'graphify.paneName'),
         cwd,
         tabs: [],
         activeTabId: '',
@@ -527,7 +577,7 @@ export function createTerminalsSlice({
                 })
               }
               console.warn(
-                '[projectsStore] falha removendo worktree ao deletar terminal:',
+                '[projectsStore] could not remove the worktree while deleting the terminal:',
                 secondErr,
               )
             }

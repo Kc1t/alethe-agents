@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import type { McpCatalogEntry } from '../../../lib/tauri'
-import { registryReviewAllowsSubmit, registryReviewReducer } from './registryReview'
+import {
+  missingRequiredKeys,
+  registryReviewAllowsSubmit,
+  registryReviewReducer,
+} from './registryReview'
 
 const ENTRY: McpCatalogEntry = {
   id: 'io.example/server',
@@ -60,5 +64,22 @@ describe('registry review acknowledgement', () => {
     const reset = registryReviewReducer(replacement, { type: 'reset' })
     expect(reset).toBeNull()
     expect(registryReviewAllowsSubmit(reset)).toBe(true)
+  })
+})
+
+describe('missingRequiredKeys', () => {
+  const row = (key: string, value = '', passthrough = false) => ({ key, value, passthrough })
+
+  it('reports a required key left empty or removed', () => {
+    expect(
+      missingRequiredKeys([row('API_KEY'), row('REGION', 'eu')], ['API_KEY', 'TOKEN']),
+    ).toEqual(['API_KEY', 'TOKEN'])
+  })
+
+  it('accepts a filled or passed-through value', () => {
+    expect(
+      missingRequiredKeys([row('API_KEY', ' sk-1 '), row('TOKEN', '', true)], ['API_KEY', 'TOKEN']),
+    ).toEqual([])
+    expect(missingRequiredKeys([row('API_KEY', '   ')], ['API_KEY'])).toEqual(['API_KEY'])
   })
 })

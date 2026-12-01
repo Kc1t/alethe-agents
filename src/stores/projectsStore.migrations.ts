@@ -170,6 +170,7 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     enabledFeatures: normalizeEnabledFeatures(raw),
     usageAccess: normalizeUsageAccess(raw?.usageAccess),
     orchestration: normalizeOrchestrationSettings(preferences.orchestration),
+    workersOnScreen: raw?.workersOnScreen === true,
     leftSidebarVisible: raw?.leftSidebarVisible ?? true,
     rightSidebarVisible: raw?.rightSidebarVisible ?? true,
     leftSidebarWidth: Math.min(
@@ -521,10 +522,29 @@ function migrateToV8(parsed: any): any {
   }
 }
 
+// Worker panes are transient views of live jobs, so a restart starts without them.
+function withoutWorkerPanes(project: Project): Project {
+  const terminals = project.terminals ?? []
+  const workerIds = new Set(
+    terminals.filter((terminal) => terminal.kind === 'worker').map((terminal) => terminal.id),
+  )
+  if (workerIds.size === 0) return project
+  const paneGroups = (project.paneGroups ?? [])
+    .map((group) => ({ ...group, paneIds: group.paneIds.filter((id) => !workerIds.has(id)) }))
+    .filter((group) => group.paneIds.length > 1)
+  return {
+    ...project,
+    terminals: terminals.filter((terminal) => !workerIds.has(terminal.id)),
+    paneGroups: paneGroups.length > 0 ? paneGroups : undefined,
+  }
+}
+
 /** Migrates older files and normalizes restorable snapshots. */
 export function migrate(parsed: any): ProjectsFile {
   const base = migrateLegacy(parsed.version === 9 ? { ...parsed, version: 8 } : parsed)
-  const projects = base.projects.map((project: Project) => normalizeProjectGrids(project))
+  const projects = base.projects.map((project: Project) =>
+    normalizeProjectGrids(withoutWorkerPanes(project)),
+  )
   const migrateSnapshot = (snapshot: WorkspaceTab['snapshot'], scoped: boolean) =>
     sanitizeWorkspaceSnapshot(
       {

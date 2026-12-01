@@ -10,8 +10,19 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.7.5] — 2026-12-01
+
 ### Added
 
+- **Workers on screen.** A new orchestration mode (Preferences → Orchestration, the switch in the New session dialog when you pick Orchestration, or the toggle on the
+  orchestration board) opens every worker a planner delegates as its own live pane, tiled next to the
+  planner so the work fills the screen. Each pane shows the worker's agent, model, playbook phase,
+  plan, messages, commands with their exit codes and changed files as they happen, then its report
+  and diff; it closes when the planner releases the worker. A session started with the mode on opens just the planner, without the board.
+- **Playbooks through the MCP.** Planners can apply the playbooks from Preferences → Playbooks
+  without the skill: the new `alethe_playbooks` tool lists them, and `alethe_delegate` takes
+  `playbook`, `phase` and `facts` to pick each worker's agent, model, effort, read-only mode and
+  worktree from the playbook and the active profile. The board and worker panes show the phase.
 - **Voice plugin.** A new plugin in the catalogue, [Voice](https://github.com/Kc1t/alethe-voice),
   brings the voice conversation from #336 by @SrAmaral: talk to an agent tab, hear its progress and
   replies, answer permission prompts by voice, and follow along in the floating HUD. Its settings sit
@@ -466,6 +477,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **Cleaner orchestration layout.** A planner and its board now stack like any other panes, without
+  the extra "Orchestration" header and nested border, and the board's quota pills show the agent's
+  logo and percentage like the title bar, with the window and reset time in the tooltip. A narrow
+  board keeps its header on one line and no longer draws its hints over the empty state.
 - **ai-memory 3.x.** Preferences installs ai-memory 3.1.1. Agents use its token-aware stdio bridge
   on 3.x and retain HTTP on 2.x. Version detection times out after three seconds.
 
@@ -607,6 +622,66 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Claude planners survive the folder trust prompt.** A Claude terminal started with a goal in a
+  folder Claude has not trusted yet no longer has its goal submitted into the trust prompt, which
+  picked "No, exit" and closed Claude; the goal is sent once the prompt is answered.
+- **Orchestration header stays on one line.** Quota warnings show as a compact chip (agent, usage, reset time) with the full sentence on hover, and the running, queued, and limit counts no longer wrap.
+- **Orchestration results stay with their planner.** `alethe_check` returns, acknowledges and waits
+  on only the calling planner's workers, so two planners side by side no longer take each other's
+  results. Releasing a blocked or queued worker frees its slot, so checks no longer wait out the
+  full 45 seconds on a worker that is gone, and the worker limit set in Preferences applies from
+  startup.
+- **Failed Codex workers report as failed.** A Codex turn that ends failed or interrupted is no
+  longer recorded as succeeded.
+- **Workers run in the planner's folder.** A delegated worker or shell opened without a folder now
+  starts in the planner's terminal folder instead of Alethe's install folder.
+- **Leaner `alethe_status`.** It lists only the caller's planner and shells unless `all` is set,
+  caps the rest, and prunes planners no longer in use, so its answer fits in an agent's context.
+- **Ask-for-approval workers work.** They keep their approval policy, show up in `alethe_check`
+  when they have a question, and accept Cancel.
+- **Worker time budgets and teardown.** Each follow-up turn gets its own time budget, and stopping a
+  worker also ends the real Codex or Claude process behind the Windows `.cmd` shim.
+- **Isolated worktrees no longer collide.** Worktree folders and branches get a unique suffix, and
+  errors name the real cause.
+- **Codex planners handle accents.** The bridge Codex uses to reach Alethe now speaks UTF-8 both
+  ways, so text with accents or dashes no longer hangs the call, and a failed request answers with
+  an error at once. A dev build and the installed app open on the same repository no longer take
+  over each other's planner, and Codex workers no longer receive planner tools.
+- **Playbooks editor keeps your edits.** Escape inside the editor deselects instead of closing
+  Preferences, and leaving the page or closing Preferences with unsaved changes asks to save or
+  discard. Fields apply as you type, and Discard also restores moved blocks.
+- **Saved playbooks stay readable.** Values such as `4o`, `12:30` or `yes` are quoted, invalid
+  custom model names are refused inline, and Save checks the file against the skill's own rules.
+  A broken playbooks file can be reset to the bundled one, keeping the old copy as `.bak`.
+- **Playbooks routing and previews.** Routing in Playbooks now mirrors the real Orchestration
+  settings read-only, with a link to them, and opening it no longer changes what is saved. Profile
+  chips and the all-low picker only preview; a separate button sets the active profile.
+- **Playbook editing details.** Deleting a step reconnects the steps around it, Save names the
+  playbooks that have problems and the sidebar marks them, and new or copied playbooks join the pick
+  order.
+- **Tooling panel no longer loops.** Opening a project's or profile's Tooling tab no longer rescans
+  the machine thousands of times a second.
+- **MCP health check is accurate.** It runs inside the project, so project servers report their real
+  status; status symbols and names such as `plugin:figma:figma` are read correctly; a hung CLI is
+  stopped; and a failed check has its own message.
+- **MCP manager details.** The manager loads its data when it opens, the sidebar Skills list updates
+  right after an install or removal, Sync and Copy skip agents that are not installed, servers Alethe
+  manages (`alethe`, `graphify`, `ai-memory`) are marked and protected, Reveal reads the right
+  source, required registry values cannot be left empty, SSE servers are no longer copied to Codex,
+  and skill errors are translated.
+- **Long first prompts reach Codex.** A long prompt Codex shows as pasted content is no longer pasted
+  again and again; it is pasted once and submitted, and it still arrives if the pane was hidden
+  during a startup dialog.
+- **No Portuguese in the English interface.** Terminal messages, worktree dialogs, the Graphify pane
+  name and the review prompts are translated or in English.
+- **Non-ASCII PATH no longer crashes terminals.** Starting a terminal whose PATH holds non-ASCII
+  characters could close the app.
+- **A failed projects load keeps your data.** If `projects.json` cannot be read, Alethe keeps a
+  backup copy, stops saving over it and says so.
+- **Shift+Enter in plain shells.** It inserts a newline only in Claude Code and Codex; other
+  terminals behave normally again.
+- **Smoother plugins that follow terminals.** Plugins watching terminal sessions are notified only
+  when a session actually changes.
 - ai-memory installs accept Unix archives with a root directory entry, find manually installed
   binaries outside the app PATH, and avoid duplicating Claude Code capture hooks already configured.
 - **Light terminal contrast.** Light themes, including plugin themes, enforce a WCAG-AA contrast
@@ -2637,7 +2712,8 @@ the sidebar, and adds Antigravity support.
 - Removed the **Loose/Ungrouped** section label above ungrouped sidebar projects.
 - Removed the parked-terminal text notice from the overlay; the resume action remains available.
 
-[Unreleased]: https://github.com/Kc1t/alethe-agents/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Kc1t/alethe-agents/compare/v1.7.5...HEAD
+[1.7.5]: https://github.com/Kc1t/alethe-agents/compare/v1.7.0...v1.7.5
 [1.5.0]: https://github.com/Kc1t/alethe-agents/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Kc1t/alethe-agents/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Kc1t/alethe-agents/compare/v1.3.0...v1.4.0

@@ -29,6 +29,7 @@ import { setSectionCollapsed } from '../../lib/settingsSections'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
+import controls from './controls.module.css'
 import { AboutPage } from './preferences/AboutPage'
 import { AccountPage } from './preferences/AccountPage'
 import { AiMemoryPage } from './preferences/AiMemoryPage'
@@ -39,6 +40,7 @@ import { IntegrationsPage } from './preferences/IntegrationsPage'
 import { MultiagentPage } from './preferences/MultiagentPage'
 import { OrchestrationPage } from './preferences/OrchestrationPage'
 import { OrganizationPage } from './preferences/OrganizationPage'
+import type { PlaybooksGuard } from './preferences/playbooks/context'
 import { PlaybooksPage } from './preferences/playbooks/PlaybooksPage'
 import { PluginsPage } from './preferences/PluginsPage'
 import { Avatar } from './preferences/primitives'
@@ -94,6 +96,36 @@ export function PreferencesModal() {
   const contributedSettings = useContributions(settingsContributions)
   const contentRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const playbooksGuard = useRef<PlaybooksGuard | null>(null)
+  const [leaving, setLeaving] = useState<{ go: () => void; canSave: boolean } | null>(null)
+  const [leaveSaving, setLeaveSaving] = useState(false)
+
+  const leave = (go: () => void) => {
+    const guard = playbooksGuard.current
+    if (guard?.dirty()) setLeaving({ go, canSave: guard.canSave() })
+    else go()
+  }
+
+  const switchCategory = (next: CategoryId) => {
+    if (next === category) return
+    leave(() => {
+      setCategory(next)
+      contentRef.current?.scrollTo({ top: 0 })
+    })
+  }
+
+  const finishLeaving = async (save: boolean) => {
+    if (!leaving) return
+    if (save) {
+      setLeaveSaving(true)
+      const saved = (await playbooksGuard.current?.save()) ?? false
+      setLeaveSaving(false)
+      if (!saved) return
+    }
+    const { go } = leaving
+    setLeaving(null)
+    go()
+  }
 
   const categories = useMemo<Category[]>(
     () => [
@@ -341,6 +373,13 @@ export function PreferencesModal() {
       },
       {
         category: 'orchestration',
+        target: 'orchestration-screen',
+        label: t('prefs.orchestrationWorkersOnScreen'),
+        description: t('prefs.orchestrationWorkersOnScreenHint'),
+        keywords: 'workers on screen panes painéis tela grid tile live ao vivo 工作者 上屏 面板',
+      },
+      {
+        category: 'orchestration',
         target: 'orchestration-routing',
         label: t('prefs.orchestrationRouting'),
         description: t('prefs.orchestrationRoutingDesc'),
@@ -535,11 +574,12 @@ export function PreferencesModal() {
     return () => window.cancelAnimationFrame(frame)
   }, [category, pendingTarget])
 
-  const openSearchResult = (item: SearchItem) => {
-    setCategory(item.category)
-    setPendingTarget(item.target)
-    setQuery('')
-  }
+  const openSearchResult = (item: SearchItem) =>
+    leave(() => {
+      setCategory(item.category)
+      setPendingTarget(item.target)
+      setQuery('')
+    })
 
   const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown' && results.length > 0) {
@@ -559,7 +599,12 @@ export function PreferencesModal() {
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={(nextOpen) => !nextOpen && open && closeModal()}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && open && !leaving) leave(closeModal)
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
@@ -567,7 +612,20 @@ export function PreferencesModal() {
           className={styles.dialog}
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => {
-            if (document.querySelector('[data-alethe-dropdown-menu]')) event.preventDefault()
+            if (document.querySelector('[data-alethe-dropdown-menu]')) {
+              event.preventDefault()
+              return
+            }
+            if (leaving) {
+              event.preventDefault()
+              if (!leaveSaving) setLeaving(null)
+              return
+            }
+            const target = event.target instanceof Element ? event.target : null
+            if (category === 'playbooks' && target?.closest('[data-playbooks-editor]')) {
+              event.preventDefault()
+              playbooksGuard.current?.escape()
+            }
           }}
           onOpenAutoFocus={(event) => {
             event.preventDefault()
@@ -582,7 +640,7 @@ export function PreferencesModal() {
             <button
               type="button"
               className={styles.profileButton}
-              onClick={() => setCategory('account')}
+              onClick={() => switchCategory('account')}
             >
               <Avatar url={avatarUrl} initial={initial} />
               <span className={styles.profileCopy}>
@@ -644,10 +702,7 @@ export function PreferencesModal() {
                     type="button"
                     className={category === id ? styles.navActive : undefined}
                     aria-current={category === id ? 'page' : undefined}
-                    onClick={() => {
-                      setCategory(id)
-                      contentRef.current?.scrollTo({ top: 0 })
-                    }}
+                    onClick={() => switchCategory(id)}
                   >
                     <Icon size={16} />
                     <span className={styles.navCopy}>
@@ -702,9 +757,14 @@ export function PreferencesModal() {
                   {category === 'integrations' ? <IntegrationsPage /> : null}
                   {category === 'multiagent' ? <MultiagentPage /> : null}
                   {category === 'orchestration' ? (
-                    <OrchestrationPage onOpenPlaybooks={() => setCategory('playbooks')} />
+                    <OrchestrationPage onOpenPlaybooks={() => switchCategory('playbooks')} />
                   ) : null}
-                  {category === 'playbooks' ? <PlaybooksPage /> : null}
+                  {category === 'playbooks' ? (
+                    <PlaybooksPage
+                      guard={playbooksGuard}
+                      onOpenOrchestration={() => switchCategory('orchestration')}
+                    />
+                  ) : null}
                   {category === 'organization' ? <OrganizationPage /> : null}
                   {category === 'tutorials' ? <TutorialsPage /> : null}
                   {category === 'about' ? <AboutPage /> : null}
@@ -713,6 +773,49 @@ export function PreferencesModal() {
               </div>
             </div>
           </main>
+          {leaving ? (
+            <div className={styles.leaveBackdrop}>
+              <div
+                className={styles.leaveDialog}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="playbooks-leave-title"
+                aria-describedby="playbooks-leave-body"
+              >
+                <h2 id="playbooks-leave-title">{t('playbooks.leaveTitle')}</h2>
+                <p id="playbooks-leave-body">
+                  {leaving.canSave ? t('playbooks.leaveBody') : t('playbooks.leaveBodyBlocked')}
+                </p>
+                <div className={styles.leaveActions}>
+                  <button
+                    type="button"
+                    className={controls.btnLink}
+                    disabled={leaveSaving}
+                    autoFocus
+                    onClick={() => setLeaving(null)}
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`${controls.btn} ${controls.btnSm}`}
+                    disabled={leaveSaving}
+                    onClick={() => void finishLeaving(false)}
+                  >
+                    {t('playbooks.leaveDiscard')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`${controls.btn} ${controls.btnSm} ${controls.btnPrimary}`}
+                    disabled={!leaving.canSave || leaveSaving}
+                    onClick={() => void finishLeaving(true)}
+                  >
+                    {leaveSaving ? t('playbooks.saving') : t('playbooks.leaveSave')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

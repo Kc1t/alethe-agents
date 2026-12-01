@@ -32,8 +32,8 @@ const ESCAPES: Record<string, string> = {
   '\\': '\\',
   N: '\x85',
   _: '\xa0',
-  L: ' ',
-  P: ' ',
+  L: '\u2028',
+  P: '\u2029',
 }
 
 function fail(line: number, reason: string): never {
@@ -307,26 +307,37 @@ export function parsePlaybooksYaml(text: string): unknown {
   return result
 }
 
+const PLAIN_VALUE = /^[A-Za-z_][A-Za-z0-9_.:/-]*$/
+const PLAIN_KEY = /^[A-Za-z_][A-Za-z0-9_./-]*$/
+const RESERVED = /^(true|false|null|yes|no|on|off|y|n)$/i
+
+function quote(s: string): string {
+  // Python's splitlines also breaks on these, so they must never appear raw
+  return JSON.stringify(s).replace(/[\x85\u2028\u2029]/g, (ch) =>
+    ch === '\x85' ? '\\N' : ch === '\u2028' ? '\\L' : '\\P',
+  )
+}
+
+const plain = (s: string, pattern: RegExp) =>
+  pattern.test(s) && !RESERVED.test(s) && !s.endsWith(':')
+
 function yScalar(v: unknown): string {
   if (v === null || v === undefined) return 'null'
   if (typeof v === 'boolean' || typeof v === 'number') return String(v)
   const s = String(v)
-  if (
-    /^[A-Za-z0-9_][A-Za-z0-9_.:/-]*$/.test(s) &&
-    !/^(true|false|null|yes|no|on|off)$/i.test(s) &&
-    !/^[\d.]+$/.test(s) &&
-    !/^\d{4}-\d{2}-\d{2}/.test(s)
-  )
-    return s
-  return JSON.stringify(s)
+  return plain(s, PLAIN_VALUE) ? s : quote(s)
 }
+
+const yKey = (k: string) => (plain(k, PLAIN_KEY) ? k : quote(k))
 
 const isScalar = (v: unknown) => v === null || typeof v !== 'object'
 
 function inlineMap(obj: Record<string, unknown>): string {
   const entries = Object.entries(obj)
     .filter(([, v]) => v !== undefined)
-    .map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.map(yScalar).join(', ')}]` : yScalar(v)}`)
+    .map(
+      ([k, v]) => `${yKey(k)}: ${Array.isArray(v) ? `[${v.map(yScalar).join(', ')}]` : yScalar(v)}`,
+    )
   return `{ ${entries.join(', ')} }`
 }
 
@@ -354,7 +365,7 @@ function emit(value: unknown, indent: number): string {
           const entries = Object.entries(map).filter(([, v]) => v !== undefined)
           if (inlinable(map) && inlineMap(map).length < 96) return `${pad}- ${inlineMap(map)}`
           return entries
-            .map(([k, v], i) => `${pad}${i === 0 ? '- ' : '  '}${k}:${emit(v, indent + 4)}`)
+            .map(([k, v], i) => `${pad}${i === 0 ? '- ' : '  '}${yKey(k)}:${emit(v, indent + 4)}`)
             .join('\n')
         })
         .join('\n')
@@ -365,7 +376,7 @@ function emit(value: unknown, indent: number): string {
     const entries = Object.entries(map).filter(([, v]) => v !== undefined)
     if (!entries.length) return ' {}'
     if (indent > 0 && inlinable(map) && inlineMap(map).length < 72) return ` ${inlineMap(map)}`
-    return '\n' + entries.map(([k, v]) => `${pad}${k}:${emit(v, indent + 2)}`).join('\n')
+    return '\n' + entries.map(([k, v]) => `${pad}${yKey(k)}:${emit(v, indent + 2)}`).join('\n')
   }
   return ` ${yScalar(value)}`
 }

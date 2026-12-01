@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
+import type { MessageKey } from './i18n'
 import {
+  backendErrorText,
   countServers,
   groupServersByName,
+  isAgentReadable,
+  isAgentWritable,
   matchesQuery,
+  mcpProbeErrorKey,
   parsePastedServer,
+  skillErrorText,
   transportSummary,
   unsupportedFor,
 } from './mcp'
@@ -40,6 +46,7 @@ function record(agent: McpAgent, name: string, enabled = true): McpServerRecord 
     sourceKind: 'user',
     sourcePath: `C:/${agent}/config`,
     managedByImport: null,
+    managedByAlethe: false,
   }
 }
 
@@ -65,6 +72,7 @@ function snapshot(
     scope: 'global',
     sources: [source(agent)],
     servers,
+    installed: true,
     ...overrides,
   }
 }
@@ -104,6 +112,36 @@ describe('groupServersByName', () => {
     ])
 
     expect(groups[0].missingAgents).toEqual(['codex'])
+  })
+
+  it('does not report a gap for an agent that is not installed', () => {
+    const groups = groupServersByName([
+      snapshot('claude', [record('claude', 'figma')]),
+      snapshot('codex', [], { sources: [source('codex', { exists: false })], installed: false }),
+      snapshot('cursor', []),
+    ])
+
+    expect(groups[0].missingAgents).toEqual(['cursor'])
+  })
+
+  it('never reports a gap for a server Alethe manages itself', () => {
+    const managed = { ...record('codex', 'graphify'), managedByAlethe: true }
+    const groups = groupServersByName([snapshot('codex', [managed]), snapshot('claude', [])])
+
+    expect(groups[0].managed).toBe(true)
+    expect(groups[0].missingAgents).toEqual([])
+  })
+
+  it('does not offer Codex as a gap for an SSE server', () => {
+    const sse = record('claude', 'legacy')
+    sse.server.transport = { kind: 'sse', url: 'https://mcp.example.com/sse', headers: {} }
+    const groups = groupServersByName([
+      snapshot('claude', [sse]),
+      snapshot('codex', []),
+      snapshot('cursor', []),
+    ])
+
+    expect(groups[0].missingAgents).toEqual(['cursor'])
   })
 
   it('flags a group where any agent has the server disabled', () => {
@@ -239,6 +277,17 @@ describe('unsupportedFor', () => {
   it('returns nothing for an unknown capability rather than guessing', () => {
     expect(unsupportedFor(undefined, server)).toEqual([])
   })
+
+  it('refuses SSE servers for Codex, which only speaks streamable HTTP', () => {
+    const sse: McpServerInput = {
+      name: 'legacy',
+      transport: { kind: 'sse', url: 'https://mcp.example.com/sse' },
+    }
+    expect(unsupportedFor(codex, sse)).toEqual(['transport.sse'])
+    expect(
+      unsupportedFor(codex, { ...sse, transport: { kind: 'http', url: 'https://x' } }),
+    ).toEqual([])
+  })
 })
 
 describe('matchesQuery', () => {
@@ -258,5 +307,54 @@ describe('matchesQuery', () => {
 
   it('rejects a non-match', () => {
     expect(matchesQuery(groups[0], 'sentry')).toBe(false)
+  })
+})
+
+describe('agent readiness', () => {
+  it('needs an install and a parsed config to be readable', () => {
+    expect(isAgentReadable(snapshot('codex', []))).toBe(true)
+    expect(isAgentReadable(snapshot('codex', [], { installed: false }))).toBe(false)
+    expect(isAgentReadable(snapshot('codex', [], { sources: [] }))).toBe(false)
+  })
+
+  it('needs an install and a writable source to be a write target', () => {
+    expect(isAgentWritable(snapshot('codex', []))).toBe(true)
+    expect(isAgentWritable(snapshot('codex', [], { installed: false }))).toBe(false)
+    expect(
+      isAgentWritable(snapshot('codex', [], { sources: [source('codex', { writable: false })] })),
+    ).toBe(false)
+  })
+})
+
+describe('backend error text', () => {
+  const t = (key: MessageKey, params?: Record<string, string | number>) =>
+    params ? `${key} ${JSON.stringify(params)}` : key
+
+  it('keeps the OS detail of a failed write', () => {
+    expect(backendErrorText('write_failed:Access is denied. (os error 5)', t)).toBe(
+      'mcp.errWriteDetail {"detail":"Access is denied. (os error 5)"}',
+    )
+    expect(backendErrorText(new Error('remove_failed:in use'), t)).toBe(
+      'mcp.errRemoveDetail {"detail":"in use"}',
+    )
+  })
+
+  it('maps skill sentinels to skill messages', () => {
+    expect(skillErrorText('not_found', t)).toBe('skills.errNotFound')
+    expect(skillErrorText('bundled_skill', t)).toBe('skills.errBundled')
+    expect(skillErrorText('managed_path_conflict:C:/x/SKILL.md', t)).toBe(
+      'skills.errConflict {"path":"C:/x/SKILL.md"}',
+    )
+  })
+
+  it('falls back to the MCP sentinel table', () => {
+    expect(backendErrorText('alethe_managed', t)).toBe('mcp.errAletheManaged')
+    expect(backendErrorText('mcp_scan:JoinError', t)).toBe('mcp.errGeneric')
+  })
+
+  it('names the health probe failure instead of a config write', () => {
+    expect(mcpProbeErrorKey('cli_not_found')).toBe('mcp.errCliNotFound')
+    expect(mcpProbeErrorKey('cli_timeout')).toBe('mcp.errCliTimeout')
+    expect(mcpProbeErrorKey('cli_failed')).toBe('mcp.errCliFailed')
   })
 })

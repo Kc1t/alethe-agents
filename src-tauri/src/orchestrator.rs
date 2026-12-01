@@ -14,6 +14,7 @@ use crate::cli_resolver;
 use crate::orchestrator_core::{Core, Launcher, OrchestrationSettings, Planner};
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
+const JOB_ACTIVITY_EVENT: &str = "orchestrator://job-activity";
 // The skill reads these names (`default_policy_path` in its orchestrate.py); keep them in step.
 #[cfg(windows)]
 const SKILL_POLICY_FILE: &str = "alethe-orchestrate.json";
@@ -30,6 +31,7 @@ const MAX_PLAYBOOKS_BYTES: usize = 1 << 20;
 pub struct OrchestratorState {
     core: Core,
     prepared: AtomicBool,
+    restored: AtomicBool,
 }
 
 impl OrchestratorState {
@@ -38,11 +40,9 @@ impl OrchestratorState {
     }
 }
 
-/// Resolving the launcher lazily keeps a missing Codex install from blocking app start; the
-/// failure then surfaces as a delivery on the job that needed it. Resolving it scans PATH, so it
-/// happens once rather than on every request.
-fn prepare(app: &AppHandle, state: &OrchestratorState) {
-    if state.prepared.swap(true, Ordering::SeqCst) {
+// Cheap enough for app start, unlike resolving the launchers: settings applied at load need it.
+fn restore(app: &AppHandle, state: &OrchestratorState) {
+    if state.restored.swap(true, Ordering::SeqCst) {
         return;
     }
     let core = state.core.clone();
@@ -56,7 +56,21 @@ fn prepare(app: &AppHandle, state: &OrchestratorState) {
     core.set_observer(Arc::new(move |snapshot: Value| {
         let _ = handle.emit(JOBS_EVENT, snapshot);
     }));
+    let handle = app.clone();
+    core.set_activity_observer(Arc::new(move |activity: Value| {
+        let _ = handle.emit(JOB_ACTIVITY_EVENT, activity);
+    }));
+}
 
+/// Resolving the launcher lazily keeps a missing Codex install from blocking app start; the
+/// failure then surfaces as a delivery on the job that needed it. Resolving it scans PATH, so it
+/// happens once rather than on every request.
+fn prepare(app: &AppHandle, state: &OrchestratorState) {
+    restore(app, state);
+    if state.prepared.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let core = state.core.clone();
     if let Some(program) = cli_resolver::find_windows_cli_launcher("codex") {
         let mut launcher = Launcher::codex_app_server(PathBuf::from(program));
         #[cfg(windows)]
@@ -92,6 +106,7 @@ pub fn orchestrator_mcp_config_path(
     planner_id: String,
     planner_label: String,
     planner_agent: String,
+    planner_cwd: Option<String>,
 ) -> Result<String, String> {
     let state = app.state::<OrchestratorState>();
     prepare(&app, &state);
@@ -99,6 +114,7 @@ pub fn orchestrator_mcp_config_path(
         id: planner_id.clone(),
         label: planner_label,
         agent: planner_agent,
+        cwd: planner_cwd,
     });
     let endpoint = crate::agent_events::agent_hooks_endpoint()?;
     let token = crate::agent_events::agent_hooks_token();
@@ -136,12 +152,18 @@ impl OrchestratorState {
 }
 
 #[tauri::command]
-pub fn orchestrator_jobs(state: tauri::State<'_, OrchestratorState>) -> Value {
+pub fn orchestrator_jobs(app: AppHandle, state: tauri::State<'_, OrchestratorState>) -> Value {
+    restore(&app, &state);
     state.core.snapshot()
 }
 
 #[tauri::command]
-pub fn orchestrator_set_concurrency(state: tauri::State<'_, OrchestratorState>, limit: usize) {
+pub fn orchestrator_set_concurrency(
+    app: AppHandle,
+    state: tauri::State<'_, OrchestratorState>,
+    limit: usize,
+) {
+    restore(&app, &state);
     state.core.set_concurrency_limit(limit);
 }
 
@@ -282,10 +304,13 @@ fn write_skill_policy(settings: &OrchestrationSettings) -> Result<(), String> {
 /// The Orchestration settings from Preferences, sent when the app loads and whenever they change.
 #[tauri::command]
 pub fn orchestrator_apply_settings(
+    app: AppHandle,
     state: tauri::State<'_, OrchestratorState>,
     settings: OrchestrationSettings,
 ) -> Result<(), String> {
     write_skill_policy(&settings)?;
+    // Restored first, so the stored limit never overwrites the one being applied.
+    restore(&app, &state);
     state.core.apply_settings(settings);
     Ok(())
 }
@@ -341,6 +366,20 @@ fn write_playbooks(path: &Path, text: &str) -> Result<SkillPlaybooks, String> {
     read_playbooks(path)
 }
 
+// The person's copy is moved aside, never deleted: a file that no longer parses may still be fixable.
+fn reset_playbooks(path: &Path) -> Result<SkillPlaybooks, String> {
+    if path.exists() {
+        std::fs::rename(path, path.with_extension("yaml.bak"))
+            .map_err(|error| format!("backup_failed:{error}"))?;
+    }
+    write_playbooks(path, BUNDLED_PLAYBOOKS)
+}
+
+#[tauri::command]
+pub fn orchestrator_reset_playbooks() -> Result<SkillPlaybooks, String> {
+    reset_playbooks(&skill_playbooks_path()?)
+}
+
 /// The playbooks the skill plans with: the person's copy, or the bundled file until they save one.
 #[tauri::command]
 pub fn orchestrator_playbooks() -> Result<SkillPlaybooks, String> {
@@ -350,6 +389,11 @@ pub fn orchestrator_playbooks() -> Result<SkillPlaybooks, String> {
 #[tauri::command]
 pub fn orchestrator_save_playbooks(text: String) -> Result<SkillPlaybooks, String> {
     write_playbooks(&skill_playbooks_path()?, &text)
+}
+
+#[tauri::command]
+pub fn orchestrator_set_playbooks(state: tauri::State<'_, OrchestratorState>, document: Value) {
+    state.core.set_playbooks(document);
 }
 
 /// The Codex models and efforts the Orchestration settings offer for a role.
@@ -427,6 +471,14 @@ pub fn orchestrator_job_diff(
     job_id: String,
 ) -> Result<String, String> {
     state.core.job_diff(&job_id)
+}
+
+#[tauri::command]
+pub fn orchestrator_job_activity(
+    state: tauri::State<'_, OrchestratorState>,
+    job_id: String,
+) -> Value {
+    state.core.job_activity(&job_id)
 }
 
 /// Interrupts a running worker and settles it as cancelled — the same path `alethe_cancel` takes.
@@ -539,8 +591,8 @@ pub fn orchestrator_restart(
 #[cfg(test)]
 mod tests {
     use super::{
-        orchestration_window_label, read_playbooks, skill_policy_value, write_playbooks,
-        write_skill_policy, OrchestrationSettings, BUNDLED_PLAYBOOKS,
+        orchestration_window_label, read_playbooks, reset_playbooks, skill_policy_value,
+        write_playbooks, write_skill_policy, OrchestrationSettings, BUNDLED_PLAYBOOKS,
     };
     use serde_json::{json, Value};
 
@@ -651,6 +703,21 @@ mod tests {
 
         let again = write_playbooks(&path, "version: 1\nplaybooks: { a: {} }\n").expect("save");
         assert_eq!(again.text, "version: 1\nplaybooks: { a: {} }\n");
+        let _ = std::fs::remove_dir_all(path.parent().expect("parent"));
+    }
+
+    #[test]
+    fn resetting_playbooks_keeps_the_broken_copy_aside() {
+        let path = scratch_playbooks();
+        write_playbooks(&path, "playbooks: [unclosed\n").expect("save");
+
+        let reset = reset_playbooks(&path).expect("reset");
+        assert_eq!(reset.text, BUNDLED_PLAYBOOKS);
+        assert_eq!(
+            std::fs::read_to_string(path.with_extension("yaml.bak")).expect("backup"),
+            "playbooks: [unclosed\n"
+        );
+
         let _ = std::fs::remove_dir_all(path.parent().expect("parent"));
     }
 

@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-const ciWorkflow = readFileSync('.github/workflows/ci.yml', 'utf8')
-const releaseWorkflow = readFileSync('.github/workflows/release.yml', 'utf8')
+const readWorkflow = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
+const ciWorkflow = readWorkflow('.github/workflows/ci.yml')
+const releaseWorkflow = readWorkflow('.github/workflows/release.yml')
 
 function jobBlocks(workflow: string): string[] {
   const lines = workflow.split('\n')

@@ -1,6 +1,6 @@
 /** Shared Agent Canvas configuration without React or DOM dependencies. */
 
-/** Cores fixas por tipo de agente conhecido (tokens do tema). */
+/** Fixed colors per known agent type (theme tokens). */
 export const AGENT_COLORS: Record<string, string> = {
   explore: 'var(--agent-codex)',
   plan: '#a78bfa',
@@ -9,8 +9,8 @@ export const AGENT_COLORS: Record<string, string> = {
 
 /** Example prompt shown when the canvas is empty. */
 export const TEST_PROMPT =
-  'Analise esta codebase com 3 subagents Explore em paralelo: um pro código-fonte principal, ' +
-  'um pra configs/build e um pra docs/testes. Cada um mapeia os arquivos do seu escopo e devolve um resumo curto.'
+  'Analyze this codebase with 3 Explore subagents in parallel: one for the main source code, ' +
+  'one for configs/build and one for docs/tests. Each maps the files in its scope and returns a short summary.'
 
 /** Number of events shown in each card's mini-feed. */
 export const MINI_FEED_SIZE = 3

@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import {
+  beginCodexInitialPrompt,
+  finishCodexInitialPrompt,
+  markCodexInitialPromptPasted,
+  pendingCodexInitialPrompt,
+} from '../../lib/agentPromptDelivery'
+import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
+import {
   resetCodexSessionTrackingForTests,
   trackCodexRollout,
 } from '../../lib/codexSessionTracking'
@@ -22,6 +29,9 @@ const pane = vi.hoisted(() => ({
   written: [] as string[],
   onData: null as ((chunk: string) => void) | null,
   onExit: null as ((payload: { code: number | null; reason: string }) => void) | null,
+  keyHandler: null as ((event: KeyboardEvent) => boolean) | null,
+  screen: [] as string[],
+  ptyWrites: [] as string[],
 }))
 vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn(async (_name, handler) => {
@@ -44,14 +54,7 @@ vi.mock('@xterm/xterm', () => ({
     rows = 24
     unicode = { activeVersion: '11' }
     options = { fontSize: 14 }
-    buffer = {
-      active: {
-        type: 'normal' as 'normal' | 'alternate',
-        baseY: 0,
-        viewportY: 0,
-        getLine: () => undefined,
-      },
-    }
+    activeBuffer = { type: 'normal' as 'normal' | 'alternate', baseY: 0, viewportY: 0 }
     modes = {
       mouseTrackingMode: 'none',
       bracketedPasteMode: false,
@@ -78,7 +81,20 @@ vi.mock('@xterm/xterm', () => ({
     onScroll() {
       return { dispose() {} }
     }
-    attachCustomKeyEventHandler() {}
+    get buffer() {
+      const lines = pane.screen
+      const active = this.activeBuffer
+      return {
+        active: Object.assign(active, {
+          length: lines.length,
+          getLine: (y: number) =>
+            y < lines.length ? { translateToString: () => lines[y] ?? '' } : undefined,
+        }),
+      }
+    }
+    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) {
+      pane.keyHandler = handler
+    }
     onData() {}
     dispose() {}
     writeln() {}
@@ -121,6 +137,10 @@ vi.mock('../../lib/tauri', async (importOriginal) => ({
   snapshotCodexSessions: vi.fn(async () => []),
   agentHooksSettingsPath: vi.fn(async () => 'hooks.json'),
   spawnPty: vi.fn(async () => ({ id: 'pty-0' })),
+  writePty: vi.fn(async (_id: string, data: string) => {
+    pane.ptyWrites.push(data)
+    pane.screen = data === '\r' ? ['• Working'] : [...pane.screen, `› ${data}`]
+  }),
 }))
 
 function emit(sessionId: string, plannerId = 'pty-0') {
@@ -190,6 +210,9 @@ beforeEach(() => {
   pane.written = []
   pane.onData = null
   pane.onExit = null
+  pane.keyHandler = null
+  pane.screen = []
+  pane.ptyWrites = []
   exits.clear()
   terminals.length = 0
   hooks.clear()
@@ -454,6 +477,74 @@ describe('pane visibility', () => {
     view.rerender()
     await waitFor(() => expect(tauri.attachPty).toHaveBeenCalledWith('pty-0'))
   })
+})
+
+describe('agent-only key bindings', () => {
+  const shiftEnter = () =>
+    new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, cancelable: true })
+
+  it('sends ESC+CR for Shift+Enter in an agent that reads it as a newline', async () => {
+    const input = params()
+    input.command = 'codex'
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    expect(pane.keyHandler?.(shiftEnter())).toBe(false)
+  })
+
+  it('leaves Shift+Enter to xterm in a plain shell', async () => {
+    const input = params()
+    input.command = 'shell'
+    input.sessionId = undefined
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    expect(pane.keyHandler?.(shiftEnter())).toBe(true)
+  })
+})
+
+describe('Codex initial prompt after a remount', () => {
+  function reattachingCodex(prompt: string) {
+    useTerminalsStore.getState().registerPty('pty-0')
+    const input = params()
+    input.command = 'codex'
+    input.sessionId = undefined
+    input.initialInput = prompt
+    pane.screen = ['› Ask Codex to do anything', '', '  ? for shortcuts']
+    return input
+  }
+
+  it('resumes a prompt the unmounted pane never delivered', async () => {
+    beginCodexInitialPrompt('pty-0')
+    const input = reattachingCodex('Fix the failing build')
+    renderHook(() => useXtermSession(input))
+
+    await waitFor(() => expect(input.onInitialInputSentRef.current).toHaveBeenCalledTimes(1), {
+      timeout: 10_000,
+    })
+    expect(pane.ptyWrites).toEqual(['Fix the failing build', '\r'])
+    expect(pendingCodexInitialPrompt('pty-0')).toBeUndefined()
+  }, 15_000)
+
+  it('only presses Enter when the earlier mount already pasted the prompt', async () => {
+    beginCodexInitialPrompt('pty-0')
+    markCodexInitialPromptPasted('pty-0')
+    const input = reattachingCodex('Fix the failing build')
+    pane.screen = [...pane.screen, '› [Pasted Content 1200 chars]']
+    renderHook(() => useXtermSession(input))
+
+    await waitFor(() => expect(input.onInitialInputSentRef.current).toHaveBeenCalledTimes(1), {
+      timeout: 10_000,
+    })
+    expect(pane.ptyWrites).toEqual(['\r'])
+  }, 15_000)
+
+  it('does not retype a prompt this launch already delivered', async () => {
+    finishCodexInitialPrompt('pty-0')
+    const input = reattachingCodex('Fix the failing build')
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    await new Promise((resolve) => setTimeout(resolve, 2_000))
+    expect(pane.ptyWrites).toEqual([])
+  }, 10_000)
 })
 
 describe('fullscreen terminal lifecycle', () => {

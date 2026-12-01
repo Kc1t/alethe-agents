@@ -289,6 +289,7 @@ export type PaneKind =
   | 'diff'
   | 'orchestrator'
   | 'plugin'
+  | 'worker'
 
 export type BrowserResourceMode = 'app-first' | 'balanced' | 'keep-alive'
 
@@ -350,6 +351,10 @@ export type Terminal = {
 
   /** The plugin this pane shows the profile of, on a `plugin` pane. */
   pluginId?: string
+
+  workerJobId?: string
+  // The planner terminal (not its pty) that delegated the job a `worker` pane follows.
+  workerPlannerId?: string
 
   worktreeAgentId?: string
 
@@ -867,6 +872,8 @@ export type Preferences = {
   enabledFeatures: Record<FeatureId, boolean>
   /** Roles and limits for delegated workers, sent to the orchestrator. */
   orchestration: OrchestrationSettings
+  // UI-only, so it stays out of `orchestration`, which is sent to the Rust core as-is.
+  workersOnScreen: boolean
   /** Playwright MCP: attach to the shared/pane browser, or launch its own. */
   playwrightBrowserMode: 'shared' | 'dedicated'
   /** Only used when playwrightBrowserMode is 'dedicated'. */
@@ -1077,6 +1084,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
       preferredProvider: null,
     },
   },
+  workersOnScreen: false,
   playwrightBrowserMode: 'shared',
   playwrightDedicatedHeadless: false,
   todoStoragePath: '',
@@ -1150,15 +1158,15 @@ export const GROUP_COLORS = [
 
 export const PROVIDER_MODELS: Record<BuiltinAgentType, { id: string; label: string }[]> = {
   claude: [
-    { id: 'claude-3-7-sonnet', label: 'Claude 3.7 Sonnet (Padrão)' },
+    { id: 'claude-3-7-sonnet', label: 'Claude 3.7 Sonnet (Default)' },
     { id: 'claude-3-5-sonnet', label: 'Claude 3.5 Sonnet' },
     { id: 'claude-3-5-haiku', label: 'Claude 3.5 Haiku' },
     { id: 'claude-3-opus', label: 'Claude 3 Opus' },
   ],
   codex: [
-    { id: 'gpt-4o', label: 'GPT-4o (Padrão)' },
-    { id: 'o3-mini', label: 'o3-mini (Raciocínio)' },
-    { id: 'o1', label: 'o1 (Avançado)' },
+    { id: 'gpt-4o', label: 'GPT-4o (Default)' },
+    { id: 'o3-mini', label: 'o3-mini (Reasoning)' },
+    { id: 'o1', label: 'o1 (Advanced)' },
     { id: 'gpt-4o-mini', label: 'GPT-4o mini' },
   ],
   copilot: [],
@@ -1166,13 +1174,13 @@ export const PROVIDER_MODELS: Record<BuiltinAgentType, { id: string; label: stri
   // hardcoded here — discovery fills the picker.
   cursor: [],
   opencode: [
-    { id: 'deepseek/deepseek-r1', label: 'DeepSeek R1 (Raciocínio)' },
+    { id: 'deepseek/deepseek-r1', label: 'DeepSeek R1 (Reasoning)' },
     { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3' },
     { id: 'qwen/qwen-2.5-coder-32b', label: 'Qwen 2.5 Coder 32B' },
     { id: 'meta-llama/llama-3.3-70b', label: 'Llama 3.3 70B' },
   ],
   antigravity: [
-    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Padrão)' },
+    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Default)' },
     { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
     { id: 'claude-3.7-sonnet', label: 'Claude 3.7 Sonnet' },
   ],
@@ -1182,7 +1190,7 @@ export const PROVIDER_MODELS: Record<BuiltinAgentType, { id: string; label: stri
   ],
   freebuff: [{ id: 'freebuff-auto', label: 'Freebuff Auto' }],
   kiro: [
-    { id: 'claude-sonnet-4.5', label: 'Claude Sonnet 4.5 (Padrão)' },
+    { id: 'claude-sonnet-4.5', label: 'Claude Sonnet 4.5 (Default)' },
     { id: 'claude-haiku-4.5', label: 'Claude Haiku 4.5' },
   ],
   // Kimi Code uses the account default model established at login, so nothing is
@@ -1191,7 +1199,7 @@ export const PROVIDER_MODELS: Record<BuiltinAgentType, { id: string; label: stri
   // Grok Build and Codewhale expose live model lists via their CLIs; discovery fills the picker.
   grok: [],
   codewhale: [],
-  shell: [{ id: 'default', label: 'Shell Padrão' }],
+  shell: [{ id: 'default', label: 'Default shell' }],
   wsl: [{ id: 'default', label: 'WSL' }],
 }
 
@@ -1270,6 +1278,7 @@ export type McpServerRecord = {
   sourceKind: McpSourceKind
   sourcePath: string
   managedByImport: string | null
+  managedByAlethe: boolean
 }
 
 export type McpAgentSnapshot = {
@@ -1277,6 +1286,7 @@ export type McpAgentSnapshot = {
   scope: McpScope
   sources: McpSourceState[]
   servers: McpServerRecord[]
+  installed: boolean
 }
 
 export type ToolingEnvKey = {

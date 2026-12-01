@@ -7,9 +7,7 @@ import {
   PLENTY,
   type ProviderDef,
   type QuotaWindow,
-  ROUTING_KEYS,
   routingPreset,
-  type RoutingPresetKey,
   type RoutingRoleDef,
   type RoutingRuleDef,
   SIMULATED_USAGE,
@@ -114,7 +112,7 @@ export type PlaybookWorkflow = {
 export type RoutingWorkflow = {
   id: string
   kind: 'routing'
-  key: RoutingPresetKey
+  key: string
   roles: RoutingRoleDef[]
   rules: RoutingRuleDef[]
   positions: Record<string, Point>
@@ -141,11 +139,13 @@ export type PlaybooksState = {
   routes: Record<string, RouteState>
   profiles: Record<string, Profile>
   profile: string
+  activeProfile: string
+  simBothCritical: string | null
   quota: QuotaRule
   budgetRule: BudgetRule
   tiers: Tiers
   globalEdited: boolean
-  routingWf: string
+  layoutEdited: boolean
 }
 
 export type Context = {
@@ -273,39 +273,6 @@ function buildPatterns(catalog: Record<string, ProviderDef>): Patterns {
   }
 }
 
-function loadedRouting(data: Record<string, unknown>): {
-  key: RoutingPresetKey
-  roles: RoutingRoleDef[]
-  rules: RoutingRuleDef[]
-} | null {
-  const routing = data.routing
-  if (!isMap(routing) || !Array.isArray(routing.roles) || !Array.isArray(routing.rules)) return null
-  const key = ROUTING_KEYS.find((id) => id === routing.basedOn)
-  if (!key) return null
-  const text = (value: unknown) => (typeof value === 'string' && value !== 'default' ? value : null)
-  const strings = (value: unknown) =>
-    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
-  const roles = routing.roles.filter(isMap).map((role) => ({
-    name: String(role.name ?? ''),
-    agent: String(role.agent ?? 'claude'),
-    model: text(role.model),
-    effort: text(role.effort),
-    readOnly: role.readOnly === true,
-    fallback: text(role.fallback),
-  }))
-  const rules = routing.rules.filter(isMap).map((rule) => ({
-    kinds: strings(isMap(rule.when) ? rule.when.kinds : undefined),
-    efforts: strings(isMap(rule.when) ? rule.when.efforts : undefined),
-    gates: (Array.isArray(rule.onlyIf) ? rule.onlyIf : []).filter(isMap).map((gate) => ({
-      agent: String(gate.agent ?? 'claude'),
-      window: String(gate.window ?? 'opus'),
-      below: Number(gate.below ?? 50),
-    })),
-    role: String(rule.role ?? ''),
-  }))
-  return { key, roles, rules }
-}
-
 function buildWorkflows(data: Record<string, unknown>): Record<string, Workflow> {
   const pickOrder = Array.isArray(data.pickOrder) ? data.pickOrder : []
   const pickRank = (key: string) => {
@@ -326,20 +293,63 @@ function buildWorkflows(data: Record<string, unknown>): Record<string, Workflow>
         edited: false,
       }
     })
-  const loaded = loadedRouting(data)
-  ROUTING_KEYS.forEach((key) => {
-    const preset = loaded?.key === key ? loaded : routingPreset(key)
-    workflows[`routing:${key}`] = {
-      id: `routing:${key}`,
-      kind: 'routing',
-      key,
-      roles: preset.roles,
-      rules: preset.rules,
-      positions: {},
-      edited: false,
-    }
-  })
+  const preset = routingPreset('balanced')
+  workflows[APP_ROUTING_ID] = {
+    id: APP_ROUTING_ID,
+    kind: 'routing',
+    key: 'balanced',
+    roles: preset.roles,
+    rules: preset.rules,
+    positions: {},
+    edited: false,
+  }
   return workflows
+}
+
+export const APP_ROUTING_ID = 'routing:app'
+
+export type AppRouting = {
+  preset: string
+  roles: ReadonlyArray<{
+    name: string
+    agent: string
+    model: string | null
+    effort: string | null
+    readOnly: boolean
+    fallback?: string | null
+  }>
+  rules: ReadonlyArray<{
+    enabled: boolean
+    kinds: readonly string[]
+    efforts: readonly string[]
+    gates: ReadonlyArray<{ agent: string; window: string; below: number }>
+    role: string
+  }>
+}
+
+export function syncAppRouting(s: PlaybooksState, routing: AppRouting) {
+  const wf = s.workflows[APP_ROUTING_ID]
+  if (!wf || wf.kind !== 'routing') return
+  const seen = new Set<string>()
+  wf.key = routing.preset
+  wf.roles = routing.roles
+    .filter((role) => !seen.has(role.name) && Boolean(seen.add(role.name)))
+    .map((role) => ({
+      name: role.name,
+      agent: role.agent,
+      model: role.model,
+      effort: role.effort,
+      readOnly: role.readOnly,
+      fallback: role.fallback ?? null,
+    }))
+  wf.rules = routing.rules
+    .filter((rule) => rule.enabled)
+    .map((rule) => ({
+      kinds: [...rule.kinds],
+      efforts: [...rule.efforts],
+      gates: rule.gates.map((gate) => ({ ...gate })),
+      role: rule.role,
+    }))
 }
 
 export function createPlaybooksState(text: string, today = new Date()): PlaybooksState {
@@ -351,7 +361,10 @@ export function createPlaybooksState(text: string, today = new Date()): Playbook
       ? (data.profiles as Record<string, Profile>)
       : { base: { name: 'Base', summary: 'The tiers as written.' } },
   )
-  const routingBase = loadedRouting(data)?.key ?? 'balanced'
+  const profile =
+    typeof data.profile === 'string' && profiles[data.profile]
+      ? data.profile
+      : Object.keys(profiles)[0]
   const state: PlaybooksState = {
     data,
     catalog,
@@ -367,10 +380,9 @@ export function createPlaybooksState(text: string, today = new Date()): Playbook
     providers: [],
     routes: clone(isMap(data.routes) ? (data.routes as Record<string, RouteState>) : {}),
     profiles,
-    profile:
-      typeof data.profile === 'string' && profiles[data.profile]
-        ? data.profile
-        : Object.keys(profiles)[0],
+    profile,
+    activeProfile: profile,
+    simBothCritical: null,
     quota: {
       criticalThreshold: 80,
       stopAt: 95,
@@ -389,7 +401,7 @@ export function createPlaybooksState(text: string, today = new Date()): Playbook
     },
     tiers: clone(isMap(data.tiers) ? (data.tiers as Tiers) : {}),
     globalEdited: false,
-    routingWf: `routing:${routingBase}`,
+    layoutEdited: false,
   }
   state.providers = inventory(state)
   state.usage = presetUsage(state, 'plenty')
@@ -439,6 +451,9 @@ export const quotaNow = (s: PlaybooksState): QuotaRule => ({
   ...s.quota,
   ...(profileNow(s).quota ?? {}),
 })
+
+export const bothCriticalNow = (s: PlaybooksState) =>
+  s.simBothCritical ?? quotaNow(s).onBothCritical
 
 export function activeOrder(s: PlaybooksState): string[] {
   const order = (profileNow(s).order ?? s.providers).filter((id) => s.providers.includes(id))
@@ -897,8 +912,10 @@ export const builtInProviders = (s: PlaybooksState) =>
 
 export const workflowNow = (s: PlaybooksState) => s.workflows[s.wf]
 
-export const isEdited = (s: PlaybooksState) =>
+export const isContentEdited = (s: PlaybooksState) =>
   s.globalEdited || Object.values(s.workflows).some((wf) => wf.edited)
+
+export const isEdited = (s: PlaybooksState) => s.layoutEdited || isContentEdited(s)
 
 const PB_KEYS = ['name', 'goal', 'pickWhen', 'saves', 'avoidWhen', 'source', 'next', 'phases']
 const PHASE_KEYS = [
@@ -936,7 +953,6 @@ function ordered(obj: Record<string, unknown>, keys: string[]): Record<string, u
 }
 
 export function exportData(s: PlaybooksState): Record<string, unknown> {
-  const routing = s.workflows[s.routingWf] as RoutingWorkflow
   const playbooks: Record<string, unknown> = {}
   Object.values(s.workflows).forEach((w) => {
     if (w.kind !== 'playbook') return
@@ -972,39 +988,11 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
       tiers: s.tiers,
       quota: s.quota,
       budget: s.budgetRule,
-      profile: s.profile,
+      profile: s.activeProfile,
       profiles: s.profiles,
       pickOrder: d.pickOrder ?? [],
       playbooks,
-      routing: {
-        basedOn: routing.key,
-        roles: routing.roles.map((r) =>
-          ordered(
-            {
-              name: r.name,
-              agent: r.agent,
-              model: r.model ?? 'default',
-              effort: r.effort ?? 'default',
-              readOnly: r.readOnly,
-              fallback: r.fallback ?? undefined,
-            },
-            [],
-          ),
-        ),
-        rules: routing.rules.map((r) =>
-          ordered(
-            {
-              when: {
-                kinds: r.kinds.length ? r.kinds : undefined,
-                efforts: r.efforts.length ? r.efforts : undefined,
-              },
-              onlyIf: r.gates.length ? r.gates : undefined,
-              role: r.role,
-            },
-            [],
-          ),
-        ),
-      },
+      routing: d.routing,
       sources: d.sources ?? [],
     },
     [],

@@ -32,7 +32,8 @@ export function McpStep() {
   const groups = groupServersByName(snapshots ?? [])
   const gaps = groups.filter((group) => group.missingAgents.length > 0)
   const covered = (snapshots ?? []).filter(
-    (snapshot) => isAgentReadable(snapshot) && snapshot.servers.length > 0,
+    (snapshot) =>
+      isAgentReadable(snapshot) && snapshot.servers.some((record) => !record.managedByAlethe),
   ).length
 
   const syncEverything = async () => {
@@ -93,7 +94,7 @@ export function McpStep() {
           <div className={styles.empty}>{t('onboarding.mcpScanning')}</div>
         ) : (
           (snapshots ?? []).map((snapshot) => {
-            const readable = isAgentReadable(snapshot)
+            const parsed = snapshot.sources.every((source) => source.parseError === null)
             const found = snapshot.sources.some((source) => source.exists)
             return (
               <div key={snapshot.agent} className={styles.row}>
@@ -105,15 +106,17 @@ export function McpStep() {
                 </span>
                 <span
                   className={`${styles.tag} ${
-                    !readable ? styles.tagWarn : found ? styles.tagOk : styles.tagIdle
+                    !parsed ? styles.tagWarn : found ? styles.tagOk : styles.tagIdle
                   }`}
                 >
                   <i />
-                  {!readable
+                  {!parsed
                     ? t('mcp.diagUnreadable')
                     : found
                       ? t('onboarding.mcpConfigFound')
-                      : t('mcp.diagMissing')}
+                      : snapshot.installed
+                        ? t('mcp.diagMissing')
+                        : t('mcp.notInstalled')}
                 </span>
               </div>
             )

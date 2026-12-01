@@ -26,6 +26,12 @@ pub use shells::{Shell, ShellHost, ShellOwner, SHELL_EXITED, SHELL_RUNNING, SHEL
 mod rules;
 pub use rules::{default_rule_sets, find_set, rules_block, unknown_set_error, RuleSet, GENERAL_ID};
 
+#[path = "orchestrator_activity.rs"]
+mod activity;
+
+#[path = "orchestrator_playbooks.rs"]
+mod playbooks;
+
 const DEFAULT_MAX_CONCURRENT: usize = 4;
 /// Claude Code drops an MCP call somewhere past 45 seconds, and a check still blocked by then
 /// answers into a closed connection. Returning first and letting the planner call again is safe.
@@ -49,6 +55,8 @@ pub const STATUS_INTERRUPTED: &str = "interrupted";
 pub const STATUS_BLOCKED: &str = "blocked";
 
 pub type Observer = Arc<dyn Fn(Value) + Send + Sync>;
+
+const PLANNER_ENV: &str = "ALETHE_PLANNER";
 
 /// How to start one worker. The app layer resolves this once; the core never guesses.
 #[derive(Clone, Debug)]
@@ -305,15 +313,38 @@ fn git(cwd: &std::path::Path, args: &[&str]) -> Result<String, String> {
 /// this module stays crate-free (see file header), so it can't call `worktrees.rs` directly.
 fn isolate_worktree(cwd: &str, job_id: &str) -> Result<String, String> {
     let origin = PathBuf::from(cwd);
-    let root = git(&origin, &["rev-parse", "--show-toplevel"])?;
+    let root = git(&origin, &["rev-parse", "--show-toplevel"])
+        .map_err(|error| format!("isolate needs a git repository at {cwd}: {error}"))?;
     let root = PathBuf::from(root.replace('/', std::path::MAIN_SEPARATOR_STR));
     let base = root.join(".alethe").join("worktrees");
-    std::fs::create_dir_all(&base).map_err(|error| error.to_string())?;
-    let target = base.join(job_id);
+    std::fs::create_dir_all(&base)
+        .map_err(|error| format!("could not create {}: {error}", base.display()))?;
+    // Job counters restart per build (dev and installed keep separate ones), so ids alone collide.
+    let id = format!("{job_id}-{}", worktree_suffix());
+    let target = base.join(&id);
     if target.exists() {
-        return Err(format!("a worktree already exists for {job_id}"));
+        return Err(format!(
+            "a worktree folder already exists at {}",
+            target.display()
+        ));
     }
-    let branch = format!("alethe/agent-{job_id}");
+    let branch = format!("alethe/agent-{id}");
+    if git(
+        &root,
+        &[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("refs/heads/{branch}"),
+        ],
+    )
+    .is_ok()
+    {
+        return Err(format!(
+            "branch {branch} already exists in {}",
+            root.display()
+        ));
+    }
     git(
         &root,
         &[
@@ -324,8 +355,27 @@ fn isolate_worktree(cwd: &str, job_id: &str) -> Result<String, String> {
             &target.to_string_lossy(),
             "HEAD",
         ],
-    )?;
+    )
+    .map_err(|error| {
+        format!(
+            "git could not add a worktree at {}: {error}",
+            target.display()
+        )
+    })?;
     Ok(target.to_string_lossy().into_owned())
+}
+
+fn worktree_suffix() -> String {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    let mut hasher = RandomState::new().build_hasher();
+    hasher.write_u128(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default(),
+    );
+    format!("{:06x}", hasher.finish() & 0xff_ffff)
 }
 
 /// `job-07` -> 7, so restored ids never collide with new ones.
@@ -404,6 +454,8 @@ const STATUS_PLAN_STEPS: usize = 3;
 /// Settled workers listed by default, and when the planner asks for all of them.
 const STATUS_SETTLED: usize = 10;
 const STATUS_SETTLED_ALL: usize = 40;
+const STATUS_PLANNERS_ALL: usize = 20;
+const STATUS_SHELLS_ALL: usize = 20;
 
 /// The snapshot reduced to what a planner can take in. Returned whole, a dozen workers with long
 /// briefs pass the size a planner's tool result may have, and the call fails instead of answering.
@@ -448,6 +500,70 @@ fn planner_status(mut snapshot: Value, planner: Option<&str>, all: bool) -> Valu
         .collect();
     snapshot["omitted"] = json!(total - kept.len());
     snapshot["jobs"] = Value::Array(kept);
+    let Some(planner) = planner else {
+        return snapshot;
+    };
+
+    let mut planners = snapshot
+        .get_mut("planners")
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take)
+        .unwrap_or_default();
+    let agent = planners
+        .iter()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(planner))
+        .and_then(|entry| entry.get("agent").and_then(Value::as_str))
+        .map(ToOwned::to_owned);
+    let planner_total = planners.len();
+    let is_mine = |entry: &Value| entry.get("id").and_then(Value::as_str) == Some(planner);
+    if all {
+        let seen = |entry: &Value| entry.get("seenAt").and_then(Value::as_u64).unwrap_or(0);
+        planners.sort_by(|a, b| is_mine(b).cmp(&is_mine(a)).then(seen(b).cmp(&seen(a))));
+        planners.truncate(STATUS_PLANNERS_ALL);
+    } else {
+        planners.retain(|entry| is_mine(entry));
+    }
+    snapshot["omittedPlanners"] = json!(planner_total - planners.len());
+    snapshot["planners"] = Value::Array(planners);
+
+    let mut shells = snapshot
+        .get_mut("shells")
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take)
+        .unwrap_or_default();
+    let shell_total = shells.len();
+    let owned = |shell: &Value| {
+        shell
+            .get("owner")
+            .and_then(|owner| owner.get("id"))
+            .and_then(Value::as_str)
+            == Some(planner)
+    };
+    if all {
+        let running =
+            |shell: &Value| shell.get("status").and_then(Value::as_str) == Some(SHELL_RUNNING);
+        // Newest last in the store; the caller's and the running ones are kept first.
+        shells.reverse();
+        shells.sort_by_key(|shell| (!owned(shell), !running(shell)));
+        shells.truncate(STATUS_SHELLS_ALL);
+    } else {
+        shells.retain(|shell| owned(shell));
+    }
+    snapshot["omittedShells"] = json!(shell_total - shells.len());
+    snapshot["shells"] = Value::Array(shells);
+
+    if !all {
+        if let Some(roles) = snapshot.get_mut("roles").and_then(Value::as_array_mut) {
+            roles.retain(
+                |role| match role.get("orchestrator").and_then(Value::as_str) {
+                    Some(orchestrator) => {
+                        agent.as_deref().is_none_or(|agent| agent == orchestrator)
+                    }
+                    None => true,
+                },
+            );
+        }
+    }
     snapshot
 }
 
@@ -560,6 +676,7 @@ pub struct Planner {
     pub id: String,
     pub label: String,
     pub agent: String,
+    pub cwd: Option<String>,
 }
 
 struct Job {
@@ -572,6 +689,7 @@ struct Job {
     /// The rule set this job was delegated with, resolved to its real name. `None` means the
     /// general set only.
     rules_name: Option<String>,
+    playbook: Option<Value>,
     cwd: String,
     status: String,
     thread_id: Option<String>,
@@ -615,6 +733,9 @@ struct Job {
     /// The worker that took this one's task over after it ended without finishing. The board
     /// leaves a superseded worker out, so a task shows only the worker that currently has it.
     superseded_by: Option<String>,
+    // Bumped per budgeted turn; a watchdog armed for an older turn stays quiet.
+    turn: u64,
+    turn_request_id: Option<i64>,
 }
 
 impl Job {
@@ -632,6 +753,7 @@ impl Job {
             "runLabel": self.run_label,
             "spec": self.spec,
             "rules": self.rules_name,
+            "playbook": self.playbook,
             "cwd": self.cwd,
             "status": self.status,
             "threadId": self.thread_id,
@@ -663,6 +785,7 @@ impl Job {
             "runLabel": self.run_label,
             "spec": self.spec,
             "rules": self.rules_name,
+            "playbook": self.playbook,
             "cwd": self.cwd,
             "status": self.status,
             "threadId": self.thread_id,
@@ -697,7 +820,7 @@ impl Job {
         // Work that was in flight did not finish and its process is gone. Restoring it as running
         // would show a live worker that does not exist.
         let status = match status.as_str() {
-            STATUS_RUNNING | STATUS_QUEUED => STATUS_INTERRUPTED.to_string(),
+            STATUS_RUNNING | STATUS_QUEUED | STATUS_BLOCKED => STATUS_INTERRUPTED.to_string(),
             _ => status,
         };
         Some(Self {
@@ -708,6 +831,10 @@ impl Job {
             run_label: text("runLabel"),
             spec: text("spec").unwrap_or_default(),
             rules_name: text("rules"),
+            playbook: value
+                .get("playbook")
+                .filter(|entry| entry.is_object())
+                .cloned(),
             cwd: text("cwd").unwrap_or_default(),
             status,
             thread_id: text("threadId"),
@@ -758,6 +885,8 @@ impl Job {
             awaiting_steer: false,
             next_request_id: 10,
             superseded_by: text("supersededBy"),
+            turn: 0,
+            turn_request_id: None,
         })
     }
 
@@ -768,13 +897,23 @@ impl Job {
         )
     }
 
+    fn holds_slot(&self) -> bool {
+        matches!(self.status.as_str(), STATUS_RUNNING | STATUS_BLOCKED)
+    }
+
+    fn busy(&self) -> bool {
+        self.holds_slot() || self.status == STATUS_QUEUED
+    }
+
     fn teardown(&mut self) {
         if let Some(child) = self.child.take() {
-            if let Ok(mut child) = child.lock() {
-                let _ = child.kill();
+            // Detached because callers hold the orchestrator lock and taskkill is not instant.
+            thread::spawn(move || {
+                let mut child = guard(&child);
+                kill_tree(&mut child);
                 // Without the wait the killed worker is never reaped and stays as a zombie.
                 let _ = child.wait();
-            }
+            });
         }
         self.stdin = None;
     }
@@ -786,6 +925,7 @@ struct Delivery {
     seq: u64,
     kind: String,
     job_id: String,
+    planner_id: Option<String>,
     outcome: Option<String>,
     text: String,
     /// Handed out at least once and not acknowledged since.
@@ -812,7 +952,6 @@ struct Inner {
     queue: VecDeque<String>,
     deliveries: VecDeque<Delivery>,
     seq: u64,
-    running: usize,
     max_concurrent: usize,
     /// The budget a worker gets when the call names none; None lets it run without a limit.
     default_timeout_ms: Option<u64>,
@@ -821,11 +960,24 @@ struct Inner {
     worker_disabled_plugins: Vec<String>,
     /// Kind/effort/quota rules that pick a role when the call leaves the choice to Alethe.
     routing: RoutingSettings,
+    playbooks: playbooks::Loaded,
     job_counter: u64,
     run_counter: u64,
     planners: HashMap<String, Planner>,
+    planner_seen: HashMap<String, u64>,
     shells: Vec<Shell>,
     shell_counter: u64,
+}
+
+const DELIVERY_DONE: &str = "worker_done";
+const DELIVERY_BLOCKED: &str = "worker_blocked";
+
+// A planner unseen this long, with no workers or shells left, is dropped from the store.
+const PLANNER_STALE_MS: u64 = 24 * 60 * 60 * 1000;
+
+// `None` is a caller that names no planner (the standalone binary, the app itself): it sees all.
+fn visible_to(planner: Option<&str>, owner: Option<&str>) -> bool {
+    planner.is_none() || owner == planner
 }
 
 impl Inner {
@@ -840,31 +992,88 @@ impl Inner {
             .planners
             .values()
             .map(|planner| {
-                json!({ "id": planner.id, "label": planner.label, "agent": planner.agent })
+                json!({
+                    "id": planner.id,
+                    "label": planner.label,
+                    "agent": planner.agent,
+                    "cwd": planner.cwd,
+                    "seenAt": self.planner_seen.get(&planner.id),
+                })
             })
             .collect();
         json!({
             "jobs": jobs,
             "planners": planners,
             "shells": self.shells.iter().map(Shell::snapshot).collect::<Vec<_>>(),
-            "running": self.running,
-            "queued": self.queue.len(),
+            "running": self.running(),
+            "queued": self.queued(),
             "concurrencyLimit": self.max_concurrent,
             "roles": self.roles
         })
     }
 
+    // Derived from the jobs, so no path that forgets to give a slot back can leak one.
+    fn running(&self) -> usize {
+        self.jobs.values().filter(|job| job.holds_slot()).count()
+    }
+
+    fn queued(&self) -> usize {
+        self.jobs
+            .values()
+            .filter(|job| job.status == STATUS_QUEUED)
+            .count()
+    }
+
+    fn busy_for(&self, planner: Option<&str>) -> usize {
+        self.jobs
+            .values()
+            .filter(|job| job.busy() && visible_to(planner, job.planner_id.as_deref()))
+            .count()
+    }
+
+    fn enqueue(&mut self, job_id: &str) {
+        if !self.queue.iter().any(|queued| queued == job_id) {
+            self.queue.push_back(job_id.to_string());
+        }
+    }
+
     fn push_delivery(&mut self, kind: &str, job_id: &str, outcome: Option<String>, text: String) {
         self.seq += 1;
         let seq = self.seq;
+        let planner_id = self.jobs.get(job_id).and_then(|job| job.planner_id.clone());
         self.deliveries.push_back(Delivery {
             seq,
             kind: kind.to_string(),
             job_id: job_id.to_string(),
+            planner_id,
             outcome,
             text,
             sent: false,
         });
+    }
+
+    fn prune_planners(&mut self, now: u64) {
+        let stale: Vec<String> = self
+            .planners
+            .keys()
+            .filter(|id| {
+                let seen = self.planner_seen.get(*id).copied().unwrap_or(0);
+                let owns_work = self
+                    .jobs
+                    .values()
+                    .any(|job| job.planner_id.as_deref() == Some(id.as_str()));
+                let owns_shell = self
+                    .shells
+                    .iter()
+                    .any(|shell| shell.owner.as_ref().is_some_and(|owner| &owner.id == *id));
+                now.saturating_sub(seen) > PLANNER_STALE_MS && !owns_work && !owns_shell
+            })
+            .cloned()
+            .collect();
+        for id in stale {
+            self.planners.remove(&id);
+            self.planner_seen.remove(&id);
+        }
     }
 }
 
@@ -889,6 +1098,7 @@ pub struct Core {
     rules_injected: Arc<AtomicBool>,
     /// The last model list Codex gave, and when; see `list_codex_models`.
     codex_models: Arc<Mutex<Option<(Instant, Value)>>>,
+    activity: Arc<activity::Hub>,
 }
 
 impl Default for Core {
@@ -909,6 +1119,7 @@ impl Default for Core {
             rule_sets: Arc::new(Mutex::new(Vec::new())),
             rules_injected: Arc::new(AtomicBool::new(false)),
             codex_models: Arc::new(Mutex::new(None)),
+            activity: Arc::default(),
         }
     }
 }
@@ -938,8 +1149,7 @@ fn thread_start_params(
     }
     let mut params = json!({
         "cwd": cwd,
-        "approvalPolicy": serde_json::from_str::<Value>(approval_policy)
-            .unwrap_or(Value::String("never".into())),
+        "approvalPolicy": approval_policy_value(approval_policy),
         "approvalsReviewer": "user",
         "sandbox": sandbox,
         "config": config
@@ -988,19 +1198,26 @@ fn exited_within(child: &mut Child, limit: Duration) -> bool {
 }
 
 /// Kills a process and what it started. On Windows the child is often the `cmd.exe` running
-/// `codex.cmd`, and killing only that would leave Codex running. `taskkill` is started, not waited
-/// on, so a slow one cannot hold the caller.
+/// `codex.cmd`, and killing only that would leave Codex running. `taskkill` gets at most five
+/// seconds, so call this off the orchestrator lock.
 fn kill_tree(child: &mut Child) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let _ = Command::new("taskkill")
+        let taskkill = Command::new("taskkill")
             .args(["/T", "/F", "/PID", &child.id().to_string()])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .creation_flags(CREATE_NO_WINDOW)
             .spawn();
+        // taskkill walks the tree from the root, so the root must still be alive while it does.
+        if let Ok(mut taskkill) = taskkill {
+            if !exited_within(&mut taskkill, Duration::from_secs(5)) {
+                let _ = taskkill.kill();
+            }
+            let _ = taskkill.wait();
+        }
     }
     let _ = child.kill();
 }
@@ -1320,6 +1537,30 @@ fn resolve_role(
     Ok(Some((resolved, note)))
 }
 
+// A playbook phase also becomes ordinary arguments, in place of the routing rules.
+fn resolve_playbook(
+    core: &Core,
+    arguments: &Map<String, Value>,
+    planner: Option<&str>,
+) -> Result<Option<(Map<String, Value>, playbooks::PhaseRun)>, String> {
+    if arguments.get("playbook").is_none_or(Value::is_null) {
+        return Ok(None);
+    }
+    let (kind, effort_class) = delegate_kind_and_effort(arguments)?;
+    let (loaded, spent) = {
+        let inner = guard(&core.inner);
+        let spent: f64 = inner
+            .jobs
+            .values()
+            .filter(|job| visible_to(planner, job.planner_id.as_deref()))
+            .filter_map(|job| job.cost_usd)
+            .sum();
+        (inner.playbooks.clone(), spent)
+    };
+    let fitness = guard(&core.fitness).clone();
+    playbooks::delegation(&loaded, arguments, kind, effort_class, fitness, spent).map(Some)
+}
+
 /// What a Claude worker's command line adds to its launcher: the session to resume, if any, and the
 /// model and effort the planner chose.
 fn claude_worker_args(
@@ -1389,17 +1630,102 @@ fn next_from_inbox(inner: &mut Inner, job_id: &str) -> Option<(Arc<Mutex<ChildSt
             }),
         ));
     }
-    stage_rpc(
+    stage_turn_start(inner, job_id, &thread_id, &message).ok()
+}
+
+fn approval_policy_value(approval_policy: &str) -> Value {
+    serde_json::from_str::<Value>(approval_policy).unwrap_or(Value::String("never".into()))
+}
+
+// Records the rpc id so a refusal of this turn fails the worker instead of leaving it running.
+fn stage_turn_start(
+    inner: &mut Inner,
+    job_id: &str,
+    thread_id: &str,
+    text: &str,
+) -> Result<(Arc<Mutex<ChildStdin>>, Value), String> {
+    let policy = inner
+        .jobs
+        .get(job_id)
+        .map(|job| approval_policy_value(&job.approval_policy))
+        .ok_or_else(|| format!("unknown job {job_id}"))?;
+    let staged = stage_rpc(
         inner,
         job_id,
         "turn/start",
-        json!({
-            "threadId": thread_id,
-            "input": [{ "type": "text", "text": message }],
-            "approvalPolicy": "never"
-        }),
+        turn_start_params(thread_id, text, policy),
+    )?;
+    if let Some(job) = inner.jobs.get_mut(job_id) {
+        job.turn_request_id = staged.1.get("id").and_then(Value::as_i64);
+    }
+    Ok(staged)
+}
+
+// Codex ends every turn with `turn/completed` and says how in `turn.status`.
+fn codex_turn_outcome(method: &str, params: &Value) -> (&'static str, &'static str) {
+    let status = params
+        .get("turn")
+        .and_then(|turn| turn.get("status"))
+        .and_then(Value::as_str);
+    match (method, status) {
+        ("turn/failed", _) | (_, Some("failed")) => (STATUS_FAILED, "failed"),
+        (_, Some("interrupted")) => (STATUS_CANCELLED, "interrupted"),
+        _ => (STATUS_DONE, "succeeded"),
+    }
+}
+
+fn blocked_text(job_id: &str, kind: &str, params: &Value) -> String {
+    let field = |key: &str| {
+        params
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|text| !text.is_empty())
+    };
+    let asks = match kind {
+        "command" => format!("to run `{}`", field("command").unwrap_or("a command")),
+        "fileChange" => "to change files".to_string(),
+        _ => format!(
+            "for more permissions: {}",
+            params.get("permissions").cloned().unwrap_or(Value::Null)
+        ),
+    };
+    let place = field("cwd")
+        .map(|cwd| format!(" in {cwd}"))
+        .unwrap_or_default();
+    let reason = field("reason")
+        .map(|reason| format!(" ({reason})"))
+        .unwrap_or_default();
+    format!(
+        "{job_id} is blocked asking {asks}{place}{reason}. Answer with alethe_answer: accept, \
+         acceptForSession, decline, or cancel to end its turn."
     )
-    .ok()
+}
+
+// Codex calls the turn-ending answer `cancel`; `abort` is what this tool used to offer.
+fn approval_result(pending: &Value, decision: &str) -> Value {
+    let decision = if decision == "abort" {
+        "cancel"
+    } else {
+        decision
+    };
+    if pending.get("kind").and_then(Value::as_str) != Some("permissions") {
+        return json!({ "decision": decision });
+    }
+    match decision {
+        "accept" | "acceptForSession" => json!({
+            "permissions": pending.get("permissions").cloned().filter(|value| value.is_object()).unwrap_or_else(|| json!({})),
+            "scope": if decision == "accept" { "turn" } else { "session" }
+        }),
+        _ => json!({ "permissions": {} }),
+    }
+}
+
+fn turn_start_params(thread_id: &str, text: &str, approval_policy: Value) -> Value {
+    json!({
+        "threadId": thread_id,
+        "input": [{ "type": "text", "text": text }],
+        "approvalPolicy": approval_policy
+    })
 }
 
 /// Finished workers are kept so the lead can follow up, but each one is a live process. Past the
@@ -1432,13 +1758,37 @@ fn release_oldest_parked(inner: &mut Inner) {
 
 impl Core {
     /// Called once per agent terminal, so a run can name the session that asked for it.
-    pub fn register_planner(&self, planner: Planner) {
+    pub fn register_planner(&self, mut planner: Planner) {
         {
             let mut inner = guard(&self.inner);
+            planner.cwd = planner
+                .cwd
+                .filter(|cwd| !cwd.trim().is_empty())
+                .or_else(|| {
+                    inner
+                        .planners
+                        .get(&planner.id)
+                        .and_then(|known| known.cwd.clone())
+                });
+            inner.planner_seen.insert(planner.id.clone(), now_ms());
             inner.planners.insert(planner.id.clone(), planner);
             self.notify(&inner);
         }
         self.persist();
+    }
+
+    fn touch_planner(&self, planner_id: &str) {
+        let mut inner = guard(&self.inner);
+        if inner.planners.contains_key(planner_id) {
+            inner.planner_seen.insert(planner_id.to_string(), now_ms());
+        }
+    }
+
+    fn planner_cwd(&self, planner_id: &str) -> Option<String> {
+        guard(&self.inner)
+            .planners
+            .get(planner_id)
+            .and_then(|planner| planner.cwd.clone())
     }
 
     /// Points the core at the file that outlives the app. Loading is separate so the caller decides
@@ -1484,14 +1834,25 @@ impl Core {
                     .map(ToOwned::to_owned)
             };
             let Some(id) = text("id") else { continue };
+            if let Some(seen) = record.get("seenAt").and_then(Value::as_u64) {
+                inner.planner_seen.insert(id.clone(), seen);
+            }
             inner.planners.insert(
                 id.clone(),
                 Planner {
                     label: text("label").unwrap_or_else(|| id.clone()),
                     agent: text("agent").unwrap_or_default(),
+                    cwd: text("cwd"),
                     id,
                 },
             );
+        }
+        if let Some(limit) = value
+            .get("settings")
+            .and_then(|settings| settings.get("maxConcurrent"))
+            .and_then(Value::as_u64)
+        {
+            inner.max_concurrent = (limit as usize).clamp(1, 16);
         }
         for record in value.get("shells").and_then(Value::as_array).unwrap_or(&vec![]) {
             let Some(shell) = Shell::from_record(record) else {
@@ -1509,7 +1870,8 @@ impl Core {
             return;
         };
         let payload = {
-            let inner = guard(&self.inner);
+            let mut inner = guard(&self.inner);
+            inner.prune_planners(now_ms());
             json!({
                 "version": 2,
                 "jobs": inner
@@ -1524,10 +1886,13 @@ impl Core {
                     .map(|planner| json!({
                         "id": planner.id,
                         "label": planner.label,
-                        "agent": planner.agent
+                        "agent": planner.agent,
+                        "cwd": planner.cwd,
+                        "seenAt": inner.planner_seen.get(&planner.id),
                     }))
                     .collect::<Vec<_>>(),
                 "shells": inner.shells.iter().map(Shell::record).collect::<Vec<_>>(),
+                "settings": { "maxConcurrent": inner.max_concurrent },
             })
         };
         let Ok(bytes) = serde_json::to_vec_pretty(&payload) else {
@@ -1550,6 +1915,29 @@ impl Core {
         let mut stored = guard(&self.rule_sets);
         *stored = sets;
         self.rules_injected.store(true, Ordering::SeqCst);
+    }
+
+    // The editor's YAML parsed by the frontend; null means the file did not parse.
+    pub fn set_playbooks(&self, document: Value) {
+        guard(&self.inner).playbooks = playbooks::Loaded::from_document(&document, now_ms());
+    }
+
+    fn tag_playbook(&self, delegated: &Value, tag: Value) {
+        {
+            let mut inner = guard(&self.inner);
+            for id in delegated["jobs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|job| job.get("id").and_then(Value::as_str))
+            {
+                if let Some(job) = inner.jobs.get_mut(id) {
+                    job.playbook = Some(tag.clone());
+                }
+            }
+            self.notify(&inner);
+        }
+        self.persist();
     }
 
     /// Ours until the app says otherwise. An empty injected list is the person's choice to have
@@ -1886,7 +2274,13 @@ impl Core {
     }
 
     pub fn set_concurrency_limit(&self, limit: usize) {
-        guard(&self.inner).max_concurrent = limit.clamp(1, 16);
+        {
+            let mut inner = guard(&self.inner);
+            inner.max_concurrent = limit.clamp(1, 16);
+            self.notify(&inner);
+        }
+        self.persist();
+        self.drain_queue();
     }
 
     /// Takes the Orchestration settings from Preferences. Workers already delegated keep what they
@@ -1904,6 +2298,7 @@ impl Core {
             inner.routing = settings.routing;
             self.notify(&inner);
         }
+        self.persist();
         // A higher limit lets queued work start now instead of after the next worker finishes.
         self.drain_queue();
     }
@@ -1934,6 +2329,7 @@ impl Core {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        command.env_remove(PLANNER_ENV);
         for (key, value) in &launcher.env {
             command.env(key, value);
         }
@@ -2007,7 +2403,7 @@ impl Core {
     /// Running and queued counts, for tests and for the UI.
     pub fn counts(&self) -> (usize, usize) {
         let inner = guard(&self.inner);
-        (inner.running, inner.queue.len())
+        (inner.running(), inner.queued())
     }
 
     /// Every caller holds the lock, so the observer must not run here: it belongs to the app layer
@@ -2038,6 +2434,8 @@ impl Core {
             job.superseded_by = None;
             job.started_at = Some(now_ms());
             job.ended_at = None;
+            job.turn += 1;
+            job.turn_request_id = None;
             // Work that arrived while the worker was down leads; otherwise this is its first turn.
             // Rules ride only on that first turn: a follow-up already has them in its conversation.
             let first_turn = with_budget(
@@ -2058,7 +2456,6 @@ impl Core {
                 job.model.clone(),
                 job.effort.clone(),
             );
-            inner.running += 1;
             started
         };
 
@@ -2089,6 +2486,8 @@ impl Core {
                 effort.as_deref(),
             ));
         }
+        // A worker that inherited the planner's id would get the planner tools too.
+        command.env_remove(PLANNER_ENV);
         for (key, value) in &launcher.env {
             command.env(key, value);
         }
@@ -2115,7 +2514,7 @@ impl Core {
         let stdin = match child.stdin.take() {
             Some(stdin) => Arc::new(Mutex::new(stdin)),
             None => {
-                let _ = child.kill();
+                kill_tree(&mut child);
                 self.settle(job_id, STATUS_FAILED, "failed", "worker has no stdin");
                 return;
             }
@@ -2190,18 +2589,13 @@ impl Core {
             let _ = send_rpc(&stdin, &opening);
         }
 
-        let timeout_ms = guard(&self.inner)
-            .jobs
-            .get(job_id)
-            .and_then(|job| job.timeout_ms);
-        if let Some(timeout_ms) = timeout_ms {
-            self.arm_watchdog(job_id, timeout_ms);
-        }
+        self.arm_watchdog(job_id);
 
         if let Some(stdout) = stdout {
             let core = self.clone();
             let owned_id = job_id.to_string();
             let stdin = Arc::clone(&stdin);
+            let own_child = Arc::clone(&child);
             thread::spawn(move || {
                 for line in BufReader::new(stdout).lines() {
                     let Ok(line) = line else { break };
@@ -2211,11 +2605,21 @@ impl Core {
                     let Ok(message) = serde_json::from_str::<Value>(&line) else {
                         continue;
                     };
+                    core.activity.record(&owned_id, &cwd, is_claude, &message);
                     if is_claude {
                         core.on_worker_message_claude(&owned_id, &message);
                     } else {
                         core.on_worker_message(&owned_id, &stdin, &spec, &message);
                     }
+                }
+                // A process torn down before a revive closes late; it must not end the new run.
+                let current = guard(&core.inner).jobs.get(&owned_id).is_some_and(|job| {
+                    job.child
+                        .as_ref()
+                        .is_none_or(|live| Arc::ptr_eq(live, &own_child))
+                });
+                if !current {
+                    return;
                 }
                 core.finish(
                     &owned_id,
@@ -2230,15 +2634,17 @@ impl Core {
 
     /// A worker that never finishes its turn would otherwise hold a slot forever, so the budget
     /// is enforced here rather than left to the lead remembering to cancel.
-    fn arm_watchdog(&self, job_id: &str, timeout_ms: u64) {
+    fn arm_watchdog(&self, job_id: &str) {
         let core = self.clone();
         let job_id = job_id.to_string();
-        // A revived worker is armed again when it starts, so this watchdog answers only for the
-        // run that armed it.
-        let run = guard(&self.inner)
+        // Each turn that gets a budget is armed again, so this watchdog answers only for its own.
+        let Some((turn, timeout_ms)) = guard(&self.inner)
             .jobs
             .get(&job_id)
-            .and_then(|job| job.started_at);
+            .and_then(|job| job.timeout_ms.map(|timeout_ms| (job.turn, timeout_ms)))
+        else {
+            return;
+        };
         thread::spawn(move || {
             thread::sleep(Duration::from_millis(timeout_ms));
             let (payload, written) = {
@@ -2246,7 +2652,7 @@ impl Core {
                 let Some(job) = inner.jobs.get(&job_id) else {
                     return;
                 };
-                if job.settled() || job.started_at != run {
+                if job.settled() || job.turn != turn {
                     return;
                 }
                 let payload = match (job.thread_id.clone(), job.active_turn_id.clone()) {
@@ -2322,6 +2728,7 @@ impl Core {
         let kind = match method {
             "item/commandExecution/requestApproval" => "command",
             "item/fileChange/requestApproval" => "fileChange",
+            "item/permissions/requestApproval" => "permissions",
             _ => {
                 let _ = send_rpc(
                     stdin,
@@ -2340,15 +2747,22 @@ impl Core {
             "command": params.get("command").and_then(Value::as_str),
             "cwd": params.get("cwd").and_then(Value::as_str),
             "reason": params.get("reason").and_then(Value::as_str),
+            "permissions": params.get("permissions"),
             "askedAtMs": now_ms(),
         });
+        let text = blocked_text(job_id, kind, params);
 
         {
             let mut inner = guard(&self.inner);
-            if let Some(job) = inner.jobs.get_mut(job_id) {
-                job.pending = Some(ask);
-                job.status = STATUS_BLOCKED.to_string();
+            let Some(job) = inner.jobs.get_mut(job_id) else {
+                return;
+            };
+            if job.settled() {
+                return;
             }
+            job.pending = Some(ask);
+            job.status = STATUS_BLOCKED.to_string();
+            inner.push_delivery(DELIVERY_BLOCKED, job_id, Some("blocked".into()), text);
             self.notify(&inner);
         }
         self.signal.notify_all();
@@ -2356,11 +2770,14 @@ impl Core {
 
     /// Sends the answer on the id the worker is waiting on and lets it carry on.
     pub fn answer(&self, job_id: &str, decision: &str) -> Result<Value, String> {
-        const DECISIONS: [&str; 4] = ["accept", "acceptForSession", "decline", "abort"];
+        const DECISIONS: [&str; 5] = ["accept", "acceptForSession", "decline", "cancel", "abort"];
         if !DECISIONS.contains(&decision) {
-            return Err(format!("decision must be one of {}", DECISIONS.join(", ")));
+            return Err(format!(
+                "decision must be one of {}",
+                DECISIONS[..4].join(", ")
+            ));
         }
-        let (stdin, rpc_id) = {
+        let (stdin, rpc_id, result) = {
             let mut inner = guard(&self.inner);
             let job = inner
                 .jobs
@@ -2378,14 +2795,15 @@ impl Core {
                 .stdin
                 .clone()
                 .ok_or_else(|| format!("job {job_id} has no live worker"))?;
+            let result = approval_result(&pending, decision);
             job.status = STATUS_RUNNING.to_string();
+            inner.deliveries.retain(|delivery| {
+                !(delivery.kind == DELIVERY_BLOCKED && delivery.job_id == job_id)
+            });
             self.notify(&inner);
-            (stdin, rpc_id)
+            (stdin, rpc_id, result)
         };
-        send_rpc(
-            &stdin,
-            &json!({ "id": rpc_id, "result": { "decision": decision } }),
-        )?;
+        send_rpc(&stdin, &json!({ "id": rpc_id, "result": result }))?;
         Ok(json!({ "answered": job_id, "decision": decision }))
     }
 
@@ -2398,6 +2816,14 @@ impl Core {
             .get(job_id)
             .ok_or_else(|| format!("unknown job {job_id}"))?;
         Ok(job.diff.clone().unwrap_or_default())
+    }
+
+    pub fn job_activity(&self, job_id: &str) -> Value {
+        self.activity.snapshot(job_id)
+    }
+
+    pub fn set_activity_observer(&self, observer: Observer) {
+        activity::Hub::set_observer(&self.activity, observer);
     }
 
     /// Interrupts running workers and settles them as cancelled. Returns the ids it acted on.
@@ -2512,6 +2938,35 @@ impl Core {
             return;
         }
 
+        if let Some(id) = message.get("id").and_then(Value::as_i64) {
+            let follow_up = {
+                let mut inner = guard(&self.inner);
+                match inner.jobs.get_mut(job_id) {
+                    Some(job) if job.turn_request_id == Some(id) => {
+                        job.turn_request_id = None;
+                        true
+                    }
+                    _ => false,
+                }
+            };
+            if follow_up {
+                if let Some(error) = message.get("error") {
+                    let reason = error
+                        .get("message")
+                        .and_then(Value::as_str)
+                        .unwrap_or("no reason given");
+                    self.finish(
+                        job_id,
+                        STATUS_FAILED,
+                        Some("send-failed".into()),
+                        format!("codex refused the next turn: {reason}"),
+                        false,
+                    );
+                }
+                return;
+            }
+        }
+
         if message.get("id").and_then(Value::as_i64) == Some(2) {
             let thread_id = result
                 .get("thread")
@@ -2519,23 +2974,25 @@ impl Core {
                 .and_then(Value::as_str)
                 .map(ToOwned::to_owned);
             if let Some(thread_id) = thread_id {
-                {
+                let policy = {
                     let mut inner = guard(&self.inner);
-                    if let Some(job) = inner.jobs.get_mut(job_id) {
+                    let policy = inner.jobs.get_mut(job_id).map(|job| {
                         job.thread_id = Some(thread_id.clone());
-                    }
+                        approval_policy_value(&job.approval_policy)
+                    });
                     self.notify(&inner);
-                }
+                    policy
+                };
                 let _ = send_rpc(
                     stdin,
                     &json!({
                         "id": 3,
                         "method": "turn/start",
-                        "params": {
-                            "threadId": thread_id,
-                            "input": [{ "type": "text", "text": spec }],
-                            "approvalPolicy": "never"
-                        }
+                        "params": turn_start_params(
+                            &thread_id,
+                            spec,
+                            policy.unwrap_or(Value::String("never".into()))
+                        )
                     }),
                 );
             }
@@ -2611,28 +3068,27 @@ impl Core {
                 job.tokens = params.get("tokenUsage").cloned();
             }
             "turn/completed" | "turn/failed" => {
-                let completed = method == "turn/completed";
-                let summary = if job.report.is_empty() {
+                let (status, outcome) = codex_turn_outcome(method, &params);
+                let mut summary = if job.report.is_empty() {
                     tail(job.reply.trim(), REPLY_LIMIT)
                 } else {
                     job.report.clone()
                 };
+                if let Some(error) = params
+                    .get("turn")
+                    .and_then(|turn| turn.get("error"))
+                    .and_then(|error| error.get("message"))
+                    .and_then(Value::as_str)
+                    .filter(|_| status == STATUS_FAILED)
+                {
+                    summary = if summary.is_empty() {
+                        format!("the turn failed: {error}")
+                    } else {
+                        format!("the turn failed: {error}\n\n{summary}")
+                    };
+                }
                 drop(inner);
-                self.finish(
-                    job_id,
-                    if completed {
-                        STATUS_DONE
-                    } else {
-                        STATUS_FAILED
-                    },
-                    Some(if completed {
-                        "succeeded".into()
-                    } else {
-                        "failed".into()
-                    }),
-                    summary,
-                    false,
-                );
+                self.finish(job_id, status, Some(outcome.into()), summary, false);
                 return;
             }
             _ => return,
@@ -2829,9 +3285,6 @@ impl Core {
             if job.settled() {
                 return;
             }
-            // Only a running worker, or one blocked on a question, holds a slot. A queued one never
-            // took a slot and is still in the queue, which would start it despite this ending.
-            let held_slot = matches!(job.status.as_str(), STATUS_RUNNING | STATUS_BLOCKED);
             job.status = status.to_string();
             job.pending = None;
             if !text.trim().is_empty() {
@@ -2840,15 +3293,17 @@ impl Core {
             job.outcome = outcome.clone();
             job.ended_at = Some(now_ms());
             job.active_turn_id = None;
+            job.turn_request_id = None;
             if terminal {
                 job.teardown();
             }
-            if held_slot {
-                inner.running = inner.running.saturating_sub(1);
-            }
+            // A queued worker that ends here must not be started by the queue later.
             inner.queue.retain(|queued| queued != job_id);
+            inner.deliveries.retain(|delivery| {
+                !(delivery.kind == DELIVERY_BLOCKED && delivery.job_id == job_id)
+            });
             if announce {
-                inner.push_delivery("worker_done", job_id, outcome, text);
+                inner.push_delivery(DELIVERY_DONE, job_id, outcome, text);
             }
 
             // Anything sent while this worker was busy waited here rather than interrupting it or
@@ -2872,14 +3327,20 @@ impl Core {
                         tail(job.reply.trim(), REPLY_LIMIT)
                     };
                     job.reply.clear();
+                    // A steer continues the turn it interrupted, on that turn's budget.
+                    if announce {
+                        job.turn += 1;
+                    }
                 }
-                inner.running += 1;
             } else {
                 release_oldest_parked(&mut inner);
             }
             self.notify(&inner);
         }
         if let Some((stdin, request)) = staged {
+            if announce {
+                self.arm_watchdog(job_id);
+            }
             if let Err(error) = send_rpc(&stdin, &request) {
                 self.settle(job_id, STATUS_FAILED, "send-failed", &error);
                 return;
@@ -2894,11 +3355,23 @@ impl Core {
         loop {
             let next = {
                 let mut inner = guard(&self.inner);
-                if inner.running >= inner.max_concurrent {
-                    None
-                } else {
-                    inner.queue.pop_front()
+                let mut next = None;
+                while inner.running() < inner.max_concurrent {
+                    let Some(id) = inner.queue.pop_front() else {
+                        break;
+                    };
+                    // Taken under the same lock as the pop, so two drains cannot both see room.
+                    if let Some(job) = inner
+                        .jobs
+                        .get_mut(&id)
+                        .filter(|job| job.status == STATUS_QUEUED)
+                    {
+                        job.status = STATUS_RUNNING.to_string();
+                        next = Some(id);
+                        break;
+                    }
                 }
+                next
             };
             let Some(job_id) = next else { break };
             self.spawn_worker(&job_id);
@@ -3061,7 +3534,15 @@ Shells - plain terminals
   you. Read what it printed with alethe_shell_output.
 - Keep the command in the foreground (docker compose up, not up -d): a detached command returns
   at once, and the person can no longer stop it from the board.
-- Pass the project's folder as cwd; without it the shell starts in Alethe's own directory.
+- Pass the project's folder as cwd; without it the shell starts in your terminal's folder.
+";
+
+const PLANNER_PLAYBOOKS: &str = "
+Playbooks
+- When the person names a playbook or asks for one, call alethe_playbooks, pick one by its
+  pickOrder and run its phases in order. Phases with who: lead are yours to do yourself.
+- Run each worker phase with alethe_delegate: playbook, phase, kind, effortClass and the facts
+  that hold (checks-failed, risky...), one task per unit. Check each phase's gate yourself.
 ";
 
 const PLANNER_WORKING: &str = "
@@ -3141,7 +3622,7 @@ fn planner_instructions(core: &Core) -> String {
     };
     format!(
         "{PLANNER_OPENING}\nThis session is a planner: besides your own tools, {reach}\n\
-         {PLANNER_WORKERS}{available}{shells_section}{rules}{PLANNER_WORKING}"
+         {PLANNER_WORKERS}{available}{shells_section}{rules}{PLANNER_PLAYBOOKS}{PLANNER_WORKING}"
     )
 }
 
@@ -3166,7 +3647,7 @@ fn shell_tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "command": { "type": "string", "description": "The command line, run by the system shell exactly as typed." },
-                    "cwd": { "type": "string", "description": "Folder to run it in. Pass the project's folder; without it the shell starts in Alethe's own directory." },
+                    "cwd": { "type": "string", "description": "Folder to run it in. Pass the project's folder; without it the shell starts in your terminal's folder." },
                     "name": { "type": "string", "description": "A short name the person will recognise on the board. Defaults to the command's first word." }
                 },
                 "required": ["command"]
@@ -3191,7 +3672,7 @@ pub fn tools() -> Value {
     json!([
         {
             "name": "alethe_delegate",
-            "description": "Hand independent units of work to Codex or Claude workers that Alethe runs as separate processes. These are NOT your own subagents: they are a different agent on its own token budget, so their reading and writing costs you nothing but the task text. Prefer this over launching subagents of your own for the same work. They also outlive the turn, can be corrected mid-run with alethe_steer, and can each take an isolated git worktree. Returns job ids immediately; the workers run in parallel. Delegate when the work splits into units that each need their own reading and judgement, and there are at least two of them: one unit per area of the codebase, per service, per feature. Send every unit in ONE call so they run at the same time, and make each task self contained. Always say what the work is in kind, and set effortClass when you can tell how much thinking it needs. Name neither role nor model and Alethe picks the role from the person's routing rules - kind, effortClass and the live quotas decide; a role or model you name always wins over the rules. Do NOT delegate work that is uniform across its inputs, that one command or script does in a single pass, or that is quicker to finish than to describe.",
+            "description": "Hand independent units of work to Codex or Claude workers that Alethe runs as separate processes. These are NOT your own subagents: they are a different agent on its own token budget, so their reading and writing costs you nothing but the task text. Prefer this over launching subagents of your own for the same work. They also outlive the turn, can be corrected mid-run with alethe_steer, and can each take an isolated git worktree. Returns job ids immediately; the workers run in parallel. Delegate when the work splits into units that each need their own reading and judgement, and there are at least two of them: one unit per area of the codebase, per service, per feature. Send every unit in ONE call so they run at the same time, and make each task self contained. Always say what the work is in kind, and set effortClass when you can tell how much thinking it needs. Name neither role nor model and Alethe picks the role from the person's routing rules - kind, effortClass and the live quotas decide; a role or model you name always wins over the rules. To run a worker phase of one of the person's playbooks (see alethe_playbooks), pass playbook and phase instead: the phase, its rules, your facts and the live quotas then pick agent, model, effort, readOnly and isolate, and the response says why. Do NOT delegate work that is uniform across its inputs, that one command or script does in a single pass, or that is quicker to finish than to describe.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -3205,7 +3686,7 @@ pub fn tools() -> Value {
                         "enum": ["codex", "claude"],
                         "description": "Which CLI runs the worker. Defaults to codex. A Claude worker runs without an approval channel (bypasses permissions) and does not yet report a live diff. Each vendor meters a different set of windows - Codex a 5 hour and a weekly one, Claude those two plus a separate weekly budget for Opus - so how much room one has left says nothing about the other. Do not reason about that from here: every response these tools return carries a fitness block with the current reading and names the side with room in headroom. Read it and prefer that side when one is running out."
                     },
-                    "cwd": { "type": "string", "description": "Working directory. Defaults to the lead's directory." },
+                    "cwd": { "type": "string", "description": "Working directory. Defaults to your own terminal's folder; pass it when Alethe does not know that folder." },
                     "rules": {
                         "type": "string",
                         "description": "Name of the rule set this work belongs to (for example Backend or Frontend). The general rules always apply; this adds the ones for the area. Omit it when none fits. An unknown name is refused with the list of valid ones."
@@ -3251,7 +3732,20 @@ pub fn tools() -> Value {
                     },
                     "role": {
                         "type": "string",
-                        "description": "A role the person configured in Alethe's Orchestration settings, such as a reviewer. alethe_status lists the roles and what each one runs on; a row whose orchestrator is your own agent wins over the row with no orchestrator of the same name. The role sets agent, model, effort, readOnly and the time budget, so do not pass any of those with it. Prefer a role over spelling those out when one fits the work."
+                        "description": "A role the person configured in Alethe's Orchestration settings, such as a reviewer. alethe_status lists the roles and what each one runs on; a row whose orchestrator is your own agent wins over the row with no orchestrator of the same name. The role sets agent, model, effort, readOnly and the time budget, so do not pass any of those with it. Prefer a role over spelling those out when one fits the work. Not with playbook."
+                    },
+                    "playbook": {
+                        "type": "string",
+                        "description": "The id of a playbook from alethe_playbooks whose worker phase this batch runs. It replaces the routing rules; agent, model, effort, readOnly or isolate you pass still win and are noted in the response's playbook.why."
+                    },
+                    "phase": {
+                        "type": "string",
+                        "description": "The phase of that playbook to run, required with playbook. A phase with who: lead is yours to do and is refused."
+                    },
+                    "facts": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "Conditions from the phase's if and rules that you know hold, such as narrow, risky, checks-failed, checks-failed-twice, report-weak, conflict, stuck, no-pass, findings-left, budget-low or codex-spare. Every other condition counts as false unless kind, effortClass or the live quota makes it true."
                     }
                 },
                 "required": ["tasks"]
@@ -3295,14 +3789,24 @@ pub fn tools() -> Value {
             }
         },
         {
+            "name": "alethe_playbooks",
+            "description": "The person's orchestration playbooks from Preferences > Playbooks. Without id: the active profile, the provider order, pickOrder (which playbook fits which kind of task, checked top to bottom) and every playbook with its phases. With id: that playbook with each worker phase resolved to the agent, model and effort it runs on, plus every phase's if, gate, with, after, then and rules, so you know which facts to pass to alethe_delegate.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "A playbook id from the list, for example scout-then-build." }
+                }
+            }
+        },
+        {
             "name": "alethe_status",
-            "description": "Your workers without blocking: status, elapsed time, the last plan steps and token usage, with long texts trimmed. Lists the ones still active plus your most recent settled ones; omitted says how many were left out. Use alethe_check for what a worker reported.",
+            "description": "Your workers and shells without blocking: status, elapsed time, the last plan steps and token usage, with long texts trimmed. Lists the ones still active plus your most recent settled ones; omitted, omittedPlanners and omittedShells say how many were left out. Use alethe_check for what a worker reported.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "all": {
                         "type": "boolean",
-                        "description": "Also list other planners' workers and older settled ones, still trimmed."
+                        "description": "Also list other planners, their workers and shells, and older settled workers, still trimmed and capped."
                     }
                 }
             }
@@ -3333,14 +3837,14 @@ pub fn tools() -> Value {
         },
         {
             "name": "alethe_answer",
-            "description": "Answer the question a worker is stopped on. Until it is answered that worker does nothing and holds its slot. Decline lets it carry on down another path; abort ends its turn.",
+            "description": "Answer the question a worker is stopped on; alethe_check reports it as a worker_blocked delivery. Until it is answered that worker does nothing and holds its slot. Decline lets it carry on down another path; cancel ends its turn.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "jobId": { "type": "string" },
                     "decision": {
                         "type": "string",
-                        "enum": ["accept", "acceptForSession", "decline", "abort"]
+                        "enum": ["accept", "acceptForSession", "decline", "cancel"]
                     }
                 },
                 "required": ["jobId", "decision"]
@@ -3568,21 +4072,31 @@ fn restart_arguments(job: &Job) -> Map<String, Value> {
 /// The board's Restart: runs a worker's request again as a new worker under the same planner,
 /// stopping the old one first while it is still active.
 pub fn restart_job(core: &Core, job_id: &str) -> Result<Value, String> {
-    let (arguments, planner, active) = {
+    let (arguments, planner, active, playbook) = {
         let inner = guard(&core.inner);
         let job = inner
             .jobs
             .get(job_id)
             .ok_or_else(|| format!("unknown job {job_id}"))?;
         let active = [STATUS_QUEUED, STATUS_RUNNING, STATUS_BLOCKED].contains(&job.status.as_str());
-        (restart_arguments(job), job.planner_id.clone(), active)
+        (
+            restart_arguments(job),
+            job.planner_id.clone(),
+            active,
+            job.playbook.clone(),
+        )
     };
     if active {
         let mut cancel = Map::new();
         cancel.insert("jobIds".into(), json!([job_id]));
         call_tool(core, "alethe_cancel", &cancel, None)?;
     }
-    call_tool(core, "alethe_delegate", &arguments, planner.as_deref())
+    let restarted = call_tool(core, "alethe_delegate", &arguments, planner.as_deref())?;
+    // The rerun repeats the resolved agent, model and effort, so it keeps the phase it ran for.
+    if let Some(tag) = playbook {
+        core.tag_playbook(&restarted, tag);
+    }
+    Ok(restarted)
 }
 
 /// Every tool answers with the current per-agent headroom, because a tool result is the only
@@ -3635,6 +4149,32 @@ pub fn call_tool(
     Ok(value)
 }
 
+// A named planner runs in its own terminal's folder; Alethe's own directory is never a project.
+fn delegate_cwd(
+    core: &Core,
+    arguments: &Map<String, Value>,
+    planner: Option<&str>,
+) -> Result<String, String> {
+    if let Some(cwd) = arguments
+        .get("cwd")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|cwd| !cwd.is_empty())
+    {
+        return Ok(cwd.to_string());
+    }
+    match planner {
+        Some(planner) => core.planner_cwd(planner).ok_or_else(|| {
+            "cwd is required: Alethe does not know your terminal's folder, so pass cwd with the \
+             project's folder"
+                .to_string()
+        }),
+        None => std::env::current_dir()
+            .map(|path| path.to_string_lossy().into_owned())
+            .map_err(|_| "cwd is required".to_string()),
+    }
+}
+
 fn dispatch_tool(
     core: &Core,
     name: &str,
@@ -3643,9 +4183,17 @@ fn dispatch_tool(
 ) -> Result<Value, String> {
     match name {
         "alethe_delegate" => {
+            let from_playbook = resolve_playbook(core, arguments, planner)?;
+            let arguments = from_playbook
+                .as_ref()
+                .map_or(arguments, |(resolved, _)| resolved);
             // A rule becomes a role and a role becomes ordinary arguments, so everything goes
             // through the same checks as a call that spells them out.
-            let routed = resolve_routing_rule(core, arguments, planner)?;
+            let routed = if from_playbook.is_some() {
+                None
+            } else {
+                resolve_routing_rule(core, arguments, planner)?
+            };
             let rule_note = routed.as_ref().map(|(_, note)| note.clone());
             let arguments = routed.as_ref().map_or(arguments, |(resolved, _)| resolved);
             let resolved = resolve_role(core, arguments, planner)?;
@@ -3674,16 +4222,7 @@ fn dispatch_tool(
             if tasks.is_empty() {
                 return Err("tasks must contain at least one instruction".into());
             }
-            let cwd = arguments
-                .get("cwd")
-                .and_then(Value::as_str)
-                .map(ToOwned::to_owned)
-                .or_else(|| {
-                    std::env::current_dir()
-                        .ok()
-                        .map(|path| path.to_string_lossy().into_owned())
-                })
-                .ok_or_else(|| "cwd is required".to_string())?;
+            let cwd = delegate_cwd(core, arguments, planner)?;
 
             let isolate = arguments
                 .get("isolate")
@@ -3869,11 +4408,17 @@ fn dispatch_tool(
                                         std::path::Path::new(&cwd),
                                         &["worktree", "remove", "--force", path],
                                     );
+                                    if let Some(name) = std::path::Path::new(path).file_name() {
+                                        let branch =
+                                            format!("alethe/agent-{}", name.to_string_lossy());
+                                        let _ = git(
+                                            std::path::Path::new(&cwd),
+                                            &["branch", "-D", &branch],
+                                        );
+                                    }
                                 }
                             }
-                            return Err(format!(
-                                "isolate needs a git repository at {cwd}: {error}"
-                            ));
+                            return Err(error);
                         }
                     }
                 }
@@ -3911,6 +4456,7 @@ fn dispatch_tool(
                             run_label: label.clone(),
                             spec: spec.clone(),
                             rules_name: rules_name.clone(),
+                            playbook: from_playbook.as_ref().map(|(_, run)| run.tag.clone()),
                             cwd: job_cwd,
                             status: STATUS_QUEUED.to_string(),
                             thread_id: None,
@@ -3941,6 +4487,8 @@ fn dispatch_tool(
                             awaiting_steer: false,
                             next_request_id: 10,
                             superseded_by: None,
+                            turn: 0,
+                            turn_request_id: None,
                         },
                     );
                     inner.order.push(id.clone());
@@ -3953,7 +4501,7 @@ fn dispatch_tool(
             core.drain_queue();
 
             let limit = guard(&core.inner).max_concurrent;
-            Ok(json!({
+            let mut response = json!({
                 "accepted": created.len(),
                 "runId": run_id,
                 "runningInParallel": true,
@@ -3962,7 +4510,11 @@ fn dispatch_tool(
                 "timeoutSeconds": timeout_ms.map(|ms| ms / 1000),
                 "jobs": created,
                 "next": "call alethe_check with wait true"
-            }))
+            });
+            if let Some((_, run)) = &from_playbook {
+                response["playbook"] = run.summary.clone();
+            }
+            Ok(response)
         }
 
         "alethe_check" => {
@@ -3981,20 +4533,25 @@ fn dispatch_tool(
                 .min(MAX_WAIT_MS);
             let ack = arguments.get("ack").and_then(Value::as_u64);
 
+            let mine = |delivery: &Delivery| visible_to(planner, delivery.planner_id.as_deref());
             let mut inner = guard(&core.inner);
             if let Some(ack) = ack {
-                inner.deliveries.retain(|delivery| delivery.seq > ack);
+                inner
+                    .deliveries
+                    .retain(|delivery| delivery.seq > ack || !mine(delivery));
             }
             if wait {
                 let deadline = Instant::now() + Duration::from_millis(timeout);
                 loop {
-                    let busy = inner.running > 0 || !inner.queue.is_empty();
-                    if !busy {
+                    if inner.busy_for(planner) == 0 {
                         break;
                     }
-                    // Only news ends the wait early: an unacknowledged delivery was already seen.
-                    if !until_all_settled && inner.deliveries.iter().any(|delivery| !delivery.sent)
-                    {
+                    // Only news ends the wait early, and a question always does; a repeat is not news.
+                    if inner.deliveries.iter().any(|delivery| {
+                        mine(delivery)
+                            && !delivery.sent
+                            && (!until_all_settled || delivery.kind == DELIVERY_BLOCKED)
+                    }) {
                         break;
                     }
                     let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
@@ -4012,17 +4569,27 @@ fn dispatch_tool(
             }
 
             let mut deliveries = Vec::new();
-            for delivery in inner.deliveries.iter_mut() {
+            let mut ack = None;
+            for delivery in inner
+                .deliveries
+                .iter_mut()
+                .filter(|delivery| mine(delivery))
+            {
                 deliveries.push(delivery.to_value());
                 delivery.sent = true;
+                ack = Some(delivery.seq);
             }
-            let ack = inner.deliveries.back().map(|delivery| delivery.seq);
-            let pending = inner.running + inner.queue.len();
+            let pending = inner.busy_for(planner);
+            let blocked = inner.jobs.values().any(|job| {
+                job.status == STATUS_BLOCKED && visible_to(planner, job.planner_id.as_deref())
+            });
             Ok(json!({
                 "deliveries": deliveries,
                 "ack": ack,
                 "workersStillBusy": pending,
-                "note": if pending > 0 {
+                "note": if blocked {
+                    "a worker is blocked on a question: answer it with alethe_answer, then call alethe_check again"
+                } else if pending > 0 {
                     "timed out with workers still running: call alethe_check again"
                 } else {
                     "every worker settled"
@@ -4037,6 +4604,7 @@ fn dispatch_tool(
                 .get("cwd")
                 .and_then(Value::as_str)
                 .map(ToOwned::to_owned)
+                .or_else(|| planner.and_then(|planner| core.planner_cwd(planner)))
                 .or_else(|| {
                     std::env::current_dir()
                         .ok()
@@ -4070,6 +4638,15 @@ fn dispatch_tool(
                     "sets": sets.iter().map(|set| set.name.clone()).collect::<Vec<_>>()
                 })),
             }
+        }
+        "alethe_playbooks" => {
+            let loaded = guard(&core.inner).playbooks.clone();
+            let id = arguments
+                .get("id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|id| !id.is_empty());
+            playbooks::listing(&loaded, id)
         }
         "alethe_status" => Ok(planner_status(
             core.snapshot(),
@@ -4162,29 +4739,6 @@ fn dispatch_tool(
                 .thread_id
                 .clone()
                 .ok_or_else(|| format!("job {job_id} has no thread"))?;
-            // A worker whose process is gone still has its thread on disk, so instead of refusing
-            // the message it is started again and picks up where it left off.
-            if job.stdin.is_none() {
-                drop(inner);
-                let queued = {
-                    let mut inner = guard(&core.inner);
-                    let job = inner
-                        .jobs
-                        .get_mut(&job_id)
-                        .ok_or_else(|| format!("unknown job {job_id}"))?;
-                    job.inbox.push_back(message);
-                    job.status = STATUS_QUEUED.to_string();
-                    job.superseded_by = None;
-                    inner.queue.push_back(job_id.clone());
-                    core.notify(&inner);
-                    true
-                };
-                core.persist();
-                core.drain_queue();
-                return Ok(
-                    json!({ "revived": job_id, "resumedThread": thread_id, "queued": queued }),
-                );
-            }
             // Waiting beats both alternatives: refusing would make the lead babysit the worker,
             // and steering would bend the turn already in flight instead of adding to it.
             if !job.settled() {
@@ -4197,7 +4751,26 @@ fn dispatch_tool(
                 core.notify(&inner);
                 return Ok(json!({ "queued": job_id, "waiting": queued }));
             }
-            if inner.running >= inner.max_concurrent {
+            // A worker whose process is gone still has its thread on disk, so instead of refusing
+            // the message it is started again and picks up where it left off.
+            if job.stdin.is_none() {
+                let job = inner
+                    .jobs
+                    .get_mut(&job_id)
+                    .ok_or_else(|| format!("unknown job {job_id}"))?;
+                job.inbox.push_back(message);
+                job.status = STATUS_QUEUED.to_string();
+                job.superseded_by = None;
+                inner.enqueue(&job_id);
+                core.notify(&inner);
+                drop(inner);
+                core.persist();
+                core.drain_queue();
+                return Ok(
+                    json!({ "revived": job_id, "resumedThread": thread_id, "queued": true }),
+                );
+            }
+            if inner.running() >= inner.max_concurrent {
                 return Err(format!(
                     "concurrency limit {} reached, call alethe_check first",
                     inner.max_concurrent
@@ -4219,16 +4792,7 @@ fn dispatch_tool(
                     }),
                 )
             } else {
-                stage_rpc(
-                    &mut inner,
-                    &job_id,
-                    "turn/start",
-                    json!({
-                        "threadId": thread_id,
-                        "input": [{ "type": "text", "text": message }],
-                        "approvalPolicy": "never"
-                    }),
-                )?
+                stage_turn_start(&mut inner, &job_id, &thread_id, &message)?
             };
             if let Some(job) = inner.jobs.get_mut(&job_id) {
                 job.status = STATUS_RUNNING.to_string();
@@ -4237,10 +4801,11 @@ fn dispatch_tool(
                 job.ended_at = None;
                 job.reply.clear();
                 job.report.clear();
+                job.turn += 1;
             }
-            inner.running += 1;
             core.notify(&inner);
             drop(inner);
+            core.arm_watchdog(&job_id);
             // The slot was taken before the write, so a worker that never receives the turn has to
             // give it back rather than hold it until the process dies.
             if let Err(error) = send_rpc(&stdin, &request) {
@@ -4265,21 +4830,38 @@ fn dispatch_tool(
         "alethe_release" => {
             let ids = string_list(arguments, "jobIds");
             let mut released = Vec::new();
-            {
-                let mut inner = guard(&core.inner);
-                for job_id in &ids {
+            for job_id in &ids {
+                let settled = {
+                    let mut inner = guard(&core.inner);
                     let Some(job) = inner.jobs.get_mut(job_id) else {
                         continue;
                     };
                     if job.status == STATUS_RUNNING {
                         continue;
                     }
-                    job.teardown();
-                    job.status = STATUS_RELEASED.to_string();
-                    released.push(job_id.clone());
+                    let settled = job.settled();
+                    if settled {
+                        job.teardown();
+                        job.status = STATUS_RELEASED.to_string();
+                        inner.queue.retain(|queued| queued != job_id);
+                        core.notify(&inner);
+                    }
+                    settled
+                };
+                // Blocked or still queued: the normal ending gives back its slot and its queue place.
+                if !settled {
+                    core.finish_turn(
+                        job_id,
+                        STATUS_RELEASED,
+                        Some("released".into()),
+                        "released by the lead".into(),
+                        true,
+                        false,
+                    );
                 }
-                core.notify(&inner);
+                released.push(job_id.clone());
             }
+            core.persist();
             Ok(json!({ "released": released }))
         }
 
@@ -4302,7 +4884,22 @@ fn dispatch_tool(
 /// One JSON-RPC message in, one response out. `None` means the message was a notification and
 /// the caller should answer 202 with no body.
 pub fn handle_mcp_body(core: &Core, body: &str, planner: Option<&str>) -> Option<String> {
-    let message: Value = serde_json::from_str(body).ok()?;
+    let message: Value = match serde_json::from_str(body) {
+        Ok(message) => message,
+        Err(error) => {
+            return Some(
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": null,
+                    "error": { "code": -32700, "message": format!("parse error: {error}") }
+                })
+                .to_string(),
+            )
+        }
+    };
+    if let Some(planner) = planner {
+        core.touch_planner(planner);
+    }
     let id = message.get("id").cloned()?;
     let method = message.get("method").and_then(Value::as_str).unwrap_or("");
     let params = message.get("params").cloned().unwrap_or(Value::Null);
@@ -4363,7 +4960,11 @@ pub fn handle_mcp_body(core: &Core, body: &str, planner: Option<&str>) -> Option
 mod restart_tests {
     use super::*;
 
-    fn finished_job(worktree: Option<&str>, approval_policy: &str, timeout_ms: Option<u64>) -> Job {
+    pub(super) fn finished_job(
+        worktree: Option<&str>,
+        approval_policy: &str,
+        timeout_ms: Option<u64>,
+    ) -> Job {
         Job {
             id: "job-07".into(),
             planner_id: Some("planner-a".into()),
@@ -4398,10 +4999,13 @@ mod restart_tests {
             awaiting_steer: false,
             next_request_id: 10,
             superseded_by: None,
+            turn: 0,
+            turn_request_id: None,
             role: None,
             model: None,
             effort: None,
             rules_name: None,
+            playbook: None,
         }
     }
 
@@ -4509,7 +5113,7 @@ mod restart_tests {
                 inner.order.push(id.into());
             }
             inner.queue.push_back("job-02".into());
-            inner.running = 1;
+            inner.job_counter = 2;
         }
         core
     }
@@ -4525,7 +5129,7 @@ mod restart_tests {
 
         let inner = guard(&core.inner);
         assert_eq!(inner.jobs["job-02"].status, STATUS_CANCELLED);
-        assert_eq!(inner.running, 1);
+        assert_eq!(inner.running(), 1);
         assert!(inner.queue.is_empty());
     }
 
@@ -4537,7 +5141,7 @@ mod restart_tests {
 
         let inner = guard(&core.inner);
         assert_eq!(inner.jobs["job-02"].status, STATUS_CANCELLED);
-        assert_eq!(inner.running, 1);
+        assert_eq!(inner.running(), 1);
         let waiting: Vec<&String> = inner.queue.iter().collect();
         assert_eq!(waiting.len(), 1);
         assert_ne!(waiting[0], "job-02");
@@ -5031,5 +5635,422 @@ mod restart_tests {
         assert_eq!(settings.routing.critical_threshold, DEFAULT_CRITICAL_THRESHOLD);
         assert!(settings.routing.allow_opus_on_deep);
         assert_eq!(settings.routing.on_both_critical, "ask");
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::restart_tests::finished_job;
+    use super::*;
+
+    fn job(id: &str, planner: &str, status: &str) -> Job {
+        Job {
+            id: id.into(),
+            planner_id: Some(planner.into()),
+            status: status.into(),
+            ended_at: None,
+            ..finished_job(None, "\"never\"", Some(900_000))
+        }
+    }
+
+    fn core_with(jobs: Vec<Job>) -> Core {
+        let core = Core::default();
+        {
+            let mut inner = guard(&core.inner);
+            for job in jobs {
+                inner.job_counter = inner.job_counter.max(trailing_number(&job.id));
+                if job.status == STATUS_QUEUED {
+                    inner.queue.push_back(job.id.clone());
+                }
+                inner.order.push(job.id.clone());
+                inner.jobs.insert(job.id.clone(), job);
+            }
+        }
+        core
+    }
+
+    fn holding_stdin() -> (Child, Arc<Mutex<ChildStdin>>) {
+        #[cfg(windows)]
+        let mut command = {
+            let mut command = Command::new("cmd");
+            command.args(["/c", "ping -n 30 127.0.0.1 >NUL"]);
+            command
+        };
+        #[cfg(not(windows))]
+        let mut command = {
+            let mut command = Command::new("sh");
+            command.args(["-c", "sleep 30"]);
+            command
+        };
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("a process to hold");
+        let stdin = child.stdin.take().expect("stdin");
+        (child, Arc::new(Mutex::new(stdin)))
+    }
+
+    fn args(value: Value) -> Map<String, Value> {
+        value.as_object().expect("arguments").clone()
+    }
+
+    #[test]
+    fn a_codex_turn_is_judged_by_its_status_not_its_method() {
+        let turn = |status: &str| json!({ "turn": { "id": "t1", "status": status } });
+        assert_eq!(
+            codex_turn_outcome("turn/completed", &turn("completed")),
+            (STATUS_DONE, "succeeded")
+        );
+        assert_eq!(
+            codex_turn_outcome("turn/completed", &turn("failed")),
+            (STATUS_FAILED, "failed")
+        );
+        assert_eq!(
+            codex_turn_outcome("turn/completed", &turn("interrupted")),
+            (STATUS_CANCELLED, "interrupted")
+        );
+        assert_eq!(
+            codex_turn_outcome("turn/failed", &Value::Null),
+            (STATUS_FAILED, "failed")
+        );
+        assert_eq!(
+            codex_turn_outcome("turn/completed", &Value::Null),
+            (STATUS_DONE, "succeeded")
+        );
+    }
+
+    #[test]
+    fn a_planner_collects_only_its_own_deliveries_and_waits_only_on_its_own_workers() {
+        let core = core_with(vec![
+            job("job-01", "planner-a", STATUS_DONE),
+            job("job-02", "planner-b", STATUS_DONE),
+            job("job-03", "planner-b", STATUS_RUNNING),
+        ]);
+        {
+            let mut inner = guard(&core.inner);
+            inner.push_delivery(
+                DELIVERY_DONE,
+                "job-01",
+                Some("succeeded".into()),
+                "a".into(),
+            );
+            inner.push_delivery(
+                DELIVERY_DONE,
+                "job-02",
+                Some("succeeded".into()),
+                "b".into(),
+            );
+        }
+
+        let checked = dispatch_tool(
+            &core,
+            "alethe_check",
+            &args(json!({ "wait": true, "timeoutMs": 2000 })),
+            Some("planner-a"),
+        )
+        .expect("check");
+        let deliveries = checked["deliveries"].as_array().expect("deliveries");
+        assert_eq!(deliveries.len(), 1, "{checked}");
+        assert_eq!(deliveries[0]["jobId"], "job-01");
+        assert_eq!(
+            checked["workersStillBusy"],
+            json!(0),
+            "another planner's worker: {checked}"
+        );
+        let ack = checked["ack"].clone();
+
+        dispatch_tool(
+            &core,
+            "alethe_check",
+            &args(json!({ "ack": ack })),
+            Some("planner-a"),
+        )
+        .expect("ack");
+        let inner = guard(&core.inner);
+        let left: Vec<&str> = inner.deliveries.iter().map(|d| d.job_id.as_str()).collect();
+        assert_eq!(
+            left,
+            ["job-02"],
+            "an ack must not drop another planner's delivery"
+        );
+        drop(inner);
+
+        let other = dispatch_tool(&core, "alethe_check", &args(json!({})), Some("planner-b"))
+            .expect("check");
+        assert_eq!(
+            other["deliveries"].as_array().map(Vec::len),
+            Some(1),
+            "{other}"
+        );
+        assert_eq!(other["workersStillBusy"], json!(1), "{other}");
+    }
+
+    #[test]
+    fn running_is_counted_from_the_workers_so_it_cannot_drift() {
+        let core = core_with(vec![
+            job("job-01", "p", STATUS_RUNNING),
+            job("job-02", "p", STATUS_BLOCKED),
+            job("job-03", "p", STATUS_QUEUED),
+            job("job-04", "p", STATUS_DONE),
+        ]);
+        assert_eq!(core.counts(), (2, 1));
+        guard(&core.inner).jobs.get_mut("job-02").unwrap().status = STATUS_RELEASED.into();
+        assert_eq!(core.counts(), (1, 1));
+    }
+
+    #[test]
+    fn releasing_a_blocked_worker_gives_its_slot_back() {
+        let core = core_with(vec![job("job-01", "p", STATUS_BLOCKED)]);
+        dispatch_tool(
+            &core,
+            "alethe_release",
+            &args(json!({ "jobIds": ["job-01"] })),
+            Some("p"),
+        )
+        .expect("release");
+        let inner = guard(&core.inner);
+        assert_eq!(inner.jobs["job-01"].status, STATUS_RELEASED);
+        assert_eq!(inner.running(), 0);
+    }
+
+    #[test]
+    fn releasing_a_queued_worker_takes_it_out_of_the_queue() {
+        let core = core_with(vec![
+            job("job-01", "p", STATUS_RUNNING),
+            job("job-02", "p", STATUS_QUEUED),
+        ]);
+        guard(&core.inner).max_concurrent = 1;
+        dispatch_tool(
+            &core,
+            "alethe_release",
+            &args(json!({ "jobIds": ["job-02"] })),
+            Some("p"),
+        )
+        .expect("release");
+        let inner = guard(&core.inner);
+        assert_eq!(inner.jobs["job-02"].status, STATUS_RELEASED);
+        assert!(inner.queue.is_empty(), "{:?}", inner.queue);
+    }
+
+    #[test]
+    fn two_messages_to_a_revived_worker_queue_it_once() {
+        let core = core_with(vec![
+            job("job-01", "p", STATUS_RUNNING),
+            job("job-02", "p", STATUS_CANCELLED),
+        ]);
+        guard(&core.inner).max_concurrent = 1;
+        for message in ["first", "second"] {
+            dispatch_tool(
+                &core,
+                "alethe_send",
+                &args(json!({ "jobId": "job-02", "message": message })),
+                Some("p"),
+            )
+            .expect("send");
+        }
+        let inner = guard(&core.inner);
+        assert_eq!(inner.queue.iter().filter(|id| *id == "job-02").count(), 1);
+        assert_eq!(inner.jobs["job-02"].inbox.len(), 2);
+        assert_eq!(inner.jobs["job-02"].status, STATUS_QUEUED);
+    }
+
+    #[test]
+    fn a_follow_up_turn_carries_the_workers_own_approval_policy() {
+        let (mut child, stdin) = holding_stdin();
+        let core = core_with(vec![Job {
+            agent: "codex".into(),
+            stdin: Some(stdin),
+            approval_policy: json!({ "granular": { "sandbox_approval": true } }).to_string(),
+            ..job("job-01", "p", STATUS_DONE)
+        }]);
+
+        let (_, request) = {
+            let mut inner = guard(&core.inner);
+            stage_turn_start(&mut inner, "job-01", "thread-1", "more").expect("staged")
+        };
+        assert_eq!(
+            request["params"]["approvalPolicy"],
+            json!({ "granular": { "sandbox_approval": true } })
+        );
+        assert_eq!(
+            guard(&core.inner).jobs["job-01"].turn_request_id,
+            request["id"].as_i64()
+        );
+
+        kill_tree(&mut child);
+        let _ = child.wait();
+    }
+
+    #[test]
+    fn abort_is_sent_to_codex_as_cancel_and_permissions_get_their_own_answer() {
+        let command = json!({ "kind": "command" });
+        assert_eq!(
+            approval_result(&command, "abort"),
+            json!({ "decision": "cancel" })
+        );
+        assert_eq!(
+            approval_result(&command, "decline"),
+            json!({ "decision": "decline" })
+        );
+
+        let asked = json!({ "network": { "enabled": true } });
+        let permissions = json!({ "kind": "permissions", "permissions": asked });
+        assert_eq!(
+            approval_result(&permissions, "accept"),
+            json!({ "permissions": asked, "scope": "turn" })
+        );
+        assert_eq!(
+            approval_result(&permissions, "acceptForSession"),
+            json!({ "permissions": asked, "scope": "session" })
+        );
+        assert_eq!(
+            approval_result(&permissions, "cancel"),
+            json!({ "permissions": {} })
+        );
+    }
+
+    #[test]
+    fn a_planner_without_cwd_delegates_into_its_own_terminal_folder() {
+        let dir = std::env::temp_dir().to_string_lossy().into_owned();
+        let core = Core::default();
+        core.register_planner(Planner {
+            id: "p".into(),
+            label: "lead".into(),
+            agent: "claude".into(),
+            cwd: Some(dir.clone()),
+        });
+        core.register_planner(Planner {
+            id: "p".into(),
+            label: "lead".into(),
+            agent: "claude".into(),
+            cwd: None,
+        });
+        dispatch_tool(
+            &core,
+            "alethe_delegate",
+            &args(json!({ "tasks": ["x"] })),
+            Some("p"),
+        )
+        .expect("delegated");
+        assert_eq!(core.snapshot()["jobs"][0]["cwd"], json!(dir));
+
+        let error = dispatch_tool(
+            &core,
+            "alethe_delegate",
+            &args(json!({ "tasks": ["x"] })),
+            Some("unknown-planner"),
+        )
+        .expect_err("no folder to run in");
+        assert!(error.contains("cwd is required"), "{error}");
+    }
+
+    #[test]
+    fn the_status_lists_only_the_callers_planner_and_shells_unless_all() {
+        let shell = |id: &str, owner: &str| json!({ "id": id, "status": SHELL_RUNNING, "owner": { "kind": "planner", "id": owner } });
+        let mut planners: Vec<Value> = (0..30)
+            .map(|n| json!({ "id": format!("other-{n}"), "agent": "codex", "seenAt": n }))
+            .collect();
+        planners.push(json!({ "id": "me", "agent": "claude", "seenAt": 0 }));
+        let snapshot = json!({
+            "jobs": [],
+            "planners": planners,
+            "shells": [shell("shell-01", "me"), shell("shell-02", "other-1")],
+            "roles": [
+                { "name": "any", "agent": "codex" },
+                { "name": "mine", "agent": "codex", "orchestrator": "claude" },
+                { "name": "theirs", "agent": "codex", "orchestrator": "codex" }
+            ]
+        });
+
+        let mine = planner_status(snapshot.clone(), Some("me"), false);
+        assert_eq!(mine["planners"].as_array().map(Vec::len), Some(1), "{mine}");
+        assert_eq!(mine["planners"][0]["id"], "me");
+        assert_eq!(mine["omittedPlanners"], json!(30));
+        assert_eq!(mine["shells"].as_array().map(Vec::len), Some(1), "{mine}");
+        assert_eq!(mine["shells"][0]["id"], "shell-01");
+        assert_eq!(mine["omittedShells"], json!(1));
+        let roles: Vec<&str> = mine["roles"]
+            .as_array()
+            .expect("roles")
+            .iter()
+            .filter_map(|role| role["name"].as_str())
+            .collect();
+        assert_eq!(roles, ["any", "mine"]);
+
+        let all = planner_status(snapshot, Some("me"), true);
+        let listed = all["planners"].as_array().expect("planners");
+        assert_eq!(listed.len(), STATUS_PLANNERS_ALL);
+        assert_eq!(listed[0]["id"], "me", "the caller comes first");
+        assert_eq!(listed[1]["id"], "other-29", "then the most recently seen");
+        assert_eq!(all["omittedPlanners"], json!(31 - STATUS_PLANNERS_ALL));
+        assert_eq!(all["shells"].as_array().map(Vec::len), Some(2));
+        assert_eq!(all["roles"].as_array().map(Vec::len), Some(3));
+    }
+
+    #[test]
+    fn planners_long_gone_with_nothing_left_are_pruned() {
+        let core = core_with(vec![job("job-01", "busy", STATUS_DONE)]);
+        let mut inner = guard(&core.inner);
+        for id in ["busy", "idle", "fresh"] {
+            inner.planners.insert(
+                id.into(),
+                Planner {
+                    id: id.into(),
+                    label: id.into(),
+                    agent: "claude".into(),
+                    cwd: None,
+                },
+            );
+        }
+        let now = PLANNER_STALE_MS * 10;
+        inner.planner_seen.insert("fresh".into(), now - 1000);
+        inner.prune_planners(now);
+        let mut kept: Vec<&str> = inner.planners.keys().map(String::as_str).collect();
+        kept.sort();
+        assert_eq!(kept, ["busy", "fresh"]);
+    }
+
+    #[test]
+    fn the_concurrency_limit_comes_back_from_the_store_before_any_settings_arrive() {
+        let dir = std::env::temp_dir().join(format!("alethe-limit-{}", std::process::id()));
+        let store = dir.join("orchestrator.json");
+        let first = Core::default();
+        first.set_store(store.clone());
+        first.set_concurrency_limit(2);
+
+        let second = Core::default();
+        second.set_store(store);
+        second.restore();
+        second.set_launcher(Launcher::codex_app_server(PathBuf::from("codex")));
+        assert_eq!(second.snapshot()["concurrencyLimit"], json!(2));
+        assert!(planner_instructions(&second).contains("Up to 2 run at once"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_restored_blocked_worker_holds_no_slot() {
+        let record = Job {
+            status: STATUS_BLOCKED.into(),
+            ..finished_job(None, "\"never\"", None)
+        }
+        .record();
+        let restored = Job::from_record(&record).expect("restore");
+        assert_eq!(restored.status, STATUS_INTERRUPTED);
+    }
+
+    #[test]
+    fn a_body_that_is_not_json_gets_a_parse_error() {
+        let raw = handle_mcp_body(&Core::default(), "{not json", None).expect("a response");
+        let response: Value = serde_json::from_str(&raw).expect("json");
+        assert_eq!(response["error"]["code"], json!(-32700));
+        assert_eq!(response["id"], Value::Null);
+    }
+
+    #[test]
+    fn worktree_suffixes_differ_between_calls() {
+        let first = worktree_suffix();
+        assert_eq!(first.len(), 6);
+        assert!((0..8).any(|_| worktree_suffix() != first));
     }
 }

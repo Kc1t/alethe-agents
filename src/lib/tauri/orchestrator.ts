@@ -123,9 +123,48 @@ export type OrchestratorJob = {
   supersededBy?: string | null
   hasDiff: boolean
   summary: string
+  playbook?: OrchestratorJobPlaybook | null
   /** Set only on the frontend, for a Claude/Codex native subagent reshaped into this type — it never
    * had a real backend job, so steering/resuming/messaging it has nothing to reach. */
   native?: boolean
+}
+
+export type OrchestratorJobPlaybook = {
+  id: string
+  name: string | null
+  phase: string
+  role: string | null
+  tier: string | null
+  profile: string | null
+}
+
+export type OrchestratorActivityKind =
+  | 'message'
+  | 'reasoning'
+  | 'command'
+  | 'file'
+  | 'tool'
+  | 'plan'
+  | 'status'
+  | 'error'
+
+export type OrchestratorActivityState = 'running' | 'done' | 'failed'
+
+// An update with the same id replaces the earlier item.
+export type OrchestratorActivityItem = {
+  id: string
+  seq: number
+  at: number
+  kind: OrchestratorActivityKind
+  text: string
+  detail?: string | null
+  state?: OrchestratorActivityState | null
+  exitCode?: number | null
+}
+
+export type OrchestratorJobActivity = {
+  jobId: string
+  items: OrchestratorActivityItem[]
 }
 
 export type OrchestratorPlanner = {
@@ -178,11 +217,13 @@ export async function orchestratorMcpConfigPath(
   plannerId: string,
   plannerLabel: string,
   plannerAgent: string,
+  plannerCwd: string | null = null,
 ): Promise<string> {
   return invoke<string>('orchestrator_mcp_config_path', {
     plannerId,
     plannerLabel,
     plannerAgent,
+    plannerCwd,
   })
 }
 
@@ -224,6 +265,10 @@ export async function orchestratorPlaybooks(): Promise<SkillPlaybooks> {
 
 export async function orchestratorSavePlaybooks(text: string): Promise<SkillPlaybooks> {
   return invoke<SkillPlaybooks>('orchestrator_save_playbooks', { text })
+}
+
+export async function orchestratorResetPlaybooks(): Promise<SkillPlaybooks> {
+  return invoke<SkillPlaybooks>('orchestrator_reset_playbooks')
 }
 
 /**
@@ -305,4 +350,20 @@ export async function listenOrchestratorJobs(
   handler: (snapshot: OrchestratorSnapshot) => void,
 ): Promise<UnlistenFn> {
   return listen<OrchestratorSnapshot>(JOBS_EVENT, (event) => handler(event.payload))
+}
+
+const JOB_ACTIVITY_EVENT = 'orchestrator://job-activity'
+
+export async function orchestratorJobActivity(jobId: string): Promise<OrchestratorJobActivity> {
+  return invoke<OrchestratorJobActivity>('orchestrator_job_activity', { jobId })
+}
+
+export async function listenOrchestratorJobActivity(
+  handler: (update: OrchestratorJobActivity) => void,
+): Promise<UnlistenFn> {
+  return listen<OrchestratorJobActivity>(JOB_ACTIVITY_EVENT, (event) => handler(event.payload))
+}
+
+export async function orchestratorSetPlaybooks(document: unknown): Promise<void> {
+  await invoke('orchestrator_set_playbooks', { document })
 }
