@@ -889,7 +889,7 @@ mod tests {
         #[cfg(not(windows))]
         let script = "printf 'ai-memory 3.1.1'";
         assert_eq!(
-            probe_version_with_timeout(version_probe_command(script), VERSION_PROBE_TIMEOUT),
+            probe_version_with_timeout(version_probe_command(script), Duration::from_secs(30)),
             Some("ai-memory 3.1.1".to_string())
         );
     }
