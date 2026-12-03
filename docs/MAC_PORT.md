@@ -36,9 +36,14 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(playbooks): save every task routing preset in the playbooks file
+  - Files: `src/lib/playbooks/state.ts`
+  - Contract: `routing.presets.<economy|balanced|performance>` holds `{ roles, rules }` for each preset other than `basedOn`; the top-level `roles`/`rules` stay the active preset and win over a same-named entry in `presets`
+- `pending` · `ui` · fix(playbooks): save the routing preset that was edited, not the last one viewed
+  - Files: `src/components/modals/preferences/playbooks/PlaybooksEditor.tsx`
+  - Contract: the `routing` block in `alethe-playbooks.yaml` follows the routing preset last edited; opening a preset to look at it no longer changes `basedOn`
 - `pending` · `ui` · fix: narrow orchestration boards hide the summary rail and canvas hints, keep header alerts on one line, and show quota as title bar logo-and-percentage pills
   - Files: `src/components/OrchestratorPane/index.tsx`, `src/components/OrchestratorPane/OrchestratorPane.module.css`
-
 - `pending` · `ui` · fix: orchestration header shows quota warnings as a compact chip and never wraps its counts
   - Files: `src/components/OrchestratorPane/index.tsx`, `src/components/OrchestratorPane/OrchestratorPane.module.css`
 - `pending` · `contract` · feat(orchestrator): playbooks through the MCP and a live activity stream per worker

@@ -45,13 +45,16 @@ NOTE_KINDS = {"change": "Changed", "skip": "Skipped", "add": "Added", "switch": 
 MODES_FILE = "modes.json"
 MODE_IDLE_SECONDS = 12 * 3600
 MODE_REFRESH_SECONDS = 600
+MODE_EVERYWHERE_DAYS = 30
 MAX_MODE_RULES = 8
 MODE_GOALS = {
+    "passive": "watch the session's own spend and quota, and hand bounded units to cheaper workers, Codex first while its subscription has room, without a playbook",
     "save": "spend as little as possible: keep small work with the lead and send bounded units to the cheapest capable tier",
     "balanced": "delegate only when the playbook says it pays, on the tier each unit needs",
-    "max": "get the most out of the available agents: parallel waves, strong reviewers and best-of-n on hard calls",
+    "max": "get the most out of the available agents: delegate every bounded unit by default, parallel waves, strong reviewers and best-of-n on hard calls",
     "freestyle": "watch over cost and quota and suggest cheaper routes, without orchestrating",
 }
+PASSIVE_DEFAULTS = {"checkEveryMinutes": 15, "spendStepUsd": 5, "prefer": ["codex", "claude"], "askAboveWorkers": 2}
 MODE_FREESTYLE = (
     "Work as usual, with no playbook, plan or waves. Check quota before long or heavy steps. When a "
     "cheaper or better route exists, say so in one line, at most once per reply and not again after the user "
@@ -71,11 +74,13 @@ UNSAFE_FLAGS = {
     "--trust-all-tools",
     "--allow-all-tools",
     "--yolo",
+    "--trust-all",
+    "-y",
 }
 BATCH_SUFFIXES = (".cmd", ".bat")
 BATCH_UNSAFE = re.compile(r'["&|<>^%!\r\n]')
 PROVIDER_ALIASES = {"antigravity": "agy"}
-BUILTIN_PROVIDERS = ("codex", "claude", "agy", "kimi")
+BUILTIN_PROVIDERS = ("codex", "claude", "agy", "kimi", "opencode", "copilot")
 PROVIDER_CAPABILITIES: Dict[str, Dict[str, bool]] = {
     "codex": {
         "structuredOutput": True,
@@ -83,6 +88,7 @@ PROVIDER_CAPABILITIES: Dict[str, Dict[str, bool]] = {
         "write": True,
         "resume": True,
         "tokenUsage": True,
+        "effort": True,
     },
     "claude": {
         "structuredOutput": True,
@@ -90,13 +96,15 @@ PROVIDER_CAPABILITIES: Dict[str, Dict[str, bool]] = {
         "write": True,
         "resume": True,
         "tokenUsage": True,
+        "effort": True,
     },
     "agy": {
         "structuredOutput": True,
-        "readOnly": True,
+        "readOnly": False,
         "write": True,
         "resume": True,
         "tokenUsage": True,
+        "effort": True,
     },
     "kimi": {
         "structuredOutput": True,
@@ -104,6 +112,23 @@ PROVIDER_CAPABILITIES: Dict[str, Dict[str, bool]] = {
         "write": True,
         "resume": True,
         "tokenUsage": False,
+        "effort": False,
+    },
+    "opencode": {
+        "structuredOutput": True,
+        "readOnly": False,
+        "write": True,
+        "resume": True,
+        "tokenUsage": True,
+        "effort": True,
+    },
+    "copilot": {
+        "structuredOutput": True,
+        "readOnly": False,
+        "write": True,
+        "resume": True,
+        "tokenUsage": False,
+        "effort": True,
     },
     "custom": {
         "structuredOutput": False,
@@ -111,6 +136,7 @@ PROVIDER_CAPABILITIES: Dict[str, Dict[str, bool]] = {
         "write": True,
         "resume": False,
         "tokenUsage": False,
+        "effort": True,
     },
 }
 STRATEGY_ALIASES = {"performance": "parallel"}
@@ -163,6 +189,7 @@ DEFAULT_POLICY: Dict[str, Any] = {
     "maxConcurrent": 4,
     "budget": {},
     "modelTiers": {},
+    "trust": {"allowUnsafe": False, "cwdRoots": [], "workerEnv": []},
 }
 BUDGET_FIELDS = (
     "maxCalls",
@@ -202,6 +229,67 @@ SNAPSHOT_LIMIT = 5000
 MAX_LISTED_PATHS = 50
 NESTED_AGENT_FEATURES = ("multi_agent", "multi_agent_v2")
 CLAUDE_AGENT_TOOLS = "Agent,Workflow"
+UNIX_DENIED_COMMANDS = (
+    "sudo", "su", "doas", "rm", "dd", "shred", "chown", "shutdown", "reboot", "poweroff",
+    "git push", "git commit", "git reset", "git checkout", "git clean",
+)
+DENIED_COMMANDS = {
+    "linux": (*UNIX_DENIED_COMMANDS, "pkexec", "mkfs", "systemctl"),
+    "darwin": (*UNIX_DENIED_COMMANDS, "diskutil", "launchctl"),
+    "win32": (*UNIX_DENIED_COMMANDS, "Remove-Item", "ri", "del", "erase", "rd", "rmdir", "format",
+              "Format-Volume", "diskpart", "Stop-Computer", "Restart-Computer", "takeown", "icacls"),
+}
+CLAUDE_SHELL_TOOLS = ("Bash", "PowerShell") if sys.platform == "win32" else ("Bash",)
+
+
+KIMI_RULES_PATH = ".kimi-code/local.toml"
+KIMI_TRUST_ENV = "KIMI_CODE_TRUST_WORKSPACE"
+KIMI_SUBAGENT_TOOLS = ("Agent", "AgentSwarm")
+KIMI_EDIT_TOOLS = ("Edit", "Write")
+COPILOT_AGENT_TOOLS = ("task", "read_agent", "write_agent", "list_agents", "run_dynamic_workflow", "dynamic_workflows_manage")
+
+
+def kimi_command_patterns(command: str) -> List[str]:
+    tails = ["", " *", " */**"]
+    return ([f"{command}{tail}" for tail in tails] + [f"*[;&|] {command}{tail}" for tail in tails]
+            + [f"**/*[;&|] {command}{tail}" for tail in tails])
+
+
+def write_kimi_rules(worktree: Path, trust: Optional[Dict[str, Any]], read_only: bool) -> bool:
+    target = worktree / KIMI_RULES_PATH
+    if target.exists():
+        return False
+    patterns = [*KIMI_SUBAGENT_TOOLS, *(KIMI_EDIT_TOOLS if read_only else ())]
+    patterns += [f"Bash({pattern})" for command in denied_commands(trust) for pattern in kimi_command_patterns(command)]
+    lines = ["# Written by Alethe for one worker: Kimi checks deny rules before its prompt mode approves a tool."]
+    for pattern in patterns:
+        lines += ["", "[[permission.rules]]", 'decision = "deny"', f"pattern = {json.dumps(pattern)}"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return True
+
+
+def opencode_config(trust: Optional[Dict[str, Any]], read_only: bool) -> str:
+    bash: Dict[str, str] = {"*": "allow"}
+    for command in denied_commands(trust):
+        bash[command] = bash[f"{command} *"] = "deny"
+    permission: Dict[str, Any] = {"bash": bash, "external_directory": "deny", "task": "deny"}
+    if read_only:
+        permission["edit"] = "deny"
+    return json.dumps({"permission": permission})
+
+
+def denied_commands(trust: Optional[Dict[str, Any]]) -> Tuple[str, ...]:
+    configured = (trust or {}).get("deniedCommands")
+    if configured is not None:
+        return tuple(configured)
+    platform = "linux" if sys.platform.startswith("linux") else sys.platform
+    return DENIED_COMMANDS.get(platform, UNIX_DENIED_COMMANDS)
+# Claude Code's Plan Mode silently promotes a Haiku session to Sonnet
+# (https://code.claude.com/docs/en/model-config#opusplan-model-setting), which breaks a
+# pinned Haiku worker's model and cost. dontAsk plus this read-only allowlist keeps the
+# worker read-only without entering Plan Mode, so only Haiku needs the detour.
+CLAUDE_HAIKU_READ_ONLY_TOOLS = "Read,Grep,Glob"
 WORKER_STATUSES = ("DONE", "DONE_WITH_CONCERNS", "BLOCKED", "NEEDS_CONTEXT")
 VERDICTS = ("PASS", "FAIL", "NOT_PROVEN")
 MARKS = ("used", "partial", "discarded")
@@ -210,6 +298,7 @@ HANDOFF_LINE = re.compile(
     r"^[\s>*_`#-]*(STATUS|SUMMARY|VERDICT)[*_`]*\s*:[*_`\s]*(.+?)[*_`\s]*$", re.MULTILINE | re.IGNORECASE
 )
 FAILURE_HINTS = {
+    "permission_denied": "a required tool was denied; give the worker a readable diff or choose a provider/mode that supports the needed tool",
     "rate_limited": "the provider hit a usage limit; ask the user whether to wait for the reset or move the unit to another provider",
     "quota_low": "its provider reached quota.stopAt before it started; ask the user whether to wait, move it or confirm --allow-low-quota",
     "auth_required": "log in to the CLI or check its subscription, then run the unit again",
@@ -220,9 +309,11 @@ FAILURE_HINTS = {
     "budget": "a budget stopped it; raise the budget or drop the unit",
     "budget_exceeded": "its own cost cap stopped it; raise maxReportedCostUsd or narrow the task",
     "invalid_output": "its output did not parse; check stderr.log and the CLI version",
+    "session_not_found": "the provider could not resume that session and started another; launch a new worker with a compact handoff",
 }
 ERROR_LINE = re.compile(r"\berror\b|\bfailed\b|denied|forbidden|exception|\b4\d\d\b|\b5\d\d\b", re.IGNORECASE)
 FAILURE_PATTERNS = (
+    ("permission_denied", re.compile(r"permission denied|denied actions?", re.IGNORECASE)),
     ("rate_limited", re.compile(r"\b429\b|rate.?limit|usage limit|quota|too many requests|hit your (?:\w+ )?limit", re.I)),
     (
         "auth_required",
@@ -337,7 +428,7 @@ def effective_playbooks_path(policy_path: Path) -> Path:
 PLAYBOOKS_VERSION = 1
 PLAYBOOK_TOP_FIELDS = {
     "version", "goal", "setup", "principles", "providers", "models", "adapters", "routes",
-    "tiers", "quota", "budget", "profile", "profiles", "pickOrder", "playbooks", "routing", "sources",
+    "tiers", "quota", "budget", "profile", "profiles", "pickOrder", "playbooks", "routing", "sources", "passive",
 }
 PLAYBOOK_PHASE_FIELDS = {
     "id", "role", "who", "tier", "provider", "model", "effort", "readOnly", "workers", "isolate",
@@ -349,6 +440,12 @@ PLAYBOOK_PHASE_ENUMS = {
     "who": ("lead", "worker"), "tier": MODEL_TIERS,
     "runner": tuple(name for name in STRATEGIES if name != "auto"), "then": ("next", "recheck", "done"),
 }
+ADAPTER_ENUMS = {"promptTransport": ("stdin", "argument"), "outputFormat": ("text", "json", "jsonl")}
+ADAPTER_WORKER_FIELDS = ("command", "args", "promptTransport", "outputFormat")
+EFFORT_ORDER = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+CONFINED_PROVIDERS = ("codex",)
+EFFORT_DECISION_SECONDS = 120
+CHECKOUT_GUARD_PATH_LIMIT = 50
 PLAYBOOK_QUOTA_FIELDS = {
     "criticalThreshold", "stopAt", "whenLow", "onBothCritical", "whenSpare", "spareWithinHours", "spareMinLeft",
     "planEnds",
@@ -709,12 +806,62 @@ def playbook_structure_errors(data: Any) -> List[str]:
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", provider):
             problem(data, "providers", "providers", f"contains invalid provider id {provider!r}")
     tiers(data.get("tiers"), data, "tiers", "tiers")
+    if "passive" in data and mapping(data["passive"], data, "passive", "passive", PASSIVE_DEFAULTS):
+        passive = data["passive"]
+        for field in ("checkEveryMinutes", "spendStepUsd"):
+            if field in passive:
+                value = passive[field]
+                if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                    problem(passive, field, f"passive.{field}", "must be a positive finite number")
+        if "askAboveWorkers" in passive and (type(passive["askAboveWorkers"]) is not int or passive["askAboveWorkers"] < 1):
+            problem(passive, "askAboveWorkers", "passive.askAboveWorkers", "must be a positive integer")
+        if "prefer" in passive and strings(passive["prefer"], passive, "prefer", "passive.prefer"):
+            prefer = passive["prefer"]
+            if not prefer or len(set(prefer)) != len(prefer) or any(provider not in providers for provider in prefer):
+                problem(passive, "prefer", "passive.prefer", "must list distinct configured providers and cannot be empty")
     for field in ("principles", "sources"):
         if field in data:
             strings(data[field], data, field, field)
     for field in ("setup", "models", "adapters", "routes", "routing"):
         if field in data:
             mapping(data[field], data, field, field)
+    models = data.get("models")
+    for provider, entries in (models.items() if isinstance(models, dict) else ()):
+        if not isinstance(entries, list):
+            problem(models, provider, f"models.{provider}", "must be a list of model ids or { id, cost, efforts }")
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict) or "efforts" not in entry:
+                continue
+            efforts = entry["efforts"]
+            if not isinstance(efforts, list) or any(not isinstance(item, str) or not SAFE_NAME_PATTERN.fullmatch(item) for item in efforts):
+                problem(entry, "efforts", f"models.{provider}.{entry.get('id')}.efforts",
+                        "must list the effort names the model takes; [] means it takes none")
+    adapters = data.get("adapters")
+    for adapter_id, adapter in (adapters.items() if isinstance(adapters, dict) else ()):
+        where = f"adapters.{adapter_id}"
+        if adapter_id in PROVIDER_CAPABILITIES or adapter_id in PROVIDER_ALIASES or adapter_id == "auto":
+            problem(adapters, adapter_id, where, "names a built-in provider; adapters are for other CLIs")
+        if not mapping(adapter, adapters, adapter_id, where):
+            continue
+        if not isinstance(adapter.get("command"), str) or not adapter["command"].strip():
+            problem(adapter, "command", f"{where}.command", "must be a non-empty string")
+        args = adapter.get("args", [])
+        if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
+            problem(adapter, "args", f"{where}.args", "must be a list of strings")
+        for field, choices in ADAPTER_ENUMS.items():
+            if field in adapter and adapter[field] not in choices:
+                problem(adapter, field, f"{where}.{field}", f"must be one of {', '.join(choices)}")
+        for field in ("modelFlag", "effortFlag", "promptFlag"):
+            if field in adapter and (not isinstance(adapter[field], str) or not adapter[field].startswith("-")):
+                problem(adapter, field, f"{where}.{field}", "must be a flag such as --model")
+        if "promptFlag" in adapter and adapter.get("promptTransport", "stdin") != "argument":
+            problem(adapter, "promptFlag", f"{where}.promptFlag", "needs promptTransport: argument")
+        deny = adapter.get("denyArgs")
+        if deny is not None and (not isinstance(deny, list) or not deny or any(not isinstance(arg, str) for arg in deny)
+                or not any("{command}" in arg for arg in deny)):
+            problem(adapter, "denyArgs", f"{where}.denyArgs",
+                    "must be a list of strings with {command}, such as [--deny-tool, \"shell({command})\"]")
     if "quota" in data:
         quota(data["quota"], data, "quota", "quota")
     if "budget" in data and mapping(data["budget"], data, "budget", "budget", ("warnAt", "whenLow")):
@@ -846,6 +993,7 @@ def playbook_settings(policy_path: Optional[Path] = None) -> Dict[str, Any]:
     order = profile.get("order", data["providers"])
     data["providers"] = [*order, *(provider for provider in data["providers"] if provider not in order)]
     data["quota"] = {**data.get("quota", {}), **profile.get("quota", {})}
+    data["passive"] = {**copy.deepcopy(PASSIVE_DEFAULTS), **data.get("passive", {})}
     return data
 
 
@@ -957,12 +1105,23 @@ QUOTA_WINDOW_SLACK_SECONDS = 600
 CLAUDE_PROBE_MODEL = "haiku"
 CLAUDE_PROBE_SECONDS = 120
 CLAUDE_PROBE_PROMPT = "Reply with OK."
+AGY_PROBE_SECONDS = 90
 CODEX_TAIL_BYTES = 256 * 1024
+CODEX_ROLLOUT_SCAN = 20
 TOKENS_PER_MILLION = 1000000
-MAIN_QUOTA_WINDOWS = ("5h", "week")
-QUOTA_PROVIDERS = ("claude", "codex")
+# A provider has the ones its plan reports: ChatGPT Go gives Codex only a 30-day window.
+MAIN_QUOTA_WINDOWS = ("5h", "week", "month")
+QUOTA_PROVIDERS = ("claude", "codex", "agy")
 CLAUDE_QUOTA_WINDOWS = {"five_hour": "5h", "seven_day": "week", "seven_day_opus": "opus", "opus": "opus"}
-CODEX_QUOTA_WINDOWS = {300: "5h", 10080: "week"}
+CODEX_QUOTA_WINDOWS = {300: "5h", 10080: "week", 43200: "month"}
+AGY_QUOTA_WINDOWS = {
+    "gemini-5h": "5h",
+    "gemini-weekly": "week",
+    "gemini-argon-wtu-weekly": "argon",
+    "3p-5h": "3p-5h",
+    "3p-weekly": "3p-week",
+}
+AGY_THIRD_PARTY_MODELS = ("claude", "opus", "sonnet", "haiku", "gpt")
 TOKEN_PARTS = ("inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens")
 USAGE_LOCK = threading.Lock()
 
@@ -1030,17 +1189,70 @@ def claude_quota(values: Sequence[Any], observed_at: str) -> Optional[Dict[str, 
     return {"provider": "claude", "windows": windows, "observedAt": observed_at, "source": "stream-json"}
 
 
+def agy_quota(values: Sequence[Any], observed_at: str) -> Optional[Dict[str, Any]]:
+    event = next(
+        (
+            value
+            for value in reversed(values)
+            if isinstance(value, dict)
+            and value.get("status") == "SUCCESS"
+            and isinstance(value.get("command"), dict)
+        ),
+        None,
+    )
+    if event is None:
+        return None
+    data = event["command"].get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("groups"), list):
+        return None
+    windows = {}
+    for group in data["groups"]:
+        if not isinstance(group, dict) or not isinstance(group.get("buckets"), list):
+            continue
+        for bucket in group["buckets"]:
+            if not isinstance(bucket, dict):
+                continue
+            name = AGY_QUOTA_WINDOWS.get(bucket.get("id"))
+            remaining = number(bucket.get("remaining_fraction"))
+            if name is None or remaining is None:
+                continue
+            window = quota_window((1.0 - remaining) * 100, bucket.get("reset_time"))
+            if window:
+                windows[name] = window
+    if not windows:
+        return None
+    return {"provider": "agy", "windows": windows, "observedAt": observed_at, "source": "agy -p /usage"}
+
+
 def codex_home() -> Path:
     return Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))).expanduser()
 
 
-def codex_quota(thread_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def codex_quota(thread_id: Optional[str] = None, path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    if path is not None:
+        return codex_file_quota(path)
     try:
         paths = list((codex_home() / "sessions").glob("*/*/*/rollout-*.jsonl"))
-        if not paths:
-            return None
-        preferred = [path for path in paths if thread_id and thread_id in path.name]
-        path = max(preferred or paths, key=lambda item: item.stat().st_mtime)
+    except OSError:
+        return None
+
+    def modified(item: Path) -> float:
+        try:
+            return item.stat().st_mtime
+        except OSError:
+            return 0.0
+
+    # Codex Desktop leaves rollouts that hold only session_meta, so walk back to the newest reading.
+    ranked = sorted(paths, key=lambda item: (bool(thread_id) and thread_id in item.name, modified(item)), reverse=True)
+    for candidate in ranked[:CODEX_ROLLOUT_SCAN]:
+        quota = codex_file_quota(candidate)
+        if quota:
+            return quota
+    return None
+
+
+def codex_file_quota(path: Path) -> Optional[Dict[str, Any]]:
+    try:
         stat = path.stat()
         with path.open("rb") as handle:
             offset = max(0, stat.st_size - CODEX_TAIL_BYTES)
@@ -1141,12 +1353,15 @@ def save_quota_samples(policy_path: Path, samples: Sequence[Dict[str, Any]]) -> 
         write_usage_file(policy_path, {**data, "samples": [*data["samples"], *samples][-QUOTA_SAMPLE_LIMIT:]})
 
 
-def usage_payload(policy_path: Path, refresh: bool = True, now: Optional[dt.datetime] = None) -> Dict[str, Any]:
+def usage_payload(
+    policy_path: Path, refresh: bool = True, now: Optional[dt.datetime] = None,
+    readings: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     current = now or dt.datetime.now(dt.timezone.utc)
     if refresh:
         save_usage(policy_path, codex_quota())
     threshold, stop = quota_thresholds(policy_path)
-    readings = saved_usage(policy_path)
+    readings = saved_usage(policy_path) if readings is None else readings
     providers = {}
     for provider in BUILTIN_PROVIDERS:
         reading = readings.get(provider, {})
@@ -1178,7 +1393,11 @@ EDITOR_FILE = "alethe-playbooks.html"
 EDITOR_PLAYBOOKS_SLOT = "\n__PLAYBOOKS_YAML__\n"
 EDITOR_USAGE_SLOT = '<script type="application/json" id="live-usage">{}</script>'
 EDITOR_PRICES_SLOT = '<script type="application/json" id="model-prices">{}</script>'
-EDITOR_WINDOWS = {"claude": {"5h": "short", "week": "week", "opus": "opus"}, "codex": {"5h": "short", "week": "week"}}
+EDITOR_WINDOWS = {
+    "claude": {"5h": "short", "week": "week", "opus": "opus"},
+    "codex": {"5h": "short", "week": "week", "month": "month"},
+    "agy": {"5h": "short", "week": "week", "argon": "argon"},
+}
 
 
 def editor_usage(usage: Dict[str, Any], providers: Sequence[str], now: Optional[dt.datetime] = None) -> Dict[str, Any]:
@@ -1190,8 +1409,8 @@ def editor_usage(usage: Dict[str, Any], providers: Sequence[str], now: Optional[
             continue
         windows = reading["windows"]
         entry: Dict[str, Any] = {key: round(windows[name]["usedPercent"]) if name in windows else 0 for name, key in keys.items()}
-        week = windows.get("week")
-        reset = timestamp(week["resetsAt"]) if week and not week["reset"] else None
+        cycle = windows.get("week") or windows.get("month")
+        reset = timestamp(cycle["resetsAt"]) if cycle and not cycle["reset"] else None
         entry["reset"] = max(1, math.ceil((reset - current).total_seconds() / 3600)) if reset else None
         entry["expires"] = None
         live[provider] = entry
@@ -1258,8 +1477,14 @@ def open_page(path: Path) -> bool:
 
 
 def worker_windows(worker: Dict[str, Any]) -> Tuple[str, ...]:
-    if worker["provider"] == "claude" and "opus" in str(worker.get("model") or "").lower():
+    model = str(worker.get("model") or "").lower()
+    if worker["provider"] == "claude" and "opus" in model:
         return (*MAIN_QUOTA_WINDOWS, "opus")
+    if worker["provider"] == "agy":
+        if "argon" in model:
+            return (*MAIN_QUOTA_WINDOWS, "argon")
+        if any(token in model for token in AGY_THIRD_PARTY_MODELS):
+            return ("3p-5h", "3p-week")
     return MAIN_QUOTA_WINDOWS
 
 
@@ -1287,13 +1512,34 @@ def probe_claude_quota(policy_path: Path) -> Optional[Dict[str, Any]]:
         args, _, _, _ = build_invocation(worker, cwd, cwd, {}, threading.Lock(), CLAUDE_PROBE_SECONDS)
         try:
             completed = subprocess.run(args, input=CLAUDE_PROBE_PROMPT.encode("utf-8"), cwd=cwd,
-                env=worker_environment(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                env=worker_environment("claude", load_policy(policy_path)["trust"]), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 timeout=CLAUDE_PROBE_SECONDS)
         except subprocess.TimeoutExpired as error:
             raise PlanError(f"Claude did not answer within {CLAUDE_PROBE_SECONDS} seconds") from error
         except OSError as error:
             raise PlanError(f"could not start Claude: {error}") from error
     quota = claude_quota(json_values(completed.stdout.decode("utf-8", errors="replace"), "jsonl"), now_iso())
+    save_usage(policy_path, quota)
+    return quota
+
+
+def probe_agy_quota(policy_path: Path) -> Optional[Dict[str, Any]]:
+    launch = launch_command(resolve_executable("agy"))
+    args = [*launch, "-p", "/usage", "--output-format", "json", "--print-timeout", f"{AGY_PROBE_SECONDS}s"]
+    folder = tempfile.mkdtemp(prefix="alethe-usage-")
+    try:
+        try:
+            completed = subprocess.run(args, stdin=subprocess.DEVNULL, cwd=Path(folder),
+                env=worker_environment("agy", load_policy(policy_path)["trust"]), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                timeout=AGY_PROBE_SECONDS)
+        except subprocess.TimeoutExpired as error:
+            raise PlanError(f"Antigravity did not answer within {AGY_PROBE_SECONDS} seconds") from error
+        except OSError as error:
+            raise PlanError(f"could not start Antigravity: {error}") from error
+    finally:
+        # On Windows agy can keep the folder busy for a moment; a leftover empty temp folder must not fail the probe.
+        shutil.rmtree(folder, ignore_errors=True)
+    quota = agy_quota(json_values(completed.stdout.decode("utf-8", errors="replace"), "json"), now_iso())
     save_usage(policy_path, quota)
     return quota
 
@@ -1364,7 +1610,7 @@ def quota_forecast(workers: Sequence[Dict[str, Any]], policy_path: Path, usage: 
 def usage_summary(payload: Dict[str, Any]) -> List[str]:
     lines = []
     for provider, reading in payload["providers"].items():
-        if provider not in QUOTA_PROVIDERS and reading["missing"]:
+        if provider not in ("claude", "codex") and reading["missing"]:
             continue
         parts = []
         for name, window in reading["windows"].items():
@@ -1530,10 +1776,10 @@ def preview_usage_cost(workers: Sequence[Dict[str, Any]], policy_path: Path) -> 
         estimates.append({"listPriceEstimateUsd": round(worker["estimatedPromptTokens"] * price["input"] / TOKENS_PER_MILLION, 8) if price else None,
                           "listPriceAsOf": price["asOf"] if price else None})
         reading = usage["providers"].get(provider, {})
-        if not reading.get("low"):
+        low_windows = [name for name in worker_windows(worker) if name in reading.get("windows", {}) and reading["windows"][name]["low"]]
+        if not low_windows:
             continue
-        name = max((name for name in MAIN_QUOTA_WINDOWS if name in reading["windows"]),
-                   key=lambda name: reading["windows"][name]["usedPercent"])
+        name = max(low_windows, key=lambda name: reading["windows"][name]["usedPercent"])
         window = reading["windows"][name]
         reset = timestamp(window["resetsAt"]).astimezone().strftime("%H:%M")
         warning = f"{worker['id']}: {provider} is at {window['usedPercent']:g}% of its {name} window (resets {reset})"
@@ -1706,15 +1952,42 @@ def resolve_model_tier(
     worker: Dict[str, Any], policy: Dict[str, Any], settings: Dict[str, Any]
 ) -> Dict[str, Any]:
     tier = worker["tier"]
-    provider = worker["provider"]
+    provider = worker.get("adapter") or worker["provider"]
     spec = {
         **settings["tiers"].get(tier, {}).get(provider, {}),
         **policy["modelTiers"].get(tier, {}).get(provider, {}),
         **{key: worker[key] for key in ("model", "effort") if worker[key]},
     }
+    if worker.get("effortCleared"):
+        spec.pop("effort", None)
     parts = ", ".join(f"{key} {value}" for key, value in spec.items())
     note = f"tier {tier} on {provider}: {parts}" if parts else f"tier {tier}: no model configured for {provider}"
     return {**worker, "model": spec.get("model"), "effort": spec.get("effort"), "modelNote": note}
+
+
+def validate_trust(raw: Any) -> Dict[str, Any]:
+    raw = {} if raw is None else raw
+    if not isinstance(raw, dict) or set(raw) - {"allowUnsafe", "cwdRoots", "workerEnv", "deniedCommands"}:
+        raise PlanError("policy.trust must be an object with allowUnsafe, cwdRoots, workerEnv and deniedCommands only")
+    unsafe = raw.get("allowUnsafe", False)
+    if type(unsafe) is not bool:
+        raise PlanError("policy.trust.allowUnsafe must be a boolean")
+    roots, environment = raw.get("cwdRoots", []), raw.get("workerEnv", [])
+    if not isinstance(roots, list) or any(not isinstance(root, str) or not root.strip()
+            or not Path(root).expanduser().is_absolute() for root in roots):
+        raise PlanError("policy.trust.cwdRoots must list absolute directory paths")
+    if not isinstance(environment, list) or any(not isinstance(name, str)
+            or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) is None for name in environment):
+        raise PlanError("policy.trust.workerEnv must list environment variable names")
+    denied = raw.get("deniedCommands")
+    if denied is not None and (not isinstance(denied, list) or any(not isinstance(command, str)
+            or not command.strip() or re.search(r"[()\r\n]", command) for command in denied)):
+        raise PlanError("policy.trust.deniedCommands must list command names without parentheses")
+    trust = {"allowUnsafe": unsafe, "cwdRoots": [str(Path(root).expanduser().resolve()) for root in roots],
+             "workerEnv": list(dict.fromkeys(environment))}
+    if denied is not None:
+        trust["deniedCommands"] = list(dict.fromkeys(command.strip() for command in denied))
+    return trust
 
 
 def validate_policy(raw: Any) -> Dict[str, Any]:
@@ -1762,12 +2035,13 @@ def validate_policy(raw: Any) -> Dict[str, Any]:
         "maxConcurrent": max_concurrent,
         "budget": validate_budget(raw.get("budget"), "policy.budget"),
         "modelTiers": validate_model_tiers(raw.get("modelTiers"), "policy.modelTiers"),
+        "trust": validate_trust(raw.get("trust")),
     }
 
 
 def load_policy(path: Path) -> Dict[str, Any]:
     if not path.exists():
-        return dict(DEFAULT_POLICY)
+        return copy.deepcopy(DEFAULT_POLICY)
     return validate_policy(read_json(path))
 
 
@@ -1870,6 +2144,10 @@ def require_string(value: Any, label: str) -> str:
     return value.strip()
 
 
+def inside_git_checkout(path: Path) -> bool:
+    return any((folder / ".git").exists() for folder in (path, *path.parents))
+
+
 def optional_name(value: Any, label: str) -> Optional[str]:
     if value is None:
         return None
@@ -1888,12 +2166,24 @@ def optional_note(value: Any, label: str, limit: int) -> Optional[str]:
     return text
 
 
-def normalized_provider(value: Any) -> str:
+def normalized_provider(value: Any, adapters: Sequence[str] = ()) -> str:
     provider = require_string(value, "worker.provider").lower()
     provider = PROVIDER_ALIASES.get(provider, provider)
-    if provider != "auto" and provider not in PROVIDER_CAPABILITIES:
-        raise PlanError(f"unsupported provider {provider}; use provider custom for another CLI")
+    if provider != "auto" and provider not in PROVIDER_CAPABILITIES and provider not in adapters:
+        raise PlanError(f"unsupported provider {provider}; use provider custom for another CLI, "
+                        "or name a CLI recorded under adapters in the playbooks file")
     return provider
+
+
+def adapter_worker(item: Dict[str, Any], adapter_id: str, adapter: Dict[str, Any], worker_id: str) -> Dict[str, Any]:
+    given = [field for field in ADAPTER_WORKER_FIELDS if field in item]
+    if given:
+        raise PlanError(f"worker {worker_id} takes {', '.join(given)} from adapters.{adapter_id}; "
+                        "drop them, or use provider custom to set them by hand")
+    return {
+        **{field: adapter[field] for field in ADAPTER_WORKER_FIELDS if field in adapter},
+        "allowUnsafe": item.get("allowUnsafe", False),
+    }
 
 
 def validate_relative_path(value: Any, label: str) -> str:
@@ -1904,7 +2194,7 @@ def validate_relative_path(value: Any, label: str) -> str:
     return text
 
 
-def load_task(worker: Dict[str, Any], plan_dir: Path) -> str:
+def load_task(worker: Dict[str, Any], plan_dir: Path, orchestration: Optional[Path] = None) -> str:
     inline = worker.get("task")
     task_file = worker.get("taskFile")
     if (inline is None) == (task_file is None):
@@ -1915,6 +2205,10 @@ def load_task(worker: Dict[str, Any], plan_dir: Path) -> str:
         path = Path(require_string(task_file, "worker.taskFile"))
         if not path.is_absolute():
             path = plan_dir / path
+        path = path.resolve()
+        roots = [plan_dir, *([orchestration] if orchestration is not None else [])]
+        if not any(is_inside(path, root) for root in roots):
+            raise PlanError(f"taskFile {path} escapes the plan directory or orchestration folder; copy the brief into one of them")
         try:
             task = path.read_text(encoding="utf-8").strip()
         except OSError as error:
@@ -1924,15 +2218,155 @@ def load_task(worker: Dict[str, Any], plan_dir: Path) -> str:
     return f"{task.rstrip()}\n\n{WORKER_CONTRACT}\n"
 
 
+def phase_providers(settings: Dict[str, Any], playbook: Optional[str], phase: Optional[str]) -> Optional[Dict[str, Any]]:
+    book = (settings.get("playbooks") or {}).get(playbook) if playbook and phase else None
+    if not isinstance(book, dict):
+        return None
+    phases = {step.get("id"): step for step in book.get("phases", []) if isinstance(step, dict)}
+    matches = [key for key in phases if isinstance(key, str) and (phase == key or phase.startswith(key + "-"))]
+    if not matches:
+        return None
+    step = phases[max(matches, key=len)]
+    provider = step.get("provider")
+    if step.get("who") == "lead" or provider in (None, "auto"):
+        return None
+    allowed = [provider]
+    for rule in step.get("rules", []):
+        use = rule.get("use") if isinstance(rule, dict) else None
+        switched = use.get("provider") if isinstance(use, dict) else None
+        if switched and switched not in allowed:
+            allowed.append(switched)
+    return {"phase": f"{playbook}/{step['id']}", "providers": allowed}
+
+
+def command_name(command: str) -> str:
+    return Path(command.replace("\\", "/")).stem.casefold()
+
+
+def worker_provider_label(worker: Dict[str, Any], adapters: Dict[str, Any]) -> str:
+    if worker.get("adapter"):
+        return worker["adapter"]
+    if worker["provider"] != "custom":
+        return worker["provider"]
+    name = command_name(worker["command"])
+    for adapter_id, adapter in adapters.items():
+        if isinstance(adapter, dict) and isinstance(adapter.get("command"), str) and command_name(adapter["command"]) == name:
+            return adapter_id
+    return Path(worker["command"]).stem
+
+
+def phase_provider_warnings(
+    check: Optional[Dict[str, Any]], workers: Sequence[Dict[str, Any]], adapters: Dict[str, Any]
+) -> List[str]:
+    if not check:
+        return []
+    warnings = []
+    for worker in workers:
+        label = worker_provider_label(worker, adapters)
+        if label in check["providers"]:
+            continue
+        warnings.append(
+            f"{worker['id']} runs on {label}, but phase {check['phase']} names {listed(check['providers'])}; "
+            "use that provider, or say in the worker's why what made you switch"
+        )
+    return warnings
+
+
+def model_efforts(settings: Dict[str, Any], provider: str, model: Optional[str]) -> Optional[List[str]]:
+    for entry in (settings.get("models") or {}).get(provider) or []:
+        if isinstance(entry, dict) and entry.get("id") == model and isinstance(entry.get("efforts"), list):
+            return list(entry["efforts"])
+    return None
+
+
+def provider_efforts(
+    settings: Dict[str, Any], provider: str, model: Optional[str]
+) -> Tuple[Optional[List[str]], str]:
+    adapter = (settings.get("adapters") or {}).get(provider)
+    if isinstance(adapter, dict) and not adapter.get("effortFlag"):
+        return [], f"adapters.{provider} has no effortFlag"
+    if not PROVIDER_CAPABILITIES.get(provider, {}).get("effort", True):
+        return [], f"{provider} takes no effort"
+    if provider == "opencode" and not model:
+        return [], "opencode takes an effort only as a #variant of a named model"
+    efforts = model_efforts(settings, provider, model)
+    if efforts is None:
+        return None, ""
+    shown = model or "its default model"
+    return efforts, f"{provider} {shown} takes " + (listed(efforts) if efforts else "no effort")
+
+
+def closest_effort(effort: str, choices: Sequence[str]) -> Optional[str]:
+    ranks = {name: index for index, name in enumerate(EFFORT_ORDER)}
+    known = [name for name in choices if name in ranks]
+    if effort not in ranks or not known:
+        return None
+    wanted = ranks[effort]
+    return min(known, key=lambda name: (abs(ranks[name] - wanted), -ranks[name]))
+
+
+def effort_decision(worker: Dict[str, Any], settings: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    effort = worker["effort"]
+    if not effort:
+        return None
+    key = worker.get("adapter") or worker["provider"]
+    supported, reason = provider_efforts(settings, key, worker["model"])
+    if supported is None or effort in supported:
+        return None
+    models = [
+        entry["id"] for entry in (settings.get("models") or {}).get(key) or []
+        if isinstance(entry, dict) and entry.get("id") != worker["model"]
+        and effort in (provider_efforts(settings, key, entry.get("id"))[0] or [])
+    ]
+    providers = []
+    for other in settings.get("providers", []):
+        if other == key:
+            continue
+        if worker["mode"] == "read-only" and other in (settings.get("adapters") or {}):
+            continue
+        spec = settings["tiers"].get(worker["tier"], {}).get(other, {})
+        efforts, _ = provider_efforts(settings, other, spec.get("model"))
+        if efforts is None or effort in efforts:
+            providers.append({"provider": other, "model": spec.get("model"), "verified": efforts is not None})
+    default_effort = closest_effort(effort, supported)
+    return {
+        "worker": worker["id"],
+        "kind": "effort",
+        "provider": key,
+        "model": worker["model"],
+        "effort": effort,
+        "reason": reason,
+        "options": {"effort": supported, "model": models, "provider": providers},
+        "default": {"effort": default_effort},
+        "defaultLabel": (f"run {worker['id']} at effort {default_effort}" if default_effort
+                         else f"run {worker['id']} with no effort flag (plan effort: null)"),
+        "askSeconds": EFFORT_DECISION_SECONDS,
+    }
+
+
+def decision_refusal(plan: Dict[str, Any]) -> Optional[str]:
+    decisions = plan.get("decisions") or []
+    if not decisions:
+        return None
+    parts = [f"{item['worker']}: effort {item['effort']} is not available ({item['reason']})" for item in decisions]
+    return ("; ".join(parts) + ". Ask the user to change the provider, effort or model (dry-run lists the options "
+            f"under decisions); after {EFFORT_DECISION_SECONDS} seconds without an answer apply each default, "
+            "then edit the plan")
+
+
 def validate_plan(
     raw: Any,
     plan_path: Path,
     policy: Optional[Dict[str, Any]] = None,
     strategy_override: Optional[str] = None,
     policy_path: Optional[Path] = None,
+    orchestration: Optional[Path] = None,
 ) -> Dict[str, Any]:
     settings = playbook_settings(policy_path)
     policy = validate_policy(policy or DEFAULT_POLICY)
+    lead_root = checkout_root(Path.cwd()) or Path.cwd().resolve()
+    cwd_roots = [lead_root, *(Path(root) for root in policy["trust"]["cwdRoots"])]
+    orchestration = orchestration or current_folder()
     if not isinstance(raw, dict):
         raise PlanError("plan must be a JSON object")
     unknown = set(raw) - {
@@ -1956,6 +2390,8 @@ def validate_plan(
     why = optional_note(raw.get("why"), "plan.why", NOTE_LIMITS["why"])
     playbook = optional_name(raw.get("playbook"), "plan.playbook")
     phase = optional_name(raw.get("phase"), "plan.phase")
+    adapters = settings.get("adapters") or {}
+    phase_check = phase_providers(settings, playbook, phase)
     if strategy_override is None and "strategy" in raw and "preset" in raw:
         raise PlanError("use strategy, not strategy and legacy preset together")
     strategy_value = strategy_override or raw.get(
@@ -2017,13 +2453,22 @@ def validate_plan(
         if worker_id in seen:
             raise PlanError(f"duplicate worker id {worker_id}")
         seen.add(worker_id)
-        requested_provider = normalized_provider(item.get("provider"))
+        requested_provider = normalized_provider(item.get("provider"), tuple(adapters))
+        adapter_id = None
+        if requested_provider in adapters:
+            adapter_id, requested_provider = requested_provider, "custom"
         mode = item.get("mode", "read-only")
         if mode not in ("read-only", "write"):
             raise PlanError(f"worker {worker_id} mode must be read-only or write")
+        verify_read_only = (mode == "read-only" and requested_provider != "auto"
+                            and not PROVIDER_CAPABILITIES[requested_provider]["readOnly"])
         cwd = Path(require_string(item.get("cwd"), f"worker {worker_id}.cwd")).expanduser()
         if not cwd.is_absolute():
             cwd = (plan_path.parent / cwd).resolve()
+        cwd = cwd.resolve()
+        if not any(is_inside(cwd, root) for root in cwd_roots):
+            raise PlanError(f"worker {worker_id} cwd {cwd} is outside the lead checkout; "
+                            "the user must add an allowed directory to policy.trust.cwdRoots")
         if not cwd.is_dir():
             raise PlanError(f"worker {worker_id} cwd is not a directory: {cwd}")
         timeout = item.get("timeoutSeconds", default_timeout)
@@ -2032,8 +2477,17 @@ def validate_plan(
         isolate = item.get("isolate", False)
         if not isinstance(isolate, bool):
             raise PlanError(f"worker {worker_id} isolate must be a boolean")
-        if isolate and mode != "write":
+        if verify_read_only:
+            isolate = True
+        elif isolate and mode != "write":
             raise PlanError(f"worker {worker_id} only needs isolate in write mode")
+        if isolate and not inside_git_checkout(cwd):
+            if verify_read_only:
+                raise PlanError(f"worker {worker_id}: {adapter_id or requested_provider} has no read-only mode, so it runs in "
+                                f"a git worktree, but {cwd} is not a git repository; ask the user whether to use codex "
+                                "or claude for this read-only work or to run git init there")
+            raise PlanError(f"worker {worker_id}: isolate runs it in a git worktree, but {cwd} is not a git repository; "
+                            "ask the user whether to drop isolate or to run git init there")
         seed_paths = item.get("seedPaths", [])
         if not isinstance(seed_paths, list):
             raise PlanError(f"worker {worker_id} seedPaths must be an array")
@@ -2044,6 +2498,7 @@ def validate_plan(
             raise PlanError(f"worker {worker_id} seedPaths requires isolate")
         model = optional_name(item.get("model"), f"worker {worker_id}.model")
         effort = optional_name(item.get("effort"), f"worker {worker_id}.effort")
+        effort_cleared = "effort" in item and item["effort"] is None
         tier = item.get("tier", "standard")
         if tier not in MODEL_TIERS:
             raise PlanError(f"worker {worker_id} tier must be one of {', '.join(MODEL_TIERS)}")
@@ -2062,7 +2517,7 @@ def validate_plan(
             not isinstance(idle_timeout, int) or isinstance(idle_timeout, bool) or not 5 <= idle_timeout <= 86400
         ):
             raise PlanError(f"worker {worker_id} idleTimeoutSeconds must be between 5 and 86400")
-        task = load_task(item, plan_path.parent)
+        task = load_task(item, plan_path.parent, orchestration)
         normalized = {
             "id": worker_id,
             "why": optional_note(item.get("why"), f"worker {worker_id}.why", NOTE_LIMITS["workerWhy"]),
@@ -2072,17 +2527,26 @@ def validate_plan(
             "cwd": str(cwd),
             "timeoutSeconds": timeout,
             "isolate": isolate,
+            "verifyReadOnly": verify_read_only,
             "seedPaths": seed_paths,
             "model": model,
             "effort": effort,
             "tier": tier,
+            "effortCleared": effort_cleared,
             "resume": resume,
             "mcp": mcp,
             "idleTimeoutSeconds": idle_timeout,
             "task": task,
+            "trust": copy.deepcopy(policy["trust"]),
         }
-        if requested_provider == "custom":
-            normalized.update(validate_custom(item, worker_id))
+        if adapter_id:
+            adapter = adapters[adapter_id]
+            normalized.update(validate_custom(adapter_worker(item, adapter_id, adapter, worker_id), worker_id, policy["trust"]))
+            normalized.update({"adapter": adapter_id, "modelFlag": adapter.get("modelFlag"),
+                               "effortFlag": adapter.get("effortFlag"), "denyArgs": adapter.get("denyArgs"),
+                               "promptFlag": adapter.get("promptFlag")})
+        elif requested_provider == "custom":
+            normalized.update(validate_custom(item, worker_id, policy["trust"]))
         chosen_provider = choose_provider(requested_provider, normalized, policy)
         normalized["provider"] = chosen_provider
         if chosen_provider == requested_provider:
@@ -2093,7 +2557,7 @@ def validate_plan(
             normalized["routingNote"] = (
                 f"conserved provider {requested_provider} replaced by providerSwitch=automatic"
             )
-        prompt_in_argument = chosen_provider in ("agy", "kimi") or (
+        prompt_in_argument = chosen_provider in ("agy", "kimi", "opencode", "copilot") or (
             chosen_provider == "custom" and normalized["promptTransport"] == "argument"
         )
         if prompt_in_argument and len(task) > ARGUMENT_PROMPT_LIMIT:
@@ -2121,6 +2585,11 @@ def validate_plan(
         if "tier" not in workers[0] and not worker["model"] and not worker["effort"]:
             normalized_workers = [{**worker, "tier": "cheap"}]
     normalized_workers = [resolve_model_tier(worker, policy, settings) for worker in normalized_workers]
+    for worker in normalized_workers:
+        if worker.get("adapter") and worker["model"] and not worker["modelFlag"]:
+            raise PlanError(f"worker {worker['id']} sets model {worker['model']}, but adapters.{worker['adapter']} "
+                            "has no modelFlag; add it to the adapter or drop the model from the worker and its tier")
+    decisions = [item for item in (effort_decision(worker, settings) for worker in normalized_workers) if item]
 
     return {
         "version": PLAN_VERSION,
@@ -2128,6 +2597,8 @@ def validate_plan(
         "why": why,
         "playbook": playbook,
         "phase": phase,
+        "phaseWarnings": phase_provider_warnings(phase_check, normalized_workers, adapters),
+        "decisions": decisions,
         "strategy": strategy,
         "requestedStrategy": requested_strategy,
         "maxConcurrent": max_concurrent,
@@ -2138,7 +2609,54 @@ def validate_plan(
     }
 
 
-def validate_custom(worker: Dict[str, Any], worker_id: str) -> Dict[str, Any]:
+def unsafe_argument(args: Sequence[str]) -> Optional[str]:
+    def unsafe_setting(setting: str) -> bool:
+        key, separator, value = setting.partition("=")
+        if not separator:
+            return False
+        key = key.strip().strip("\"'").lower().replace("-", "_")
+        value = value.strip().strip("\"'").lower().replace("_", "-")
+        leaf = key.rsplit(".", 1)[-1]
+        if leaf in ("sandbox", "sandbox_mode", "sandbox_permissions"):
+            return value not in ("read-only", "workspace-write", "use-default", "restricted")
+        if leaf in ("approval_policy", "approval", "permission_mode", "defaultmode"):
+            return value in ("never", "none", "off", "false", "disabled", "bypasspermissions", "bypass", "yolo", "allow-all")
+        if any(word in key for word in ("sandbox", "approval", "permission")):
+            if any(word in key for word in ("disable", "skip", "bypass", "dangerously")):
+                return value not in ("false", "off", "0")
+            return value in ("false", "off", "disabled", "danger-full-access", "bypasspermissions")
+        return False
+
+    for index, argument in enumerate(args):
+        flag, separator, attached = argument.partition("=")
+        value = attached if separator else args[index + 1] if index + 1 < len(args) else ""
+        if flag in UNSAFE_FLAGS or flag.startswith("--dangerously-"):
+            return argument
+        if flag in ("-a", "--ask-for-approval", "--approval-policy") and value.lower() in ("never", "none", "off"):
+            return argument
+        if flag in ("--sandbox", "-s") and value.lower() not in ("read-only", "workspace-write"):
+            return argument
+        if argument.startswith("-s") and not argument.startswith("--") and len(argument) > 2:
+            if argument[2:].lstrip("=").lower() == "danger-full-access":
+                return argument
+        if flag == "--permission-mode" and value.lower() in ("bypasspermissions", "bypass", "yolo"):
+            return argument
+        config = value if flag in ("-c", "--config") else argument[2:] if argument.startswith("-c") and not argument.startswith("--") else ""
+        if config and unsafe_setting(config):
+            return argument
+    return None
+
+
+def check_custom_safety(args: Sequence[str], allow_unsafe: bool, trust: Dict[str, Any], worker_id: str) -> None:
+    if allow_unsafe and not trust.get("allowUnsafe", False):
+        raise PlanError(f"worker {worker_id}: allowUnsafe requires the user to set trust.allowUnsafe: true in the saved user policy")
+    unsafe = unsafe_argument(args)
+    if unsafe and not allow_unsafe:
+        raise PlanError(f"worker {worker_id} uses an unsafe flag ({unsafe}); require allowUnsafe in the plan "
+                        "and user-authorized trust.allowUnsafe in the saved policy")
+
+
+def validate_custom(worker: Dict[str, Any], worker_id: str, trust: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     command = require_string(worker.get("command"), f"worker {worker_id}.command")
     args = worker.get("args", [])
     if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
@@ -2152,8 +2670,7 @@ def validate_custom(worker: Dict[str, Any], worker_id: str) -> Dict[str, Any]:
     allow_unsafe = worker.get("allowUnsafe", False)
     if not isinstance(allow_unsafe, bool):
         raise PlanError(f"worker {worker_id}.allowUnsafe must be a boolean")
-    if not allow_unsafe and any(arg in UNSAFE_FLAGS for arg in args):
-        raise PlanError(f"worker {worker_id} uses an unsafe flag without allowUnsafe")
+    check_custom_safety(args, allow_unsafe, trust or {}, worker_id)
     return {
         "command": command,
         "args": args,
@@ -2163,20 +2680,34 @@ def validate_custom(worker: Dict[str, Any], worker_id: str) -> Dict[str, Any]:
     }
 
 
+@functools.lru_cache(maxsize=1)
+def git_hooks_directory() -> tempfile.TemporaryDirectory:
+    return tempfile.TemporaryDirectory(prefix="alethe-empty-hooks-")
+
+
+def internal_git(cwd: Path, args: Sequence[str], input_bytes: Optional[bytes], timeout: float) -> subprocess.CompletedProcess:
+    environment = {key: value for key, value in os.environ.items()
+                   if key not in ("GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT")
+                   and not key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))}
+    # System config stays: it is admin-owned and carries core.autocrlf on Git for Windows.
+    hooks = git_hooks_directory()
+    # check-ignore takes literal paths already and rejects pathspec magic.
+    literal = [] if args and args[0] == "check-ignore" else ["--literal-pathspecs"]
+    return subprocess.run(["git", *literal, "-c", "core.hooksPath=" + hooks.name,
+                           "-c", "core.fsmonitor=false", "-C", str(cwd), *args],
+                          input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          timeout=timeout, check=False, env=environment)
+
+
 def run_git(
     cwd: Path, args: Sequence[str], input_bytes: Optional[bytes] = None, timeout: float = GIT_TIMEOUT_SECONDS
 ) -> bytes:
     try:
-        result = subprocess.run(
-            ["git", "--literal-pathspecs", "-C", str(cwd), *args],
-            input=input_bytes,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=timeout,
-            check=False,
-        )
+        result = internal_git(cwd, args, input_bytes, timeout)
     except subprocess.TimeoutExpired as error:
         raise PlanError(f"git {' '.join(args)} timed out after {timeout:g}s") from error
+    except OSError as error:
+        raise PlanError(f"cannot run git; install or repair git: {error}") from error
     if result.returncode != 0:
         message = result.stderr.decode("utf-8", errors="replace").strip()
         raise PlanError(f"git {' '.join(args)} failed: {message}")
@@ -2191,14 +2722,14 @@ def is_inside(path: Path, root: Path) -> bool:
 
 
 def reject_seed_symlinks(path: Path) -> None:
-    if path.is_symlink():
+    if linked_path(path):
         raise PlanError(f"seed path is a symlink: {path}")
     if not path.is_dir():
         return
     for current, directories, files in os.walk(path, followlinks=False):
         for name in [*directories, *files]:
             candidate = Path(current) / name
-            if candidate.is_symlink():
+            if linked_path(candidate):
                 raise PlanError(f"seed path contains a symlink: {candidate}")
 
 
@@ -2218,17 +2749,46 @@ def exclude_worktrees(root: Path) -> None:
             handle.write(WORKTREE_EXCLUDE + "\n")
 
 
+def linked_path(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    try:
+        return bool(getattr(path.lstat(), "st_file_attributes", 0) & 0x400)
+    except FileNotFoundError:
+        return False
+
+
+def safe_destination(root: Path, target: Path) -> Path:
+    root = root.resolve()
+    target = target.absolute()
+    if not is_inside(target, root):
+        raise PlanError(f"destination escapes the repository: {target}; use a directory inside {root}")
+    try:
+        parts = target.relative_to(root).parts
+    except ValueError as error:
+        raise PlanError(f"destination must be under the repository: {target}") from error
+    current = root
+    for part in parts:
+        current = current / part
+        if linked_path(current):
+            raise PlanError(f"destination contains a symlink or junction: {current}; remove the link first")
+    return target.resolve()
+
+
 def prepare_worktree(worker: Dict[str, Any], run_id: str) -> Path:
     origin = Path(worker["cwd"])
     root = Path(run_git(origin, ["rev-parse", "--show-toplevel"]).decode().strip()).resolve()
     target = root / ".alethe" / "worktrees" / f"skill-{run_id}-{worker['id']}"
+    safe_destination(root, target)
     if target.exists():
         raise PlanError(f"worktree target already exists: {target}")
     exclude_worktrees(root)
     target.parent.mkdir(parents=True, exist_ok=True)
+    safe_destination(root, target)
     run_git(root, ["worktree", "add", "--detach", str(target), "HEAD"])
 
     try:
+        populate_submodules(root, target)
         seed_worktree(root, target, worker["seedPaths"])
     except Exception as error:
         raise WorktreeSeedError(target, str(error)) from error
@@ -2241,7 +2801,31 @@ class WorktreeSeedError(PlanError):
         self.worktree = worktree
 
 
+def populate_submodules(source: Path, target: Path) -> None:
+    if not (target / ".gitmodules").is_file():
+        return
+    try:
+        listing = run_git(target, ["config", "--file", ".gitmodules", "-z", "--get-regexp", r"^submodule\..*\.path$"])
+    except PlanError:
+        return
+    for entry in listing.decode("utf-8", errors="surrogateescape").split("\0"):
+        key, _, path = entry.partition("\n")
+        if not path:
+            continue
+        name = key[len("submodule."):-len(".path")]
+        local = source / path
+        if not (local / ".git").exists():
+            continue
+        try:
+            run_git(target, ["-c", "protocol.file.allow=always", "-c", f"submodule.{name}.url={local}",
+                             "submodule", "update", "--init", "--", path])
+        except PlanError as error:
+            raise PlanError(f"cannot check out submodule {path} in the worktree from {local}: {error}") from error
+        populate_submodules(local, target / path)
+
+
 def seed_worktree(root: Path, target: Path, seed_paths: Sequence[str]) -> None:
+    safe_destination(root, target)
     if not seed_paths:
         return
     for relative in seed_paths:
@@ -2250,6 +2834,8 @@ def seed_worktree(root: Path, target: Path, seed_paths: Sequence[str]) -> None:
         if not is_inside(source, root):
             raise PlanError(f"seed path escapes the repository: {relative}")
         reject_seed_symlinks(source)
+        safe_destination(root, target / relative)
+        reject_seed_symlinks(target / relative)
     patch = run_git(root, ["diff", "--binary", "HEAD", "--", *seed_paths])
     if patch.strip():
         run_git(target, ["apply", "-"], patch)
@@ -2263,19 +2849,15 @@ def seed_worktree(root: Path, target: Path, seed_paths: Sequence[str]) -> None:
             raise PlanError(f"seed path escapes the repository: {relative}")
         reject_seed_symlinks(source)
         destination = target / relative
+        safe_destination(root, destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
+        safe_destination(root, destination)
         shutil.copy2(source, destination, follow_symlinks=False)
 
 
 def git_returncode(cwd: Path, args: Sequence[str]) -> int:
     try:
-        return subprocess.run(
-            ["git", "-C", str(cwd), *args],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=GIT_TIMEOUT_SECONDS,
-            check=False,
-        ).returncode
+        return internal_git(cwd, args, None, GIT_TIMEOUT_SECONDS).returncode
     except subprocess.TimeoutExpired as error:
         raise PlanError(f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS:g}s") from error
 
@@ -2285,24 +2867,28 @@ def command_output(args: Sequence[str], cache: Dict[str, str], lock: threading.L
     with lock:
         if key in cache:
             return cache[key]
-    try:
-        result = subprocess.run(
-            list(args),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=15,
-            check=False,
-        )
-        output = result.stdout or ""
-    except (OSError, subprocess.TimeoutExpired):
-        output = ""
-    with lock:
-        cache[key] = output
-    return output
+    for _attempt in range(2):
+        try:
+            result = subprocess.run(
+                list(args),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
+                check=False,
+                env=worker_environment(),
+            )
+            output = result.stdout or ""
+            if result.returncode == 0 and output.strip():
+                with lock:
+                    cache[key] = output
+                return output
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return ""
 
 
 def command_help(launch: Sequence[str], cache: Dict[str, str], lock: threading.Lock) -> str:
@@ -2394,10 +2980,15 @@ def build_invocation(
 
     if provider == "codex":
         launch = launch_command(resolve_executable("codex"))
-        features = command_output([*launch, "features", "list"], help_cache, help_lock)
+        help_text = command_help(launch, help_cache, help_lock)
+        if not help_text.strip():
+            raise PlanError("cannot read Codex --help; repair the CLI/help command before starting a worker")
+        features = command_output([*launch, "features", "list"], help_cache, help_lock) if "--disable" in help_text else ""
+        if "--disable" in help_text and not features.strip():
+            raise PlanError("cannot read Codex features list to disable nested agents; repair the CLI before starting a worker")
         args = list(launch)
         for feature in NESTED_AGENT_FEATURES:
-            if re.search(rf"^{feature}\s", features, re.MULTILINE):
+            if "--disable" in help_text and re.search(rf"^{feature}\s", features, re.MULTILINE):
                 args += ["--disable", feature]
         sandbox = "read-only" if mode == "read-only" else "workspace-write"
         args += ["exec", "--sandbox", sandbox]
@@ -2421,7 +3012,10 @@ def build_invocation(
 
     if provider == "claude":
         launch = launch_command(resolve_executable("claude"))
-        permission = "plan" if mode == "read-only" else "acceptEdits"
+        is_haiku = bool(model) and re.fullmatch(r"(?:claude-)?haiku(?:-\d[\d-]*)?", model, re.IGNORECASE) is not None
+        # --tools does not limit MCP tools, so a worker with MCP stays in plan mode.
+        read_only_haiku = mode == "read-only" and is_haiku and not worker["mcp"]
+        permission = "dontAsk" if read_only_haiku else "plan" if mode == "read-only" else "acceptEdits"
         args = [
             *launch,
             "--print",
@@ -2432,12 +3026,31 @@ def build_invocation(
             permission,
         ]
         help_text = command_help(launch, help_cache, help_lock)
+        if not help_text.strip():
+            raise PlanError("cannot read Claude --help for safety flags; repair the CLI/help command before starting a worker")
+        if read_only_haiku:
+            if "--tools" not in help_text:
+                raise PlanError(
+                    "this Claude CLI has no --tools flag, so a read-only Haiku worker cannot be "
+                    "started: Plan Mode would silently promote it to Sonnet "
+                    "(https://code.claude.com/docs/en/model-config#opusplan-model-setting) and no "
+                    "other flag proves the same read-only guarantee; update the CLI or pin a "
+                    "non-Haiku model for this worker"
+                )
+            args += ["--tools", CLAUDE_HAIKU_READ_ONLY_TOOLS]
+        if "--setting-sources" in help_text:
+            args += ["--setting-sources", "user"]
         if "--permission-prompts" in help_text:
             args += ["--permission-prompts", "none"]
         if "--disable-slash-commands" in help_text:
             args.append("--disable-slash-commands")
         if "--disallowedTools" in help_text:
             args += ["--disallowedTools", CLAUDE_AGENT_TOOLS]
+            if mode != "read-only":
+                args += [f"{tool}({command}:*)" for tool in CLAUDE_SHELL_TOOLS
+                         for command in denied_commands(worker.get("trust"))]
+        if mode != "read-only" and "--allowedTools" in help_text and "--disallowedTools" in help_text:
+            args += ["--allowedTools", *CLAUDE_SHELL_TOOLS]
         if not worker["mcp"] and "--strict-mcp-config" in help_text:
             args.append("--strict-mcp-config")
         if cost_cap is not None and "--max-budget-usd" in help_text:
@@ -2465,7 +3078,8 @@ def build_invocation(
             f"{timeout}s",
         ]
         help_text = command_help(launch, help_cache, help_lock)
-        if "--disable-slash-commands" in help_text:
+        # agy 1.4.9 ignores --mode plan when slash expansion is disabled.
+        if mode != "read-only" and "--disable-slash-commands" in help_text:
             args.append("--disable-slash-commands")
         if "--add-dir" in help_text:
             args += ["--add-dir", str(cwd)]
@@ -2475,6 +3089,13 @@ def build_invocation(
             args += ["--effort", effort]
         if resume:
             args += ["--conversation", resume]
+        if "--settings" in help_text:
+            permissions: Dict[str, Any] = {"deny": [f"command({command})" for command in denied_commands(worker.get("trust"))]}
+            if mode != "read-only":
+                permissions["allow"] = ["command(*)"]
+            settings_path = worker_dir / "agy-settings.json"
+            settings_path.write_text(json.dumps({"permissions": permissions}, indent=2) + "\n", encoding="utf-8")
+            args += ["--settings", str(settings_path)]
         args.append(f"--print={worker['task']}")
         return args, False, "json", result_path
 
@@ -2489,6 +3110,37 @@ def build_invocation(
         args.append(f"--prompt={worker['task']}")
         return args, False, "jsonl", result_path
 
+    if provider == "opencode":
+        launch = launch_command(resolve_executable("opencode"))
+        args = [*launch, "run", "--standalone", "--format", "json", "--archived"]
+        if model:
+            args += ["--model", f"{model}#{effort}" if effort else model]
+        if resume:
+            args += ["--session", resume]
+        args.append(worker["task"])
+        return args, False, "jsonl", result_path
+
+    if provider == "copilot":
+        launch = launch_command(resolve_executable("copilot"))
+        args = [*launch, "--output-format", "json", "--no-ask-user", "--no-auto-update",
+                "--excluded-tools", *COPILOT_AGENT_TOOLS]
+        if not worker.get("mcp"):
+            args.append("--disable-builtin-mcps")
+        if mode == "read-only":
+            args += ["--deny-tool", "write"]
+        else:
+            args += ["--allow-tool", "write", "shell"]
+        for command in denied_commands(worker.get("trust")):
+            args += ["--deny-tool", f"shell({command})"]
+        if model:
+            args += ["--model", model]
+        if effort:
+            args += ["--reasoning-effort", effort]
+        if resume:
+            args.append(f"--resume={resume}")
+        args.append(f"--prompt={worker['task']}")
+        return args, False, "jsonl", result_path
+
     launch = launch_command(resolve_executable(worker["command"]))
     replacements = {"{cwd}": str(cwd), "{result}": str(result_path)}
     custom_args = []
@@ -2497,14 +3149,36 @@ def build_invocation(
         for marker, replacement in replacements.items():
             value = value.replace(marker, replacement)
         custom_args.append(value)
+    pinned = [
+        part
+        for field, flag in (("model", "modelFlag"), ("effort", "effortFlag"))
+        if worker.get("adapter") and worker.get(field) and worker.get(flag)
+        for part in (worker[flag], worker[field])
+    ]
+    pinned += [arg.replace("{command}", command) for command in denied_commands(worker.get("trust"))
+               for arg in (worker.get("denyArgs") or [])]
+    if worker.get("promptFlag"):
+        custom_args += [*pinned, worker["promptFlag"]]
+    else:
+        at = len(custom_args)
+        if pinned and worker["promptTransport"] == "argument" and custom_args and custom_args[-1].startswith("-"):
+            at -= 1
+        custom_args[at:at] = pinned
+    check_custom_safety(custom_args, worker.get("allowUnsafe", False), worker.get("trust", {}), worker.get("id", "?"))
     stdin_prompt = worker["promptTransport"] == "stdin"
     if not stdin_prompt:
         custom_args.append(worker["task"])
     return [*launch, *custom_args], stdin_prompt, worker["outputFormat"], result_path
 
 
-def worker_environment() -> Dict[str, str]:
-    environment = {key: value for key, value in os.environ.items() if key != "CLAUDECODE"}
+def worker_environment(provider: str = "custom", trust: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    prefixes = {"claude": ("ANTHROPIC_", "CLAUDE_CODE_"), "codex": ("OPENAI_", "CODEX_"),
+                "agy": ("GEMINI_", "GOOGLE_"), "kimi": ("MOONSHOT_", "KIMI_"),
+                "opencode": ("OPENCODE_",), "copilot": ("COPILOT_",)}.get(provider, ())
+    allowed = {name.upper() for name in (trust or {}).get("workerEnv", [])}
+    environment = {key: value for key, value in os.environ.items() if key != "CLAUDECODE" and (
+        not re.search(r"(?:^|_)(TOKEN|KEY|SECRET|PASSWORD|CREDENTIALS)$", key, re.IGNORECASE)
+        or key.upper().startswith(prefixes) or key.upper() in allowed)}
     environment[WORKER_ENV_FLAG] = "1"
     return environment
 
@@ -2652,12 +3326,46 @@ def stop_windows_pid(pid: int) -> None:
         kernel.CloseHandle(handle)
 
 
-def stop_recorded_pid(pid: Any) -> None:
+def process_start_time(pid: int) -> Optional[str]:
+    """Return an OS process identity, never an inference from PID liveness."""
+    try:
+        if sys.platform.startswith("linux"):
+            fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+            boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+            return f"{boot}:{fields[19]}"
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            kernel = windows_kernel()
+            handle = kernel.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not handle:
+                return None
+            try:
+                get_times = kernel.GetProcessTimes
+                get_times.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+                get_times.restype = wintypes.BOOL
+                times = [wintypes.FILETIME() for _ in range(4)]
+                if not get_times(handle, *(ctypes.byref(value) for value in times)):
+                    return None
+                return str((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime)
+            finally:
+                kernel.CloseHandle(handle)
+        result = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True,
+                                text=True, timeout=2, check=False, env={**os.environ, "LC_ALL": "C"})
+        return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        return None
+
+
+def stop_recorded_pid(pid: Any, identity: Optional[str] = None) -> bool:
     if not pid_alive(pid) or pid == os.getpid():
-        return
+        return True
+    if not isinstance(identity, str) or not identity or process_start_time(pid) != identity:
+        return False
     if os.name == "nt":
         stop_windows_pid(pid)
-        return
+        return True
     try:
         os.killpg(pid, signal.SIGKILL)
     except ProcessLookupError:
@@ -2665,6 +3373,7 @@ def stop_recorded_pid(pid: Any) -> None:
             os.kill(pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+    return True
 
 
 def effective_run_state(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -2872,6 +3581,11 @@ def text_from_value(value: Any) -> str:
 
 def result_text_from_values(values: Sequence[Any]) -> str:
     for value in reversed(values):
+        if isinstance(value, dict) and value.get("type") == "assistant.message":
+            text = text_from_value(value)
+            if text:
+                return text
+    for value in reversed(values):
         if isinstance(value, dict) and value.get("type") == "result":
             text = text_from_value(value)
             if text:
@@ -2889,6 +3603,8 @@ def result_text_from_values(values: Sequence[Any]) -> str:
     if chunks:
         return "\n".join(chunks).strip()
     for value in reversed(values):
+        if isinstance(value, dict) and value.get("type") in ("rate_limit_event", "system"):
+            continue
         text = text_from_value(value)
         if text:
             return text
@@ -2921,7 +3637,11 @@ def extract_metrics(values: Sequence[Any]) -> Dict[str, Any]:
         if not isinstance(value, dict):
             continue
         usage = value.get("usage") or value.get("tokenUsage") or value.get("token_usage")
-        if isinstance(usage, dict) and usage:
+        if isinstance(usage, dict) and "premiumRequests" in usage:
+            requests = number(usage.get("premiumRequests"))
+            if requests is not None:
+                metrics["premiumRequests"] = requests
+        elif isinstance(usage, dict) and usage:
             metrics["usage"] = normalized_usage(usage)
             if value.get("type") == "turn.completed":
                 turns.append(normalized_usage(usage))
@@ -2937,11 +3657,19 @@ def extract_metrics(values: Sequence[Any]) -> Dict[str, Any]:
         part = value.get("part")
         if isinstance(part, dict):
             tokens = part.get("tokens")
-            if isinstance(tokens, dict):
+            if isinstance(tokens, dict) and "input" in tokens:
+                cache = tokens.get("cache") if isinstance(tokens.get("cache"), dict) else {}
+                turns.append(normalized_usage({
+                    "inputTokens": tokens.get("input", 0),
+                    "cacheReadTokens": cache.get("read", 0),
+                    "cacheWriteTokens": cache.get("write", 0),
+                    "outputTokens": (number(tokens.get("output")) or 0) + (number(tokens.get("reasoning")) or 0),
+                }))
+            elif isinstance(tokens, dict):
                 metrics["usage"] = normalized_usage(tokens)
             part_cost = number(part.get("cost"))
             if part_cost is not None:
-                metrics["totalCostUsd"] = part_cost
+                metrics["totalCostUsd"] = metrics.get("totalCostUsd", 0) + part_cost
     if turns:
         metrics["usage"] = {key: sum(turn.get(key, 0) for turn in turns) for key in set().union(*turns)}
     if final is not None:
@@ -2977,12 +3705,14 @@ def classify_result(
         return "failed", text, values, "worker output was not valid structured JSON"
     if provider in ("claude", "agy") and values:
         final = next((value for value in reversed(values) if not isinstance(value, dict)
-                      or value.get("type") != "rate_limit_event"), None)
+                      or value.get("type") not in ("rate_limit_event", "system")), None)
         if isinstance(final, dict):
             if final.get("is_error") is True or str(final.get("subtype", "")).startswith("error"):
                 error = f"worker returned {final.get('subtype', 'an error result')}"
             if provider == "claude" and final.get("type") != "result":
                 error = "Claude output did not end with a result object"
+    if not text and extract_details(values)["permissionDenials"]:
+        error = "permission denied: worker produced no result after denied actions"
     if error:
         return "failed", text, values, error
     if not text:
@@ -2990,7 +3720,9 @@ def classify_result(
     return "succeeded", text, values, None
 
 
-def capture_diff(cwd: Path, worker_dir: Path, isolated: bool) -> Tuple[Optional[Path], Optional[str]]:
+def capture_diff(
+    cwd: Path, worker_dir: Path, isolated: bool, hidden: Sequence[str] = ()
+) -> Tuple[Optional[Path], Optional[str]]:
     if not in_git_worktree(cwd):
         return None, None
     try:
@@ -3003,11 +3735,16 @@ def capture_diff(cwd: Path, worker_dir: Path, isolated: bool) -> Tuple[Optional[
             paths = [
                 value.decode("utf-8", errors="surrogateescape")
                 for value in untracked.split(b"\0")
-                if value
+                if value and value.decode("utf-8", errors="surrogateescape") not in hidden
             ]
             if paths:
                 run_git(cwd, ["add", "-N", "--", *paths])
         status = run_git(cwd, ["status", "--short"])
+        if hidden:
+            def runner_file(line: bytes) -> bool:
+                entry = line[3:].decode("utf-8", errors="surrogateescape").strip()
+                return any(path == entry or (entry.endswith("/") and path.startswith(entry)) for path in hidden)
+            status = b"".join(line for line in status.splitlines(keepends=True) if not runner_file(line))
         (worker_dir / "status.txt").write_bytes(status)
         patch = run_git(cwd, ["diff", "--binary", "HEAD"])
     except PlanError as error:
@@ -3017,6 +3754,33 @@ def capture_diff(cwd: Path, worker_dir: Path, isolated: bool) -> Tuple[Optional[
     diff_path = worker_dir / "diff.patch"
     diff_path.write_bytes(patch)
     return diff_path, None
+
+
+def porcelain_paths(status: bytes) -> List[str]:
+    tokens = status.decode("utf-8", errors="surrogateescape").split("\0")
+    paths, index = [], 0
+    while index < len(tokens):
+        token = tokens[index]
+        index += 1
+        if len(token) < 4:
+            continue
+        if "R" in token[:2] or "C" in token[:2]:
+            index += 1
+        paths.append(token[3:])
+    return sorted(paths)
+
+
+def written_in_worktree(
+    cwd: Path, diff_error: Optional[str], hidden: Sequence[str] = ()
+) -> Tuple[Optional[List[str]], Optional[bool]]:
+    if diff_error:
+        return None, None
+    try:
+        status = run_git(cwd, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=no"])
+    except PlanError:
+        return None, None
+    paths = [path for path in porcelain_paths(status) if path not in hidden]
+    return paths[:MAX_LISTED_PATHS], bool(paths)
 
 
 def checkout_root(cwd: Path) -> Optional[Path]:
@@ -3065,17 +3829,88 @@ def checkout_snapshot(root: Path, ignore: Sequence[Path] = ()) -> Optional[Dict[
     return entries
 
 
+def guard_snapshot(root: Path, ignore: Sequence[Path] = ()) -> Optional[Dict[str, str]]:
+    entries = checkout_snapshot(root, ignore)
+    if entries is None:
+        return None
+    try:
+        listing = run_git(root, ["submodule", "status", "--recursive"], timeout=120)
+    except PlanError:
+        return None
+    for line in listing.decode("utf-8", errors="surrogateescape").splitlines():
+        match = re.match(r"^[ +U][0-9a-f]+ (.+?)(?: \([^()]*\))?$", line)
+        if not match:
+            continue
+        inner = checkout_snapshot(root / match.group(1), ignore)
+        if inner is None:
+            return None
+        entries.update({f"{match.group(1)}/{path}": value for path, value in inner.items()})
+    return entries
+
+
+def guarded_checkouts(workers: Sequence[Dict[str, Any]]) -> Dict[str, List[str]]:
+    roots: Dict[str, List[str]] = {}
+    for worker in workers:
+        if not worker["isolate"] or worker["provider"] in CONFINED_PROVIDERS:
+            continue
+        root = checkout_root(Path(worker["cwd"]))
+        if root is not None:
+            roots.setdefault(str(root), []).append(worker["id"])
+    return roots
+
+
+def checkout_guard(
+    roots: Dict[str, List[str]],
+    before: Dict[str, Optional[Dict[str, str]]],
+    ignore: Sequence[Path],
+    workers: Sequence[Dict[str, Any]] = (),
+    outcomes: Sequence[Dict[str, Any]] = (),
+) -> Optional[Dict[str, Any]]:
+    if not roots:
+        return None
+    touched = {outcome["id"]: [*(outcome.get("touchedFiles") or []), *(outcome.get("sharedChanges") or {})]
+               for outcome in outcomes}
+    entries = []
+    for root, guarded in roots.items():
+        shared = [worker["id"] for worker in workers if worker["mode"] == "write" and not worker["isolate"]
+                  and str(checkout_root(Path(worker["cwd"])) or "") == root]
+        explained = {path for worker_id in shared for path in touched.get(worker_id) or []}
+        after = guard_snapshot(Path(root), ignore)
+        start = before.get(root)
+        if start is None or after is None:
+            entries.append({"root": root, "workers": guarded, "sharedWriters": shared, "status": "unverified",
+                            "changed": [], "changedCount": None})
+            continue
+        changed = [path for path in changed_paths(start, after) if path not in explained]
+        entries.append({"root": root, "workers": guarded, "sharedWriters": shared,
+                        "status": "changed" if changed else "clean",
+                        "changed": changed[:CHECKOUT_GUARD_PATH_LIMIT], "changedCount": len(changed)})
+    statuses = {entry["status"] for entry in entries}
+    status = "changed" if "changed" in statuses else "unverified" if "unverified" in statuses else "clean"
+    return {
+        "status": status,
+        "why": "these workers ran isolated on providers that cannot be confined to their worktree",
+        "roots": entries,
+        "required": ("Run git status and git diff in every root listed here, and inside changed submodules, before "
+                     "reviewing or integrating worker diffs. A change can be the user's own work or a worker that "
+                     "left its worktree: show it to the user and ask before keeping, moving or discarding it."),
+    }
+
+
 def changed_paths(before: Dict[str, str], after: Dict[str, str]) -> List[str]:
     return sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
 
 
 class CheckoutRegistry:
-    def __init__(self) -> None:
+    def __init__(self, ignore: Sequence[Path] = ()) -> None:
         self.lock = threading.Lock()
         self.active: Dict[Path, Dict[str, str]] = {}
         self.overlaps: Dict[str, Dict[str, str]] = {}
+        self.ignore = list(ignore)
+        self.timeline: Dict[Path, List[Tuple[Optional[Dict[str, str]], Dict[str, str]]]] = {}
+        self.starts: Dict[str, int] = {}
 
-    def enter(self, root: Path, worker_id: str, mode: str) -> None:
+    def enter(self, root: Path, worker_id: str, mode: str) -> Optional[Dict[str, str]]:
         with self.lock:
             active = self.active.setdefault(root, {})
             mine = self.overlaps.setdefault(worker_id, {})
@@ -3083,11 +3918,43 @@ class CheckoutRegistry:
                 mine[other] = other_mode
                 self.overlaps.setdefault(other, {})[worker_id] = mode
             active[worker_id] = mode
+            snapshot = checkout_snapshot(root, self.ignore)
+            events = self.timeline.setdefault(root, [])
+            events.append((snapshot, dict(active)))
+            self.starts[worker_id] = len(events) - 1
+            return snapshot
 
-    def leave(self, root: Path, worker_id: str) -> Dict[str, str]:
+    def leave(self, root: Path, worker_id: str) -> Tuple[Dict[str, str], Optional[Dict[str, Any]]]:
         with self.lock:
-            self.active.get(root, {}).pop(worker_id, None)
-            return dict(self.overlaps.pop(worker_id, {}))
+            active = self.active.get(root, {})
+            active.pop(worker_id, None)
+            events = self.timeline.setdefault(root, [])
+            events.append((checkout_snapshot(root, self.ignore), dict(active)))
+            start = self.starts.pop(worker_id, None)
+            attribution = attribute_changes(events[start:], worker_id) if start is not None else None
+            return dict(self.overlaps.pop(worker_id, {})), attribution
+
+
+def attribute_changes(
+    events: Sequence[Tuple[Optional[Dict[str, str]], Dict[str, str]]], worker_id: str
+) -> Optional[Dict[str, Any]]:
+    own: List[str] = []
+    shared: Dict[str, List[str]] = {}
+    for (start, running), (end, _) in zip(events, events[1:]):
+        if start is None or end is None:
+            return None
+        changed = changed_paths(start, end)
+        if not changed:
+            continue
+        writers = sorted(name for name, mode in running.items() if mode == "write")
+        readers = sorted(name for name, mode in running.items() if mode != "write")
+        if writers == [worker_id] or (not writers and readers == [worker_id]):
+            own += changed
+        elif worker_id in writers or not writers:
+            others = [name for name in (writers or readers) if name != worker_id]
+            for path in changed:
+                shared[path] = sorted(set(shared.get(path, [])) | set(others))
+    return {"own": sorted(set(own)), "shared": dict(sorted(shared.items()))}
 
 
 def parse_handoff(text: str) -> Dict[str, Optional[str]]:
@@ -3110,15 +3977,47 @@ def parse_handoff(text: str) -> Dict[str, Optional[str]]:
 def extract_details(values: Sequence[Any]) -> Dict[str, List[str]]:
     denials: List[str] = []
     billed: List[str] = []
+    commands: Dict[str, str] = {}
     for value in values:
         if not isinstance(value, dict):
             continue
-        raw = value.get("permission_denials")
-        if isinstance(raw, list):
-            denials = [
-                str(item.get("tool_name") or item.get("toolName") or "tool") if isinstance(item, dict) else "tool"
-                for item in raw
-            ]
+        data = value.get("data")
+        if isinstance(data, dict) and value.get("type") == "tool.execution_start":
+            arguments = data.get("arguments")
+            target = (arguments.get("command") or arguments.get("path")) if isinstance(arguments, dict) else None
+            label = f"{data.get('toolName') or 'tool'}: {target}" if isinstance(target, str) else str(data.get("toolName") or "tool")
+            commands[str(data.get("toolCallId"))] = label
+        if isinstance(data, dict) and value.get("type") == "tool.execution_complete" and data.get("success") is False:
+            result = data.get("result")
+            content = result.get("content") if isinstance(result, dict) else result
+            error = data.get("error")
+            denied = isinstance(error, dict) and error.get("code") == "denied"
+            if denied or (isinstance(content, str) and content.lstrip().startswith("Permission")):
+                denials.append(commands.get(str(data.get("toolCallId")), str(data.get("toolName") or "tool")))
+        for call in value.get("tool_calls") or [] if value.get("role") == "assistant" else []:
+            function = call.get("function") if isinstance(call, dict) else None
+            if isinstance(function, dict):
+                try:
+                    arguments = json.loads(function.get("arguments") or "{}")
+                except ValueError:
+                    arguments = {}
+                command = arguments.get("command") if isinstance(arguments, dict) else None
+                name = str(function.get("name") or "tool")
+                commands[str(call.get("id"))] = f"{name}: {command}" if isinstance(command, str) else name
+        content = value.get("content")
+        if value.get("role") == "tool" and isinstance(content, str) and "was denied by permission rule" in content:
+            denials.append(commands.get(str(value.get("tool_call_id")), "tool"))
+        part = value.get("part")
+        state = part.get("state") if isinstance(part, dict) and value.get("type") == "tool_use" else None
+        if isinstance(state, dict) and state.get("status") == "error" and str(state.get("error", "")).startswith("Permission denied"):
+            command = (state.get("input") or {}).get("command") if isinstance(state.get("input"), dict) else None
+            tool = str(part.get("tool") or "tool")
+            denials.append(f"{tool}: {command}" if isinstance(command, str) else tool)
+        for raw in (value.get("permission_denials"), value.get("denied_actions")):
+            if isinstance(raw, list):
+                denials.extend(str(item.get("tool_name") or item.get("toolName") or item.get("display_name")
+                                   or item.get("action") or item.get("tool") or "tool") if isinstance(item, dict)
+                              else item if isinstance(item, str) else "tool" for item in raw)
         usage = value.get("modelUsage")
         if isinstance(usage, dict) and usage:
             billed = sorted(str(key) for key in usage)
@@ -3348,6 +4247,60 @@ class BudgetTracker:
             return self.usage_snapshot()
 
 
+# Providers whose resume keeps the session id (measured 2026-11-04: Claude and Agy). For them, a different
+# session id after a resume means the provider did not find the session and started a new one from scratch.
+RESUME_KEEPS_SESSION_ID = ("claude", "agy")
+
+
+def lost_resume(worker: Dict[str, Any], session: Optional[str]) -> Optional[str]:
+    resume = worker.get("resume")
+    if not resume or worker["provider"] not in RESUME_KEEPS_SESSION_ID or not session or session == resume:
+        return None
+    return f"{worker['provider']} could not resume session {resume} and started session {session} instead"
+
+
+def prior_session_total(folder: Path, provider: str, session: str, skip: Path) -> Optional[Dict[str, Optional[float]]]:
+    """Latest running totals reported by an earlier worker of the same provider session in this orchestration."""
+    best: Optional[Dict[str, Any]] = None
+    for path in folder.glob("*/workers/*/outcome.json"):
+        if path == skip:
+            continue
+        outcome = read_optional_json(path)
+        if not isinstance(outcome, dict) or outcome.get("provider") != provider or outcome.get("sessionId") != session:
+            continue
+        if best is None or str(outcome.get("finishedAt") or "") >= str(best.get("finishedAt") or ""):
+            best = outcome
+    if best is None:
+        return None
+    metrics = best.get("metrics") if isinstance(best.get("metrics"), dict) else {}
+    return {"costUsd": number(metrics.get("totalCostUsd")), "tokens": reported_total_tokens(metrics.get("usage"))}
+
+
+def resumed_increment(
+    worker: Dict[str, Any], run_dir: Path, session: Optional[str], metrics: Dict[str, Any]
+) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Metrics the budget should count for a resumed worker, and whether the increment is confirmed.
+
+    Claude's total_cost_usd and Agy's token usage are running totals for the whole conversation, so a resumed
+    worker is charged only what it added. Without the earlier total the reported value is kept (never lower)."""
+    fields = ACCUMULATING_METRICS.get(worker["provider"], ())
+    if not worker.get("resume") or not fields or not session:
+        return metrics, None
+    prior = prior_session_total(run_dir.parent, worker["provider"], session, run_dir / "workers" / worker["id"] / "outcome.json")
+    if prior is None:
+        return metrics, "unconfirmed"
+    adjusted = dict(metrics)
+    now = {"costUsd": number(metrics.get("totalCostUsd")), "tokens": reported_total_tokens(metrics.get("usage"))}
+    for name in fields:
+        if now[name] is None or prior[name] is None or now[name] < prior[name]:
+            return metrics, "unconfirmed"
+        if name == "costUsd":
+            adjusted["totalCostUsd"] = round(now[name] - prior[name], 6)
+        else:
+            adjusted["usage"] = {"total_tokens": int(now[name] - prior[name])}
+    return adjusted, "confirmed"
+
+
 def run_worker(
     worker: Dict[str, Any],
     run_id: str,
@@ -3378,6 +4331,7 @@ def run_worker(
         "finishedAt": None,
         "durationSeconds": 0.0,
         "cwd": worker["cwd"],
+        "originCwd": worker["cwd"],
         "worktree": None,
         "resultPath": None,
         "stdoutPath": None,
@@ -3385,6 +4339,7 @@ def run_worker(
         "diffPath": None,
         "diffError": None,
         "sessionId": None,
+        "resumeIncrement": None,
         "metrics": {},
         "costCapUsd": None,
         "error": None,
@@ -3399,6 +4354,7 @@ def run_worker(
         "touchedFiles": None,
         "dirtyBefore": None,
         "sharedCheckoutWith": [],
+        "sharedChanges": {},
     }
 
     def settle(**fields: Any) -> Dict[str, Any]:
@@ -3439,6 +4395,9 @@ def run_worker(
     metrics: Dict[str, Any] = {}
     try:
         cwd = prepare_worktree(worker, run_id) if worker["isolate"] else Path(worker["cwd"])
+        kimi_rules = (worker["provider"] == "kimi" and worker["isolate"]
+                      and write_kimi_rules(cwd, worker.get("trust"), worker["mode"] == "read-only"))
+        hidden = [KIMI_RULES_PATH] if kimi_rules else []
         outcome.update(cwd=str(cwd), worktree=str(cwd) if worker["isolate"] else None)
         timeout = worker["timeoutSeconds"]
         remaining_wall = tracker.remaining_wall()
@@ -3453,8 +4412,7 @@ def run_worker(
         if not worker["isolate"]:
             root = checkout_root(cwd)
             if root is not None:
-                checkouts.enter(root, worker_id, worker["mode"])
-                before = checkout_snapshot(root, ignore=[run_dir])
+                before = checkouts.enter(root, worker_id, worker["mode"])
         state.update_worker(
             worker_id,
             {
@@ -3472,10 +4430,17 @@ def run_worker(
                     checkouts.leave(root, worker_id)
                 tracker.finish(worker_id, {})
                 return settle(status="skipped", error="stopped on request", failureKind="stopped")
-            process = start_process(args, cwd, stdin_mode, stdout_file, stderr_file, worker_environment())
+            environment = worker_environment(worker["provider"], worker.get("trust"))
+            environment["PWD"] = str(cwd)
+            if kimi_rules:
+                environment[KIMI_TRUST_ENV] = "true"
+            if worker["provider"] == "opencode":
+                environment["OPENCODE_CONFIG_CONTENT"] = opencode_config(worker.get("trust"), worker["mode"] == "read-only")
+            process = start_process(args, cwd, stdin_mode, stdout_file, stderr_file, environment)
             registry.add(process)
             outcome["pid"] = process.pid
-            state.update_worker(worker_id, {"pid": process.pid})
+            outcome["processStartTime"] = process_start_time(process.pid)
+            state.update_worker(worker_id, {"pid": process.pid, "processStartTime": outcome["processStartTime"]})
             if stdin_prompt and process.stdin is not None:
                 feed_stdin(process.stdin, worker["task"].encode("utf-8"))
             exit_code, ended = watch_process(
@@ -3484,7 +4449,7 @@ def run_worker(
             )
             close_process_job(process)
             registry.remove(process)
-        overlapped = checkouts.leave(root, worker_id) if root is not None else {}
+        overlapped, attribution = checkouts.leave(root, worker_id) if root is not None else ({}, None)
         status, result_text, values, error = classify_result(
             worker["provider"], output_format, stdout_path, result_path, exit_code, ended is not None
         )
@@ -3492,29 +4457,42 @@ def run_worker(
             error = f"worker printed nothing for {worker['idleTimeoutSeconds']}s"
         metrics = extract_metrics(values)
         details = extract_details(values)
+        if not result_text and details["permissionDenials"] and status == "failed":
+            error = "permission denied: " + ", ".join(details["permissionDenials"])
         handoff = parse_handoff(result_text)
         kind, reset_hint = classify_failure(status, error, stderr_path, result_text, ended == "stalled")
+        session = extract_session(values)
+        lost = lost_resume(worker, session) if status == "succeeded" else None
+        if lost:
+            # The provider answered from a brand new session with only the short resume brief: never let that pass as DONE.
+            status, error, kind, reset_hint = "failed", lost, "session_not_found", None
+            handoff = {key: None for key in handoff}
+            budget_metrics, increment = metrics, None
+        else:
+            budget_metrics, increment = resumed_increment(worker, run_dir, session, metrics)
         if ended == "stopped":
             status, error, kind, reset_hint = "stopped", "stopped on request", "stopped", None
+        verify = worker.get("verifyReadOnly", False)
         diff_path, diff_error = (
-            capture_diff(cwd, worker_dir, worker["isolate"]) if worker["mode"] == "write" else (None, None)
+            capture_diff(cwd, worker_dir, worker["isolate"], hidden) if worker["mode"] == "write" or verify else (None, None)
         )
         touched = dirty_before = violation = None
-        writer_nearby = any(mode == "write" for mode in overlapped.values())
-        if before is not None and root is not None and not writer_nearby:
-            after = checkout_snapshot(root, ignore=[run_dir])
-            if after is not None:
-                touched = changed_paths(before, after)[:MAX_LISTED_PATHS]
-                if worker["mode"] == "read-only":
-                    violation = bool(touched)
-                else:
-                    diff_paths = []
-                    if diff_path is not None:
-                        diff_paths = run_git(cwd, ["diff", "--name-only", "-z", "HEAD"]).decode(
-                            "utf-8", errors="surrogateescape"
-                        ).split("\0")
-                    dirty_before = sorted(set(before).intersection(diff_paths))[:MAX_LISTED_PATHS]
-        tracker.finish(worker_id, metrics)
+        shared: Dict[str, List[str]] = {}
+        if verify:
+            touched, violation = written_in_worktree(cwd, diff_error, hidden)
+        if before is not None and attribution is not None:
+            touched = attribution["own"][:MAX_LISTED_PATHS]
+            shared = dict(list(attribution["shared"].items())[:MAX_LISTED_PATHS])
+            if worker["mode"] == "read-only":
+                violation = True if touched else (None if shared else False)
+            else:
+                diff_paths = []
+                if diff_path is not None:
+                    diff_paths = run_git(cwd, ["diff", "--name-only", "-z", "HEAD"]).decode(
+                        "utf-8", errors="surrogateescape"
+                    ).split("\0")
+                dirty_before = sorted(set(before).intersection(diff_paths))[:MAX_LISTED_PATHS]
+        tracker.finish(worker_id, budget_metrics)
         return settle(
             status=status,
             exitCode=exit_code,
@@ -3524,8 +4502,9 @@ def run_worker(
             stderrPath=str(stderr_path),
             diffPath=str(diff_path) if diff_path else None,
             diffError=diff_error,
-            sessionId=extract_session(values),
+            sessionId=session,
             metrics=metrics,
+            resumeIncrement=increment,
             error=error,
             failureKind=kind,
             resetHint=reset_hint,
@@ -3533,6 +4512,7 @@ def run_worker(
             touchedFiles=touched,
             dirtyBefore=dirty_before,
             sharedCheckoutWith=sorted(overlapped),
+            sharedChanges=shared,
             **handoff,
             **details,
         )
@@ -3667,14 +4647,20 @@ def slugify(text: str, fallback: str) -> str:
     return value or fallback
 
 
-def set_current(folder: Path) -> None:
+def current_pointer_path() -> Path:
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("ALETHE_SESSION")
     home = orchestrations_home()
-    home.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(home / CURRENT_FILE, {"version": 1, "folder": str(folder), "updatedAt": now_iso()})
+    return home / "current" / session_state_filename(session) if session else home / CURRENT_FILE
+
+
+def set_current(folder: Path) -> None:
+    path = current_pointer_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(path, {"version": 1, "folder": str(folder), "updatedAt": now_iso()})
 
 
 def current_folder() -> Optional[Path]:
-    raw = read_optional_json(orchestrations_home() / CURRENT_FILE)
+    raw = read_optional_json(current_pointer_path())
     folder = raw.get("folder") if isinstance(raw, dict) else None
     if not isinstance(folder, str) or not Path(folder).is_dir():
         return None
@@ -3778,21 +4764,137 @@ def read_journal(folder: Optional[Path]) -> List[Dict[str, Any]]:
 
 def stop_payload(folder: Path) -> Dict[str, Any]:
     running = []
+    unverified = []
     for run_dir in wave_dirs(folder):
         state = read_optional_json(run_dir / "state.json")
         if not isinstance(state, dict) or state.get("status") not in ("running", "interrupted"):
             continue
+        if not isinstance(state.get("workers"), dict) or any(not isinstance(entry, dict) for entry in state["workers"].values()):
+            raise PlanError(f"invalid worker state in {run_dir / 'state.json'}; repair it before stopping recorded PIDs")
         atomic_write_text(run_dir / STOP_FILE, now_iso() + "\n")
-        for entry in state.get("workers", {}).values():
-            stop_recorded_pid(entry.get("pid"))
+        for worker_id, entry in state.get("workers", {}).items():
+            if entry.get("status") in (*RAN_STATUSES, "skipped"):
+                continue
+            outcome_path = run_dir / "workers" / worker_id / "outcome.json"
+            outcome = read_optional_json(outcome_path)
+            if outcome_path.exists() and not isinstance(outcome, dict):
+                unverified.append(entry.get("pid"))
+                continue
+            if isinstance(outcome, dict) and outcome.get("status") in (*RAN_STATUSES, "skipped"):
+                continue
+            if not stop_recorded_pid(entry.get("pid"), entry.get("processStartTime")):
+                unverified.append(entry.get("pid"))
         if effective_run_state(state)["status"] == "interrupted":
             atomic_write_json(run_dir / "state.json", effective_run_state(state))
         running.append(str(run_dir))
     return {
         "folder": str(folder),
         "stopping": running,
-        "note": "running workers stop within seconds and queued ones are skipped" if running else "nothing is running",
+        "unverifiedPids": unverified,
+        "note": ("stop requested; unverified PIDs were not signalled" if unverified else
+                 "running workers stop within seconds and queued ones are skipped" if running else "nothing is running"),
     }
+
+
+def cleanup_refusal(folder: Path, cutoff: float, protected: Sequence[Path]) -> Optional[str]:
+    if linked_path(folder):
+        return "linked directory"
+    if any(is_inside(folder, current) or is_inside(current, folder) for current in protected):
+        return "current orchestration"
+    if any(child.is_dir() and re.match(r"^\d{2,}-", child.name) and not (child / "state.json").is_file()
+           for child in folder.iterdir()):
+        return "unverified wave"
+    final = (*RAN_STATUSES, "skipped", "done")
+    for run in wave_dirs(folder):
+        if linked_path(run):
+            return "linked wave"
+        state = read_optional_json(run / "state.json")
+        if not isinstance(state, dict) or state.get("status") not in final:
+            return "unfinished wave"
+        workers = state.get("workers")
+        if not isinstance(workers, dict):
+            return "unverified workers"
+        for worker_id, worker in workers.items():
+            if not isinstance(worker, dict) or worker.get("status") not in final:
+                return "unfinished worker"
+            outcome_path = run / "workers" / worker_id / "outcome.json"
+            outcome = read_optional_json(outcome_path)
+            if outcome_path.exists() and not isinstance(outcome, dict):
+                return "unverified worker outcome"
+            outcome = outcome or {}
+            worktree = outcome.get("worktree") or worker.get("worktree")
+            if worktree:
+                if not isinstance(worktree, str) or Path(worktree).exists():
+                    return "open worktree"
+                # A missing directory may still be registered in git. Legacy records
+                # without the origin cannot prove that it has been removed.
+                origin = outcome.get("originCwd") or worker.get("originCwd")
+                if not isinstance(origin, str) or not Path(origin).is_dir():
+                    return "unverified worktree"
+                try:
+                    registered = run_git(Path(origin), ["worktree", "list", "--porcelain"]).decode("utf-8", errors="replace")
+                except PlanError:
+                    return "unverified worktree"
+                if any(line.startswith("worktree ") and Path(line[9:]).resolve() == Path(worktree).resolve()
+                       for line in registered.splitlines()):
+                    return "open worktree"
+    latest = folder.stat().st_mtime
+    def unreadable(error: OSError) -> None:
+        raise error
+
+    for directory, directories, files in os.walk(folder, followlinks=False, onerror=unreadable):
+        for name in [*directories, *files]:
+            path = Path(directory) / name
+            latest = max(latest, path.lstat().st_mtime)
+            if linked_path(path) and path.is_dir():
+                return "linked directory"
+    return "newer than cutoff" if latest >= cutoff else None
+
+
+def cleanup_current_folders(home: Path) -> List[Path]:
+    protected = []
+    for pointer in [home / CURRENT_FILE, *(home / "current").glob("*.json")]:
+        if not pointer.exists():
+            continue
+        value = read_optional_json(pointer)
+        if not isinstance(value, dict) or not isinstance(value.get("folder"), str) or not value["folder"]:
+            raise PlanError(f"cannot verify current orchestration pointer {pointer}; repair or remove it before clean")
+        protected.append(Path(value["folder"]).resolve())
+    return protected
+
+
+def clean_payload(older_than: float, yes: bool) -> Dict[str, Any]:
+    if not math.isfinite(older_than) or older_than < 0:
+        raise PlanError("--older-than must be a nonnegative number of days")
+    home = orchestrations_home().resolve()
+    protected = cleanup_current_folders(home)
+    candidates = list(home.iterdir()) if home.is_dir() else []
+    candidates += list(Path(tempfile.gettempdir()).glob("alethe-orchestrate-*"))
+    cutoff = time.time() - older_than * 86400
+    eligible, deleted, skipped = [], [], []
+    for folder in sorted(set(candidates)):
+        if not folder.is_dir() or not ((folder / ORCHESTRATION_FILE).is_file() or (folder / "state.json").is_file()):
+            continue
+        try:
+            refusal = cleanup_refusal(folder, cutoff, protected)
+            if refusal:
+                skipped.append({"folder": str(folder), "reason": refusal})
+                continue
+            eligible.append(str(folder))
+            if yes:
+                # Check again immediately before deletion; active/current folders
+                # remain protected even when their state changed during the scan.
+                protected.extend(cleanup_current_folders(home))
+                refusal = cleanup_refusal(folder, cutoff, protected)
+                if refusal:
+                    skipped.append({"folder": str(folder), "reason": refusal})
+                    continue
+                shutil.rmtree(folder)
+                deleted.append(str(folder))
+        except OSError as error:
+            skipped.append({"folder": str(folder), "reason": str(error)})
+    return {"olderThanDays": older_than, "candidates": eligible, "deleted": deleted, "skipped": skipped,
+            "note": "deleted eligible folders" if yes else "preview only; pass --yes to delete"}
 
 
 def report_target(paths: Sequence[Path]) -> Tuple[List[Path], Optional[Path]]:
@@ -3872,9 +4974,261 @@ def render_list(entries: Sequence[Dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def claude_project_folder(cwd: Path) -> Path:
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR", str(Path.home() / ".claude"))).expanduser()
+    slug = "".join(char if char.isalnum() else "-" for char in str(cwd.expanduser().resolve()))
+    return config / "projects" / slug
+
+
+def session_transcript(cwd: Path, session: Optional[str] = None) -> Optional[Path]:
+    folder = claude_project_folder(cwd)
+    if session:
+        if Path(session).name != session or "/" in session or "\\" in session:
+            raise PlanError("session must be a session id, not a path")
+        path = folder / (session + ".jsonl")
+        return path if path.is_file() else None
+    return max(folder.glob("*.jsonl"), key=lambda path: path.stat().st_mtime, default=None)
+
+
+def session_state_filename(session: str) -> str:
+    safe = re.sub(r"[^a-zA-Z0-9_-]", "-", session)[:80] or "session"
+    digest = hashlib.sha256(session.encode("utf-8")).hexdigest()[:12]
+    return f"{safe}-{digest}.json"
+
+
+def passive_state_path(session: str) -> Path:
+    return orchestrations_home() / "passive" / session_state_filename(session)
+
+
+def token_totals() -> Dict[str, Any]:
+    return {**dict.fromkeys(TOKEN_PARTS, 0), "responses": 0, "firstTimestamp": None, "lastTimestamp": None}
+
+
+def add_token_totals(total: Dict[str, Any], entry: Dict[str, Any]) -> None:
+    for field in (*TOKEN_PARTS, "responses"):
+        total[field] += entry[field]
+    for field, choose in (("firstTimestamp", min), ("lastTimestamp", max)):
+        stamps = [value for value in (total[field], entry[field]) if value is not None]
+        total[field] = choose(stamps) if stamps else None
+
+
+def transcript_anchor(handle: Any, offset: int) -> str:
+    handle.seek(max(0, offset - 256))
+    return hashlib.sha256(handle.read(min(offset, 256))).hexdigest()
+
+
+def update_session_spend(path: Path, state: Dict[str, Any]) -> bool:
+    """Read only appended complete lines. Rebuild all totals if any member was replaced."""
+    path = path.expanduser().resolve()
+    paths = [path, *sorted((path.parent / path.stem / "subagents").glob("*.jsonl"))]
+    statuses = {str(item): item.stat() for item in paths}
+    cache = state.get("spend", {})
+    reset = cache.get("transcript") != str(path) or cache.get("version") != 1
+    files = cache.get("files", {})
+    if set(files) - set(statuses):
+        reset = True
+    for name, status in statuses.items():
+        previous = files.get(name)
+        if not previous:
+            continue
+        identity = [status.st_dev, status.st_ino]
+        if (previous["identity"] != identity or status.st_size < previous["size"] or
+                (status.st_size == previous["size"] and status.st_mtime_ns != previous["mtime"])):
+            reset = True
+        elif status.st_size != previous["size"] or status.st_mtime_ns != previous["mtime"]:
+            with Path(name).open("rb") as handle:
+                if transcript_anchor(handle, previous["offset"]) != previous["anchor"]:
+                    reset = True
+    if reset:
+        cache = {"version": 1, "transcript": str(path), "files": {}, "seen": [],
+                 "lead": {}, "delegated": {}, "delegatedRuns": []}
+    changed = reset
+    seen = set(cache["seen"])
+    runs = set(cache["delegatedRuns"])
+    usage_fields = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
+    for name, status in statuses.items():
+        previous = cache["files"].get(name, {})
+        if previous.get("size") == status.st_size and previous.get("mtime") == status.st_mtime_ns:
+            continue
+        changed = True
+        offset = previous.get("offset", 0)
+        subagent = name != str(path)
+        with Path(name).open("rb") as handle:
+            handle.seek(offset)
+            while handle.tell() < status.st_size:
+                start = handle.tell()
+                line = handle.readline(status.st_size - start)
+                if not line.endswith(b"\n"):
+                    break  # Retry an unfinished line on the next invocation.
+                offset = handle.tell()
+                try:
+                    event = json.loads(line)
+                except (ValueError, UnicodeError):
+                    continue
+                if not isinstance(event, dict) or event.get("type") != "assistant":
+                    continue
+                message = event.get("message")
+                if not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
+                    continue
+                identity = message.get("id") or event.get("requestId") or f"{name}:{start}"
+                if not isinstance(identity, str) or identity in seen:
+                    continue
+                seen.add(identity)
+                delegated = subagent or event.get("isSidechain") is True
+                if delegated:
+                    run_id = Path(name).stem if subagent else str(event.get("agentId") or event.get("sessionId") or "sidechain")
+                    runs.add(run_id.removeprefix("agent-"))
+                model = message.get("model")
+                model = model if isinstance(model, str) and model else "unknown"
+                models = cache["delegated" if delegated else "lead"]
+                total = models.setdefault(model, token_totals())
+                entry = token_totals()
+                for field, raw_field in zip(TOKEN_PARTS, usage_fields):
+                    value = number(message["usage"].get(raw_field))
+                    entry[field] = int(value) if value is not None and math.isfinite(value) and value > 0 else 0
+                entry["responses"] = 1
+                stamp = timestamp(event.get("timestamp"))
+                entry["firstTimestamp"] = entry["lastTimestamp"] = stamp.astimezone(dt.timezone.utc).isoformat() if stamp else None
+                add_token_totals(total, entry)
+            cache["files"][name] = {"offset": offset, "size": status.st_size, "mtime": status.st_mtime_ns,
+                                    "identity": [status.st_dev, status.st_ino], "anchor": transcript_anchor(handle, offset)}
+    cache["seen"] = sorted(seen)
+    cache["delegatedRuns"] = sorted(runs)
+    state["spend"] = cache
+    return changed
+
+
+def transcript_price(model: str, prices: Dict[str, Any]) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
+    models = prices["models"]
+    exact = "claude/" + model.removeprefix("claude/")
+    if exact in models:
+        return exact, models[exact]
+    family = re.fullmatch(r"(?:claude-)?(opus|sonnet|haiku)(?:-\d[\d-]*)?", model)
+    alias = "claude/" + family[1] if family else None
+    return (alias, models[alias]) if alias in models else (None, None)
+
+
+def priced_token_totals(total: Dict[str, Any], price: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    input_total = sum(total[field] for field in TOKEN_PARTS if field != "outputTokens")
+    cost = 0.0 if price is not None else None
+    for field, rate in zip(TOKEN_PARTS, ("input", "cacheRead", "cacheWrite", "output")):
+        if cost is None:
+            break
+        if total[field] and (price is None or rate not in price):
+            cost = None
+            break
+        cost += total[field] * (price or {}).get(rate, 0) / TOKENS_PER_MILLION
+    return {**total, "cacheReadShare": total["cacheReadTokens"] / input_total if input_total else 0,
+            "listPriceEstimateUsd": round(cost, 8) if cost is not None else None}
+
+
+def session_spend_payload(state: Dict[str, Any], policy_path: Path) -> Dict[str, Any]:
+    prices = load_prices(policy_path)
+    cache = state.get("spend", {})
+    result: Dict[str, Any] = {"transcript": cache.get("transcript"), "currency": "USD",
+        "costLabel": "List-price estimate; a subscription yardstick, not a per-token bill",
+        "delegatedRuns": len(cache.get("delegatedRuns", []))}
+    combined: Dict[str, Any] = {}
+    for category in ("lead", "delegated", "total"):
+        raw = cache.get(category, {}) if category != "total" else combined
+        models = {}
+        total = token_totals()
+        costs = []
+        for model, tokens in raw.items():
+            price_key, price = transcript_price(model, prices)
+            entry = {**priced_token_totals(tokens, price), "priceKey": price_key}
+            models[model] = entry
+            add_token_totals(total, tokens)
+            costs.append(entry["listPriceEstimateUsd"])
+            if category != "total":
+                add_token_totals(combined.setdefault(model, token_totals()), tokens)
+        summary = priced_token_totals(total, None)
+        summary["listPriceEstimateUsd"] = round(sum(costs), 8) if all(cost is not None for cost in costs) else None
+        result[category] = {"models": models, "total": summary}
+        if not cache:
+            summary["listPriceEstimateUsd"] = None
+    return result
+
+
+def spend_payload(
+    transcript: Optional[Path] = None, session: Optional[str] = None, cwd: Optional[Path] = None,
+) -> Dict[str, Any]:
+    here = cwd or Path.cwd()
+    path = transcript
+    if path is None and session is None and os.environ.get("CLAUDE_CODE_SESSION_ID"):
+        path = session_transcript(here, os.environ["CLAUDE_CODE_SESSION_ID"])
+    path = path or session_transcript(here, session)
+    if path is None or not path.expanduser().is_file():
+        raise PlanError("no Claude transcript found; pass --transcript PATH or --session ID")
+    cache_path = passive_state_path(session or path.stem)
+    state = read_optional_json(cache_path) or {}
+    if update_session_spend(path, state):
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(cache_path, state)
+    return session_spend_payload(state, default_policy_path())
+
+
+def session_spend_text(payload: Dict[str, Any]) -> str:
+    lines = ["Claude session spend — list-price estimate (subscription yardstick, not a per-token bill)"]
+    for category in ("lead", "delegated"):
+        total = payload[category]["total"]
+        cost = total["listPriceEstimateUsd"]
+        amount = f"~${cost:.2f}" if cost is not None else "cost unknown"
+        lines.append(f"{category.capitalize()}: {amount}, {total['responses']} responses, "
+                     f"{total['cacheReadShare']:.0%} cache reads; " + ", ".join(f"{field}={total[field]:,}" for field in TOKEN_PARTS))
+        for model, entry in payload[category]["models"].items():
+            cost = entry["listPriceEstimateUsd"]
+            lines.append(f"  {model}: " + (f"~${cost:.2f}" if cost is not None else "cost unknown") +
+                         f", {entry['responses']} responses")
+    total = payload["total"]["total"]
+    cost = total["listPriceEstimateUsd"]
+    lines.append("Total: " + (f"~${cost:.2f}" if cost is not None else "cost unknown") +
+                 f"; {payload['delegatedRuns']} delegated runs; {total['firstTimestamp'] or 'unknown'} to {total['lastTimestamp'] or 'unknown'}")
+    return "\n".join(lines) + "\n"
+
+
 def mode_scope(cwd: Path) -> Path:
     cwd = cwd.expanduser().resolve()
     return checkout_root(cwd) or cwd
+
+
+def mode_rule(value: Any) -> Optional[str]:
+    if not isinstance(value, str) or len(value) > NOTE_LIMITS["note"]:
+        return None
+    text = "".join(char for char in value if ord(char) >= 32 and not 127 <= ord(char) <= 159).strip()
+    return text if text and len(text) <= NOTE_LIMITS["note"] else None
+
+
+def mode_date(value: Any) -> Optional[dt.datetime]:
+    if isinstance(value, str):
+        try:
+            stamp = timestamp(value)
+            return stamp.astimezone(dt.timezone.utc) if stamp is not None else None
+        except (ValueError, OverflowError, OSError):
+            pass
+    return None
+
+
+def sanitized_mode(raw: Dict[str, Any], now: float) -> Dict[str, Any]:
+    goal, care = raw.get("goal"), raw.get("care")
+    since = mode_date(raw.get("since"))
+    mode = {
+        "goal": goal if isinstance(goal, str) and goal in MODE_GOALS else "balanced",
+        "care": care if isinstance(care, str) and care in ("normal", "careful") else "normal",
+        "since": (since or timestamp(now)).astimezone(dt.timezone.utc).isoformat(),
+        "rules": [],
+    }
+    rules = raw.get("rules")
+    for value in rules if isinstance(rules, list) else []:
+        rule = mode_rule(value)
+        if rule and rule not in mode["rules"]:
+            mode["rules"].append(rule)
+            if len(mode["rules"]) == MAX_MODE_RULES:
+                break
+    seen = number(raw.get("seenAt"))
+    if seen is not None and seen >= 0 and timestamp(seen) is not None:
+        mode["seenAt"] = seen
+    return mode
 
 
 def read_mode_state(now: float) -> Dict[str, Any]:
@@ -3882,15 +5236,31 @@ def read_mode_state(now: float) -> Dict[str, Any]:
     raw = raw if isinstance(raw, dict) else {}
     modes = raw.get("modes") if isinstance(raw.get("modes"), dict) else {}
     everywhere = raw.get("everywhere")
-    return {
+    clean = {scope: sanitized_mode(mode, now) for scope, mode in modes.items() if isinstance(mode, dict)}
+    off_in = raw.get("offIn")
+    state = {
         "modes": {
             scope: mode
-            for scope, mode in modes.items()
-            if isinstance(mode, dict) and now - float(number(mode.get("seenAt")) or 0) < MODE_IDLE_SECONDS
+            for scope, mode in clean.items()
+            if "seenAt" in mode and now - mode["seenAt"] < MODE_IDLE_SECONDS
         },
-        "everywhere": everywhere if isinstance(everywhere, dict) else None,
-        "offIn": [scope for scope in raw.get("offIn") or [] if isinstance(scope, str)],
+        "everywhere": sanitized_mode(everywhere, now) if isinstance(everywhere, dict) else None,
+        "offIn": [scope for scope in off_in if isinstance(scope, str)] if isinstance(off_in, list) else [],
+        "passive": raw.get("passive") is not False,
     }
+    if state["everywhere"] is not None:
+        expires = mode_date(everywhere.get("expiresAt"))
+        migrate = expires is None
+        if migrate:
+            since = timestamp(state["everywhere"]["since"])
+            expires = timestamp(since.timestamp() + MODE_EVERYWHERE_DAYS * 86400) or timestamp(now + MODE_EVERYWHERE_DAYS * 86400)
+        state["everywhere"]["expiresAt"] = expires.astimezone(dt.timezone.utc).isoformat()
+        if migrate:
+            # Anchor legacy modes once; a missing date must not renew on every read.
+            save_mode_state(state)
+        if expires <= timestamp(now):
+            state["everywhere"] = None
+    return state
 
 
 def save_mode_state(state: Dict[str, Any]) -> None:
@@ -3908,9 +5278,28 @@ def effective_mode(state: Dict[str, Any], here: Path) -> Tuple[Optional[str], Op
     if matches:
         scope = max(matches, key=len)
         return scope, state["modes"][scope]
-    if state["everywhere"] and not any(covers(scope, here) for scope in state["offIn"]):
+    if any(covers(scope, here) for scope in state["offIn"]):
+        return None, None
+    if state["everywhere"]:
         return None, state["everywhere"]
+    if state.get("passive", True) and os.environ.get("ALETHE_PASSIVE") != "0":
+        return "default", {"goal": "passive", "care": "normal", "rules": []}
     return None, None
+
+
+def with_everywhere_rules(
+    state: Dict[str, Any], scope: Optional[str], mode: Optional[Dict[str, Any]]
+) -> Optional[Dict[str, Any]]:
+    if mode is None or scope in (None, "default") or not state.get("everywhere"):
+        return mode
+    global_rules = state["everywhere"].get("rules") or []
+    if not global_rules:
+        return mode
+    merged = list(mode.get("rules") or [])
+    for rule in global_rules:
+        if rule not in merged and len(merged) < MAX_MODE_RULES:
+            merged.append(rule)
+    return {**mode, "rules": merged}
 
 
 def updated_mode(
@@ -3923,7 +5312,7 @@ def updated_mode(
         mode["care"] = care
     kept = [] if clear_rules else list(mode.get("rules") or [])
     for rule in rules:
-        text = optional_note(rule, "rule", NOTE_LIMITS["note"])
+        text = mode_rule(optional_note(rule, "rule", NOTE_LIMITS["note"]))
         if text and text not in kept:
             kept.append(text)
     if len(kept) > MAX_MODE_RULES:
@@ -3945,20 +5334,30 @@ def mode_payload(
     state = read_mode_state(now)
     if everywhere:
         if action == "off":
-            state.update(everywhere=None, offIn=[])
+            state.update(everywhere=None, offIn=[], passive=False)
             save_mode_state(state)
         elif action == "on":
+            state["passive"] = True
             state["everywhere"] = updated_mode(state["everywhere"], goal, care, rules, clear_rules)
+            state["everywhere"]["since"] = timestamp(now).isoformat()
+            state["everywhere"]["expiresAt"] = timestamp(now + MODE_EVERYWHERE_DAYS * 86400).isoformat()
             save_mode_state(state)
-        return {"everywhere": state["everywhere"]}
+        return {"everywhere": state["everywhere"], "passive": state["passive"],
+                "expiresAt": state["everywhere"].get("expiresAt") if state["everywhere"] is not None else None}
     scope = str(mode_scope(cwd))
     if action == "show":
         found, mode = effective_mode(state, Path(scope))
-        source = None if mode is None else "project" if found else "everywhere"
-        return {"scope": scope, "on": mode is not None, "source": source, **(mode or {})}
+        mode = with_everywhere_rules(state, found, mode)
+        source = "off" if mode is None else "default" if found == "default" else "project" if found else "everywhere"
+        reason = source
+        if mode is None:
+            reason = ("project off" if any(covers(entry, Path(scope)) for entry in state["offIn"]) else
+                      "ALETHE_PASSIVE=0" if os.environ.get("ALETHE_PASSIVE") == "0" else "everywhere off")
+        return {"scope": scope, "on": mode is not None, "source": source, "reason": reason,
+                "passive": mode is not None and mode.get("goal") == "passive", **(mode or {})}
     if action == "off":
         state["modes"].pop(scope, None)
-        if state["everywhere"] and scope not in state["offIn"]:
+        if scope not in state["offIn"]:
             state["offIn"].append(scope)
         save_mode_state(state)
         return {"scope": scope, "on": False}
@@ -3982,6 +5381,19 @@ def mode_reminder(mode: Dict[str, Any], everywhere: bool) -> str:
     rules = [rule for rule in mode.get("rules") or [] if isinstance(rule, str)]
     if rules:
         parts.append("User rules: " + "; ".join(rules) + ".")
+    if goal == "max":
+        parts.append(
+            f"Commands: {runner_command()} <command>. "
+            "Under max, delegation is the default. Before your first tool call on each request, write one line: "
+            "'Alethe: N units -> who does each'. Stay direct only for one file, one obvious edit or about 5 tool calls. "
+            "For anything larger, delegate every bounded unit (reading, research, batch edits with a check, tests, audits) "
+            "through new, run --detach and wait, and keep only decisions, design and integration. "
+            "Another skill or spec keeps its steps and gates, but those steps are still units, as in the skill's Join mid-task section. "
+            "The Agent tool's limit on spawning covers that tool only; these are CLI workers. "
+            "A user rule that says to go ahead is the approval the skill asks for. "
+            "'/alethe off' turns this off here."
+        )
+        return " ".join(parts)
     if goal == "freestyle":
         parts.append(MODE_FREESTYLE + " '/alethe off' turns this off here.")
         return " ".join(parts)
@@ -3993,28 +5405,220 @@ def mode_reminder(mode: Dict[str, Any], everywhere: bool) -> str:
     return " ".join(parts)
 
 
+def runner_command() -> str:
+    """How the lead should call this runner: the interpreter running the hook, isolated (-I).
+
+    A bare python3 is missing on many Windows installs (or is the Store stub); sys.executable is the
+    interpreter that already works here, and -I keeps the current folder and PYTHON* variables out.
+    """
+    interpreter = sys.executable or "python3"
+    quoted = f'"{interpreter}"' if " " in interpreter or os.name == "nt" else interpreter
+    return f'{quoted} -I "{Path(__file__).resolve()}"'
+
+
 def hook_stdin() -> str:
     stream = getattr(sys.stdin, "buffer", None)
     if stream is None:
-        return sys.stdin.read()
-    return stream.read().decode("utf-8", errors="replace")
+        return sys.stdin.read().lstrip("\ufeff")
+    # Windows shells may prefix stdin with a UTF-8 BOM, which json.loads rejects.
+    return stream.read().decode("utf-8-sig", errors="replace")
 
 
 def hook_output(stdin_text: str) -> str:
+    if os.environ.get(WORKER_ENV_FLAG) == "1":
+        return ""
     try:
         event = json.loads(stdin_text) if stdin_text.strip() else {}
         cwd = Path(event.get("cwd") or os.getcwd()) if isinstance(event, dict) else Path(os.getcwd())
+        event_name = event.get("hook_event_name", "UserPromptSubmit")
+        if event_name not in ("UserPromptSubmit", "PostToolUse"):
+            return ""
         now = time.time()
         state = read_mode_state(now)
         scope, mode = effective_mode(state, cwd.expanduser().resolve())
         if mode is None:
             return ""
-        if scope is not None and now - float(number(mode.get("seenAt")) or 0) > MODE_REFRESH_SECONDS:
+        if scope not in (None, "default") and now - float(number(mode.get("seenAt")) or 0) > MODE_REFRESH_SECONDS:
             mode["seenAt"] = now
             save_mode_state(state)
-        return mode_reminder(mode, scope is None) + "\n"
+        if mode.get("goal") == "passive":
+            return passive_hook(event, cwd, mode, now)
+        mode = with_everywhere_rules(state, scope, mode)
+        return mode_reminder(mode, scope is None) + "\n" if event_name == "UserPromptSubmit" else ""
     except Exception:  # A hook must never block the user's prompt.
         return ""
+
+
+def file_signature(path: Path) -> Optional[List[int]]:
+    try:
+        status = path.stat()
+        return [status.st_mtime_ns, status.st_size, status.st_dev, status.st_ino]
+    except OSError:
+        return None
+
+
+def passive_usage(
+    state: Dict[str, Any], policy_path: Path, now: float, scan: bool,
+) -> Tuple[Dict[str, Any], bool]:
+    """Scan Codex sessions only for a due check; otherwise inspect its last known file."""
+    check = state.setdefault("check", {})
+    reading = check.get("codexReading")
+    source = Path(reading["source"]) if reading and reading.get("source") else None
+    signature = file_signature(source) if source else None
+    usage_signature = file_signature(policy_path.with_name(USAGE_FILE))
+    changed = scan or signature != check.get("codexSignature") or usage_signature != check.get("usageSignature")
+    if scan or (source and signature != check.get("codexSignature")):
+        reading = codex_quota(path=None if scan else source)
+        check["codexReading"] = reading
+        source = Path(reading["source"]) if reading and reading.get("source") else None
+        check["codexSignature"] = file_signature(source) if source else None
+    if changed or "readings" not in check:
+        readings = saved_usage(policy_path)
+        if reading:
+            readings["codex"] = reading
+        check["readings"] = readings
+        check["usageSignature"] = usage_signature
+    usage = usage_payload(policy_path, refresh=False, now=dt.datetime.fromtimestamp(now, dt.timezone.utc),
+                          readings=check["readings"])
+    previous = check.get("quotaState", {})
+    current = {}
+    transition = False
+    for provider in passive_quota_providers(usage):
+        for name, window in usage["providers"][provider]["windows"].items():
+            key = provider + "/" + name
+            flags = {"low": window["low"] and not window["stale"],
+                     "blocked": window["blocked"] and not window["stale"], "reset": window["reset"],
+                     "resetsAt": window["resetsAt"], "usedPercent": window["usedPercent"]}
+            old = previous.get(key, {})
+            if old:
+                transition |= any(flags[field] and not old.get(field) for field in ("low", "blocked", "reset"))
+                transition |= (flags["resetsAt"] != old.get("resetsAt") and
+                               flags["usedPercent"] < old.get("usedPercent", 0))
+            elif "quotaState" in check:
+                transition |= flags["low"] or flags["blocked"]
+            current[key] = flags
+    check["quotaState"] = current
+    return usage, bool(transition)
+
+
+PASSIVE_PROVIDER_LABELS = {"codex": "Codex", "claude": "Claude", "agy": "Antigravity"}
+
+
+def passive_quota_providers(usage: Dict[str, Any]) -> List[str]:
+    """Codex and Claude always; Antigravity only once it has a reading, so it adds no noise without it."""
+    providers = ["codex", "claude"]
+    agy = usage["providers"].get("agy")
+    if agy and not agy["missing"]:
+        providers.append("agy")
+    return providers
+
+
+def passive_quota_text(usage: Dict[str, Any], prices: Dict[str, Any], settings: Dict[str, Any]) -> str:
+    parts = []
+    for provider in passive_quota_providers(usage):
+        windows = usage["providers"][provider]["windows"]
+        labels = []
+        available = []
+        # Without a reading, name the usual 5h and week windows as unknown.
+        for name in [name for name in MAIN_QUOTA_WINDOWS if name in windows] or MAIN_QUOTA_WINDOWS[:2]:
+            window = windows.get(name)
+            known = window is not None and not window["stale"] and not window["reset"]
+            label = f"{name} {window['usedPercent']:g}%" if known else f"{name} unknown"
+            stamp = timestamp(window["resetsAt"]) if known else None
+            if stamp:
+                # A short window resets within hours; a longer one needs the date, not only the weekday.
+                label += stamp.astimezone().strftime(" (resets %H:%M)" if name == "5h" else " (resets %a %b %d %H:%M)")
+            labels.append(label)
+            available.append(known and not window["low"] and not window["blocked"])
+        text = PASSIVE_PROVIDER_LABELS.get(provider, provider) + " " + ", ".join(labels)
+        # Spare room is worth spending only on a subscription worker the user prefers; the lead's own
+        # Claude is never "spare", and an API-billed provider costs money per token.
+        if (provider != "claude" and provider in settings["prefer"] and all(available)
+                and prices["billing"].get(provider, "subscription") == "subscription"):
+            text += ": room to spare, hand it bounded units"
+        if usage["providers"][provider]["blocked"] and not usage["providers"][provider]["stale"]:
+            text += ": blocked, ask before using"
+        elif usage["providers"][provider]["low"] and not usage["providers"][provider]["stale"]:
+            text += ": low, ask before using"
+        parts.append(text + ".")
+    return " ".join(parts)
+
+
+def passive_spend_line(payload: Dict[str, Any], quota_text: str) -> str:
+    lead = payload["lead"]["total"]
+    if not lead["responses"]:
+        # A new session's transcript has no responses yet: nothing to estimate, so say so plainly.
+        return f"Alethe passive: this session has no lead responses yet, {payload['delegatedRuns']} delegated runs. {quota_text}"
+    cost = lead["listPriceEstimateUsd"]
+    amount = f"~${cost:.2f} list" if cost is not None else "list-price estimate unknown"
+    models = ", ".join(model.removeprefix("claude-") for model in payload["lead"]["models"]) or "model unknown"
+    return (f"Alethe passive: this session {amount} on {models} ({lead['cacheReadShare']:.0%} cache reads), "
+            f"{payload['delegatedRuns']} delegated runs. {quota_text}")
+
+
+def passive_brief(settings: Dict[str, Any]) -> str:
+    return (
+        f"Use the alethe skill; commands: {runner_command()} <command>. "
+        "Alethe passive: work normally, without a playbook/plan/waves unless asked. Autonomously delegate cheaper "
+        "bounded scouting, checked edits, tests or finished-diff reviews; keep small/ambiguous/design/coupled "
+        "work and integration. Honor billing/passive.prefer: Codex first with fresh 5h/week (or month) below "
+        "quota.criticalThreshold; unused subscription quota expires. Use one-worker economy via "
+        "new/run --detach/wait; pin model/effort. If low/context-bound, use cheaper Agent haiku/sonnet. "
+        "Announce delegation in one line. Auto-delegate only to fresh-room subscription workers (default billing); "
+        "API/unknown/stale needs approval. "
+        f"Ask above {settings['askAboveWorkers']} parallel workers, on low providers, higher cost or past quota.stopAt. "
+        "Suggest /model sonnet once as routine spend climbs; user chooses. "
+        "/alethe off: project; /alethe off everywhere: all."
+    )
+
+
+def passive_hook(event: Dict[str, Any], cwd: Path, mode: Dict[str, Any], now: float) -> str:
+    session = event.get("session_id")
+    transcript = Path(event["transcript_path"]).expanduser() if event.get("transcript_path") else None
+    session = str(session or (transcript.stem if transcript else "cwd:" + str(cwd.resolve())))
+    cache_path = passive_state_path(session)
+    state = read_optional_json(cache_path) or {}
+    before = copy.deepcopy(state)
+    settings = playbook_settings()["passive"]
+    check = state.setdefault("check", {})
+    check["checkEveryMinutes"] = settings["checkEveryMinutes"]
+    prompt = event.get("hook_event_name", "UserPromptSubmit") == "UserPromptSubmit"
+    first = prompt and not check.get("briefPrinted")
+    check.setdefault("lastPrinted", now)
+    timed = now - check["lastPrinted"] >= settings["checkEveryMinutes"] * 60
+    if transcript is None:
+        transcript = session_transcript(cwd, event.get("session_id"))
+    if transcript is not None and transcript.is_file():
+        update_session_spend(transcript, state)
+    payload = session_spend_payload(state, default_policy_path())
+    cost = payload["lead"]["total"]["listPriceEstimateUsd"]
+    step = int(cost / settings["spendStepUsd"]) if cost is not None else 0
+    spent = step > check.get("spendStep", step)
+    usage, transition = passive_usage(state, default_policy_path(), now, scan=first or timed or spent)
+    due = first or timed or spent or transition
+    output = ""
+    if due:
+        quota_text = passive_quota_text(usage, load_prices(default_policy_path()), settings)
+        output = passive_spend_line(payload, quota_text)
+        if first:
+            output = passive_brief(settings) + "\n" + output
+            check["briefPrinted"] = True
+        if mode.get("care") == "careful":
+            output += " Careful: " + MODE_CAREFUL + "."
+        rules = [rule for rule in mode.get("rules", []) if isinstance(rule, str)]
+        if rules:
+            output += " User rules: " + "; ".join(rules) + "."
+        check.update(lastPrinted=now, spendStep=step)
+    else:
+        check.setdefault("spendStep", step)
+    if state != before:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(cache_path, state)
+    if not output:
+        return ""
+    if not prompt:
+        return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": output}}) + "\n"
+    return output + "\n"
 
 
 def task_text(worker: Dict[str, Any]) -> str:
@@ -4028,9 +5632,28 @@ def dirty_checkout(cwd: str) -> bool:
         return False
 
 
+def unseeded_changes(cwd: str, seed_paths: Sequence[str]) -> List[str]:
+    root = checkout_root(Path(cwd))
+    if root is None:
+        return []
+    try:
+        status = run_git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=no"], timeout=60)
+    except PlanError:
+        return []
+    seeds = [seed.rstrip("/") for seed in seed_paths]
+    return [path for path in porcelain_paths(status)
+            if not any(path == seed or path.startswith(seed + "/") for seed in seeds)]
+
+
 def plan_warnings(plan: Dict[str, Any]) -> List[str]:
     workers = plan["workers"]
-    warnings: List[str] = []
+    warnings: List[str] = list(plan.get("phaseWarnings", []))
+    for item in plan.get("decisions", []):
+        warnings.append(
+            f"{item['worker']}: effort {item['effort']} is not available ({item['reason']}); run refuses this plan "
+            f"until the user picks a provider, effort or model from decisions, or {item['askSeconds']} seconds pass "
+            f"and you {item['defaultLabel']}"
+        )
     blind = []
     for worker in workers:
         label = Path(worker["command"]).stem if worker["provider"] == "custom" else worker["provider"]
@@ -4051,6 +5674,12 @@ def plan_warnings(plan: Dict[str, Any]) -> List[str]:
         )
     for worker in workers:
         name = worker["id"]
+        if worker.get("verifyReadOnly"):
+            warnings.append(
+                f"{name}: {worker.get('adapter') or worker['provider']} cannot enforce read-only, so it runs in a disposable "
+                "worktree and the runner checks with git status that it wrote nothing; check its worktree and "
+                "checkoutGuard with git status and git diff yourself before using its answer"
+            )
         if worker["provider"] == "agy" and worker["idleTimeoutSeconds"] is not None:
             warnings.append(f"{name}: agy only emits JSON at completion; idleTimeoutSeconds is ignored")
         custom_args = worker.get("args", []) if worker["provider"] == "custom" else []
@@ -4058,13 +5687,19 @@ def plan_warnings(plan: Dict[str, Any]) -> List[str]:
             warnings.append(
                 f"{name} runs on {worker['provider']}'s default model, which may be its most expensive; set a tier or a model"
             )
-        if worker["provider"] == "kimi" and worker["mode"] == "read-only":
+        if worker["provider"] == "claude" and worker["mode"] == "read-only" and worker["mcp"] and str(worker["model"] or "").lower() == "haiku":
             warnings.append(
-                f"{name}: Kimi runs prompts with every permission, so read-only rests on the worker contract; "
-                "the runner checks the checkout afterwards"
+                f"{name}: Claude Code bills the haiku alias as Sonnet in plan mode, which read-only workers with mcp: true use; "
+                "set the full model id, such as claude-haiku-5-5, to be billed as Haiku"
             )
-        if worker["provider"] == "kimi" and worker["mode"] == "write" and not worker["isolate"]:
-            warnings.append(f"{name}: Kimi writes without asking; give it isolate: true")
+        if worker["mode"] == "write" and not worker["isolate"] and worker["provider"] not in CONFINED_PROVIDERS:
+            cli = worker.get("adapter") or (Path(worker["command"]).stem if worker["provider"] == "custom" else worker["provider"])
+            approves = (", approves every tool, gets the denied commands only in a worktree"
+                        if worker["provider"] == "kimi" else "")
+            warnings.append(
+                f"{name}: {cli} is not confined to its cwd{approves} and writes straight into your checkout; "
+                "give it isolate: true so it works in a worktree that checkoutGuard watches"
+            )
         if (
             worker["provider"] in ("codex", "claude")
             and not worker["mcp"]
@@ -4075,6 +5710,14 @@ def plan_warnings(plan: Dict[str, Any]) -> List[str]:
             warnings.append(
                 f"{name} writes in a checkout with uncommitted changes, so its diff will include them; "
                 "use isolate: true or commit first"
+            )
+        unseeded = unseeded_changes(worker["cwd"], worker["seedPaths"]) if worker["isolate"] else []
+        if unseeded:
+            shown = listed(unseeded) if len(unseeded) <= 3 else f"{', '.join(unseeded[:3])} and {len(unseeded) - 3} more"
+            warnings.append(
+                f"{name} runs in a worktree made from HEAD, so it will not see "
+                f"{counted(len(unseeded), 'uncommitted path')} of its checkout ({shown}); "
+                "commit them or list the ones it needs in seedPaths"
             )
     return warnings
 
@@ -4127,7 +5770,12 @@ def detach_run(
 ) -> Dict[str, Any]:
     if os.environ.get(WORKER_ENV_FLAG):
         raise PlanError("this process is an orchestration worker, and workers cannot start orchestrations")
-    plan = validate_plan(read_json(plan_path), plan_path.resolve(), load_policy(policy_path), strategy)
+    orchestration = run_dir.parent if run_dir and (run_dir.parent / ORCHESTRATION_FILE).is_file() else None
+    plan = validate_plan(read_json(plan_path), plan_path.resolve(), load_policy(policy_path), strategy,
+                         policy_path, orchestration)
+    refusal = decision_refusal(plan)
+    if refusal:
+        raise PlanError(refusal)
     if not allow_low_quota:
         refuse_low_quota(plan["workers"], policy_path)
     target = (run_dir or default_run_dir()).expanduser().resolve()
@@ -4194,9 +5842,12 @@ def run_batch(
 ) -> int:
     if os.environ.get(WORKER_ENV_FLAG):
         raise PlanError("this process is an orchestration worker, and workers cannot start orchestrations")
-    plan = validate_plan(
-        read_json(plan_path), plan_path.resolve(), load_policy(policy_path), strategy_override, policy_path
-    )
+    orchestration = requested_run_dir.parent if requested_run_dir and (requested_run_dir.parent / ORCHESTRATION_FILE).is_file() else None
+    plan = validate_plan(read_json(plan_path), plan_path.resolve(), load_policy(policy_path),
+                         strategy_override, policy_path, orchestration)
+    refusal = decision_refusal(plan)
+    if refusal:
+        raise PlanError(refusal)
     if not (allow_low_quota or background):
         refuse_low_quota(plan["workers"], policy_path)
     started = dt.datetime.now(dt.timezone.utc)
@@ -4238,6 +5889,7 @@ def run_batch(
             "provider": worker["provider"],
             "status": "queued",
             "cwd": worker["cwd"],
+            "originCwd": worker["cwd"],
             "worktree": None,
         }
         for worker in plan["workers"]
@@ -4263,10 +5915,12 @@ def run_batch(
             "workers": initial_workers,
         },
     )
+    guard_roots = guarded_checkouts(plan["workers"])
+    guard_before = {root: guard_snapshot(Path(root), [run_dir]) for root in guard_roots}
     help_cache: Dict[str, str] = {}
     help_lock = threading.Lock()
     registry = ProcessRegistry()
-    checkouts = CheckoutRegistry()
+    checkouts = CheckoutRegistry(ignore=[run_dir])
     tracker = BudgetTracker(plan["budget"], outer, plan["maxConcurrent"], len(plan["workers"]), state)
     state.update_budget(tracker.usage())
     previous_signals = install_interruption_handlers()
@@ -4314,7 +5968,8 @@ def run_batch(
     except (OSError, PlanError):
         pass
     budget_usage = tracker.usage()
-    state.finish(status, {"budgetUsage": budget_usage})
+    guard = checkout_guard(guard_roots, guard_before, [run_dir], plan["workers"], outcomes)
+    state.finish(status, {"budgetUsage": budget_usage, "checkoutGuard": guard})
     print(
         json.dumps(
             {
@@ -4322,6 +5977,7 @@ def run_batch(
                 "runDir": str(run_dir),
                 "budget": plan["budget"],
                 "budgetUsage": budget_usage,
+                "checkoutGuard": guard,
                 "workers": outcomes,
             },
             ensure_ascii=False,
@@ -4360,6 +6016,7 @@ def plan_payload(
                 "requestedProvider": worker["requestedProvider"],
                 "provider": worker["provider"],
                 "command": Path(worker["command"]).stem if worker["provider"] == "custom" else None,
+                "adapter": worker.get("adapter"),
                 "switched": worker["provider"] != worker["requestedProvider"],
                 "routingNote": worker["routingNote"],
                 "tier": worker["tier"],
@@ -4367,7 +6024,9 @@ def plan_payload(
                 "effort": worker["effort"] or flag_value(custom_args, "--effort"),
                 "modelNote": worker["modelNote"],
                 "mode": worker["mode"],
+                "verifyReadOnly": worker.get("verifyReadOnly", False),
                 "isolate": worker["isolate"],
+                "resume": worker.get("resume"),
                 "seedPaths": worker["seedPaths"],
                 "timeoutSeconds": worker["timeoutSeconds"],
                 "effectiveTimeoutSeconds": effective_timeout,
@@ -4413,6 +6072,7 @@ def plan_payload(
         ),
         "listPriceEstimate": {"label": advisory["label"], "asOf": advisory["asOf"]},
         "quotaForecast": advisory["quotaForecast"],
+        "decisions": plan.get("decisions", []),
         "warnings": plan_warnings(plan) + advisory["warnings"],
     }
 
@@ -4578,6 +6238,8 @@ def collect_run(run_dir: Path) -> Dict[str, Any]:
                 "costByModel": metrics.get("costByModel", {}),
                 "quotaError": outcome.get("quotaError"),
                 "costUsd": number(metrics.get("totalCostUsd")),
+                "resume": intent.get("resume"),
+                "incremental": None,
                 "sessionId": outcome.get("sessionId"),
                 "worktree": outcome.get("worktree"),
                 "summary": handoff["workerSummary"] or result_summary(result_path),
@@ -4590,6 +6252,7 @@ def collect_run(run_dir: Path) -> Dict[str, Any]:
                 "readOnlyViolation": outcome.get("readOnlyViolation"),
                 "touchedFiles": outcome.get("touchedFiles"),
                 "dirtyBefore": outcome.get("dirtyBefore"),
+                "sharedChanges": outcome.get("sharedChanges") if isinstance(outcome.get("sharedChanges"), dict) else {},
                 "costCapUsd": number(outcome.get("costCapUsd")),
                 "diffError": outcome.get("diffError"),
                 "mark": mark.get("mark"),
@@ -4623,6 +6286,7 @@ def collect_run(run_dir: Path) -> Dict[str, Any]:
         "wallSeconds": wall,
         "budget": state.get("budget") if isinstance(state.get("budget"), dict) else {},
         "budgetUsage": usage,
+        "checkoutGuard": state.get("checkoutGuard") if isinstance(state.get("checkoutGuard"), dict) else None,
         "workers": workers,
     }
 
@@ -4641,6 +6305,13 @@ def concerns(worker: Dict[str, Any]) -> List[str]:
     if worker["readOnlyViolation"]:
         touched = list(worker["touchedFiles"] or [])[:5]
         reasons.append(f"it changed the checkout while read-only ({listed(touched)})")
+    shared = worker.get("sharedChanges") or {}
+    if shared:
+        others = sorted({name for names in shared.values() for name in names})
+        reasons.append(
+            f"{counted(len(shared), 'path')} changed while it shared the checkout with {listed(others)} "
+            f"({listed(list(shared)[:5])}); check which of them made each"
+        )
     if worker.get("quotaError"):
         reasons.append(f"quota cache failed: {worker['quotaError']}")
     denials = worker["permissionDenials"]
@@ -4688,10 +6359,53 @@ def summed(values: Sequence[Any]) -> Optional[float]:
     return sum(known) if known else None
 
 
+# Provider CLIs differ in what a resumed session reports. Claude's total_cost_usd and the agy token usage are
+# running totals for the whole conversation, so summing them per worker counts the earlier turns again.
+# Measured 2026-11-04: Claude cost accumulates (tokens do not); agy tokens accumulate. Others: not known.
+ACCUMULATING_METRICS = {"claude": ("costUsd",), "agy": ("tokens",)}
+
+
+def apply_resume_increments(workers: Sequence[Dict[str, Any]]) -> None:
+    """Turn the running totals of resumed workers into increments, in order, without inventing numbers.
+
+    Sets worker["incremental"] to "confirmed" (value is now this worker's own spend), "unconfirmed" (it continued
+    a session whose earlier total this report cannot see, so its figures may include earlier spend) or None.
+    The value as the provider reported it stays in worker["costUsdReported"] / worker["tokensReported"].
+    """
+    totals: Dict[Any, Dict[str, Any]] = {}
+    for worker in workers:
+        worker["costUsdReported"] = worker["costUsd"]
+        worker["tokensReported"] = worker["tokens"]
+        session, provider = worker.get("sessionId"), worker.get("provider")
+        if not session or worker["status"] not in RAN_STATUSES:
+            continue
+        fields = ACCUMULATING_METRICS.get(provider, ())
+        key = (provider, session)
+        earlier = totals.get(key)
+        if earlier is None:
+            if worker.get("resume"):
+                worker["incremental"] = "unconfirmed"
+            totals[key] = {name: worker[name] for name in ("costUsd", "tokens")}
+            continue
+        reported = {name: worker[name] for name in ("costUsd", "tokens")}
+        if not fields:
+            worker["incremental"] = "unconfirmed"
+        else:
+            worker["incremental"] = "confirmed"
+            for name in fields:
+                now, before = reported[name], earlier[name]
+                if now is None or before is None or now < before:
+                    worker["incremental"] = "unconfirmed"
+                else:
+                    worker[name] = round(now - before, 6)
+        totals[key] = reported
+
+
 def build_report(run_dirs: Sequence[Path], folder: Optional[Path] = None) -> Dict[str, Any]:
     meta = orchestration_meta(folder)
     runs = sorted((collect_run(path) for path in run_dirs), key=lambda run: run["startedAt"] or "")
     workers = [worker for run in runs for worker in run["workers"]]
+    apply_resume_increments(workers)
     ran = [
         worker
         for worker in workers
@@ -4759,6 +6473,8 @@ def build_report(run_dirs: Sequence[Path], folder: Optional[Path] = None) -> Dic
             "costUsd": summed([worker["costUsd"] for worker in workers]),
             "costReportedBy": sorted({w["label"] for w in workers if w["costUsd"] is not None}),
             "costNotReportedBy": silent("costUsd"),
+            "resumedIncremental": [w["id"] for w in workers if w["incremental"] == "confirmed"],
+            "resumedUnconfirmed": [w["id"] for w in workers if w["incremental"] == "unconfirmed"],
             "transcriptBytes": sum(worker["transcriptBytes"] for worker in workers),
             "resultBytes": sum(worker["resultBytes"] for worker in workers),
             "changes": {
@@ -4779,6 +6495,12 @@ def build_report(run_dirs: Sequence[Path], folder: Optional[Path] = None) -> Dic
         "byProvider": by_provider,
         "runs": runs,
         "followUps": {
+            "checkouts": [
+                {"runDir": run["runDir"], **entry}
+                for run in runs
+                for entry in (run["checkoutGuard"] or {}).get("roots", [])
+                if entry.get("status") in ("changed", "unverified")
+            ],
             "worktrees": [
                 {"worker": w["id"], "path": w["worktree"], "diff": w["diff"]}
                 for w in workers
@@ -4945,6 +6667,8 @@ def verb_for(names: Sequence[str], singular: str, plural: str) -> str:
 def mode_text(worker: Dict[str, Any]) -> str:
     if worker["mode"] == "write":
         return "write, worktree" if worker["isolate"] else "write"
+    if worker["mode"] == "read-only" and worker.get("worktree"):
+        return "read, checked in worktree"
     return "read" if worker["mode"] == "read-only" else "-"
 
 
@@ -5013,6 +6737,16 @@ def render_markdown(report: Dict[str, Any]) -> str:
     if totals["costNotReportedBy"]:
         cost += f"; {verb_for(totals['costNotReportedBy'], 'reports', 'report')} no cost"
     lines.append(f"- **Cost:** {cost}")
+    if totals["resumedIncremental"]:
+        lines.append(
+            f"- **Resumed sessions:** {counted(len(totals['resumedIncremental']), 'worker')} counted as the increment "
+            "over the earlier turns of the same session (providers report running totals)"
+        )
+    if totals["resumedUnconfirmed"]:
+        lines.append(
+            f"- **Incremental not confirmed:** {listed(totals['resumedUnconfirmed'])} continued a session whose earlier "
+            "spend this report cannot see, so their figures may include it"
+        )
     lines.append(
         f"- **Lead context:** {human_bytes(totals['transcriptBytes'])} of worker transcripts stayed on disk, "
         f"{human_bytes(totals['resultBytes'])} of results to read"
@@ -5093,6 +6827,10 @@ def render_markdown(report: Dict[str, Any]) -> str:
                 detail.append(f"No diff: {cell(worker['diffError'])}.")
             if worker["readOnlyViolation"]:
                 detail.append(f"Changed while read-only: {cell(listed(list(worker['touchedFiles'] or [])[:5]))}.")
+            if worker.get("sharedChanges"):
+                shared = worker["sharedChanges"]
+                others = sorted({name for names in shared.values() for name in names})
+                detail.append(f"Changed beside {cell(listed(others))}, author unclear: {cell(listed(list(shared)[:5]))}.")
             if worker["permissionDenials"]:
                 denied = listed(sorted(set(worker["permissionDenials"])))
                 detail.append(f"Denied {counted(len(worker['permissionDenials']), 'tool call')} ({cell(denied)}).")
@@ -5137,6 +6875,13 @@ def render_markdown(report: Dict[str, Any]) -> str:
         if item["resume"]:
             text += f". Resume {item['provider']} session `{item['resume']}` with the rescue strategy"
         todo.append(text + ".")
+    for item in follow["checkouts"]:
+        found = (f"{counted(item['changedCount'], 'path')} changed during the wave" if item["status"] == "changed"
+                 else "could not be compared")
+        todo.append(
+            f"- Check `{item['root']}` with git status and git diff before integrating: {found}, and "
+            f"{listed(item['workers'])} cannot be confined to a worktree. Ask the user before keeping or discarding."
+        )
     for item in follow["worktrees"]:
         changed = f": {change_text(item['diff'])}" if item["diff"] else ", no changes"
         todo.append(f"- Review worktree `{item['path']}` from `{item['worker']}`{changed}. Remove it once handled.")
@@ -5192,6 +6937,9 @@ def render_status(report: Dict[str, Any]) -> str:
             why = item["error"] or "; ".join(item["reasons"]) or item["status"]
             items.append(f"{item['worker']} ({why[:90]})")
         lines.append("Needs attention: " + "; ".join(items))
+    if follow["checkouts"]:
+        lines.append("Check with git status/diff: " + ", ".join(
+            f"{item['root']} ({item['status']})" for item in follow["checkouts"]))
     if follow["worktrees"]:
         lines.append("Open worktrees: " + ", ".join(item["worker"] for item in follow["worktrees"]))
     value = totals["value"]
@@ -5298,6 +7046,7 @@ def doctor_payload(policy_path: Path) -> Dict[str, Any]:
     return {
         "usage": usage,
         "usageSummary": usage_summary(usage),
+        "mode": mode_payload("show", Path.cwd(), None, None, [], False),
         "skill": {"version": skill_version(), "path": str(Path(__file__).resolve().parent.parent)},
         "python": {"version": sys.version.split()[0], "ok": python_ok},
         "policyPath": str(policy_path),
@@ -5315,9 +7064,11 @@ def doctor_payload(policy_path: Path) -> Dict[str, Any]:
     }
 
 
-def scaffold_plan(strategy: str, workers: int, cwd: str, provider: str) -> Dict[str, Any]:
+def scaffold_plan(
+    strategy: str, workers: int, cwd: str, provider: str, adapters: Sequence[str] = ()
+) -> Dict[str, Any]:
     strategy = normalized_strategy(strategy, "scaffold strategy")
-    provider = normalized_provider(provider)
+    provider = normalized_provider(provider, adapters)
     if strategy == "auto":
         strategy = "economy"
         workers = 1
@@ -5444,7 +7195,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     editor_parser.add_argument("--out", type=Path, help=f"where to write the page; default {EDITOR_FILE} next to the policy")
     editor_parser.add_argument("--no-open", action="store_true", help="write the page without opening a browser")
     probe_parser = subparsers.add_parser("probe", help="report available built-in providers")
-    probe_parser.add_argument("providers", nargs="*", choices=["codex", "claude", "agy", "kimi"])
+    probe_parser.add_argument("providers", nargs="*", choices=list(BUILTIN_PROVIDERS))
     doctor_parser = subparsers.add_parser("doctor", help="check the environment and saved policy")
     doctor_parser.add_argument("--policy", type=Path)
     for command in ("usage", "models"):
@@ -5454,6 +7205,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if command == "usage":
             information_parser.add_argument(
                 "--refresh-claude", action="store_true", help="read Claude's quota now with a one-line Haiku call"
+            )
+            information_parser.add_argument(
+                "--refresh-agy", action="store_true", help="read Antigravity's quota now with agy -p /usage (zero tokens)"
             )
     scaffold_parser = subparsers.add_parser(
         "scaffold", help="print a starter plan for a strategy"
@@ -5528,6 +7282,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     note_parser.add_argument("--in", dest="into", type=Path, metavar="FOLDER")
     stop_parser = subparsers.add_parser("stop", help="stop the running waves of an orchestration")
     stop_parser.add_argument("folder", nargs="?", type=Path)
+    clean_parser = subparsers.add_parser("clean", help="preview or delete old, completed orchestration folders and runs")
+    clean_parser.add_argument("--older-than", type=float, default=14, metavar="DAYS")
+    clean_parser.add_argument("--yes", action="store_true", help="delete eligible folders")
     mode_parser = subparsers.add_parser(
         "mode", help="keep orchestration on for a project, with a goal, care level and the user's standing rules"
     )
@@ -5540,7 +7297,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     mode_parser.add_argument(
         "--everywhere", action="store_true", help="the default for every project; mode off still turns it off in one"
     )
-    subparsers.add_parser("hook", help="print the reminder for an agent hook while a mode is on; never fails")
+    subparsers.add_parser("hook", help="print due passive checks or explicit mode reminders; never fails")
+    spend_parser = subparsers.add_parser("spend", help="estimate lead and delegated Claude transcript spend at list price")
+    spend_parser.add_argument("--transcript", type=Path)
+    spend_parser.add_argument("--session")
+    spend_parser.add_argument("--json", action="store_true")
     budget_parser = subparsers.add_parser(
         "budget", help="show or set the limits for every wave in an orchestration folder"
     )
@@ -5600,13 +7361,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
         if args.command == "probe":
-            providers = args.providers or ["codex", "claude", "agy", "kimi"]
+            providers = args.providers or list(BUILTIN_PROVIDERS)
             print(json.dumps([probe_provider(provider) for provider in providers], indent=2))
             return 0
         if args.command in ("usage", "models"):
             policy_path = (args.policy or default_policy_path()).expanduser().resolve()
             if args.command == "usage" and args.refresh_claude and probe_claude_quota(policy_path) is None:
                 print("warning: Claude printed no rate-limit event, so its quota stays unknown", file=sys.stderr)
+            if args.command == "usage" and args.refresh_agy and probe_agy_quota(policy_path) is None:
+                print("warning: Antigravity printed no quota buckets, so its quota stays unknown", file=sys.stderr)
             payload = usage_payload(policy_path) if args.command == "usage" else models_payload(policy_path)
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
@@ -5673,10 +7436,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
         if args.command == "hook":
-            print(hook_output(hook_stdin()), end="")
+            try:
+                print(hook_output(hook_stdin()), end="")
+            except Exception:  # Even an unreadable stdin must leave the prompt unblocked.
+                pass
+            return 0
+        if args.command == "spend":
+            payload = spend_payload(args.transcript, args.session)
+            print(json.dumps(payload, indent=2) if args.json else session_spend_text(payload), end="\n" if args.json else "")
             return 0
         if args.command == "stop":
             print(json.dumps(stop_payload(resolve_folder(args.folder)), indent=2))
+            return 0
+        if args.command == "clean":
+            print(json.dumps(clean_payload(args.older_than, args.yes), indent=2))
             return 0
         if args.command == "budget":
             updates = {
@@ -5700,7 +7473,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(json.dumps(entry, indent=2, ensure_ascii=False))
             return 0
         if args.command == "scaffold":
-            plan = scaffold_plan(args.strategy, args.workers, args.cwd, args.provider)
+            policy_path = (getattr(args, "policy", None) or default_policy_path()).expanduser().resolve()
+            adapters = tuple(playbook_settings(policy_path).get("adapters") or {})
+            plan = scaffold_plan(args.strategy, args.workers, args.cwd, args.provider, adapters)
             if args.write:
                 atomic_write_json(args.write, plan)
             print(json.dumps(plan, indent=2))
@@ -5726,13 +7501,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 "maxConcurrent": plan["maxConcurrent"],
                 "budget": plan["budget"],
                 "policyPath": str(policy_path),
+                "decisions": plan.get("decisions", []),
                 "warnings": plan_warnings(plan),
                 "workers": [
                     {
                         "id": worker["id"],
                         "provider": worker["provider"],
                         "requestedProvider": worker["requestedProvider"],
+                        "adapter": worker.get("adapter"),
                         "mode": worker["mode"],
+                        "verifyReadOnly": worker.get("verifyReadOnly", False),
                         "isolate": worker["isolate"],
                     }
                     for worker in plan["workers"]
