@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { orchestratorPlaybooks, orchestratorSavePlaybooks } from '../../lib/tauri'
 import { settingsContributions } from '../../lib/plugins'
@@ -54,10 +54,6 @@ vi.mock('./preferences/voice/VoicePage', () => ({
   VoicePage: () => <div data-testid="voice-page" />,
 }))
 
-vi.mock('./preferences/playbooks/PlaybooksPage', () => ({
-  PlaybooksPage: () => <div data-testid="playbooks-page" />,
-}))
-
 describe('PreferencesModal', { timeout: 20_000 }, () => {
   it('opens the core Voice page by its stable modal context id', () => {
     useUiStore.getState().openModal_('preferences', { category: 'voice' })
@@ -91,7 +87,7 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('listbox', { name: 'Topbar style' })).not.toBeInTheDocument()
     expect(useUiStore.getState().openModal).toBe('preferences')
   })
-  
+
   it('keeps the settings open when Escape is pressed inside the playbooks editor', async () => {
     await openPlaybooks()
     fireEvent.click(screen.getByRole('button', { name: 'New playbook' }))
@@ -141,56 +137,14 @@ describe('PreferencesModal window size', () => {
   const sizeToggle = () =>
     screen.getByRole('button', { name: /Maximize window|Restore window size/ })
 
-  it('keeps the size when moving from another page to Playbooks', () => {
+  it('keeps the size when moving from another page to Playbooks', async () => {
     useUiStore.getState().openModal_('preferences', { category: 'appearance' })
     render(<PreferencesModal />)
     expect(sizeToggle()).toHaveAccessibleName('Maximize window')
 
     fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
 
-    expect(screen.getByTestId('playbooks-page')).toBeInTheDocument()
-    expect(sizeToggle()).toHaveAccessibleName('Maximize window')
-  })
-
-  it('keeps a maximized window large on every page and on the next opening', () => {
-    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
-    const { unmount } = render(<PreferencesModal />)
-    fireEvent.click(sizeToggle())
-    fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
-    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
-    fireEvent.click(screen.getByText('Appearance'))
-    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
-
-    unmount()
-    useUiStore.getState().closeModal()
-    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
-    render(<PreferencesModal />)
-    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
-  })
-
-  it('opens large on Playbooks when no size was chosen', () => {
-    useUiStore.getState().openModal_('preferences', { category: 'playbooks' })
-    render(<PreferencesModal />)
-    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
-  })
-})
-
-describe('PreferencesModal window size', () => {
-  beforeEach(() => {
-    localStorage.clear()
-  })
-
-  const sizeToggle = () =>
-    screen.getByRole('button', { name: /Maximize window|Restore window size/ })
-
-  it('keeps the size when moving from another page to Playbooks', () => {
-    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
-    render(<PreferencesModal />)
-    expect(sizeToggle()).toHaveAccessibleName('Maximize window')
-
-    fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
-
-    expect(screen.getByTestId('playbooks-page')).toBeInTheDocument()
+    await screen.findByRole('application', { name: 'Flow of the selected playbook' })
     expect(sizeToggle()).toHaveAccessibleName('Maximize window')
   })
 
