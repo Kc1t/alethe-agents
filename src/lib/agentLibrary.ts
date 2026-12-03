@@ -14,7 +14,7 @@ export const AGENT_LIBRARY: AgentTemplate[] = [
     name: 'orchestrator',
     category: 'orquestra',
     cost: 'medio',
-    summary: 'Tech-lead. Decompõe a meta em streams e tasks com dependências. Só planeja.',
+    summary: 'Tech lead. Breaks the goal into streams and tasks with dependencies. Only plans.',
     content: `---
 name: orchestrator
 description: MUST BE USED no início de uma tarefa grande e nos marcos - decompõe a meta em streams (front/back/qa/docs) e numa lista de tasks com dependências, sugerindo o agente certo por task com viés de custo. NÃO edita arquivos; só planeja.
@@ -39,7 +39,7 @@ ${MARKER}
     name: 'frontend-dev',
     category: 'front',
     cost: 'caro',
-    summary: 'UI, componentes, styling. Dono da camada front.',
+    summary: 'UI, components, styling. Owns the frontend layer.',
     content: `---
 name: frontend-dev
 description: MUST BE USED para trabalho de frontend - UI, componentes, styling, estado do cliente, acessibilidade. Use proativamente quando a tarefa for da camada de apresentação.
@@ -62,7 +62,7 @@ ${MARKER}
     name: 'backend-dev',
     category: 'back',
     cost: 'caro',
-    summary: 'API, banco, regras de negócio. Dono da camada back.',
+    summary: 'API, database, business rules. Owns the backend layer.',
     content: `---
 name: backend-dev
 description: MUST BE USED para trabalho de backend - APIs, banco de dados, regras de negócio, autenticação, integração. Use proativamente quando a tarefa for da camada de servidor.
@@ -85,7 +85,7 @@ ${MARKER}
     name: 'qa-reviewer',
     category: 'qa',
     cost: 'barato',
-    summary: 'Revisão e testes. Read-only + Bash.',
+    summary: 'Review and tests. Read-only + Bash.',
     content: `---
 name: qa-reviewer
 description: MUST BE USED para revisar mudanças e rodar testes - encontrar bugs, regressões, casos de borda não tratados. Use proativamente depois de implementações relevantes.
@@ -108,7 +108,7 @@ ${MARKER}
     name: 'docs-writer',
     category: 'docs',
     cost: 'barato',
-    summary: 'Documentação. Haiku.',
+    summary: 'Documentation. Haiku.',
     content: `---
 name: docs-writer
 description: MUST BE USED para escrever e atualizar documentação - README, docs de API, comentários de módulo, guias de setup. Use proativamente quando código novo precisar de doc.

@@ -119,6 +119,10 @@ impl ScrollbackBuffer {
 
 /// a cauda de um caractere multibyte que o `read()` do PTY partiu no limite do
 
+fn env_preview(value: &str, max_chars: usize) -> String {
+    value.chars().take(max_chars).collect()
+}
+
 fn valid_utf8_prefix_len(buf: &[u8]) -> usize {
     match std::str::from_utf8(buf) {
         Ok(s) => s.len(),
@@ -441,11 +445,7 @@ pub async fn spawn_pty(
         let effective_path_preview = command
             .get_env("Path")
             .or_else(|| command.get_env("PATH"))
-            .map(|value| {
-                let s = value.to_string_lossy();
-                let limit = s.len().min(240);
-                s[..limit].to_string()
-            })
+            .map(|value| env_preview(&value.to_string_lossy(), 240))
             .unwrap_or_else(|| "<none>".to_string());
         let cwd_warning = if let Some(cwd_value) = cwd.as_deref().filter(|cwd| !cwd.is_empty()) {
             if PathBuf::from(cwd_value).is_dir() {
@@ -1968,6 +1968,15 @@ pub fn install_kill_on_close_guard() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn env_preview_truncates_on_char_boundaries() {
+        let path = format!("{}é\\José\\bin", "a".repeat(239));
+        let preview = env_preview(&path, 240);
+        assert_eq!(preview.chars().count(), 240);
+        assert!(path.starts_with(&preview));
+        assert_eq!(env_preview("ção", 240), "ção");
+    }
 
     fn output_gate() -> (AtomicBool, Mutex<HiddenOutput>) {
         (AtomicBool::new(true), Mutex::new(HiddenOutput::default()))

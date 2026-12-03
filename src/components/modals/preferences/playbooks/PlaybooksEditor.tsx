@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ChevronsDown,
   Coins,
   Compass,
@@ -18,7 +19,7 @@ import {
   Trophy,
   User,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type MutableRefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { getCachedCodexUsage } from '../../../../lib/codexUsageCache'
 import { type MessageKey, useT } from '../../../../lib/i18n'
@@ -31,12 +32,13 @@ import {
   type TaskId,
   TASKS,
 } from '../../../../lib/playbooks/catalog'
+import { notifyPlaybooksChanged } from '../../../../lib/playbooks/changes'
 import { type DocPort, removeEdge, removeNode } from '../../../../lib/playbooks/flowDoc'
 import {
   addPlaybook,
   applyDoc,
   buildDocView,
-  hasProblems,
+  problemPlaybooks,
   saveLayout,
 } from '../../../../lib/playbooks/flowView'
 import { buildGraph } from '../../../../lib/playbooks/graph'
@@ -45,15 +47,20 @@ import { formatUsd } from '../../../../lib/playbooks/prices'
 import {
   activeOrder,
   applyLiveUsage,
+  bothCriticalNow,
+  exportData,
+  isContentEdited,
   isEdited,
   lowProviders,
   type PlaybooksState,
   providerLabel,
   routedVia,
+  syncAppRouting,
   toYaml,
   type Workflow,
   workflowNow,
 } from '../../../../lib/playbooks/state'
+import { type Invalid, playbooksProblems } from '../../../../lib/playbooks/validate'
 import {
   getClaudeUsage,
   orchestratorSavePlaybooks,
@@ -62,7 +69,7 @@ import {
 import { isLightTheme, useAppliedTheme } from '../../../../lib/themes'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { useUiStore } from '../../../../stores/uiStore'
-import { PlaybooksContext } from './context'
+import { PlaybooksContext, type PlaybooksGuard } from './context'
 import { Select } from './fields'
 import { FlowCanvas } from './FlowCanvas'
 import { CHECK_KEYS, Inspector, routingName, taskLabel } from './Inspector'
@@ -104,24 +111,48 @@ const BOTH_KEYS: Record<string, MessageKey> = {
   block: 'playbooks.both.block',
 }
 
+const invalidBook = (invalid: Invalid) => /^playbooks\.([^.]+)/.exec(invalid.path)?.[1] ?? null
+
+export function invalidText(t: ReturnType<typeof useT>, invalid: Invalid) {
+  return t(`playbooks.invalid.${invalid.code}` as MessageKey, {
+    path: invalid.path,
+    choices: invalid.choices ?? '',
+    max: invalid.max ?? 0,
+  })
+}
+
 export function PlaybooksEditor({
   file,
   initial,
   onSaved,
   onDiscard,
+  guard,
+  onOpenOrchestration,
 }: {
   file: SkillPlaybooks
   initial: PlaybooksState
   onSaved: (file: SkillPlaybooks) => void
   onDiscard: () => void
+  guard?: MutableRefObject<PlaybooksGuard | null>
+  onOpenOrchestration?: () => void
 }) {
   const t = useT()
   const uiTheme = useProjectsStore((state) => state.preferences.uiTheme)
   const appliedTheme = useAppliedTheme(uiTheme)
   const claudeAccess = useProjectsStore((state) => state.preferences.usageAccess.claude)
   const codexAccess = useProjectsStore((state) => state.preferences.usageAccess.codex)
+  const orchestration = useProjectsStore((state) => state.preferences.orchestration)
   const pushToast = useUiStore((state) => state.pushToast)
   const [s] = useState(initial)
+  const synced = useRef<typeof orchestration | null>(null)
+  if (synced.current !== orchestration) {
+    syncAppRouting(s, {
+      preset: orchestration.routing.preset,
+      roles: orchestration.roles,
+      rules: orchestration.routing.rules,
+    })
+    synced.current = orchestration
+  }
   const [, setVersion] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [info, setInfo] = useState(false)
@@ -135,10 +166,7 @@ export function PlaybooksEditor({
   const touch = (global = false) => {
     const current = workflowNow(s)
     if (global) s.globalEdited = true
-    else {
-      current.edited = true
-      if (current.kind === 'routing') s.routingWf = current.id
-    }
+    else current.edited = true
     if (current.kind === 'playbook') applyDoc(current)
     bump()
   }
@@ -168,7 +196,13 @@ export function PlaybooksEditor({
   const docView = wf.kind === 'playbook' && wf.doc ? buildDocView(s, t, wf) : null
   const graph = docView ?? buildGraph(s, t, wf)
   const edited = isEdited(s)
-  const blocked = hasProblems(s)
+  const broken = problemPlaybooks(s)
+  const invalid = broken.length ? [] : playbooksProblems(exportData(s))
+  const blocked = broken.length > 0 || invalid.length > 0
+  const flagged = new Set([
+    ...broken.map((w) => w.key),
+    ...invalid.map(invalidBook).filter((key): key is string => key !== null),
+  ])
   const problems = wf.kind === 'playbook' ? (wf.problems ?? []) : []
   const playbooks = Object.values(s.workflows).filter((w) => w.kind === 'playbook')
   const routing = Object.values(s.workflows).filter((w) => w.kind === 'routing')
@@ -178,11 +212,18 @@ export function PlaybooksEditor({
       : t('playbooks.routingName', { name: routingName(t, wf.key) })
   const panelOpen = Boolean(selectedId) || info
 
-  const openWorkflow = (w: Workflow) => {
+  const openWorkflow = (w: Workflow, select: string | null = null) => {
     s.wf = w.id
-    setSelectedId(null)
+    setSelectedId(select)
     animate()
     bump()
+  }
+
+  const openFlagged = (key: string) => {
+    const w = s.workflows[`playbook:${key}`]
+    if (!w || w.kind !== 'playbook') return
+    openWorkflow(w, w.problems?.[0]?.node ?? null)
+    if (!w.problems?.length) setInfo(true)
   }
 
   const scenario = (apply: () => void) => {
@@ -205,24 +246,58 @@ export function PlaybooksEditor({
     touch()
   }
 
-  const save = async () => {
+  const canSave = () => !problemPlaybooks(s).length && !playbooksProblems(exportData(s)).length
+
+  const save = async (): Promise<boolean> => {
+    if (!canSave()) return false
+    const keepLayout = () =>
+      Object.values(s.workflows).forEach((w) => {
+        if (w.kind === 'playbook') saveLayout(w)
+      })
+    if (!isContentEdited(s)) {
+      keepLayout()
+      s.layoutEdited = false
+      bump()
+      return true
+    }
     setSaving(true)
     try {
       const saved = await orchestratorSavePlaybooks(toYaml(s))
+      notifyPlaybooksChanged()
       Object.values(s.workflows).forEach((w) => {
         w.edited = false
-        if (w.kind === 'playbook') saveLayout(w)
       })
+      keepLayout()
       s.globalEdited = false
+      s.layoutEdited = false
       onSaved(saved)
       bump()
       pushToast({ title: t('playbooks.saved'), body: saved.path })
+      return true
     } catch (error) {
       pushToast({ title: t('playbooks.saveFailed'), body: String(error) })
+      return false
     } finally {
       setSaving(false)
     }
   }
+
+  const escape = () => {
+    setSelectedId(null)
+    setInfo(false)
+  }
+
+  useLayoutEffect(() => {
+    if (!guard) return
+    guard.current = { dirty: () => isEdited(s), canSave, save, escape }
+  })
+
+  useEffect(() => {
+    if (!guard) return
+    return () => {
+      guard.current = null
+    }
+  }, [guard])
 
   const workflowButton = (w: Workflow) => {
     const Icon = WORKFLOW_ICONS[w.key] ?? Route
@@ -241,6 +316,11 @@ export function PlaybooksEditor({
           <Icon size={14} />
         </span>
         <span className={styles.wfName}>{name}</span>
+        {w.kind === 'playbook' && flagged.has(w.key) ? (
+          <span className={styles.wfProblem} title={t('playbooks.hasProblems')}>
+            <AlertTriangle size={11} aria-label={t('playbooks.hasProblems')} />
+          </span>
+        ) : null}
         {w.edited ? <span className={styles.editedDot} /> : null}
         <span className={styles.wfCount}>{count}</span>
       </button>
@@ -261,34 +341,40 @@ export function PlaybooksEditor({
         redraw: bump,
         select: setSelectedId,
         selectedId,
+        openOrchestration: onOpenOrchestration,
       }}
     >
-      <div className={styles.editor}>
+      <div className={styles.editor} data-playbooks-editor="">
         <header className={styles.toolbar}>
           <span className={styles.crumbLabel}>{t('playbooks.crumb')}</span>
           <span className={styles.crumb}>/</span>
           <span className={styles.crumbCurrent}>{title}</span>
           {edited ? <span className={styles.editedDot} title={t('playbooks.edited')} /> : null}
           <span className={styles.spacer} />
-          <div className={styles.profiles} role="group" aria-label={t('playbooks.profiles')}>
+          <div className={styles.profiles} role="group" aria-label={t('playbooks.profilesPreview')}>
             {Object.entries(s.profiles).map(([key, profile]) => {
               const Icon = PROFILE_ICONS[key] ?? Route
+              const active = key === s.activeProfile
               return (
                 <button
                   key={key}
                   type="button"
-                  title={profile.summary ?? ''}
+                  title={
+                    active
+                      ? t('playbooks.profileActiveTitle', { summary: profile.summary ?? '' })
+                      : (profile.summary ?? '')
+                  }
                   aria-pressed={key === s.profile}
                   onClick={() => {
                     if (key === s.profile) return
                     s.profile = key
-                    s.globalEdited = true
                     animate()
                     bump()
                   }}
                 >
                   <Icon size={13} />
                   {profileName(key).toLowerCase()}
+                  {active ? <span className={styles.activeMark} aria-hidden /> : null}
                 </button>
               )
             })}
@@ -433,6 +519,34 @@ export function PlaybooksEditor({
                 {t('playbooks.discard')}
               </button>
             </div>
+            {broken.length ? (
+              <div className={styles.saveProblems} role="status">
+                <span>{t('playbooks.problemsIn')}</span>
+                {broken.map((w) => (
+                  <button key={w.id} type="button" onClick={() => openFlagged(w.key)}>
+                    {w.pb.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {invalid.length ? (
+              <div className={styles.saveProblems} role="status">
+                <span>{t('playbooks.invalidTitle', { count: invalid.length })}</span>
+                {invalid.slice(0, 4).map((item, i) => {
+                  const key = invalidBook(item)
+                  return (
+                    <button
+                      key={`${item.path}:${item.code}:${i}`}
+                      type="button"
+                      disabled={!key || !s.workflows[`playbook:${key}`]}
+                      onClick={() => key && openFlagged(key)}
+                    >
+                      {invalidText(t, item)}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
           </div>
         </nav>
 
@@ -543,16 +657,17 @@ export function PlaybooksEditor({
                   <span>{t('playbooks.scenarioAllLow')}</span>
                   <Select
                     className={styles.scenarioSelect}
-                    value={s.quota.onBothCritical}
+                    value={bothCriticalNow(s)}
                     ariaLabel={t('playbooks.scenarioAllLow')}
                     options={ON_BOTH_CRITICAL.map((value) => ({
                       value,
                       label: t(BOTH_KEYS[value]),
                     }))}
-                    onChange={(value) => {
-                      s.quota.onBothCritical = value
-                      touch(true)
-                    }}
+                    onChange={(value) =>
+                      scenario(() => {
+                        s.simBothCritical = value
+                      })
+                    }
                   />
                 </label>
               </>

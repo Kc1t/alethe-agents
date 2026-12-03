@@ -3,9 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import {
+  codexRejectsTransport,
+  errorText,
   groupServersByName,
+  isAgentWritable,
   matchesQuery,
   mcpErrorKey,
+  mcpProbeErrorKey,
   type McpServerGroup,
   transportSummary,
 } from '../../lib/mcp'
@@ -74,12 +78,11 @@ export function McpManagerModal() {
   )
 
   const writableAgents = useMemo(
-    () =>
-      snapshots
-        .filter((snapshot) =>
-          snapshot.sources.some((item) => item.parseError === null && item.writable),
-        )
-        .map((snapshot) => snapshot.agent),
+    () => snapshots.filter(isAgentWritable).map((snapshot) => snapshot.agent),
+    [snapshots],
+  )
+  const installedAgents = useMemo(
+    () => snapshots.filter((snapshot) => snapshot.installed).map((snapshot) => snapshot.agent),
     [snapshots],
   )
 
@@ -91,7 +94,12 @@ export function McpManagerModal() {
   // state after the modal is closed.
   useEffect(() => {
     setRevealed({})
-  }, [open, scope])
+    setHealth({})
+  }, [open, scope, repo])
+
+  useEffect(() => {
+    if (open) void refresh()
+  }, [open, refresh])
 
   // Deps must not include the state this writes, or picking a server in the list would
   // re-run it and snap the selection back to whatever opened the modal.
@@ -106,8 +114,7 @@ export function McpManagerModal() {
 
   const reportError = (error: unknown) => {
     if (!mountedRef.current) return
-    const raw = error instanceof Error ? error.message : String(error)
-    pushToast({ title: t('mcp.writeFailed'), body: t(mcpErrorKey(raw)) })
+    pushToast({ title: t('mcp.writeFailed'), body: t(mcpErrorKey(errorText(error))) })
   }
 
   const runMutation = async (key: string, action: () => Promise<unknown>) => {
@@ -200,10 +207,15 @@ export function McpManagerModal() {
   const runHealthCheck = async (agent: McpAgent) => {
     setChecking(agent)
     try {
-      const probed = await mcpHealthCheck(agent)
+      const probed = await mcpHealthCheck(agent, scope === 'project' ? repo : null)
       if (mountedRef.current) setHealth((current) => ({ ...current, [agent]: probed }))
     } catch (error) {
-      reportError(error)
+      if (mountedRef.current) {
+        pushToast({
+          title: t('mcp.healthFailed'),
+          body: t(mcpProbeErrorKey(errorText(error)), { agent: AGENT_TYPE_LABELS[agent] }),
+        })
+      }
     } finally {
       if (mountedRef.current) setChecking(null)
     }
@@ -212,7 +224,15 @@ export function McpManagerModal() {
   const reveal = async (record: McpServerRecord, key: string, header: boolean) => {
     const cacheKey = revealKey(record, key, header)
     try {
-      const value = await mcpRevealEnv(record.agent, scope, repo, record.server.name, key, header)
+      const value = await mcpRevealEnv(
+        record.agent,
+        scope,
+        repo,
+        record.server.name,
+        key,
+        header,
+        record.sourceKind,
+      )
       if (mountedRef.current) setRevealed((current) => ({ ...current, [cacheKey]: value }))
     } catch (error) {
       reportError(error)
@@ -297,6 +317,7 @@ export function McpManagerModal() {
               pending={pending}
               revealed={revealed}
               enabledFlagFor={(agent) => capabilities[agent]?.enabledFlag ?? false}
+              installedAgents={installedAgents}
               onToggle={toggle}
               onRemove={setConfirmTarget}
               onReveal={reveal}
@@ -383,6 +404,7 @@ type DetailProps = {
   pending: string | null
   revealed: Record<string, string>
   enabledFlagFor: (agent: McpAgent) => boolean
+  installedAgents: McpAgent[]
   onToggle: (record: McpServerRecord) => void
   onRemove: (records: McpServerRecord[]) => void
   onReveal: (record: McpServerRecord, key: string, header: boolean) => void
@@ -397,6 +419,7 @@ function ServerDetail({
   pending,
   revealed,
   enabledFlagFor,
+  installedAgents,
   onToggle,
   onRemove,
   onReveal,
@@ -415,17 +438,21 @@ function ServerDetail({
       <div className={styles.detailHead}>
         <div className={styles.detailTitleRow}>
           <span className={styles.detailName}>{group.name}</span>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
-            disabled={pending !== null}
-            onClick={() => onRemove(group.records)}
-          >
-            <Trash2 size={11} />
-            {group.records.length > 1
-              ? t('mcp.removeAllAction', { count: group.records.length })
-              : t('mcp.removeAction')}
-          </button>
+          {group.managed ? (
+            <span className={styles.badge}>{t('mcp.managedByAlethe')}</span>
+          ) : (
+            <button
+              type="button"
+              className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
+              disabled={pending !== null}
+              onClick={() => onRemove(group.records)}
+            >
+              <Trash2 size={11} />
+              {group.records.length > 1
+                ? t('mcp.removeAllAction', { count: group.records.length })
+                : t('mcp.removeAction')}
+            </button>
+          )}
         </div>
         <span className={styles.detailSummary}>{transportSummary(primary.server.transport)}</span>
       </div>
@@ -436,6 +463,8 @@ function ServerDetail({
           <span>{t('mcp.managedByImportHint', { plugin: importedFrom })}</span>
         </div>
       ) : null}
+
+      {group.managed ? <p className={styles.muted}>{t('mcp.managedByAletheHint')}</p> : null}
 
       <div>
         <div className={styles.sectionTitle}>
@@ -459,7 +488,13 @@ function ServerDetail({
               return [
                 <div key={agent} className={`${styles.agentCard} ${styles.agentCardAbsent}`}>
                   <span className={styles.agentName}>{AGENT_TYPE_LABELS[agent]}</span>
-                  <span className={styles.agentPath}>{t('mcp.notConfigured')}</span>
+                  <span className={styles.agentPath}>
+                    {!installedAgents.includes(agent)
+                      ? t('mcp.notInstalled')
+                      : !group.managed && codexRejectsTransport(agent, primary.server.transport)
+                        ? t('mcp.sseCodexUnsupported')
+                        : t('mcp.notConfigured')}
+                  </span>
                   {group.missingAgents.includes(agent) ? (
                     <span className={styles.agentActions}>
                       <button
@@ -512,7 +547,7 @@ function ServerDetail({
                       {checking === agent ? t('mcp.healthChecking') : t('mcp.healthCheck')}
                     </button>
                   ) : null}
-                  {enabledFlagFor(agent) ? (
+                  {enabledFlagFor(agent) && !record.managedByAlethe ? (
                     <button
                       type="button"
                       className={`${controls.btn} ${controls.btnSm}`}
@@ -522,16 +557,18 @@ function ServerDetail({
                       {record.server.enabled ? t('mcp.disable') : t('mcp.enable')}
                     </button>
                   ) : null}
-                  <button
-                    type="button"
-                    className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
-                    disabled={pending !== null}
-                    onClick={() => onRemove([record])}
-                    title={t('mcp.removeAction')}
-                    aria-label={t('mcp.removeAction')}
-                  >
-                    <Trash2 size={12} />
-                  </button>
+                  {record.managedByAlethe ? null : (
+                    <button
+                      type="button"
+                      className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
+                      disabled={pending !== null}
+                      onClick={() => onRemove([record])}
+                      title={t('mcp.removeAction')}
+                      aria-label={t('mcp.removeAction')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  )}
                 </span>
               </div>
             ))

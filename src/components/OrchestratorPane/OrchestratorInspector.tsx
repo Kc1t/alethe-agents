@@ -34,6 +34,7 @@ import {
   formatTokens,
   hostnameOf,
   pathOf,
+  playbookChip,
   statusTitle,
 } from './nodeFormat'
 
@@ -124,6 +125,7 @@ function WorkerBody({
   const elapsed = formatElapsed(job.seconds)
   const plan = job.plan.filter((step) => step.trim().length > 0)
   const report = job.summary.trim()
+  const playbook = job.playbook ? playbookChip(job.playbook, t) : null
   // No planner to send an instruction to beats "no shortcut happened to match" as an explanation —
   // the person should never see an empty row and wonder whether that's a bug.
   const applicableShortcuts = plannerAlive ? shortcutsForJob(shortcuts, job) : []
@@ -150,6 +152,11 @@ function WorkerBody({
           <span className={styles.metaStatus} title={statusTitle(job.status, t)}>
             {t(`orchestrator.status.${job.status}`)}
           </span>
+          {playbook && (
+            <span className={styles.metaPlaybook} title={playbook.title}>
+              {playbook.label}
+            </span>
+          )}
           {elapsed && <span className={styles.metaValue}>{elapsed}</span>}
           {share !== null && (
             <span

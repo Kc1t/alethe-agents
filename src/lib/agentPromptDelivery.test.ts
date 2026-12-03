@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  claudeDialogOpen,
   type CodexPromptDeliveryIo,
   deliverCodexPrompt,
   looksLikeChoicePrompt,
   pasteAndSubmit,
   readLiveScreen,
   readRecentLines,
+  waitForClaudeDialogsToClose,
 } from './agentPromptDelivery'
 
 const COMPOSER = '› Ask Codex to do anything\n\n  ? for shortcuts'
@@ -105,6 +107,95 @@ describe('deliverCodexPrompt', () => {
   })
 })
 
+describe('deliverCodexPrompt with long prompts', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const LONG_PROMPT = `${'Refactor the module and keep the public API stable. '.repeat(40)}Done.`
+
+  it('accepts the pasted-content placeholder and submits a long prompt once', async () => {
+    const codex = fakeCodex(COMPOSER, (fake) => fake.setScreen(`${COMPOSER}\n• Working`))
+    codex.io.paste = async (text) => {
+      codex.events.push('paste')
+      codex.setScreen(`› [Pasted Content ${text.length} chars]\n\n  ? for shortcuts`)
+    }
+
+    await expect(deliverCodexPrompt(LONG_PROMPT, Date.now() + 60_000, codex.io)).resolves.toBe(true)
+    expect(codex.events).toEqual(['paste', 'enter'])
+  })
+
+  it('never pastes twice even when the prompt cannot be recognised on screen', async () => {
+    const codex = fakeCodex(COMPOSER, (fake) => fake.setScreen(`${COMPOSER}\n• Working`))
+    codex.io.paste = async () => {
+      codex.events.push('paste')
+    }
+
+    await expect(deliverCodexPrompt(LONG_PROMPT, Date.now() + 60_000, codex.io)).resolves.toBe(true)
+    expect(codex.events).toEqual(['paste', 'enter'])
+  })
+
+  it('treats any composer change after the paste as delivered', async () => {
+    const codex = fakeCodex(COMPOSER, (fake) => fake.setScreen(`${COMPOSER}\n• Working`))
+    codex.io.paste = async () => {
+      codex.events.push('paste')
+      codex.setScreen('› [Pasted text]\n\n  ? for shortcuts')
+    }
+
+    await expect(deliverCodexPrompt(LONG_PROMPT, Date.now() + 60_000, codex.io)).resolves.toBe(true)
+    expect(codex.events).toEqual(['paste', 'enter'])
+  })
+
+  it('skips the paste and only submits when the launch already pasted it', async () => {
+    const codex = fakeCodex(`› [Pasted Content 2100 chars]\n\n  ? for shortcuts`, (fake) =>
+      fake.setScreen(`${COMPOSER}\n• Working`),
+    )
+    const onPasted = vi.fn()
+
+    await expect(
+      deliverCodexPrompt(LONG_PROMPT, Date.now() + 60_000, codex.io, {
+        alreadyPasted: () => true,
+        onPasted,
+      }),
+    ).resolves.toBe(true)
+    expect(codex.events).toEqual(['enter'])
+    expect(onPasted).not.toHaveBeenCalled()
+  })
+
+  it('reports the paste before writing so a resumed delivery cannot paste again', async () => {
+    let pasted = false
+    const codex = fakeCodex(COMPOSER, (fake) => fake.setScreen(`${COMPOSER}\n• Working`))
+
+    await expect(
+      deliverCodexPrompt(PROMPT, Date.now() + 60_000, codex.io, {
+        alreadyPasted: () => pasted,
+        onPasted: () => {
+          pasted = true
+        },
+      }),
+    ).resolves.toBe(true)
+    expect(pasted).toBe(true)
+    expect(codex.events).toEqual(['paste', 'enter'])
+  })
+
+  it('returns false when cancelled before any Enter was sent', async () => {
+    let cancelled = false
+    const codex = fakeCodex(COMPOSER)
+    codex.io.isCancelled = () => cancelled
+    codex.io.paste = async () => {
+      codex.events.push('paste')
+      cancelled = true
+    }
+
+    await expect(deliverCodexPrompt(PROMPT, Date.now() + 60_000, codex.io)).resolves.toBe(false)
+    expect(codex.events).toEqual(['paste'])
+  })
+})
+
 describe('safe agent prompt submission', () => {
   it('pastes before submitting once and arms completion immediately before Enter', async () => {
     const events: string[] = []
@@ -179,5 +270,48 @@ describe('safe agent prompt submission', () => {
     expect(readLiveScreen(buffer, 4)).toContain('❯ 1. Yes')
     expect(readLiveScreen(buffer, 4)).not.toContain('old scrollback')
     expect(readRecentLines(buffer, 3)).toBe('wrapped continuation\n')
+  })
+})
+
+describe('Claude startup dialogs', () => {
+  const TRUST = [
+    'Quick safety check: Is this a project you created or one you trust?',
+    '❯ No, exit',
+    '  Yes, I trust this folder',
+    'Enter to confirm · Esc to cancel',
+  ].join('\n')
+
+  it('recognises the folder trust prompt and not the composer', () => {
+    expect(claudeDialogOpen(TRUST)).toBe(true)
+    expect(claudeDialogOpen(['> ', '  ? for shortcuts'].join('\n'))).toBe(false)
+  })
+
+  it('waits until the dialog has been closed for a while', async () => {
+    let now = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const screens = [TRUST, TRUST, '> ', '> ', '> ', '> ', '> ', '> ']
+    let read = 0
+    const ready = await waitForClaudeDialogsToClose(60_000, {
+      readScreenText: () => screens[Math.min(read++, screens.length - 1)],
+      sleep: async (ms) => {
+        now += ms
+      },
+      isCancelled: () => false,
+    })
+    expect(ready).toBe(true)
+    expect(read).toBeGreaterThan(2)
+  })
+
+  it('gives up at the deadline while the dialog stays open', async () => {
+    let now = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const ready = await waitForClaudeDialogsToClose(2_000, {
+      readScreenText: () => TRUST,
+      sleep: async (ms) => {
+        now += ms
+      },
+      isCancelled: () => false,
+    })
+    expect(ready).toBe(false)
   })
 })

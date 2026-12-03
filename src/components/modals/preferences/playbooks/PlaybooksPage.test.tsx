@@ -4,7 +4,12 @@ import { resolve } from 'node:path'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { orchestratorPlaybooks, orchestratorSavePlaybooks } from '../../../../lib/tauri'
+import { readScopedStorage, removeScopedStorage } from '../../../../lib/storageNamespace'
+import {
+  orchestratorPlaybooks,
+  orchestratorResetPlaybooks,
+  orchestratorSavePlaybooks,
+} from '../../../../lib/tauri'
 import { EMPTY_PROJECTS_FILE } from '../../../../lib/types'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { PlaybooksPage } from './PlaybooksPage'
@@ -13,6 +18,7 @@ vi.mock('../../../../lib/tauri', async (original) => ({
   ...(await original<typeof import('../../../../lib/tauri')>()),
   orchestratorPlaybooks: vi.fn(),
   orchestratorSavePlaybooks: vi.fn(),
+  orchestratorResetPlaybooks: vi.fn(),
   getClaudeUsage: vi.fn(async () => {
     throw new Error('off')
   }),
@@ -26,6 +32,7 @@ const PATH = 'C:/Users/me/AppData/Roaming/Alethe/alethe-playbooks.yaml'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  removeScopedStorage('playbooks.layout')
   useProjectsStore.setState({ ...structuredClone(EMPTY_PROJECTS_FILE), hydrated: true })
   vi.mocked(orchestratorPlaybooks).mockResolvedValue({ text: BUNDLED, path: PATH, custom: false })
   vi.mocked(orchestratorSavePlaybooks).mockImplementation(async (text) => ({
@@ -76,15 +83,15 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
 
     const role = await screen.findByRole('textbox', { name: 'Role' })
     fireEvent.change(role, { target: { value: 'implementer' } })
-    fireEvent.blur(role)
 
     expect(screen.getByTitle('Unsaved changes')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(orchestratorSavePlaybooks).toHaveBeenCalledTimes(1))
     const saved = vi.mocked(orchestratorSavePlaybooks).mock.calls[0][0]
     expect(saved).toContain('role: implementer')
-    expect(saved).toContain('basedOn: balanced')
+    expect(saved).not.toMatch(/^routing:/m)
     await waitFor(() => expect(screen.getByText('The skill plans with your copy.')).toBeTruthy())
   })
 
@@ -120,35 +127,14 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
     )
   })
 
-  it('saves the edited routing even after viewing another preset', async () => {
-    const { container } = render(<PlaybooksPage />)
-    await screen.findByText('Narrow task?')
-
-    fireEvent.click(screen.getByRole('button', { name: /Economy/ }))
-    const builder = await waitFor(() => {
-      const node = container.querySelector('[data-node="role:builder"]')
-      if (!node) throw new Error('builder role not drawn')
-      return node
-    })
-    fireEvent.pointerDown(builder, { clientX: 10, clientY: 10, pointerId: 1 })
-    fireEvent.pointerUp(builder, { clientX: 10, clientY: 10, pointerId: 1 })
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'read-only' }))
-
-    fireEvent.click(screen.getByRole('button', { name: /Performance/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(orchestratorSavePlaybooks).toHaveBeenCalledTimes(1))
-    const saved = vi.mocked(orchestratorSavePlaybooks).mock.calls[0][0]
-    expect(saved).toContain('basedOn: economy')
-    expect(saved).toMatch(/name: builder, agent: codex[^\n]*readOnly: true/)
-  })
-
   it('changes a rule for every role on the active profile only', async () => {
     render(<PlaybooksPage />)
     await screen.findByText('Narrow task?')
 
     fireEvent.click(screen.getByRole('button', { name: /savings/ }))
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make Savings the active profile' }))
     fireEvent.click(screen.getByRole('button', { name: 'Edit rules for every role' }))
     const threshold = screen.getByRole('spinbutton', { name: 'Tokens low at %' })
     fireEvent.change(threshold, { target: { value: '60' } })
@@ -160,6 +146,104 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
     expect(saved).toContain('profile: savings')
     expect(saved).toContain('quota: { criticalThreshold: 60, stopAt: 90 }')
     expect(saved).toMatch(/quota:\n {2}criticalThreshold: 80/)
+  })
+
+  it('previews a profile without editing the file', async () => {
+    render(<PlaybooksPage />)
+    await screen.findByText('Narrow task?')
+
+    fireEvent.click(screen.getByRole('button', { name: /aggressive/ }))
+    expect(screen.queryByTitle('Unsaved changes')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('refuses a custom model name the skill would reject', async () => {
+    const { container } = render(<PlaybooksPage />)
+    await screen.findByText('Narrow task?')
+
+    const build = container.querySelector('[data-node="phase:build"]') as Element
+    fireEvent.pointerDown(build, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerUp(build, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Model' }))[0])
+    fireEvent.change(screen.getByRole('textbox', { name: 'Model' }), {
+      target: { value: '4o mini' },
+    })
+    fireEvent.click(screen.getByRole('option', { name: 'Use “4o mini”' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('“4o mini” is not a valid model name')
+    expect(screen.queryByTitle('Unsaved changes')).toBeNull()
+  })
+
+  it('points at the playbook that blocks saving', async () => {
+    render(<PlaybooksPage />)
+    await screen.findByText('Narrow task?')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Model price' }))
+    fireEvent.click(screen.getByRole('button', { name: /Review gate/ }))
+    expect(screen.getByText('Problems in:')).toBeTruthy()
+    expect(screen.getAllByTitle('Has problems to fix')).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }))
+    expect(screen.getByText('Problems to fix before saving: 1')).toBeTruthy()
+  })
+
+  it('shows the app routing read-only with a way to its settings', async () => {
+    const openOrchestration = vi.fn()
+    render(<PlaybooksPage onOpenOrchestration={openOrchestration} />)
+    await screen.findByText('Narrow task?')
+
+    fireEvent.click(screen.getByRole('button', { name: /Balanced/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open Orchestration settings' }))
+    expect(openOrchestration).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('resets a broken file to the bundled playbooks', async () => {
+    vi.mocked(orchestratorPlaybooks).mockResolvedValueOnce({
+      text: 'a: [',
+      path: PATH,
+      custom: true,
+    })
+    vi.mocked(orchestratorResetPlaybooks).mockResolvedValueOnce({
+      text: BUNDLED,
+      path: PATH,
+      custom: true,
+    })
+    render(<PlaybooksPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset to bundled playbooks' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace with bundled' }))
+
+    await waitFor(() => expect(orchestratorResetPlaybooks).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('Narrow task?')).toBeTruthy()
+  })
+
+  it('keeps a dragged layout only once it is saved', async () => {
+    vi.stubGlobal(
+      'PointerEvent',
+      class extends MouseEvent {
+        pointerId: number
+        constructor(type: string, init: PointerEventInit = {}) {
+          super(type, init)
+          this.pointerId = init.pointerId ?? 0
+        }
+      },
+    )
+    const { container } = render(<PlaybooksPage />)
+    await screen.findByText('Narrow task?')
+
+    const build = container.querySelector('[data-node="phase:build"]') as Element
+    fireEvent.pointerDown(build, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerMove(build, { clientX: 60, clientY: 40, pointerId: 1 })
+    fireEvent.pointerUp(build, { clientX: 60, clientY: 40, pointerId: 1 })
+    expect(readScopedStorage('playbooks.layout')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(orchestratorSavePlaybooks).not.toHaveBeenCalled()
+    expect(readScopedStorage('playbooks.layout')).toContain('phase:build')
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+    vi.unstubAllGlobals()
   })
 
   it('says why the file could not be read', async () => {

@@ -23,6 +23,11 @@ export function ServerRow({ group, theme, onOpen }: Props) {
       <span className={styles.rowTop}>
         <span className={styles.name}>{group.name}</span>
         {group.hasDisabled ? <span className={styles.badge}>{t('mcp.badgeDisabled')}</span> : null}
+        {group.managed ? (
+          <span className={styles.badge} title={t('mcp.managedByAletheHint')}>
+            {t('mcp.managedByAlethe')}
+          </span>
+        ) : null}
         {importedFrom ? (
           <span
             className={`${styles.badge} ${styles.badgeWarn}`}

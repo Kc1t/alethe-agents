@@ -1,4 +1,5 @@
 import { Plus, X } from 'lucide-react'
+import { useState } from 'react'
 
 import type { MessageKey } from '../../../../lib/i18n'
 import { RUNNERS, TIER_NAMES } from '../../../../lib/playbooks/catalog'
@@ -20,6 +21,7 @@ import {
   providerLabel,
   tierOf,
 } from '../../../../lib/playbooks/state'
+import { isSafeName } from '../../../../lib/playbooks/validate'
 import { usePlaybooks } from './context'
 import {
   Check,
@@ -40,6 +42,26 @@ import styles from './Playbooks.module.css'
 
 export const runnerLabel = (t: ReturnType<typeof usePlaybooks>['t'], runner: string) =>
   RUNNERS.includes(runner) ? t(`prefs.orchestrationSkillStrategy.${runner}` as MessageKey) : runner
+
+function useModelInput(apply: (model: string) => void) {
+  const { t } = usePlaybooks()
+  const [error, setError] = useState<string | null>(null)
+  const pick = (value: string) => {
+    const next = value.trim()
+    if (next && !isSafeName(next)) {
+      setError(t('playbooks.modelInvalid', { value: next }))
+      return
+    }
+    setError(null)
+    apply(next)
+  }
+  const message = error ? (
+    <p className={styles.fieldError} role="alert">
+      {error}
+    </p>
+  ) : null
+  return { pick, message }
+}
 
 export function CondEditor({
   value,
@@ -102,6 +124,7 @@ function UseEditor({ use, baseProvider }: { use: PhaseUse; baseProvider: string 
     else delete use[key]
     touch()
   }
+  const modelInput = useModelInput((model) => setKey('model', model))
   return (
     <>
       <Row>
@@ -147,10 +170,9 @@ function UseEditor({ use, baseProvider }: { use: PhaseUse; baseProvider: string 
             ]}
             allowCustom
             customLabel={(value) => t('playbooks.customModel', { value: value.trim() })}
-            onChange={(value) => {
-              if (!/\s/.test(value.trim())) setKey('model', value.trim())
-            }}
+            onChange={modelInput.pick}
           />
+          {modelInput.message}
         </Field>
         <Field label={t('playbooks.fieldEffort')}>
           <Select
@@ -182,6 +204,11 @@ export function PhaseEditor({
   const efforts = effortOptionsFor(s, base.provider, p.model ?? defaults.model ?? null, p.effort)
   const rules = p.rules ?? []
   const cliDefault = t('playbooks.cliDefault')
+  const modelInput = useModelInput((model) => {
+    if (model) p.model = model
+    else delete p.model
+    touch()
+  })
   return (
     <>
       <PanelHead
@@ -293,14 +320,9 @@ export function PhaseEditor({
             ]}
             allowCustom
             customLabel={(value) => t('playbooks.customModel', { value: value.trim() })}
-            onChange={(value) => {
-              const next = value.trim()
-              if (/\s/.test(next)) return
-              if (next) p.model = next
-              else delete p.model
-              touch()
-            }}
+            onChange={modelInput.pick}
           />
+          {modelInput.message}
         </Field>
         <Field label={t('playbooks.fieldEffort')}>
           <Select

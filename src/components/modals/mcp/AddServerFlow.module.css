@@ -56,6 +56,17 @@
   font-size: 11.5px;
 }
 
+.envRowGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fieldError {
+  color: var(--status-offline);
+  font-size: 11px;
+}
+
 .hint {
   font-size: 11.5px;
   color: var(--fg-faint);

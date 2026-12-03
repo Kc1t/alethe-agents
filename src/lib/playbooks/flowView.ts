@@ -21,6 +21,7 @@ import {
 } from './graph'
 import { asQuestion, condText } from './labels'
 import {
+  APP_ROUTING_ID,
   condList,
   context,
   evalCond,
@@ -99,8 +100,13 @@ export function tidyDoc(s: PlaybooksState, wf: PlaybookWorkflow) {
       n.y = placed.y
     }
   })
-  saveLayout(wf)
+  s.layoutEdited = true
 }
+
+export const problemPlaybooks = (s: PlaybooksState) =>
+  Object.values(s.workflows).filter(
+    (wf): wf is PlaybookWorkflow => wf.kind === 'playbook' && Boolean(wf.problems?.length),
+  )
 
 export const hasProblems = (s: PlaybooksState) =>
   Object.values(s.workflows).some((wf) => wf.kind === 'playbook' && Boolean(wf.problems?.length))
@@ -109,6 +115,19 @@ function freshKey(s: PlaybooksState, base: string): string {
   let n = 1
   while (s.workflows[`playbook:${base}-${n}`]) n++
   return `${base}-${n}`
+}
+
+type Pick = { when: string; playbook: string }
+
+function addPick(s: PlaybooksState, pick: Pick, after: string | null) {
+  const picks = Array.isArray(s.data.pickOrder) ? [...s.data.pickOrder] : []
+  const at = (key: string) => picks.findIndex((item) => isMap(item) && item.playbook === key)
+  const source = after ? at(after) : -1
+  const fallback = at('complete')
+  const index =
+    source >= 0 && after !== 'complete' ? source + 1 : fallback >= 0 ? fallback : picks.length
+  picks.splice(index, 0, pick)
+  s.data.pickOrder = picks
 }
 
 function insertWorkflow(s: PlaybooksState, wf: PlaybookWorkflow, afterId: string | null) {
@@ -133,6 +152,7 @@ export function addPlaybook(s: PlaybooksState, name: string): PlaybookWorkflow {
   wf.doc = docFromPlaybook(s, noText, wf.pb)
   applyDoc(wf)
   insertWorkflow(s, wf, null)
+  addPick(s, { when: name, playbook: key }, null)
   return wf
 }
 
@@ -157,6 +177,14 @@ export function duplicatePlaybook(s: PlaybooksState, source: PlaybookWorkflow, n
   })
   applyDoc(wf)
   insertWorkflow(s, wf, source.id)
+  const sourcePick = (Array.isArray(s.data.pickOrder) ? s.data.pickOrder : []).find(
+    (item) => isMap(item) && item.playbook === source.key,
+  )
+  const when =
+    isMap(sourcePick) && typeof sourcePick.when === 'string' && sourcePick.when
+      ? sourcePick.when
+      : (pb.pickWhen ?? name)
+  addPick(s, { when, playbook: key }, source.key)
   return wf
 }
 
@@ -165,7 +193,7 @@ export function deletePlaybook(s: PlaybooksState, wf: PlaybookWorkflow) {
   s.workflows = Object.fromEntries(remaining)
   if (Array.isArray(s.data.pickOrder))
     s.data.pickOrder = s.data.pickOrder.filter((pick) => !(isMap(pick) && pick.playbook === wf.key))
-  s.wf = remaining[0]?.[0] ?? s.routingWf
+  s.wf = remaining[0]?.[0] ?? APP_ROUTING_ID
   s.globalEdited = true
 }
 

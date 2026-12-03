@@ -65,6 +65,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.metaPlaybook {
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+}
+
 .metaIcon {
   display: inline-flex;
   align-items: center;

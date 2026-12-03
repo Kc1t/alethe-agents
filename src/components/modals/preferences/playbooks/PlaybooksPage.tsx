@@ -1,21 +1,37 @@
-import { useEffect, useState } from 'react'
+import { type MutableRefObject, useEffect, useState } from 'react'
 
 import { useT } from '../../../../lib/i18n'
+import { notifyPlaybooksChanged } from '../../../../lib/playbooks/changes'
 import { attachDocs } from '../../../../lib/playbooks/flowView'
 import { createPlaybooksState, type PlaybooksState } from '../../../../lib/playbooks/state'
-import { orchestratorPlaybooks, type SkillPlaybooks } from '../../../../lib/tauri'
+import {
+  orchestratorPlaybooks,
+  orchestratorResetPlaybooks,
+  type SkillPlaybooks,
+} from '../../../../lib/tauri'
+import type { PlaybooksGuard } from './context'
 import styles from './Playbooks.module.css'
 import { PlaybooksEditor } from './PlaybooksEditor'
 
 type Loaded = { file: SkillPlaybooks; state: PlaybooksState; generation: number }
+type Failure = { message: string; text: string | null }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function PlaybooksPage() {
+export function PlaybooksPage({
+  guard,
+  onOpenOrchestration,
+}: {
+  guard?: MutableRefObject<PlaybooksGuard | null>
+  onOpenOrchestration?: () => void
+} = {}) {
   const t = useT()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Failure | null>(null)
   const [generation, setGeneration] = useState(0)
+  const [resetting, setResetting] = useState<'confirm' | 'busy' | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [resetError, setResetError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
@@ -28,11 +44,11 @@ export function PlaybooksPage() {
           setLoaded({ file, state, generation })
           setError(null)
         } catch (failure) {
-          setError(errorText(failure))
+          setError({ message: errorText(failure), text: file.text })
         }
       })
       .catch((failure: unknown) => {
-        if (live) setError(errorText(failure))
+        if (live) setError({ message: errorText(failure), text: null })
       })
     return () => {
       live = false
@@ -41,13 +57,77 @@ export function PlaybooksPage() {
 
   const reload = () => setGeneration((value) => value + 1)
 
+  const reset = async () => {
+    setResetting('busy')
+    setResetError(null)
+    try {
+      await orchestratorResetPlaybooks()
+      notifyPlaybooksChanged()
+      setResetting(null)
+      reload()
+    } catch (failure) {
+      setResetting(null)
+      setResetError(errorText(failure))
+    }
+  }
+
   if (error)
     return (
       <div className={styles.status} role="alert">
-        <p>{t('playbooks.loadFailed', { error })}</p>
-        <button type="button" className={styles.button} onClick={reload}>
-          {t('playbooks.retry')}
-        </button>
+        <p>{t('playbooks.loadFailed', { error: error.message })}</p>
+        {resetError ? <p>{t('playbooks.resetFailed', { error: resetError })}</p> : null}
+        {resetting ? (
+          <>
+            <p>{t('playbooks.resetConfirm')}</p>
+            <div className={styles.saveRow}>
+              {error.text !== null ? (
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={() => {
+                    void navigator.clipboard
+                      ?.writeText(error.text ?? '')
+                      .then(() => setCopied(true))
+                  }}
+                >
+                  {copied ? t('playbooks.copied') : t('playbooks.copyCurrent')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={`${styles.button} ${styles.primary}`}
+                disabled={resetting === 'busy'}
+                onClick={() => void reset()}
+              >
+                {t('playbooks.resetConfirmButton')}
+              </button>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={resetting === 'busy'}
+                onClick={() => setResetting(null)}
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className={styles.saveRow}>
+            <button type="button" className={styles.button} onClick={reload}>
+              {t('playbooks.retry')}
+            </button>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => {
+                setCopied(false)
+                setResetting('confirm')
+              }}
+            >
+              {t('playbooks.resetBundled')}
+            </button>
+          </div>
+        )}
       </div>
     )
   if (!loaded) return <div className={styles.status}>{t('playbooks.loading')}</div>
@@ -58,6 +138,8 @@ export function PlaybooksPage() {
       initial={loaded.state}
       onSaved={(file) => setLoaded((current) => (current ? { ...current, file } : current))}
       onDiscard={reload}
+      guard={guard}
+      onOpenOrchestration={onOpenOrchestration}
     />
   )
 }

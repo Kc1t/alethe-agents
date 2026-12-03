@@ -305,6 +305,15 @@ pub struct McpServerRecordView {
     pub source_kind: McpSourceKind,
     pub source_path: String,
     pub managed_by_import: Option<String>,
+    pub managed_by_alethe: bool,
+}
+
+pub const ALETHE_MANAGED_SERVERS: [&str; 3] = ["alethe", "graphify", "ai-memory"];
+
+pub fn is_alethe_managed(name: &str) -> bool {
+    ALETHE_MANAGED_SERVERS
+        .iter()
+        .any(|managed| managed.eq_ignore_ascii_case(name.trim()))
 }
 
 impl McpServerRecord {
@@ -316,6 +325,7 @@ impl McpServerRecord {
             source_kind: self.source_kind,
             source_path: self.source_path.clone(),
             managed_by_import: self.managed_by_import.clone(),
+            managed_by_alethe: is_alethe_managed(&self.server.name),
         }
     }
 }
@@ -327,6 +337,7 @@ pub struct McpAgentSnapshot {
     pub scope: McpScope,
     pub sources: Vec<McpSourceState>,
     pub servers: Vec<McpServerRecordView>,
+    pub installed: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -451,6 +462,14 @@ pub fn unsupported_fields(agent: McpAgent, server: &McpServer) -> Vec<Unsupporte
             detail: String::new(),
         });
     }
+    // Codex only speaks streamable HTTP; an SSE url written there never connects.
+    if agent == McpAgent::Codex && matches!(server.transport, McpTransport::Sse { .. }) {
+        out.push(UnsupportedField {
+            agent,
+            field: "transport.sse".to_string(),
+            detail: String::new(),
+        });
+    }
     if !caps.headers && server.transport.headers().is_some_and(|h| !h.is_empty()) {
         out.push(UnsupportedField {
             agent,
@@ -542,6 +561,36 @@ mod tests {
         };
         assert!(unsupported_fields(McpAgent::Codex, &server).is_empty());
         assert_eq!(unsupported_fields(McpAgent::Opencode, &server).len(), 1);
+    }
+
+    #[test]
+    fn sse_servers_cannot_be_written_to_codex() {
+        let mut server = stdio_server("legacy");
+        server.transport = McpTransport::Sse {
+            url: "https://mcp.example.com/sse".to_string(),
+            headers: EnvMap::new(),
+        };
+        let blocked = unsupported_fields(McpAgent::Codex, &server);
+        assert_eq!(blocked.len(), 1);
+        assert_eq!(blocked[0].field, "transport.sse");
+        assert!(unsupported_fields(McpAgent::Claude, &server).is_empty());
+    }
+
+    #[test]
+    fn alethe_written_servers_are_marked_managed() {
+        assert!(is_alethe_managed("alethe"));
+        assert!(is_alethe_managed("Graphify"));
+        assert!(is_alethe_managed("ai-memory"));
+        assert!(!is_alethe_managed("figma"));
+        let record = McpServerRecord {
+            server: stdio_server("graphify"),
+            agent: McpAgent::Codex,
+            scope: McpScope::Project,
+            source_kind: McpSourceKind::Project,
+            source_path: "x".to_string(),
+            managed_by_import: None,
+        };
+        assert!(record.view().managed_by_alethe);
     }
 
     #[test]

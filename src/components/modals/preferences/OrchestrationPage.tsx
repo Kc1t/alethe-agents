@@ -69,6 +69,7 @@ function secondsFrom(raw: string): number | null | undefined {
 export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () => void } = {}) {
   const t = useT()
   const settings = useProjectsStore((state) => state.preferences.orchestration)
+  const workersOnScreen = useProjectsStore((state) => state.preferences.workersOnScreen)
   const router9 = useProjectsStore((state) => state.preferences.router9)
   const uiTheme = useProjectsStore((state) => state.preferences.uiTheme)
   const appliedTheme = useAppliedTheme(uiTheme)
@@ -176,6 +177,25 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
 
   return (
     <>
+      <SettingsSection
+        id="orchestration-screen"
+        title={t('prefs.orchestrationScreen')}
+        description={t('prefs.orchestrationScreenDesc')}
+      >
+        <div className={controls.field}>
+          <span className={controls.label}>{t('prefs.orchestrationWorkersOnScreen')}</span>
+          <button
+            type="button"
+            role="switch"
+            className={styles.switch}
+            aria-checked={workersOnScreen}
+            aria-label={t('prefs.orchestrationWorkersOnScreen')}
+            onClick={() => setPreferences({ workersOnScreen: !workersOnScreen })}
+          />
+          <span className={controls.hint}>{t('prefs.orchestrationWorkersOnScreenHint')}</span>
+        </div>
+      </SettingsSection>
+
       <SettingsSection
         id="orchestration-skill"
         title={t('prefs.orchestrationSkill')}

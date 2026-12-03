@@ -24,12 +24,12 @@ type SchedulerState = {
   initListener: () => () => void
 }
 
-/** Prompt inicial do agente de task GSD — aponta pro planejamento e trava escopo. */
+/** Initial prompt for a GSD task agent: points at the planning files and locks the scope. */
 function taskPrompt(taskTitle: string): string {
   return (
-    `Sua tarefa: "${taskTitle}". Leia .planning/task.md, .planning/plan.md e ` +
-    '.planning/goal.md do repositório original para o contexto completo, ' +
-    'implemente SOMENTE essa tarefa neste diretório isolado e avise quando terminar.'
+    `Your task: "${taskTitle}". Read .planning/task.md, .planning/plan.md and ` +
+    '.planning/goal.md from the original repository for the full context, ' +
+    'implement ONLY this task in this isolated directory and say when you are done.'
   )
 }
 

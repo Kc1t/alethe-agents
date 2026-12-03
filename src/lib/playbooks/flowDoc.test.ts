@@ -114,6 +114,46 @@ describe('flow document', () => {
     expect(compileDoc(removed).problems[0].code).toBe('startUnconnected')
   })
 
+  it('joins the neighbours of a deleted step', () => {
+    const { state } = playbooks()
+    const wf = state.workflows['playbook:plan-execute']
+    if (wf.kind !== 'playbook') throw new Error('not a playbook')
+    const doc = docFromPlaybook(state, t, wf.pb)
+    const into = doc.edges.filter((e) => e.to === 'phase:execute')
+    const out = doc.edges.filter((e) => e.from === 'phase:execute')
+    expect(into).toHaveLength(1)
+    expect(out).toHaveLength(1)
+    removeNode(doc, 'phase:execute')
+    expect(doc.edges).toContainEqual({ from: into[0].from, port: into[0].port, to: out[0].to })
+    expect(doc.edges.some((e) => e.from === 'phase:execute' || e.to === 'phase:execute')).toBe(
+      false,
+    )
+  })
+
+  it('leaves a branching step unjoined when it is deleted', () => {
+    const doc: FlowDoc = {
+      nodes: [
+        { id: 'start', kind: 'start', x: 0, y: 0 },
+        { id: 'phase:a', kind: 'phase', x: 0, y: 0, phase: { id: 'a' } },
+        { id: 'phase:b', kind: 'phase', x: 0, y: 0, phase: { id: 'b' } },
+        { id: 'phase:c', kind: 'phase', x: 0, y: 0, phase: { id: 'c' } },
+        { id: 'end', kind: 'end', x: 0, y: 0 },
+      ],
+      edges: [
+        { from: 'start', port: 'out', to: 'phase:a' },
+        { from: 'phase:a', port: 'out', to: 'phase:b' },
+        { from: 'phase:a', port: 'out', to: 'phase:c' },
+        { from: 'phase:b', port: 'out', to: 'end' },
+        { from: 'phase:c', port: 'out', to: 'end' },
+      ],
+    }
+    removeNode(doc, 'phase:a')
+    expect(doc.edges).toEqual([
+      { from: 'phase:b', port: 'out', to: 'end' },
+      { from: 'phase:c', port: 'out', to: 'end' },
+    ])
+  })
+
   it('judges price against the phase model and spend against the scenario', () => {
     const { state } = playbooks()
     const c = context(state)

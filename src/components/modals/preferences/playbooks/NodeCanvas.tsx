@@ -24,7 +24,7 @@ import {
   removeEdge,
   removeNode,
 } from '../../../../lib/playbooks/flowDoc'
-import { type DocView, saveLayout, tidyDoc } from '../../../../lib/playbooks/flowView'
+import { type DocView, tidyDoc } from '../../../../lib/playbooks/flowView'
 import {
   arrowHead,
   type DecisionNode,
@@ -420,7 +420,10 @@ export function NodeCanvas({
             return
           }
           if (!current.moved) select(current.kind === 'node' ? current.id : null)
-          else if (current.kind === 'node') saveLayout(wf)
+          else if (current.kind === 'node') {
+            s.layoutEdited = true
+            redraw()
+          }
         }}
       >
         <defs>

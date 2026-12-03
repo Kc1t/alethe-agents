@@ -243,3 +243,17 @@ export function boardPlannerIds(project: Project | undefined, boardTerminalId: s
   )
   return tabs.flatMap((tab) => (tab.ptyId ? [tab.ptyId] : []))
 }
+
+export type PlannerTarget = { projectId: string; terminalId: string }
+
+// A planner id is the pty id of the terminal its agent runs in; that terminal is what to reveal.
+export function findPlannerTerminal(projects: Project[], ptyId: string): PlannerTarget | null {
+  for (const project of projects) {
+    for (const terminal of project.terminals) {
+      if (terminal.tabs.some((tab) => tab.ptyId === ptyId)) {
+        return { projectId: project.id, terminalId: terminal.id }
+      }
+    }
+  }
+  return null
+}

@@ -5,7 +5,7 @@ import { useT } from '../../lib/i18n'
 import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp'
 import { groupSkillsByName, matchesSkillQuery } from '../../lib/skills'
 import type { SkillAgentSnapshot } from '../../lib/tauri'
-import { scanSkills } from '../../lib/skillsScan'
+import { scanSkills, subscribeSkillScans } from '../../lib/skillsScan'
 import type { AgentType, McpAgent, McpAgentSnapshot, McpScope } from '../../lib/types'
 import { agentLabel } from '../../lib/agentProviders'
 import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../lib/types'
@@ -75,6 +75,8 @@ export function McpPanel() {
       .catch(() => setSkills([]))
   }, [view, skills])
 
+  useEffect(() => subscribeSkillScans(setSkills), [])
+
   const keepsAgent = (agents: string[]) =>
     agentFilter.length === 0 || agentFilter.some((agent) => agents.includes(agent))
 
@@ -140,7 +142,13 @@ export function McpPanel() {
         <button
           type="button"
           className={controls.iconBtnSm}
-          onClick={() => (showingServers ? void refresh() : setSkills(null))}
+          onClick={() =>
+            showingServers
+              ? void refresh()
+              : void scanSkills(true)
+                  .then(setSkills)
+                  .catch(() => setSkills([]))
+          }
           disabled={loading}
           title={t('mcp.refresh')}
           aria-label={t('mcp.refresh')}

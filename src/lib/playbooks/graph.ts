@@ -3,6 +3,7 @@ import { asQuestion, condText, gateName, taskRuleName } from './labels'
 import {
   activeOrder,
   type Alt,
+  bothCriticalNow,
   condList,
   type Context,
   context,
@@ -16,7 +17,6 @@ import {
   phaseTitle,
   type PlaybooksState,
   type PlaybookWorkflow,
-  quotaNow,
   type Resolution,
   resolvePhase,
   resolveRoutingRole,
@@ -554,7 +554,7 @@ function simulate(
     edgeOn,
     openOf,
     bothLow,
-    blocked: bothLow && quotaNow(s).onBothCritical === 'block',
+    blocked: bothLow && bothCriticalNow(s) === 'block',
     c,
   }
 }

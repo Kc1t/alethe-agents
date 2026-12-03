@@ -1,8 +1,10 @@
 import { Download, Loader2, RefreshCw, ScanLine, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel } from '../../lib/agentProviders'
 import { useT } from '../../lib/i18n'
+import { backendErrorText, skillErrorText } from '../../lib/mcp'
+import { scanSkills } from '../../lib/skillsScan'
 import {
   applyToolingMcp,
   applyToolingSkill,
@@ -46,21 +48,30 @@ export function ToolingManifestPanel({ scope, repo, manifest, onChange }: Props)
   const [secretsFor, setSecretsFor] = useState<string | null>(null)
   const [secrets, setSecrets] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
+  const manifestKey = useMemo(() => (manifest ? JSON.stringify(manifest) : ''), [manifest])
+  const manifestRef = useRef(manifest)
+  manifestRef.current = manifest
+  const inspectSequence = useRef(0)
 
   const refresh = useCallback(async () => {
-    if (!manifest) {
+    const current = manifestRef.current
+    const sequence = ++inspectSequence.current
+    if (!current || !manifestKey) {
       setInspection(null)
       return
     }
     setLoading(true)
     try {
-      setInspection(await inspectToolingManifest(manifest, scope, repo))
+      const next = await inspectToolingManifest(current, scope, repo)
+      if (sequence === inspectSequence.current) setInspection(next)
     } catch (err) {
-      setError(t('tooling.inspectError', { error: String(err) }))
+      if (sequence === inspectSequence.current) {
+        setError(t('tooling.inspectError', { error: backendErrorText(err, t) }))
+      }
     } finally {
-      setLoading(false)
+      if (sequence === inspectSequence.current) setLoading(false)
     }
-  }, [manifest, scope, repo, t])
+  }, [manifestKey, scope, repo, t])
 
   useEffect(() => {
     void refresh()
@@ -73,7 +84,7 @@ export function ToolingManifestPanel({ scope, repo, manifest, onChange }: Props)
       const captured = await captureToolingManifest(scope, repo)
       onChange(manifest ? mergeManifests(manifest, captured) : captured)
     } catch (err) {
-      setError(t('tooling.captureError', { error: String(err) }))
+      setError(t('tooling.captureError', { error: backendErrorText(err, t) }))
     } finally {
       setCapturing(false)
     }
@@ -88,7 +99,7 @@ export function ToolingManifestPanel({ scope, repo, manifest, onChange }: Props)
       setSecrets({})
       await refresh()
     } catch (err) {
-      setError(t('tooling.installError', { error: String(err) }))
+      setError(t('tooling.installError', { error: skillErrorText(err, t) }))
     } finally {
       setInstalling(null)
     }
@@ -104,6 +115,11 @@ export function ToolingManifestPanel({ scope, repo, manifest, onChange }: Props)
     void install(key, () => applyToolingMcp(item.server, scope, repo, secrets))
   }
 
+  const installSkill = async (skill: ToolingSkillItem['skill']) => {
+    await applyToolingSkill(skill)
+    void scanSkills(true).catch(() => undefined)
+  }
+
   const installAllWithoutSecrets = async () => {
     if (!inspection) return
     setInstalling('all')
@@ -115,11 +131,11 @@ export function ToolingManifestPanel({ scope, repo, manifest, onChange }: Props)
         }
       }
       for (const item of inspection.skills) {
-        if (item.status === 'missing') await applyToolingSkill(item.skill)
+        if (item.status === 'missing') await installSkill(item.skill)
       }
       await refresh()
     } catch (err) {
-      setError(t('tooling.installError', { error: String(err) }))
+      setError(t('tooling.installError', { error: skillErrorText(err, t) }))
     } finally {
       setInstalling(null)
     }
@@ -239,7 +255,7 @@ export function ToolingManifestPanel({ scope, repo, manifest, onChange }: Props)
               type="button"
               className={`${controls.btn} ${controls.btnSm}`}
               disabled={installing !== null}
-              onClick={() => void install(key, () => applyToolingSkill(item.skill))}
+              onClick={() => void install(key, () => installSkill(item.skill))}
             >
               {installing === key ? <Loader2 size={12} className={styles.spin} /> : null}
               {t('tooling.install')}

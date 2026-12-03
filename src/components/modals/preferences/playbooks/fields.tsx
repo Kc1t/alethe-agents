@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Dropdown, type DropdownOption } from '../../../ui/Dropdown'
 import { usePlaybooks } from './context'
@@ -83,7 +83,21 @@ export function Checks({ children }: { children: ReactNode }) {
   return <div className={styles.checks}>{children}</div>
 }
 
-function NumberDraft({
+function useDraft<T>(value: T, format: (value: T) => string) {
+  const [draft, setDraft] = useState(() => format(value))
+  const committed = useRef(value)
+  useEffect(() => {
+    if (Object.is(committed.current, value)) return
+    committed.current = value
+    setDraft(format(value))
+  }, [value, format])
+  return { draft, setDraft, committed }
+}
+
+const formatNumber = (value: number) => String(value)
+const formatText = (value: string) => value
+
+export function NumberField({
   value,
   min,
   max,
@@ -96,12 +110,16 @@ function NumberDraft({
   onCommit: (value: number) => void
   ariaLabel: string
 }) {
-  const [draft, setDraft] = useState(String(value))
-  const commit = () => {
-    const next = Math.round(Number(draft))
-    if (draft.trim() !== '' && next >= min && next <= max) {
-      if (next !== value) onCommit(next)
-    } else setDraft(String(value))
+  const { draft, setDraft, committed } = useDraft(value, formatNumber)
+  const parse = (raw: string) => {
+    const next = Math.round(Number(raw))
+    return raw.trim() !== '' && next >= min && next <= max ? next : null
+  }
+  const apply = (raw: string) => {
+    const next = parse(raw)
+    if (next === null || next === committed.current) return
+    committed.current = next
+    onCommit(next)
   }
   return (
     <input
@@ -111,26 +129,18 @@ function NumberDraft({
       max={max}
       value={draft}
       aria-label={ariaLabel}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') commit()
+      onChange={(event) => {
+        setDraft(event.target.value)
+        apply(event.target.value)
+      }}
+      onBlur={() => {
+        if (parse(draft) === null) setDraft(String(committed.current))
       }}
     />
   )
 }
 
-export function NumberField(props: {
-  value: number
-  min: number
-  max: number
-  onCommit: (value: number) => void
-  ariaLabel: string
-}) {
-  return <NumberDraft key={props.value} {...props} />
-}
-
-function TextDraft({
+export function TextField({
   value,
   onCommit,
   ariaLabel,
@@ -143,19 +153,27 @@ function TextDraft({
   multiline?: boolean
   allowEmpty?: boolean
 }) {
-  const [draft, setDraft] = useState(value)
-  const commit = () => {
-    const next = draft.trim()
-    if ((next || allowEmpty) && next !== value) onCommit(next)
-    else setDraft(value)
+  const { draft, setDraft, committed } = useDraft(value, formatText)
+  const apply = (raw: string) => {
+    const next = raw.trim()
+    if ((!next && !allowEmpty) || next === committed.current) return
+    committed.current = next
+    onCommit(next)
+  }
+  const change = (raw: string) => {
+    setDraft(raw)
+    apply(raw)
+  }
+  const blur = () => {
+    if (!draft.trim() && !allowEmpty) setDraft(committed.current)
   }
   return multiline ? (
     <textarea
       className={`${styles.input} ${styles.textarea}`}
       value={draft}
       aria-label={ariaLabel}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
+      onChange={(event) => change(event.target.value)}
+      onBlur={blur}
     />
   ) : (
     <input
@@ -164,23 +182,10 @@ function TextDraft({
       value={draft}
       aria-label={ariaLabel}
       spellCheck={false}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') commit()
-      }}
+      onChange={(event) => change(event.target.value)}
+      onBlur={blur}
     />
   )
-}
-
-export function TextField(props: {
-  value: string
-  onCommit: (value: string) => void
-  ariaLabel: string
-  multiline?: boolean
-  allowEmpty?: boolean
-}) {
-  return <TextDraft key={props.value} {...props} />
 }
 
 export function Facts({ rows }: { rows: Array<[string, ReactNode | null | undefined]> }) {

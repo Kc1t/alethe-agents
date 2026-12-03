@@ -30,6 +30,7 @@ const fixtures = vi.hoisted(() => {
     summary: '',
   }
   return {
+    quotaWarnings: [] as import('../../hooks/useOrchestratorQuotaWarnings').QuotaWarning[],
     snapshot: {
       jobs: [job],
       planners: [{ id: 'planner-pty', label: 'Planner', agent: 'codex' }],
@@ -49,11 +50,15 @@ const fixtures = vi.hoisted(() => {
 })
 
 vi.mock('../../hooks/useOrchestratorQuotaWarnings', () => ({
-  useOrchestratorQuotaWarnings: () => [],
+  useOrchestratorQuotaWarnings: () => fixtures.quotaWarnings,
 }))
 vi.mock('../../lib/i18n', () => ({
   useT: () => (key: string, values?: Record<string, string | number>) =>
-    values ? `${key} ${Object.values(values).join(' ')}` : key,
+    key === 'orchestrator.percent'
+      ? `${values?.value}%`
+      : values
+        ? `${key} ${Object.values(values).join(' ')}`
+        : key,
 }))
 vi.mock('../../lib/tauri', () => ({
   listenOrchestratorJobs: fixtures.listen,
@@ -146,11 +151,53 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  fixtures.quotaWarnings = []
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   resizeCallback = undefined
   fixtures.snapshot.jobs[0].routing = null
+})
+
+describe('OrchestratorPane quota pills', () => {
+  it.each([
+    [40, 'normal'],
+    [50, 'low'],
+    [80, 'critical'],
+  ] as const)('uses the title bar color level for a %s percent warning', async (pct, level) => {
+    fixtures.quotaWarnings = [{ agent: 'claude', pct, window: 'week', resetsAt: null }]
+    render(<OrchestratorPane projectId="project-1" terminal={{ id: 'board-terminal' } as never} />)
+    await screen.findByText('Build a thing')
+    expect(screen.getByLabelText(/^orchestrator.quotaWarning claude/).dataset.level).toBe(level)
+  })
+
+  it('shows the title bar agent logos and only percentages, with quota details in tooltips', async () => {
+    fixtures.quotaWarnings = [
+      { agent: 'claude', pct: 99, window: 'week', resetsAt: null },
+      { agent: 'codex', pct: 84, window: '5h', resetsAt: null },
+    ]
+    render(<OrchestratorPane projectId="project-1" terminal={{ id: 'board-terminal' } as never} />)
+
+    await screen.findByText('Build a thing')
+    for (const warning of fixtures.quotaWarnings) {
+      const pill = screen.getByLabelText(new RegExp(`^orchestrator.quotaWarning ${warning.agent}`))
+      expect(pill.textContent).toBe(`${warning.pct}%`)
+      expect(pill.querySelector('img')?.getAttribute('src')).toContain(
+        warning.agent === 'claude' ? 'claude-code.png' : 'codex.png',
+      )
+      expect(pill.querySelector('img')?.getAttribute('width')).toBe('13')
+      expect(pill.title).toContain(warning.agent)
+      expect(pill.title).toContain(
+        warning.agent === 'claude' ? 'quotaWindowWeekly' : 'quotaWindowSession',
+      )
+    }
+  })
+
+  it('renders no quota pills when no quota warning is available', async () => {
+    render(<OrchestratorPane projectId="project-1" terminal={{ id: 'board-terminal' } as never} />)
+    await screen.findByText('Build a thing')
+    expect(screen.queryByLabelText(/^orchestrator.quotaWarning /)).toBeNull()
+  })
 })
 
 describe('OrchestratorPane view fitting', () => {
