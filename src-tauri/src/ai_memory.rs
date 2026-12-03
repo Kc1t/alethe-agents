@@ -919,7 +919,7 @@ mod tests {
     #[test]
     fn version_probe_preserves_success_with_empty_output() {
         assert_eq!(
-            probe_version_with_timeout(version_probe_command("exit 0"), VERSION_PROBE_TIMEOUT),
+            probe_version_with_timeout(version_probe_command("exit 0"), Duration::from_secs(30)),
             Some(String::new())
         );
     }

@@ -140,6 +140,40 @@ export async function deliverOpenCodePrompt(
   return true
 }
 
+// Claude's folder-trust and other startup choices default to the option an Enter would pick.
+const CLAUDE_DIALOG_FINGERPRINTS = [
+  'Enter to confirm',
+  'trust this folder',
+  'Quick safety check',
+].map(normalizeForMatch)
+const CLAUDE_SETTLED_MS = 1_000
+
+export function claudeDialogOpen(screenText: string): boolean {
+  const screenNorm = normalizeForMatch(screenText)
+  return CLAUDE_DIALOG_FINGERPRINTS.some((fingerprint) => screenNorm.includes(fingerprint))
+}
+
+export async function waitForClaudeDialogsToClose(
+  deadline: number,
+  io: {
+    readScreenText: () => string | Promise<string>
+    sleep: (ms: number) => Promise<void>
+    isCancelled: () => boolean
+  },
+): Promise<boolean> {
+  let clearSince: number | null = null
+  while (!io.isCancelled() && Date.now() < deadline) {
+    if (claudeDialogOpen(await io.readScreenText())) {
+      clearSince = null
+    } else {
+      clearSince ??= Date.now()
+      if (Date.now() - clearSince >= CLAUDE_SETTLED_MS) return true
+    }
+    await io.sleep(SCREEN_POLL_MS)
+  }
+  return false
+}
+
 export type CodexPromptDeliveryIo = {
   readScreenText: () => string | Promise<string>
   paste: (text: string) => Promise<void>
@@ -185,41 +219,79 @@ const codexComposerShown = (screenNorm: string, startedAt: number) =>
   screenNorm.includes(CODEX_COMPOSER_FINGERPRINT) ||
   Date.now() - startedAt >= CODEX_COMPOSER_FALLBACK_MS
 
+const CODEX_PASTED_PLACEHOLDER = /pastedcontent\d+chars/
+
+export type CodexPromptDeliveryOptions = {
+  alreadyPasted?: () => boolean
+  onPasted?: () => void
+}
+
 export async function deliverCodexPrompt(
   prompt: string,
   deadline: number,
   io: CodexPromptDeliveryIo,
+  options: CodexPromptDeliveryOptions = {},
 ): Promise<boolean> {
   const fingerprint = normalizeForMatch(prompt).slice(-20)
-  const promptShown = async () => normalizeForMatch(await io.readScreenText()).includes(fingerprint)
+  const promptShown = (screenNorm: string) =>
+    (fingerprint.length > 0 && screenNorm.includes(fingerprint)) ||
+    CODEX_PASTED_PLACEHOLDER.test(screenNorm)
 
-  let shown = false
-  while (!shown && !io.isCancelled() && Date.now() < deadline) {
+  const alreadyPasted = () => options.alreadyPasted?.() === true
+  if (!alreadyPasted()) {
     if (!(await waitForCodexScreen(deadline, io, codexComposerShown))) return false
-    if (!(await promptShown())) await io.paste(prompt)
-    const roundDeadline = Math.min(deadline, Date.now() + CONFIRM_ROUND_BUDGET_MS)
-    while (!io.isCancelled() && Date.now() < roundDeadline) {
-      if (await promptShown()) {
-        shown = true
-        break
+    const screenBeforePaste = normalizeForMatch(await io.readScreenText())
+    if (io.isCancelled()) return false
+    if (!alreadyPasted()) {
+      options.onPasted?.()
+      if (!promptShown(screenBeforePaste)) {
+        await io.paste(prompt)
+        const confirmDeadline = Math.min(deadline, Date.now() + CONFIRM_ROUND_BUDGET_MS)
+        while (!io.isCancelled() && Date.now() < confirmDeadline) {
+          const screenNorm = normalizeForMatch(await io.readScreenText())
+          if (promptShown(screenNorm) || screenNorm !== screenBeforePaste) break
+          await io.sleep(CONFIRM_POLL_MS)
+        }
       }
-      await io.sleep(CONFIRM_POLL_MS)
     }
   }
-  if (!shown) return false
 
+  let submitted = false
   for (
     let attempt = 0;
     attempt < MAX_ENTER_ATTEMPTS && !io.isCancelled() && Date.now() < deadline;
     attempt++
   ) {
-    if (!(await waitForCodexScreen(deadline, io, () => true))) return false
+    if (!(await waitForCodexScreen(deadline, io, () => true))) break
     const screenBefore = await io.readScreenText()
+    if (io.isCancelled()) break
     await io.submit()
+    submitted = true
     await io.sleep(1_500)
     if ((await io.readScreenText()) !== screenBefore) break
   }
-  return true
+  return submitted
+}
+
+type CodexInitialPromptLaunch = { pasted: boolean }
+
+const pendingCodexInitialPrompts = new Map<string, CodexInitialPromptLaunch>()
+
+export function beginCodexInitialPrompt(ptyId: string): void {
+  pendingCodexInitialPrompts.set(ptyId, { pasted: false })
+}
+
+export function pendingCodexInitialPrompt(ptyId: string): CodexInitialPromptLaunch | undefined {
+  return pendingCodexInitialPrompts.get(ptyId)
+}
+
+export function markCodexInitialPromptPasted(ptyId: string): void {
+  const launch = pendingCodexInitialPrompts.get(ptyId)
+  if (launch) launch.pasted = true
+}
+
+export function finishCodexInitialPrompt(ptyId: string): void {
+  pendingCodexInitialPrompts.delete(ptyId)
 }
 
 export const SUBMIT_SETTLE_MS = 150

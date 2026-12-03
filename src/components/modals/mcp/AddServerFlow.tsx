@@ -2,7 +2,7 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { mcpErrorKey, parsePastedServer, unsupportedFor } from '../../../lib/mcp'
+import { errorText, mcpErrorKey, parsePastedServer, unsupportedFor } from '../../../lib/mcp'
 import {
   type McpCatalogEntry,
   type McpEnvInput,
@@ -19,7 +19,11 @@ import { useUiStore } from '../../../stores/uiStore'
 import controls from '../controls.module.css'
 import { Modal } from '../Modal'
 import styles from './AddServerFlow.module.css'
-import { registryReviewAllowsSubmit, registryReviewReducer } from './registryReview'
+import {
+  missingRequiredKeys,
+  registryReviewAllowsSubmit,
+  registryReviewReducer,
+} from './registryReview'
 
 type Source = 'manual' | 'paste' | 'registry'
 type TransportKind = 'stdio' | 'http' | 'sse'
@@ -177,6 +181,7 @@ export function AddServerFlow({
   const [targets, setTargets] = useState<McpAgent[]>(availableAgents)
   const [busy, setBusy] = useState(false)
   const [registryReview, dispatchRegistryReview] = useReducer(registryReviewReducer, null)
+  const [requiredKeys, setRequiredKeys] = useState<string[]>([])
 
   useEffect(
     () => () => {
@@ -235,10 +240,12 @@ export function AddServerFlow({
   const selectable = targets.filter(
     (agent) => availableAgents.includes(agent) && !blockedByAgent.has(agent),
   )
+  const missingRequired = source === 'manual' ? missingRequiredKeys(rows, requiredKeys) : []
   const canSubmit =
     servers.length > 0 &&
     selectable.length > 0 &&
     !busy &&
+    missingRequired.length === 0 &&
     registryReviewAllowsSubmit(registryReview)
 
   const toggleTarget = (agent: McpAgent) =>
@@ -258,8 +265,7 @@ export function AddServerFlow({
           await mcpUpsert(agent, scope, repo, server)
           written.push(AGENT_TYPE_LABELS[agent])
         } catch (error) {
-          const raw = error instanceof Error ? error.message : String(error)
-          failed.push(`${AGENT_TYPE_LABELS[agent]}: ${t(mcpErrorKey(raw))}`)
+          failed.push(`${AGENT_TYPE_LABELS[agent]}: ${t(mcpErrorKey(errorText(error)))}`)
         }
       }
     }
@@ -318,6 +324,7 @@ export function AddServerFlow({
             className={`${controls.tabBtn} ${source === option ? controls.tabBtnActive : ''}`}
             onClick={() => {
               setSource(option)
+              setRequiredKeys([])
               dispatchRegistryReview({ type: 'reset' })
             }}
           >
@@ -346,6 +353,7 @@ export function AddServerFlow({
               setUrl(install.url ?? '')
             }
             const hints = install.kind === 'stdio' ? install.env : install.headers
+            setRequiredKeys(hints.filter((hint) => hint.required).map((hint) => hint.name))
             setRows(
               hints.length > 0
                 ? hints.map((hint) => ({
@@ -421,63 +429,79 @@ export function AddServerFlow({
               <span>{t('mcp.fieldEnv')}</span>
               <div className={styles.envRows}>
                 {rows.map((row, index) => (
-                  <div key={index} className={styles.envRow}>
-                    <input
-                      value={row.key}
-                      onChange={(event) =>
-                        setRows((current) =>
-                          current.map((item, position) =>
-                            position === index ? { ...item, key: event.target.value } : item,
-                          ),
-                        )
-                      }
-                      placeholder="API_KEY"
-                      aria-label={t('mcp.fieldEnvKey')}
-                    />
-                    <input
-                      value={row.value}
-                      onChange={(event) =>
-                        setRows((current) =>
-                          current.map((item, position) =>
-                            position === index ? { ...item, value: event.target.value } : item,
-                          ),
-                        )
-                      }
-                      placeholder={row.passthrough ? t('mcp.fieldEnvFrom') : t('mcp.fieldEnvValue')}
-                      aria-label={t('mcp.fieldEnvValue')}
-                    />
-                    <label className={styles.checkbox} title={t('mcp.fieldPassthroughHint')}>
+                  <div key={index} className={styles.envRowGroup}>
+                    <div className={styles.envRow}>
                       <input
-                        type="checkbox"
-                        checked={row.passthrough}
+                        value={row.key}
                         onChange={(event) =>
                           setRows((current) =>
                             current.map((item, position) =>
-                              position === index
-                                ? { ...item, passthrough: event.target.checked }
-                                : item,
+                              position === index ? { ...item, key: event.target.value } : item,
                             ),
                           )
                         }
+                        placeholder="API_KEY"
+                        aria-label={t('mcp.fieldEnvKey')}
                       />
-                      {t('mcp.fieldPassthrough')}
-                    </label>
-                    <button
-                      type="button"
-                      className={controls.iconBtnSm}
-                      onClick={() =>
-                        setRows((current) =>
-                          current.length === 1
-                            ? [EMPTY_ROW]
-                            : current.filter((_, position) => position !== index),
-                        )
-                      }
-                      aria-label={t('common.remove')}
-                    >
-                      <X size={12} />
-                    </button>
+                      <input
+                        value={row.value}
+                        onChange={(event) =>
+                          setRows((current) =>
+                            current.map((item, position) =>
+                              position === index ? { ...item, value: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        placeholder={
+                          row.passthrough ? t('mcp.fieldEnvFrom') : t('mcp.fieldEnvValue')
+                        }
+                        aria-label={t('mcp.fieldEnvValue')}
+                      />
+                      <label className={styles.checkbox} title={t('mcp.fieldPassthroughHint')}>
+                        <input
+                          type="checkbox"
+                          checked={row.passthrough}
+                          onChange={(event) =>
+                            setRows((current) =>
+                              current.map((item, position) =>
+                                position === index
+                                  ? { ...item, passthrough: event.target.checked }
+                                  : item,
+                              ),
+                            )
+                          }
+                        />
+                        {t('mcp.fieldPassthrough')}
+                      </label>
+                      <button
+                        type="button"
+                        className={controls.iconBtnSm}
+                        onClick={() =>
+                          setRows((current) =>
+                            current.length === 1
+                              ? [EMPTY_ROW]
+                              : current.filter((_, position) => position !== index),
+                          )
+                        }
+                        aria-label={t('common.remove')}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    {missingRequired.includes(row.key.trim()) ? (
+                      <span className={styles.fieldError} role="alert">
+                        {t('mcp.requiredValue')}
+                      </span>
+                    ) : null}
                   </div>
                 ))}
+                {missingRequired
+                  .filter((key) => !rows.some((row) => row.key.trim() === key))
+                  .map((key) => (
+                    <span key={key} className={styles.fieldError} role="alert">
+                      {key}: {t('mcp.requiredValue')}
+                    </span>
+                  ))}
                 <button
                   type="button"
                   className={controls.btnLink}
@@ -565,6 +589,9 @@ export function AddServerFlow({
         <div className={`${styles.field} ${styles.targetsBlock}`}>
           <span>{t('mcp.fieldTargets')}</span>
           <p className={styles.hint}>{t('mcp.fieldTargetsHint')}</p>
+          {servers.some((server) => server.transport.kind === 'sse') ? (
+            <p className={styles.hint}>{t('mcp.sseCodexUnsupported')}</p>
+          ) : null}
           <div className={styles.targets}>
             {MCP_AGENTS.map((agent) => {
               const blocked = blockedByAgent.get(agent)
@@ -577,9 +604,11 @@ export function AddServerFlow({
                   title={
                     unavailable
                       ? t('mcp.targetUnavailable')
-                      : blocked
-                        ? t('mcp.targetBlocked', { fields: blocked.join(', ') })
-                        : undefined
+                      : blocked?.includes('transport.sse')
+                        ? t('mcp.sseCodexUnsupported')
+                        : blocked
+                          ? t('mcp.targetBlocked', { fields: blocked.join(', ') })
+                          : undefined
                   }
                 >
                   <input

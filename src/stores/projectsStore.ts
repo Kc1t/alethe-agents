@@ -3,10 +3,12 @@ import { create } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
 import { syncCustomAgentProviders } from '../lib/agentProviders'
+import { getLocale, translate } from '../lib/i18n'
 import { DEFAULT_GRID_ID, normalizeProjectGrids, selectProjectGrid } from '../lib/projectGrids'
 import type { ProjectMergePlan } from '../lib/projectSync'
 import { setStorageNamespace } from '../lib/storageNamespace'
 import {
+  backupCorruptProjectsFile,
   listProfiles,
   loadProjectsFile,
   type ProfileMeta,
@@ -251,6 +253,12 @@ export type ProjectsState = ProjectsFile & {
   createWebPane: (projectId: string, args: BrowserPaneOptions) => Terminal
   createGraphifyPane: (projectId: string, cwd: string) => Terminal
   createOrchestratorPane: (projectId: string, cwd: string) => Terminal
+  createWorkerPane: (
+    projectId: string,
+    jobId: string,
+    cwd: string,
+    options?: { plannerTerminalId?: string; gridId?: string },
+  ) => Terminal
   createPluginPane: (projectId: string, pluginId: string, name: string) => Terminal
   renameTerminal: (projectId: string, terminalId: string, name: string) => void
   setBrowserEngine: (projectId: string, terminalId: string, engine: BrowserEngine) => void
@@ -370,6 +378,7 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null
 let pendingSave = false
 let lastSaveErrorLoggedAt = 0
 let readOnly = false
+let savesPausedAfterLoadFailure = false
 
 /**
  * Stops this window from ever writing projects.json. A detached orchestration board reads the
@@ -410,7 +419,7 @@ function projectsPayload(state: ProjectsState): ProjectsFile {
 }
 
 function scheduleSave(getState: () => ProjectsState) {
-  if (readOnly || !getState().hydrated) return
+  if (readOnly || savesPausedAfterLoadFailure || !getState().hydrated) return
   pendingSave = true
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
@@ -763,6 +772,7 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
         saveTimer = null
       }
       pendingSave = false
+      savesPausedAfterLoadFailure = false
       let profileState: ProfilesState = {
         active_profile_id: 'default',
         profiles: [],
@@ -771,7 +781,7 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
         profileState = await listProfiles()
         setStorageNamespace(profileState.active_profile_id)
       } catch (err) {
-        console.error('Falha ao carregar profiles.json — usando default', err)
+        console.error('Could not load profiles.json — using the default profile', err)
         void recordFrontendError(String(err), null, 'profiles.load')
         setStorageNamespace('default')
       }
@@ -804,12 +814,20 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
           `source=disk projects=${migrated.projects.length} groups=${migrated.groups.length} tabs=${migrated.workspace.tabs.length} active_tab=${Boolean(migrated.workspace.activeTabId)} left_sidebar=${migrated.preferences.leftSidebarVisible} right_sidebar=${migrated.preferences.rightSidebarVisible}`,
         )
       } catch (err) {
-        console.error('Falha ao carregar projects.json — usando estado vazio', err)
+        console.error('Could not load projects.json — saving is paused to keep it intact', err)
         void recordFrontendError(String(err), null, 'projects.load')
+        savesPausedAfterLoadFailure = true
         set({
           hydrated: true,
           activeProfileId: profileState.active_profile_id,
           profiles: profileState.profiles,
+        })
+        const backupPath = readOnly ? null : await backupCorruptProjectsFile().catch(() => null)
+        useUiStore.getState().pushToast({
+          title: translate(getLocale(), 'projects.loadFailedTitle'),
+          body: backupPath
+            ? translate(getLocale(), 'projects.loadFailedBackupBody', { path: backupPath })
+            : translate(getLocale(), 'projects.loadFailedBody'),
         })
       }
     },
@@ -849,7 +867,7 @@ export async function flushProjectsState(): Promise<void> {
   }
   pendingSave = false
   const state = useProjectsStore.getState()
-  if (readOnly || !state.hydrated) return
+  if (readOnly || savesPausedAfterLoadFailure || !state.hydrated) return
   await saveProjectsFile(JSON.stringify(projectsPayload(state), null, 2), nextWriteSequence())
 }
 

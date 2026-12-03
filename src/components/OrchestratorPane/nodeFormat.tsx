@@ -2,7 +2,7 @@ import { Cpu } from 'lucide-react'
 
 import { parseAgentType } from '../../lib/agentProviders'
 import type { TFunction } from '../../lib/i18n'
-import type { OrchestratorJob } from '../../lib/tauri/orchestrator'
+import type { OrchestratorJob, OrchestratorJobPlaybook } from '../../lib/tauri/orchestrator'
 import type { Theme } from '../../lib/types'
 import { AgentIcon } from '../icons/AgentIcons'
 
@@ -26,6 +26,17 @@ export function statusTitle(status: OrchestratorJob['status'], t: TFunction): st
   if (status === 'interrupted') return t('orchestrator.interruptedTitle')
   if (status === 'blocked') return t('orchestrator.blockedTitle')
   return undefined
+}
+
+export function playbookChip(
+  playbook: OrchestratorJobPlaybook,
+  t: TFunction,
+): { label: string; title: string } {
+  const values = { phase: playbook.phase, name: playbook.name ?? playbook.id }
+  return {
+    label: t('orchestrator.playbookChip', values),
+    title: t('orchestrator.playbookTitle', values),
+  }
 }
 
 export function hostnameOf(url: string): string {

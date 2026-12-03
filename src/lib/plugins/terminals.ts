@@ -122,6 +122,25 @@ function requireAgent(located: Located) {
   if (isShellAgentType(located.tab.type)) throw submitError('not_an_agent')
 }
 
+const CHANGE_COALESCE_MS = 50
+
+type RuntimeShape = { alive: boolean; status: unknown }
+
+function runtimesChanged(
+  next: Record<string, RuntimeShape> | undefined,
+  previous: Record<string, RuntimeShape> | undefined,
+): boolean {
+  if (!next || !previous) return true
+  if (next === previous) return false
+  const keys = Object.keys(next)
+  if (keys.length !== Object.keys(previous).length) return true
+  return keys.some((key) => {
+    const before = previous[key]
+    const after = next[key]
+    return !before || before.alive !== after.alive || before.status !== after.status
+  })
+}
+
 function signature(sessions: TerminalSession[]): string {
   return JSON.stringify(sessions)
 }
@@ -181,16 +200,26 @@ export function createPluginTerminals(
     onChange: (handler) => {
       require('terminal.read')
       let last = signature(terminalSessions())
+      let timer: ReturnType<typeof setTimeout> | null = null
       const check = () => {
+        timer = null
         const next = signature(terminalSessions())
         if (next === last) return
         last = next
         handler()
       }
-      const stopProjects = useProjectsStore.subscribe(check)
-      const stopTerminals = useTerminalsStore.subscribe(check)
-      const stopUi = useUiStore.subscribe(check)
+      // A timer rather than rAF: frames stop while the window is hidden, and plugins still react.
+      const schedule = () => {
+        timer ??= setTimeout(check, CHANGE_COALESCE_MS)
+      }
+      const stopProjects = useProjectsStore.subscribe(schedule)
+      const stopTerminals = useTerminalsStore.subscribe((state, previous) => {
+        if (runtimesChanged(state?.byPtyId, previous?.byPtyId)) schedule()
+      })
+      const stopUi = useUiStore.subscribe(schedule)
       return hold(() => {
+        if (timer) clearTimeout(timer)
+        timer = null
         stopProjects()
         stopTerminals()
         stopUi()

@@ -92,9 +92,12 @@ export async function claudeLaunchExtras({
   }
 
   const orchestratorPath = enabledFeatures.orchestrator
-    ? await orchestratorMcpConfigPath(ptyId, plannerLabelFor(ptyId, 'claude'), 'claude').catch(
-        () => undefined,
-      )
+    ? await orchestratorMcpConfigPath(
+        ptyId,
+        plannerLabelFor(ptyId, 'claude'),
+        'claude',
+        cwd ?? null,
+      ).catch(() => undefined)
     : undefined
   if (orchestratorPath) mcpConfigPaths.push(orchestratorPath)
 

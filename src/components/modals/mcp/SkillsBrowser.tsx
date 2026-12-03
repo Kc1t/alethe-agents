@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel as agentTypeLabel } from '../../../lib/agentProviders'
 import { useT } from '../../../lib/i18n'
+import { skillErrorText } from '../../../lib/mcp'
 import {
   groupSkillsByName,
   hasBundledUpdate,
@@ -140,12 +141,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
         removed.push(agentLabel(entry.agent))
         if (report.sharedCopyPath) sharedKept = report.sharedCopyPath
       } catch (error) {
-        const raw = error instanceof Error ? error.message : String(error)
-        failed.push(
-          `${agentLabel(entry.agent)}: ${
-            raw.startsWith('bundled_skill') ? t('skills.errBundled') : t('mcp.errGeneric')
-          }`,
-        )
+        failed.push(`${agentLabel(entry.agent)}: ${skillErrorText(error, t)}`)
       }
     }
 
@@ -178,13 +174,15 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
       if (failed.length > 0) {
         pushToast({
           title: t('skills.installFailed'),
-          body: failed.map((entry) => `${agentLabel(entry.agent)}: ${entry.error}`).join(' · '),
+          body: failed
+            .map((entry) => `${agentLabel(entry.agent)}: ${skillErrorText(entry.error ?? '', t)}`)
+            .join(' · '),
         })
       } else if (done.length === 0) {
         pushToast({ title: t('skills.installFailed'), body: t('skills.conflictNote') })
       }
-    } catch {
-      pushToast({ title: t('skills.installFailed'), body: t('mcp.errGeneric') })
+    } catch (error) {
+      pushToast({ title: t('skills.installFailed'), body: skillErrorText(error, t) })
     }
     if (!mountedRef.current) return
     setSelected(offerKey(skill.name))

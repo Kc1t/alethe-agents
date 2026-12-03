@@ -1,5 +1,8 @@
-use std::process::Command;
-use std::time::Duration;
+use std::io::Read;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -29,37 +32,65 @@ pub struct McpHealth {
 /// `name: <target> - <marker> <label>`. Only the marker is read; the target half can carry
 /// a token in a query string and never leaves the backend.
 fn parse_claude(stdout: &str) -> Vec<McpHealth> {
-    stdout
-        .lines()
-        .filter_map(|line| {
-            let (name, rest) = line.split_once(':')?;
-            let name = name.trim();
-            if name.is_empty() || !rest.contains(" - ") {
-                return None;
-            }
-            let tail = rest.rsplit_once(" - ")?.1.to_ascii_lowercase();
-            let status = if tail.contains("connected") {
-                McpHealthStatus::Connected
-            } else if tail.contains("authentication") || tail.contains("auth") {
-                McpHealthStatus::NeedsAuth
-            } else if tail.contains("failed") || tail.contains("error") {
-                McpHealthStatus::Failed
-            } else {
-                McpHealthStatus::Unknown
-            };
-            Some(McpHealth {
-                name: name.to_string(),
-                status,
-            })
-        })
-        .collect()
+    stdout.lines().filter_map(parse_claude_line).collect()
+}
+
+fn parse_claude_line(line: &str) -> Option<McpHealth> {
+    let (head, tail) = line.rsplit_once(" - ")?;
+    let (name, _target) = head.rsplit_once(": ")?;
+    let name = name.trim();
+    if name.is_empty() {
+        return None;
+    }
+    Some(McpHealth {
+        name: name.to_string(),
+        status: claude_status(tail.trim())?,
+    })
+}
+
+fn claude_status(tail: &str) -> Option<McpHealthStatus> {
+    let marker = tail.chars().next()?;
+    let by_marker = match marker {
+        '✔' | '✓' => Some(McpHealthStatus::Connected),
+        '✘' | '✗' | '✕' | '×' => Some(McpHealthStatus::Failed),
+        '!' | '⚠' => Some(McpHealthStatus::NeedsAuth),
+        _ => None,
+    };
+    if by_marker.is_some() {
+        return by_marker;
+    }
+    let label = tail.trim().to_ascii_lowercase();
+    Some(match label.as_str() {
+        "connected" => McpHealthStatus::Connected,
+        "needs authentication" | "needs auth" | "authentication required" => {
+            McpHealthStatus::NeedsAuth
+        }
+        "disabled" => McpHealthStatus::Disabled,
+        "disconnected" | "error" => McpHealthStatus::Failed,
+        _ if label.starts_with("failed") => McpHealthStatus::Failed,
+        _ => McpHealthStatus::Unknown,
+    })
+}
+
+fn codex_status(enabled: bool, auth: &str) -> McpHealthStatus {
+    let auth = auth.trim().to_ascii_lowercase().replace([' ', '-'], "_");
+    if !enabled {
+        McpHealthStatus::Disabled
+    } else if matches!(
+        auth.as_str(),
+        "not_logged_in" | "unauthenticated" | "needs_auth"
+    ) {
+        McpHealthStatus::NeedsAuth
+    } else {
+        McpHealthStatus::Unknown
+    }
 }
 
 /// `codex mcp list --json` reports configuration, not a live probe: it can only say that a
 /// server is disabled or unauthenticated.
 fn parse_codex(stdout: &str) -> Vec<McpHealth> {
-    let Ok(value) = serde_json::from_str::<Value>(stdout) else {
-        return Vec::new();
+    let Ok(value) = serde_json::from_str::<Value>(stdout.trim()) else {
+        return parse_codex_table(stdout);
     };
     value
         .as_array()
@@ -72,23 +103,78 @@ fn parse_codex(stdout: &str) -> Vec<McpHealth> {
                     let auth = item
                         .get("auth_status")
                         .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_ascii_lowercase();
-                    let status = if !enabled {
-                        McpHealthStatus::Disabled
-                    } else if auth.contains("unauthenticated") || auth.contains("needs") {
-                        McpHealthStatus::NeedsAuth
-                    } else {
-                        McpHealthStatus::Unknown
-                    };
+                        .unwrap_or("");
                     Some(McpHealth {
                         name: name.to_string(),
-                        status,
+                        status: codex_status(enabled, auth),
                     })
                 })
                 .collect()
         })
         .unwrap_or_default()
+}
+
+fn column_at(row: &[char], start: usize, end: Option<usize>) -> String {
+    if start >= row.len() {
+        return String::new();
+    }
+    let end = end.unwrap_or(row.len()).min(row.len());
+    row[start..end]
+        .iter()
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+struct TableColumns {
+    status: usize,
+    auth: Option<usize>,
+}
+
+fn table_columns(header: &str) -> Option<TableColumns> {
+    let at = |label: &str| {
+        header
+            .find(label)
+            .map(|byte| header[..byte].chars().count())
+    };
+    Some(TableColumns {
+        status: at("Status")?,
+        auth: at("Auth"),
+    })
+}
+
+// Codex builds without `--json` print one padded table per transport.
+fn parse_codex_table(stdout: &str) -> Vec<McpHealth> {
+    let mut out = Vec::new();
+    let mut columns: Option<TableColumns> = None;
+    for line in stdout.lines() {
+        if line.trim().is_empty() {
+            columns = None;
+            continue;
+        }
+        if line.trim_start().starts_with("Name ") {
+            columns = table_columns(line);
+            continue;
+        }
+        let Some(layout) = &columns else {
+            continue;
+        };
+        let Some(name) = line.split_whitespace().next() else {
+            continue;
+        };
+        let chars: Vec<char> = line.chars().collect();
+        let status_end = layout.auth.filter(|auth| *auth > layout.status);
+        let state = column_at(&chars, layout.status, status_end).to_ascii_lowercase();
+        let auth = layout
+            .auth
+            .map(|at| column_at(&chars, at, None))
+            .unwrap_or_default();
+        out.push(McpHealth {
+            name: name.to_string(),
+            status: codex_status(state != "disabled", &auth),
+        });
+    }
+    out
 }
 
 /// `opencode mcp list` draws a box; each server line is `●  ✓ <name> <state>`.
@@ -133,7 +219,60 @@ fn cli_for(agent: McpAgent) -> Option<(&'static str, Vec<&'static str>)> {
     }
 }
 
-fn probe(agent: McpAgent) -> Result<Vec<McpHealth>, String> {
+fn parse_output(agent: McpAgent, stdout: &str) -> Vec<McpHealth> {
+    match agent {
+        McpAgent::Claude => parse_claude(stdout),
+        McpAgent::Codex => parse_codex(stdout),
+        McpAgent::Opencode => parse_opencode(stdout),
+        McpAgent::Antigravity | McpAgent::Cursor | McpAgent::Kimi => Vec::new(),
+    }
+}
+
+fn run_with_deadline(mut command: Command, timeout: Duration) -> Result<String, String> {
+    command.stdin(Stdio::null());
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    let mut child = command.spawn().map_err(|_| "cli_failed".to_string())?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "cli_failed".to_string())?;
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut buffer = Vec::new();
+        let _ = stdout.read_to_end(&mut buffer);
+        let _ = sender.send(buffer);
+    });
+
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if started.elapsed() >= timeout => {
+                crate::pty::kill_process_tree(child.id());
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("cli_timeout".to_string());
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+            Err(_) => return Err("cli_failed".to_string()),
+        }
+    }
+    let grace = timeout
+        .saturating_sub(started.elapsed())
+        .max(Duration::from_secs(1));
+    let bytes = receiver
+        .recv_timeout(grace)
+        .map_err(|_| "cli_timeout".to_string())?;
+    Ok(String::from_utf8_lossy(&bytes).to_string())
+}
+
+fn probe(agent: McpAgent, repo: Option<PathBuf>) -> Result<Vec<McpHealth>, String> {
     let Some((binary, args)) = cli_for(agent) else {
         return Err("unsupported_agent".to_string());
     };
@@ -143,29 +282,33 @@ fn probe(agent: McpAgent) -> Result<Vec<McpHealth>, String> {
     let mut command = Command::new(launcher);
     command.args(&args);
     command.env("PATH", crate::cli_resolver::rebuilt_path());
+    if let Some(dir) = repo.filter(|dir| dir.is_dir()) {
+        command.current_dir(dir);
+    }
     crate::git_control::hide_console(&mut command);
 
-    let output = command.output().map_err(|_| "cli_failed".to_string())?;
-    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+    let stdout = run_with_deadline(command, PROBE_TIMEOUT)?;
+    Ok(parse_output(agent, &stdout))
+}
 
-    Ok(match agent {
-        McpAgent::Claude => parse_claude(&stdout),
-        McpAgent::Codex => parse_codex(&stdout),
-        McpAgent::Opencode => parse_opencode(&stdout),
-        McpAgent::Antigravity | McpAgent::Cursor | McpAgent::Kimi => Vec::new(),
-    })
+fn repo_dir(repo: Option<String>) -> Option<PathBuf> {
+    repo.map(|raw| raw.trim().to_string())
+        .filter(|raw| !raw.is_empty())
+        .map(PathBuf::from)
 }
 
 /// Opt-in and one agent at a time: `claude mcp list` opens a connection to every server it
 /// knows about, which takes seconds.
 #[tauri::command]
-pub async fn mcp_health_check(agent: String) -> Result<Vec<McpHealth>, String> {
+pub async fn mcp_health_check(
+    agent: String,
+    repo: Option<String>,
+) -> Result<Vec<McpHealth>, String> {
     let agent = McpAgent::parse(&agent).ok_or_else(|| "unknown_agent".to_string())?;
-    let task = tokio::task::spawn_blocking(move || probe(agent));
-    match tokio::time::timeout(PROBE_TIMEOUT, task).await {
-        Ok(joined) => joined.map_err(|error| format!("mcp_health_check:{error}"))?,
-        Err(_) => Err("cli_timeout".to_string()),
-    }
+    let repo = repo_dir(repo);
+    tokio::task::spawn_blocking(move || probe(agent, repo))
+        .await
+        .map_err(|error| format!("mcp_health_check:{error}"))?
 }
 
 #[cfg(test)]
@@ -224,6 +367,130 @@ mod tests {
         assert_eq!(health[0].status, McpHealthStatus::Connected);
         assert_eq!(health[1].name, "broken");
         assert_eq!(health[1].status, McpHealthStatus::Failed);
+    }
+
+    #[test]
+    fn claude_status_comes_from_the_marker_not_the_words() {
+        let stdout = "Checking MCP server health…\n\n\
+            plugin:figma:figma: https://mcp.figma.com/mcp (HTTP) - ✔ Connected\n\
+            plugin:github:github: npx -y @github/mcp - ✘ Failed to connect\n\
+            linear: https://mcp.linear.app/sse (SSE) - ⚠ Needs authentication\n\
+            authy: node C:\\auth\\server.js --auth - ✓ Connected\n\
+            legacy: node old.js - disconnected\n\
+            words: node w.js - Needs authentication\n";
+        let health = parse_claude(stdout);
+        let names: Vec<&str> = health.iter().map(|item| item.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec![
+                "plugin:figma:figma",
+                "plugin:github:github",
+                "linear",
+                "authy",
+                "legacy",
+                "words"
+            ]
+        );
+        assert_eq!(health[0].status, McpHealthStatus::Connected);
+        assert_eq!(health[1].status, McpHealthStatus::Failed);
+        assert_eq!(health[2].status, McpHealthStatus::NeedsAuth);
+        assert_eq!(health[3].status, McpHealthStatus::Connected);
+        assert_eq!(health[4].status, McpHealthStatus::Failed);
+        assert_eq!(health[5].status, McpHealthStatus::NeedsAuth);
+    }
+
+    #[test]
+    fn claude_target_with_a_dash_keeps_the_last_split() {
+        let stdout = "my-server: npx -y some-pkg - ok - ✔ Connected\n";
+        let health = parse_claude(stdout);
+        assert_eq!(health.len(), 1);
+        assert_eq!(health[0].name, "my-server");
+        assert_eq!(health[0].status, McpHealthStatus::Connected);
+    }
+
+    #[test]
+    fn codex_json_not_logged_in_needs_auth() {
+        let stdout = r#"[
+          {"name":"linear","enabled":true,"transport":{"type":"streamable_http","url":"https://mcp.linear.app/mcp"},"auth_status":"not_logged_in"},
+          {"name":"figma","enabled":true,"transport":{"type":"streamable_http","url":"https://mcp.figma.com/mcp"},"auth_status":"o_auth"}
+        ]"#;
+        let health = parse_codex(stdout);
+        assert_eq!(health[0].status, McpHealthStatus::NeedsAuth);
+        assert_eq!(health[1].status, McpHealthStatus::Unknown);
+    }
+
+    #[test]
+    fn codex_table_output_is_read_by_column() {
+        let stdout = "Name     Command         Args                  Env  Cwd  Status    Auth\n\
+            alethe   powershell.exe  -NoProfile -File x    -    -    enabled   Unsupported\n\
+            discord  npx             -y @quadslab.io/dm    -    -    disabled  Unsupported\n\
+            \n\
+            Name     Url                          Bearer Token Env Var  Status   Auth\n\
+            linear   https://mcp.linear.app/mcp   -                     enabled  Not logged in\n\
+            figma    https://mcp.figma.com/mcp    -                     enabled  OAuth\n";
+        let health = parse_codex(stdout);
+        assert_eq!(health.len(), 4);
+        assert_eq!(health[0].name, "alethe");
+        assert_eq!(health[0].status, McpHealthStatus::Unknown);
+        assert_eq!(health[1].status, McpHealthStatus::Disabled);
+        assert_eq!(health[2].name, "linear");
+        assert_eq!(health[2].status, McpHealthStatus::NeedsAuth);
+        assert_eq!(health[3].status, McpHealthStatus::Unknown);
+    }
+
+    #[test]
+    fn codex_empty_list_message_is_not_a_server() {
+        assert!(parse_codex(
+            "No MCP servers configured yet. Try `codex mcp add my-tool -- my-command`.\n"
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn a_probe_that_never_answers_is_killed_at_the_deadline() {
+        #[cfg(windows)]
+        let command = {
+            let mut command = Command::new("powershell.exe");
+            command.args(["-NoProfile", "-Command", "Start-Sleep -Seconds 30"]);
+            command
+        };
+        #[cfg(not(windows))]
+        let command = {
+            let mut command = Command::new("sleep");
+            command.arg("30");
+            command
+        };
+        let started = Instant::now();
+        let result = run_with_deadline(command, Duration::from_millis(600));
+        assert_eq!(result, Err("cli_timeout".to_string()));
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    #[test]
+    fn a_probe_that_exits_returns_its_stdout() {
+        #[cfg(windows)]
+        let command = {
+            let mut command = Command::new("cmd");
+            command.args(["/C", "echo hello"]);
+            command
+        };
+        #[cfg(not(windows))]
+        let command = {
+            let mut command = Command::new("echo");
+            command.arg("hello");
+            command
+        };
+        let stdout = run_with_deadline(command, Duration::from_secs(10)).expect("runs");
+        assert_eq!(stdout.trim(), "hello");
+    }
+
+    #[test]
+    fn blank_repo_is_ignored() {
+        assert!(repo_dir(Some("  ".to_string())).is_none());
+        assert_eq!(
+            repo_dir(Some("D:/repo".to_string())),
+            Some(PathBuf::from("D:/repo"))
+        );
     }
 
     #[test]

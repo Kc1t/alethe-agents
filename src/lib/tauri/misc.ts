@@ -139,6 +139,10 @@ export async function loadProjectsFile(): Promise<string | null> {
   return invoke<string | null>('load_projects')
 }
 
+export async function backupCorruptProjectsFile(): Promise<string | null> {
+  return invoke<string | null>('backup_corrupt_projects')
+}
+
 export async function saveProjectsFile(content: string, sequence: number): Promise<void> {
   await invoke('save_projects', { content, sequence })
 }

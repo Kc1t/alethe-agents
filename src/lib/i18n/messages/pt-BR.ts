@@ -429,6 +429,10 @@ export const ptBR: Record<MessageKey, string> = {
   'agentInstall.method.choco': 'Chocolatey',
   'xterm.notFoundTitle': '{agent} não foi encontrado nesta máquina.',
   'xterm.configurePath': 'Configurar caminho…',
+  'xterm.previousSessionUnavailable': 'Sessão anterior indisponível — abrindo uma sessão nova…',
+  'xterm.exitedImmediately': '{agent} encerrou imediatamente (código {code}).',
+  'xterm.exitedImmediatelyHint':
+    'Verifique a instalação do CLI ou configure o caminho nas Preferências.',
   'recentChats.title': 'Chats recentes',
   'recentChats.unrestricted': 'Modo irrestrito',
   'recentChats.openInNewPane': 'Novo pane',
@@ -897,6 +901,11 @@ export const ptBR: Record<MessageKey, string> = {
     'Prévia da política padrão. A estratégia automática escolhe a distribuição para cada tarefa; a skill mostra o plano resolvido antes de executá-lo.',
   'prefs.strategyDiagramNote':
     'Prévia da estratégia padrão. A skill mostra os provedores, modelos e agentes resolvidos antes de executar um plano.',
+  'prefs.orchestrationScreen': 'Na tela',
+  'prefs.orchestrationScreenDesc': 'O que o workspace mostra enquanto um planner delega.',
+  'prefs.orchestrationWorkersOnScreen': 'Workers na tela',
+  'prefs.orchestrationWorkersOnScreenHint':
+    'Cada novo worker abre como um painel ao vivo ao lado do planner, lado a lado para preencher o workspace, e fecha quando o planner o libera.',
   'prefs.orchestrationLimits': 'Limites dos workers',
   'prefs.orchestrationLimitsDesc': 'Valem para toda delegação, de qualquer planner.',
   'prefs.orchestrationConcurrency': 'Workers ao mesmo tempo',
@@ -1502,6 +1511,22 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v175.note1':
+    'Workers na tela: cada worker que o agente líder delega abre como um painel ao vivo ao lado dele, com plano, comandos, arquivos alterados e relatório.',
+  'whatsNew.v175.note2':
+    'Playbooks: um editor de blocos nas Preferências, e os planners os aplicam pelo MCP para escolher agente, modelo e sandbox de cada worker.',
+  'whatsNew.v175.note3':
+    'A orquestração amadureceu: shells no quadro, painel de detalhes, parar workers pelo quadro, papéis personalizados com fallback e orçamentos rígidos.',
+  'whatsNew.v175.note4':
+    'Voz: converse com uma aba de agente, ouça as respostas e responda pedidos de permissão por voz, com os novos plugins de voz e a API de plugins 3.',
+  'whatsNew.v175.note5':
+    'A sincronização do Alethe Cloud agora mescla em vez de sobrescrever, e leva servidores MCP, skills e configurações de projeto por conta, projeto e computador.',
+  'whatsNew.v175.note6':
+    'Novos agentes nativos: Kimi Code, Grok Build e Codewhale, além de agentes personalizados e projetos dentro do WSL.',
+  'whatsNew.v175.note7':
+    'Minimize um terminal em vez de apagá-lo, feche abas com o botão do meio do mouse e escolha o shell e a fonte do terminal.',
+  'whatsNew.v175.note8':
+    'Chinês simplificado agora está disponível, e o comando alethe ganhou --version, --help e update.',
   'whatsNew.v170.note1':
     'Recursos agora carregam como plugins: Git Control, Todo List e o Theme Pack viram plugins oficiais, e um plugin pode ser importado a partir da sua pasta.',
   'whatsNew.v170.note2':
@@ -1935,6 +1960,7 @@ export const ptBR: Record<MessageKey, string> = {
   'term.projectLabel': 'Projeto',
   'term.goalLabel': 'Objetivo',
   'term.goalPlaceholder': 'O que o planner precisa entregar?',
+  'term.workersOnScreenDesc': 'Abre cada worker como um painel ao vivo ao lado do planner.',
   'term.createMore': 'Criar mais',
   'term.createOrchestration': 'Criar orquestração',
   'term.wslBadgeLabel': 'Rodando dentro do WSL · {distro}',
@@ -2722,6 +2748,7 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestrator.runFailed': '{count} falhou',
   'orchestrator.runInterrupted': '{count} interrompidos',
   'orchestrator.runBlocked': '{count} esperando você',
+  'orchestrator.quotaChip': '{agent} {pct}% · {resets}',
   'orchestrator.quotaWarning': '{agent} {window} em {pct}% (reseta {resets})',
   'orchestrator.quotaWarningTitle':
     '{agent} está em {pct}% da janela {window} de uso. Considere mandar trabalho novo pro outro agente.',
@@ -2796,6 +2823,34 @@ export const ptBR: Record<MessageKey, string> = {
     'O agente que iniciou este worker não está mais aberto, então não há para quem enviar uma instrução.',
   'addContent.orchestrator': 'Orquestração',
   'addContent.orchestratorDescription': 'Acompanhe os workers para quem os agentes delegam.',
+  'orchestrator.playbookChip': '{phase} · {name}',
+  'orchestrator.playbookTitle': 'Playbook {name}, fase {phase}',
+  'orchestrator.workersOnScreenOn':
+    'Workers na tela ativado: cada novo worker abre como um painel ao vivo ao lado do planner',
+  'orchestrator.workersOnScreenOff': 'Workers na tela desativado: novos workers ficam neste quadro',
+  'workerPane.name': 'Worker {id}',
+  'workerPane.task': 'tarefa',
+  'workerPane.planDone': '{done}/{total}',
+  'workerPane.planSteps': '{count} passos',
+  'workerPane.latest': 'último relato do worker',
+  'workerPane.waitingSlot': 'Aguardando uma vaga livre. Começa assim que uma abrir.',
+  'workerPane.noActivity': 'Trabalhando. Nada relatado ainda.',
+  'workerPane.jumpToLatest': 'Ir para o mais recente',
+  'workerPane.earlierHidden': '{count} atualizações anteriores não são exibidas',
+  'workerPane.reasoningTitle': 'Raciocínio',
+  'workerPane.exitCode': 'saída {code}',
+  'workerPane.showOutput': 'Mostrar saída',
+  'workerPane.hideOutput': 'Ocultar saída',
+  'workerPane.commandRunning': 'Rodando',
+  'workerPane.commandDone': 'Concluído',
+  'workerPane.commandFailed': 'Falhou',
+  'workerPane.viewDiff': 'Ver diff',
+  'workerPane.viewActivity': 'Voltar à atividade',
+  'workerPane.closeRunning': 'Fechar este painel. O worker continua rodando.',
+  'workerPane.notTracked': 'Este worker não é mais acompanhado.',
+  'workerPane.notTrackedBody':
+    'O orquestrador não o lista mais, normalmente porque ele foi liberado ou o Alethe reiniciou.',
+  'workerPane.connecting': 'Conectando ao orquestrador…',
   'diff.empty': 'Sem alterações para exibir.',
   'diff.staged': '(Staged)',
   'diff.unstaged': '(Alterações)',
@@ -3306,6 +3361,9 @@ export const ptBR: Record<MessageKey, string> = {
     'Gere um grafo do código deste repositório para explorar sua estrutura aqui.',
   'graphify.generate': 'Gerar grafo',
   'graphify.startInProject': 'Iniciar Graphify neste projeto',
+  'graphify.paneName': 'Visualização de Grafo (Graphify)',
+  'graphify.needsTerminal':
+    'Adicione um terminal ao projeto primeiro para obter a raiz do repositório.',
   'graphify.generating': 'Gerando…',
   'graphify.unavailableTitle': 'Graphify não está disponível',
   'graphify.unavailable': 'Instale ou configure o CLI do Graphify e tente novamente.',
@@ -3344,6 +3402,16 @@ export const ptBR: Record<MessageKey, string> = {
   'multiAgent.cleanOrphans': 'Limpar worktrees órfãs ({count})',
   'multiAgent.cleaningOrphans': 'Limpando…',
   'multiAgent.orphanCleanupTitle': 'Limpeza de worktrees órfãs',
+  'multiAgent.removeEnvConfirm': 'Excluir o ambiente do agente “{agentId}”?',
+  'multiAgent.removeEnvFailed': 'Não foi possível excluir o ambiente do agente',
+  'multiAgent.createEnvFailed': 'Não foi possível criar o ambiente do agente',
+  'imageInput.previewTitle': 'Prévia da foto/ícone',
+  'imageInput.defaultTitle': 'Foto padrão',
+  'projects.loadFailedTitle': 'Não foi possível carregar seus projetos',
+  'projects.loadFailedBody':
+    'Não foi possível ler o projects.json. O salvamento está pausado para não sobrescrever o arquivo; reinicie o Alethe depois de corrigi-lo.',
+  'projects.loadFailedBackupBody':
+    'Não foi possível ler o projects.json. Uma cópia foi salva em {path} e o salvamento está pausado para não sobrescrever o arquivo.',
   'multiAgent.orphanCleanupSummary':
     '{cleaned} totalmente limpos, {partial} parcialmente limpos, {waiting} aguardando unlock manual, {failed} falhas.',
   'multiAgent.orphanAdminLocked':
@@ -3610,6 +3678,26 @@ export const ptBR: Record<MessageKey, string> = {
   'mcp.errUnreadable': 'Não deu para ler o arquivo de config.',
   'mcp.errWrite': 'Não deu para escrever o arquivo de config.',
   'mcp.errGeneric': 'A operação falhou.',
+  'mcp.errAletheManaged':
+    'O Alethe gerencia este servidor sozinho, então ele não pode ser alterado aqui.',
+  'mcp.errNotInstalled': 'Este agente não está instalado.',
+  'mcp.errNotWritable': 'Este agente não tem config gravável neste escopo.',
+  'mcp.errWriteDetail': 'Não foi possível gravar um arquivo: {detail}',
+  'mcp.errRemoveDetail': 'Não foi possível remover um arquivo: {detail}',
+  'mcp.healthFailed': 'Não foi possível verificar a saúde',
+  'mcp.errCliNotFound': 'A CLI do {agent} não foi encontrada nesta máquina.',
+  'mcp.errCliTimeout':
+    'A CLI do {agent} não respondeu em 45 segundos, então a verificação foi interrompida.',
+  'mcp.errCliFailed': 'Não foi possível iniciar a CLI do {agent}.',
+  'mcp.managedByAlethe': 'Gerenciado pelo Alethe',
+  'mcp.managedByAletheHint':
+    'O Alethe grava e atualiza este servidor sozinho, então ele não é copiado, ativado/desativado nem removido daqui.',
+  'mcp.notInstalled': 'não instalado',
+  'mcp.sseCodexUnsupported':
+    'O Codex só se conecta a servidores HTTP streamable, então servidores SSE não podem ser copiados para ele.',
+  'mcp.requiredValue': 'Este servidor precisa de um valor aqui',
+  'skills.errConflict': 'Já existe outra coisa em {path}.',
+  'skills.errNotFound': 'Essa skill não está mais instalada.',
   'mcp.healthCheck': 'Testar',
   'mcp.healthChecking': 'Testando…',
   'mcp.healthCheckHint':
@@ -4079,7 +4167,8 @@ export const ptBR: Record<MessageKey, string> = {
   'playbooks.factThen': 'Depois',
   'playbooks.source': 'Fonte',
   'playbooks.kindTaskRouting': 'Roteamento de tarefas',
-  'playbooks.routingSameAsPrefs': 'Os mesmos presets de Preferências → Orquestração.',
+  'playbooks.routingSameAsPrefs':
+    'Este é o roteamento que o Alethe usa, lido de Preferências → Orquestração.',
   'playbooks.profileTitle': 'Perfil · {profile}',
   'playbooks.profileSwitchAt': 'Troca de provedor em {percent}%.',
   'playbooks.profileTries': 'Tenta {order}.',
@@ -4260,6 +4349,53 @@ export const ptBR: Record<MessageKey, string> = {
     'O “não” precisa levar ao mesmo lugar que este passo, para o passo ser pulado quando a condição falha.',
   'playbooks.problemBanner': 'Problemas para corrigir antes de salvar: {count}',
   'playbooks.saveBlocked': 'Corrija os problemas nos playbooks antes de salvar.',
+  'playbooks.profilesPreview': 'Pré-visualizar um perfil',
+  'playbooks.profileActiveTitle': 'Perfil ativo, salvo no arquivo. {summary}',
+  'playbooks.profileIsActive': 'Este é o perfil ativo com que a skill planeja.',
+  'playbooks.profilePreviewing': 'Só pré-visualização. A skill planeja com {active}.',
+  'playbooks.makeActiveProfile': 'Tornar {profile} o perfil ativo',
+  'playbooks.routingEmpty':
+    'Nenhuma regra de roteamento definida, então cada worker roda como a chamada o nomeia.',
+  'playbooks.routingReadOnly':
+    'Somente leitura aqui. Altere o roteamento em Preferências → Orquestração.',
+  'playbooks.openOrchestration': 'Abrir configurações de Orquestração',
+  'playbooks.modelInvalid':
+    '“{value}” não é um nome de modelo válido. Comece com letra ou dígito e use só letras, dígitos e . _ : / -',
+  'playbooks.hasProblems': 'Tem problemas para corrigir',
+  'playbooks.problemsIn': 'Problemas em:',
+  'playbooks.invalidTitle': 'A skill rejeitaria este arquivo ({count}):',
+  'playbooks.invalid.mapping': '{path} precisa ser um mapa',
+  'playbooks.invalid.unknownField': '{path} é um campo desconhecido',
+  'playbooks.invalid.stringList': '{path} precisa ser uma lista de textos não vazios',
+  'playbooks.invalid.safeName': '{path} precisa ser um nome de modelo ou esforço seguro',
+  'playbooks.invalid.notProvider': '{path} não está em providers',
+  'playbooks.invalid.oneOf': '{path} precisa ser um de {choices}',
+  'playbooks.invalid.intRange': '{path} precisa ser um número inteiro de 1 a {max}',
+  'playbooks.invalid.version': 'version precisa ser 1',
+  'playbooks.invalid.providersUnique':
+    'providers precisa listar cada provedor uma vez e não pode ficar vazio',
+  'playbooks.invalid.providerId': '{path} não é um id de provedor válido',
+  'playbooks.invalid.profileMissing': 'profile precisa nomear um perfil existente',
+  'playbooks.invalid.orderIds': '{path} precisa conter ids únicos de providers',
+  'playbooks.invalid.nonEmpty': '{path} não pode ficar vazio',
+  'playbooks.invalid.list': '{path} precisa ser uma lista',
+  'playbooks.invalid.phaseId': '{path} precisa ser um id de passo seguro',
+  'playbooks.invalid.duplicateId': '{path} está repetido',
+  'playbooks.invalid.bool': '{path} precisa ser ligado ou desligado',
+  'playbooks.invalid.phaseProvider': '{path} precisa ser auto ou um provedor listado',
+  'playbooks.invalid.pickPlaybook': 'pickOrder cita um playbook que não existe',
+  'playbooks.resetBundled': 'Restaurar playbooks padrão',
+  'playbooks.resetConfirm':
+    'Isso substitui seu arquivo de playbooks pelo padrão. O arquivo atual fica guardado ao lado como cópia .bak.',
+  'playbooks.resetConfirmButton': 'Substituir pelo padrão',
+  'playbooks.resetFailed': 'Não foi possível restaurar os playbooks: {error}',
+  'playbooks.copyCurrent': 'Copiar arquivo atual',
+  'playbooks.leaveTitle': 'Alterações de playbook não salvas',
+  'playbooks.leaveBody': 'Salve as alterações nos playbooks antes de sair, ou descarte-as.',
+  'playbooks.leaveBodyBlocked':
+    'Suas alterações têm problemas e ainda não podem ser salvas. Descarte-as, ou cancele para corrigir.',
+  'playbooks.leaveSave': 'Salvar e continuar',
+  'playbooks.leaveDiscard': 'Descartar alterações',
   'playbooks.newPlaybook': 'Novo playbook',
   'playbooks.newPlaybookName': 'Novo playbook',
   'playbooks.newCheck': 'A checagem passa',

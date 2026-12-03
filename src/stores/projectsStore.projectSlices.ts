@@ -739,7 +739,7 @@ export function createProjectsSlice({
                 )
               } catch (restartErr) {
                 console.warn(
-                  `[projectsStore] falha reiniciando aba na worktree nova (${terminal.name}):`,
+                  `[projectsStore] could not restart the tab in the new worktree (${terminal.name}):`,
                   restartErr,
                 )
               }

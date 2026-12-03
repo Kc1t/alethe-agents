@@ -1,4 +1,4 @@
-import type { MessageKey } from './i18n'
+import type { MessageKey, TFunction } from './i18n'
 import type { McpEnvInput, McpServerInput } from './tauri/mcp'
 import type {
   McpAgent,
@@ -32,9 +32,67 @@ export function mcpErrorKey(error: string): MessageKey {
     case 'write_failed':
     case 'mkdir_failed':
       return 'mcp.errWrite'
+    case 'alethe_managed':
+      return 'mcp.errAletheManaged'
+    case 'not_installed':
+      return 'mcp.errNotInstalled'
+    case 'not_writable':
+      return 'mcp.errNotWritable'
     default:
       return 'mcp.errGeneric'
   }
+}
+
+export function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function splitSentinel(raw: string): { sentinel: string; detail: string } {
+  const at = raw.indexOf(':')
+  return at < 0
+    ? { sentinel: raw.trim(), detail: '' }
+    : { sentinel: raw.slice(0, at).trim(), detail: raw.slice(at + 1).trim() }
+}
+
+export function backendErrorText(error: unknown, t: TFunction): string {
+  const { sentinel, detail } = splitSentinel(errorText(error))
+  switch (sentinel) {
+    case 'write_failed':
+    case 'mkdir_failed':
+    case 'managed_path_failed':
+      return detail ? t('mcp.errWriteDetail', { detail }) : t('mcp.errWrite')
+    case 'remove_failed':
+      return detail ? t('mcp.errRemoveDetail', { detail }) : t('mcp.errGeneric')
+    case 'managed_path_conflict':
+      return t('skills.errConflict', { path: detail })
+    case 'bundled_skill':
+      return t('skills.errBundled')
+    default:
+      return t(mcpErrorKey(sentinel))
+  }
+}
+
+export function skillErrorText(error: unknown, t: TFunction): string {
+  return splitSentinel(errorText(error)).sentinel === 'not_found'
+    ? t('skills.errNotFound')
+    : backendErrorText(error, t)
+}
+
+export function mcpProbeErrorKey(error: string): MessageKey {
+  switch (splitSentinel(error).sentinel) {
+    case 'cli_not_found':
+      return 'mcp.errCliNotFound'
+    case 'cli_timeout':
+      return 'mcp.errCliTimeout'
+    case 'cli_failed':
+      return 'mcp.errCliFailed'
+    default:
+      return 'mcp.errGeneric'
+  }
+}
+
+export function codexRejectsTransport(agent: McpAgent, transport: { kind: string }): boolean {
+  return agent === 'codex' && transport.kind === 'sse'
 }
 
 export type McpServerGroup = {
@@ -43,15 +101,25 @@ export type McpServerGroup = {
   agents: McpAgent[]
   missingAgents: McpAgent[]
   hasDisabled: boolean
+  managed: boolean
 }
 
 /**
- * Only an agent whose every source parsed can be said to be *missing* a server — with an
- * unreadable file we cannot tell, and with no source at all the question does not apply.
+ * Only an installed agent whose every source parsed can be said to be *missing* a server — with
+ * an unreadable file we cannot tell, and with no source or no install the question does not apply.
  */
 export function isAgentReadable(snapshot: McpAgentSnapshot): boolean {
   return (
-    snapshot.sources.length > 0 && snapshot.sources.every((source) => source.parseError === null)
+    snapshot.installed &&
+    snapshot.sources.length > 0 &&
+    snapshot.sources.every((source) => source.parseError === null)
+  )
+}
+
+export function isAgentWritable(snapshot: McpAgentSnapshot): boolean {
+  return (
+    snapshot.installed &&
+    snapshot.sources.some((source) => source.parseError === null && source.writable)
   )
 }
 
@@ -70,14 +138,22 @@ export function groupServersByName(snapshots: McpAgentSnapshot[]): McpServerGrou
   return [...byName.entries()]
     .map(([name, records]) => {
       const agents = records.map((record) => record.agent)
+      const managed = records.some((record) => record.managedByAlethe)
+      const transport = records[0].server.transport
       return {
         name,
         records,
         agents: MCP_AGENTS.filter((agent) => agents.includes(agent)),
-        missingAgents: MCP_AGENTS.filter(
-          (agent) => readableAgents.includes(agent) && !agents.includes(agent),
-        ),
+        missingAgents: managed
+          ? []
+          : MCP_AGENTS.filter(
+              (agent) =>
+                readableAgents.includes(agent) &&
+                !agents.includes(agent) &&
+                !codexRejectsTransport(agent, transport),
+            ),
         hasDisabled: records.some((record) => !record.server.enabled),
+        managed,
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -239,6 +315,7 @@ export function unsupportedFor(
     out.push('headers')
   }
   if (server.bearerTokenEnvVar && capability.agent !== 'codex') out.push('bearerTokenEnvVar')
+  if (codexRejectsTransport(capability.agent, server.transport)) out.push('transport.sse')
   return out
 }
 

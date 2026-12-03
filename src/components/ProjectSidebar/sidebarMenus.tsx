@@ -272,7 +272,10 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
                 actions.createGraphifyPane(project.id, repoPath)
                 setActiveView('workspace')
               } else {
-                alert('Adicione um terminal ao projeto primeiro para obter a raiz do repositório.')
+                useUiStore.getState().pushToast({
+                  title: t('graphify.startInProject'),
+                  body: t('graphify.needsTerminal'),
+                })
               }
             },
           },

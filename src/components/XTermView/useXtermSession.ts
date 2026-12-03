@@ -12,14 +12,20 @@ import { cliPathMatchesAgent } from '../../lib/agentCliPath'
 import { AgentCompletionMonitor } from '../../lib/agentCompletionMonitor'
 import { registerAgentInput } from '../../lib/agentInputRegistry'
 import {
+  beginCodexInitialPrompt,
+  claudeDialogOpen,
   deliverCodexPrompt,
   deliverOpenCodePrompt,
+  finishCodexInitialPrompt,
   looksLikeChoicePrompt,
+  markCodexInitialPromptPasted,
   PaneHiddenError,
   pasteAndSubmit,
+  pendingCodexInitialPrompt,
   readLiveScreen,
   readRecentLines,
   TerminalPromptOpenError,
+  waitForClaudeDialogsToClose,
 } from '../../lib/agentPromptDelivery'
 import { resolveAgentCliCommand, resolveCustomAgentArgs } from '../../lib/agentProviders'
 import { preparePtyRuntimeLaunch } from '../../lib/agentRuntimeAdapter'
@@ -708,6 +714,7 @@ export function useXtermSession(params: {
       // adding a line. ESC+CR is what Claude Code's /terminal-setup binds: both
       // Claude Code and Codex read it as a newline, and line editors ignore it.
       if (
+        (command === 'claude' || command === 'codex') &&
         event.key === 'Enter' &&
         event.shiftKey &&
         !event.ctrlKey &&
@@ -1058,6 +1065,55 @@ export function useXtermSession(params: {
       return true
     }
 
+    const readVisibleScreenText = (rows = 200): string => {
+      const buffer = terminal.buffer.active
+      const start = Math.max(0, buffer.length - rows)
+      const lines: string[] = []
+      for (let y = start; y < buffer.length; y++) {
+        const line = buffer.getLine(y)
+        if (line) lines.push(line.translateToString(true))
+      }
+      return lines.join('\n')
+    }
+
+    const deliverCodexInitialPrompt = async (id: string, prompt: string): Promise<boolean> => {
+      // A startup dialog waits on the person, so give them longer than the launch deadline.
+      const delivered = await deliverCodexPrompt(
+        prompt,
+        Date.now() + 10 * 60_000,
+        {
+          readScreenText: () => readVisibleScreenText(terminal.rows),
+          paste: (text) => writePtyChunked(id, text, terminal.modes.bracketedPasteMode),
+          submit: () => {
+            noteCodexPaneInput(id)
+            return writePty(id, '\r')
+          },
+          sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
+          isCancelled: () => disposed,
+        },
+        {
+          alreadyPasted: () => pendingCodexInitialPrompt(id)?.pasted === true,
+          onPasted: () => markCodexInitialPromptPasted(id),
+        },
+      )
+      if (delivered) finishCodexInitialPrompt(id)
+      return delivered
+    }
+
+    const resumeCodexInitialPrompt = (id: string) => {
+      const prompt = initialInput?.trim()
+      if (command !== 'codex' || readOnly || !prompt || !pendingCodexInitialPrompt(id)) return
+      initialInputInFlight = true
+      void deliverCodexInitialPrompt(id, prompt)
+        .then((delivered) => {
+          if (delivered && !disposed) onInitialInputSentRef.current?.()
+        })
+        .catch((error) => console.warn('[pty-launch] could not resume the initial prompt:', error))
+        .finally(() => {
+          initialInputInFlight = false
+        })
+    }
+
     const attachExistingPty = async (existingId: string) => {
       setBootPhase('attaching')
       attachedPtyId = existingId
@@ -1127,6 +1183,8 @@ export function useXtermSession(params: {
         return
       }
       unlistenExit = exitUnlisten
+
+      resumeCodexInitialPrompt(existingId)
 
       scheduleResize()
       if (!disposed) {
@@ -1730,7 +1788,7 @@ export function useXtermSession(params: {
             removeSession(sessionPersistenceKey)
             emitSessionId?.(undefined)
             terminal.write(
-              '\r\n\x1b[33m[alethe] sessão anterior indisponível — reabrindo sessão nova…\x1b[0m\r\n',
+              `\r\n\x1b[33m[alethe] ${translate(getLocale(), 'xterm.previousSessionUnavailable')}\x1b[0m\r\n`,
             )
             setRetryKey((v) => v + 1)
             return
@@ -1741,8 +1799,8 @@ export function useXtermSession(params: {
               `[pty-launch] ${command} exited after ${elapsed}ms (code ${payload.code ?? '—'}) — no retry`,
             )
             terminal.write(
-              `\r\n\x1b[31m[alethe] ${command} encerrou imediatamente (code ${payload.code ?? '—'}).\x1b[0m\r\n` +
-                '\x1b[90mVerifique a instalação do CLI ou configure o caminho nas preferências.\x1b[0m\r\n',
+              `\r\n\x1b[31m[alethe] ${translate(getLocale(), 'xterm.exitedImmediately', { agent: command ?? 'shell', code: String(payload.code ?? '—') })}\x1b[0m\r\n` +
+                `\x1b[90m${translate(getLocale(), 'xterm.exitedImmediatelyHint')}\x1b[0m\r\n`,
             )
           }
           useTerminalsStore.getState().markExited(response.id)
@@ -1765,6 +1823,7 @@ export function useXtermSession(params: {
         unlistenExit = exitUnlisten
 
         const prompt = initialInput?.trim()
+        if (prompt && command === 'codex' && !readOnly) beginCodexInitialPrompt(response.id)
         if (prompt) {
           const sendInitialInput = async () => {
             // "Quiet output for 700ms" is the WRONG signal for OpenCode —
@@ -1804,16 +1863,6 @@ export function useXtermSession(params: {
               }
             }
             if (disposed || !readyToSend) return
-            const readVisibleScreenText = (rows = 200): string => {
-              const buffer = terminal.buffer.active
-              const start = Math.max(0, buffer.length - rows)
-              const lines: string[] = []
-              for (let y = start; y < buffer.length; y++) {
-                const line = buffer.getLine(y)
-                if (line) lines.push(line.translateToString(true))
-              }
-              return lines.join('\n')
-            }
             try {
               try {
                 terminal.focus()
@@ -1844,18 +1893,7 @@ export function useXtermSession(params: {
                   return
                 }
               } else if (command === 'codex') {
-                // A startup dialog waits on the person, so give them longer than the launch deadline.
-                const delivered = await deliverCodexPrompt(prompt, Date.now() + 10 * 60_000, {
-                  readScreenText: () => readVisibleScreenText(terminal.rows),
-                  paste: (text) =>
-                    writePtyChunked(response.id, text, terminal.modes.bracketedPasteMode),
-                  submit: () => {
-                    noteCodexPaneInput(response.id)
-                    return writePty(response.id, '\r')
-                  },
-                  sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
-                  isCancelled: () => disposed,
-                })
+                const delivered = await deliverCodexInitialPrompt(response.id, prompt)
                 if (!delivered) {
                   console.warn(
                     `[pty-launch] codex did not take the initial prompt before the deadline id=${response.id}`,
@@ -1863,13 +1901,26 @@ export function useXtermSession(params: {
                   return
                 }
               } else {
+                const isClaude = command === 'claude'
+                if (isClaude) {
+                  const ready = await waitForClaudeDialogsToClose(deadline, {
+                    readScreenText: () => readVisibleScreenText(terminal.rows),
+                    sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
+                    isCancelled: () => disposed,
+                  })
+                  if (!ready) return
+                }
                 await writePtyChunked(response.id, prompt, terminal.modes.bracketedPasteMode)
                 await new Promise((resolve) => window.setTimeout(resolve, 150))
                 await writePty(response.id, '\r')
-                // A CLI still drawing its first screen, or sitting on a trust prompt, swallows the
-                // first returns, so the text stays typed but unsent. Extra ones only submit empty.
+                // A CLI still drawing its first screen swallows the first returns, so the text stays
+                // typed but unsent. Extra ones only submit empty, but never into a Claude dialog.
                 for (const delay of [1_200, 3_000, 6_000]) {
-                  window.setTimeout(() => void writePty(response.id, '\r').catch(() => {}), delay)
+                  window.setTimeout(() => {
+                    if (disposed) return
+                    if (isClaude && claudeDialogOpen(readVisibleScreenText(terminal.rows))) return
+                    void writePty(response.id, '\r').catch(() => {})
+                  }, delay)
                 }
               }
               onInitialInputSentRef.current?.()

@@ -510,11 +510,10 @@ fn count_messages_per_day(path: &PathBuf, counts: &mut HashMap<String, usize>) {
         let Some(timestamp) = value.get("timestamp").and_then(|v| v.as_str()) else {
             continue;
         };
-        // ISO8601: "2026-05-10T14:23:45.123Z" → primeiros 10 chars = data UTC
-        if timestamp.len() < 10 {
+        // ISO8601: "2026-05-10T14:23:45.123Z" → the first 10 chars are the UTC date
+        let Some(date) = timestamp.get(..10) else {
             continue;
-        }
-        let date = &timestamp[..10];
+        };
 
         if date.as_bytes().get(4) != Some(&b'-') || date.as_bytes().get(7) != Some(&b'-') {
             continue;

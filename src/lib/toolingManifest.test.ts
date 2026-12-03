@@ -39,11 +39,12 @@ function record(overrides: Partial<McpServerRecord['server']> = {}): McpServerRe
     sourceKind: 'user',
     sourcePath: 'C:/Users/me/.claude.json',
     managedByImport: null,
+    managedByAlethe: false,
   }
 }
 
 function snapshot(servers: McpServerRecord[]): McpAgentSnapshot {
-  return { agent: 'claude', scope: 'global', sources: [], servers }
+  return { agent: 'claude', scope: 'global', sources: [], servers, installed: true }
 }
 
 function skillSnapshot(names: string[]): SkillAgentSnapshot {

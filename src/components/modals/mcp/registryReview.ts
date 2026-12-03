@@ -41,3 +41,14 @@ export function registryReviewReducer(
 export function registryReviewAllowsSubmit(review: RegistryReview | null): boolean {
   return review === null || review.acknowledged
 }
+
+export type FilledRow = { key: string; value: string; passthrough: boolean }
+
+export function missingRequiredKeys(rows: FilledRow[], required: string[]): string[] {
+  return required.filter(
+    (key) =>
+      !rows.some(
+        (row) => row.key.trim() === key && (row.passthrough || row.value.trim().length > 0),
+      ),
+  )
+}

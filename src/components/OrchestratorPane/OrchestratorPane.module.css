@@ -1,4 +1,5 @@
 .pane {
+  container: orchestration-pane / inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -72,6 +73,11 @@
   color: var(--fg-muted);
 }
 
+.counts > * {
+  flex: none;
+  white-space: nowrap;
+}
+
 .counts::-webkit-scrollbar {
   display: none;
 }
@@ -109,6 +115,7 @@
 
 .actions {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 2px;
 }
@@ -138,6 +145,12 @@
 .danger:hover:not(:disabled) {
   color: var(--status-offline);
   background: var(--status-offline-soft);
+}
+
+.action[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 .emptyState {
@@ -329,6 +342,7 @@
 /* ---------- canvas ---------- */
 
 .canvas {
+  container: orchestration-canvas / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -859,6 +873,10 @@
   color: var(--fg-faint);
 }
 
+.metaPlaybook {
+  color: var(--fg-muted);
+}
+
 .workerSettings {
   white-space: nowrap;
 }
@@ -1243,6 +1261,78 @@
 
 .rail[data-collapsed='true'] {
   width: 30px;
+}
+
+.counts > .quotaPill {
+  --pill-color: var(--status-offline);
+  min-width: 0;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.quotaPill[data-level='low'] {
+  --pill-color: var(--status-waiting);
+}
+
+.quotaPill[data-level='normal'] {
+  --pill-color: var(--status-working);
+}
+
+.quotaPill img {
+  flex: none;
+}
+
+.quotaPill span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@container orchestration-pane (max-width: 600px) {
+  .headLeft {
+    flex: 0 0 18px;
+  }
+
+  .title,
+  .counts > .spendChip,
+  .secondaryCount,
+  .rail {
+    display: none;
+  }
+
+  .headRight {
+    flex: 1;
+    max-width: none;
+  }
+
+  .counts {
+    flex: 1;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .counts > .countAlert,
+  .counts > .quotaPill {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .tab {
+    white-space: nowrap;
+  }
+}
+
+@container orchestration-canvas (max-width: 540px) {
+  .hint {
+    display: none;
+  }
+
+  .blank {
+    width: calc(100% - 32px);
+  }
 }
 
 .railHead {

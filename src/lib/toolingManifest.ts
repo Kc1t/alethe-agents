@@ -60,7 +60,7 @@ function manifestTransport(transport: McpAgentSnapshot['servers'][number]['serve
 export function mcpServersFromScan(snapshots: McpAgentSnapshot[]): ToolingMcpServer[] {
   return snapshots
     .flatMap((snapshot) => snapshot.servers)
-    .filter((record) => !record.managedByImport)
+    .filter((record) => !record.managedByImport && !record.managedByAlethe)
     .map((record) => ({
       agent: record.agent,
       sourceKind: record.sourceKind,

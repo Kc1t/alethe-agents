@@ -8,8 +8,9 @@ use serde_json::Value;
 
 use crate::mcp_agents::{adapter, McpSource};
 use crate::mcp_model::{
-    capability, EnvEntry, EnvMap, McpAgent, McpAgentSnapshot, McpCapability, McpScope, McpServer,
-    McpServerRecord, McpSourceKind, McpSourceState, McpTimeouts, McpTransport, ALL_MCP_AGENTS,
+    capability, is_alethe_managed, EnvEntry, EnvMap, McpAgent, McpAgentSnapshot, McpCapability,
+    McpScope, McpServer, McpServerRecord, McpSourceKind, McpSourceState, McpTimeouts, McpTransport,
+    ALL_MCP_AGENTS,
 };
 use crate::provider_common::file_modified_ms;
 
@@ -82,6 +83,40 @@ fn is_writable(path: &Path) -> bool {
         Ok(metadata) => !metadata.permissions().readonly(),
         Err(_) => path.parent().map(|parent| parent.is_dir()).unwrap_or(false),
     }
+}
+
+fn same_dir(left: &Path, right: &Path) -> bool {
+    let normal = |path: &Path| {
+        path.to_string_lossy()
+            .replace('\\', "/")
+            .trim_end_matches('/')
+            .to_ascii_lowercase()
+    };
+    normal(left) == normal(right)
+}
+
+// The home dir and the repo root exist for every agent, so they prove nothing about an install.
+fn source_is_present(path: &Path, shared_roots: &[PathBuf]) -> bool {
+    if path.is_file() {
+        return true;
+    }
+    path.parent().is_some_and(|parent| {
+        parent.is_dir() && !shared_roots.iter().any(|root| same_dir(root, parent))
+    })
+}
+
+fn agent_is_present(agent: McpAgent, scope: McpScope, repo: Option<&Path>) -> bool {
+    let mut shared_roots: Vec<PathBuf> = crate::mcp_agents::mcp_home(&[]).into_iter().collect();
+    if let Some(root) = repo {
+        shared_roots.push(root.to_path_buf());
+    }
+    let mut sources = adapter(agent).config_sources(scope, repo);
+    if scope == McpScope::Project {
+        sources.extend(adapter(agent).config_sources(McpScope::Global, None));
+    }
+    sources
+        .iter()
+        .any(|source| source_is_present(&source.path, &shared_roots))
 }
 
 /// Antigravity records plugin-contributed configuration in an import manifest but does
@@ -167,6 +202,7 @@ fn scan_agent(
         scope,
         sources: Vec::new(),
         servers: Vec::new(),
+        installed: agent_is_present(agent, scope, repo),
     };
 
     for source in adapter(agent).config_sources(scope, repo) {
@@ -626,6 +662,7 @@ fn mutate(
 ) -> Result<McpWriteReport, String> {
     let repo = repo_path(repo);
     let target = mutation.target().to_string();
+    refuse_managed(&target)?;
     let source = pick_source(
         agent,
         scope,
@@ -746,7 +783,11 @@ fn read_server(
     if sources.is_empty() {
         return Err("unsupported_scope".to_string());
     }
-    for source in &sources {
+    find_server(agent, &sources, name)
+}
+
+fn find_server(agent: McpAgent, sources: &[McpSource], name: &str) -> Result<McpServer, String> {
+    for source in sources {
         let Ok(raw) = fs::read_to_string(&source.path) else {
             continue;
         };
@@ -760,6 +801,29 @@ fn read_server(
     Err("not_found".to_string())
 }
 
+fn refuse_managed(name: &str) -> Result<(), String> {
+    if is_alethe_managed(name) {
+        Err("alethe_managed".to_string())
+    } else {
+        Ok(())
+    }
+}
+
+fn sync_target_ready(agent: McpAgent, scope: McpScope, repo: Option<&Path>) -> Result<(), String> {
+    let snapshot = scan_agent(agent, scope, repo, &[]);
+    if !snapshot.installed {
+        return Err("not_installed".to_string());
+    }
+    if !snapshot
+        .sources
+        .iter()
+        .any(|source| source.parse_error.is_none() && source.writable)
+    {
+        return Err("not_writable".to_string());
+    }
+    Ok(())
+}
+
 /// Copies one server between agents entirely inside the backend, so a stored secret is
 /// never round-tripped through the webview to be written somewhere else.
 fn sync_inner(
@@ -771,6 +835,7 @@ fn sync_inner(
     name: String,
     overwrite: bool,
 ) -> Result<Vec<McpSyncOutcome>, String> {
+    refuse_managed(&name)?;
     let repo = repo_path(repo);
     let source = read_server(from, scope, repo.as_deref(), &name)?;
     let backups = backup_dir(app);
@@ -779,6 +844,15 @@ fn sync_inner(
         .into_iter()
         .filter(|agent| *agent != from)
         .map(|agent| {
+            if let Err(error) = sync_target_ready(agent, scope, repo.as_deref()) {
+                return McpSyncOutcome {
+                    agent,
+                    status: "skipped",
+                    unsupported: Vec::new(),
+                    error: Some(error),
+                    path: None,
+                };
+            }
             let unsupported = crate::mcp_model::unsupported_fields(agent, &source);
             if !unsupported.is_empty() {
                 return McpSyncOutcome {
@@ -871,12 +945,31 @@ fn reveal_inner(
     agent: McpAgent,
     scope: McpScope,
     repo: Option<String>,
+    source_kind: Option<McpSourceKind>,
     name: String,
     key: String,
     header: bool,
 ) -> Result<String, String> {
     let repo = repo_path(repo);
-    let server = read_server(agent, scope, repo.as_deref(), &name)?;
+    let sources: Vec<McpSource> = adapter(agent)
+        .config_sources(scope, repo.as_deref())
+        .into_iter()
+        .filter(|source| source_kind.is_none_or(|kind| source.kind == kind))
+        .collect();
+    if sources.is_empty() {
+        return Err("unsupported_scope".to_string());
+    }
+    reveal_from(agent, &sources, &name, &key, header)
+}
+
+fn reveal_from(
+    agent: McpAgent,
+    sources: &[McpSource],
+    name: &str,
+    key: &str,
+    header: bool,
+) -> Result<String, String> {
+    let server = find_server(agent, sources, name)?;
     let source = if header {
         server
             .transport
@@ -887,7 +980,7 @@ fn reveal_inner(
         server.env
     };
     source
-        .get(&key)
+        .get(key)
         .and_then(|entry| entry.literal.clone())
         .ok_or_else(|| "not_found".to_string())
 }
@@ -901,10 +994,12 @@ pub async fn mcp_reveal_env(
     name: String,
     key: String,
     header: Option<bool>,
+    source_kind: Option<String>,
 ) -> Result<String, String> {
     let agent = McpAgent::parse(&agent).ok_or_else(|| "unknown_agent".to_string())?;
+    let kind = parse_source_kind(source_kind)?;
     tokio::task::spawn_blocking(move || {
-        reveal_inner(agent, scope, repo, name, key, header.unwrap_or(false))
+        reveal_inner(agent, scope, repo, kind, name, key, header.unwrap_or(false))
     })
     .await
     .map_err(|error| format!("mcp_reveal_env:{error}"))?
@@ -1347,6 +1442,96 @@ name = "gate"
         assert!(!snapshot.sources[0].exists);
         assert!(snapshot.sources[0].parse_error.is_none());
         assert!(snapshot.servers.is_empty());
+    }
+
+    #[test]
+    fn a_missing_file_counts_only_when_its_own_folder_exists() {
+        let home = scratch("presence-home");
+        let agent_dir = home.join(".codex");
+        fs::create_dir_all(&agent_dir).expect("agent dir");
+        let roots = vec![home.clone()];
+
+        assert!(source_is_present(&agent_dir.join("config.toml"), &roots));
+        assert!(!source_is_present(
+            &home.join(".cursor").join("mcp.json"),
+            &roots
+        ));
+        assert!(!source_is_present(&home.join(".claude.json"), &roots));
+
+        fs::write(home.join(".claude.json"), "{}").expect("claude config");
+        assert!(source_is_present(&home.join(".claude.json"), &roots));
+    }
+
+    #[test]
+    fn shared_roots_compare_across_slash_styles() {
+        assert!(same_dir(
+            Path::new("D:\\Repo\\one\\"),
+            Path::new("d:/repo/one")
+        ));
+        assert!(!same_dir(
+            Path::new("D:/repo/one"),
+            Path::new("D:/repo/two")
+        ));
+    }
+
+    #[test]
+    fn reveal_reads_the_value_from_the_requested_source() {
+        let dir = scratch("reveal-source");
+        let user = dir.join("user.toml");
+        let project = dir.join("project.toml");
+        fs::write(
+            &user,
+            "[mcp_servers.discord]
+command = \"npx\"
+
+[mcp_servers.discord.env]
+TOKEN = \"user-value\"
+",
+        )
+        .expect("user config");
+        fs::write(
+            &project,
+            "[mcp_servers.discord]
+command = \"npx\"
+
+[mcp_servers.discord.env]
+TOKEN = \"project-value\"
+",
+        )
+        .expect("project config");
+        let user_source = file_source(user, McpSourceKind::User);
+        let project_source = file_source(project, McpSourceKind::Project);
+
+        let both = vec![user_source.clone(), project_source.clone()];
+        assert_eq!(
+            reveal_from(McpAgent::Codex, &both, "discord", "TOKEN", false).as_deref(),
+            Ok("user-value")
+        );
+        assert_eq!(
+            reveal_from(McpAgent::Codex, &[project_source], "discord", "TOKEN", false).as_deref(),
+            Ok("project-value")
+        );
+    }
+
+    #[test]
+    fn alethe_managed_servers_are_refused_by_the_manager() {
+        assert_eq!(
+            refuse_managed("graphify"),
+            Err("alethe_managed".to_string())
+        );
+        assert_eq!(
+            refuse_managed("ai-memory"),
+            Err("alethe_managed".to_string())
+        );
+        assert_eq!(refuse_managed("alethe"), Err("alethe_managed".to_string()));
+        assert_eq!(refuse_managed("figma"), Ok(()));
+    }
+
+    #[test]
+    fn a_target_without_any_install_is_not_ready_for_sync() {
+        let repo = scratch("sync-target");
+        let ready = sync_target_ready(McpAgent::Antigravity, McpScope::Project, Some(&repo));
+        assert!(ready.is_err());
     }
 
     #[test]

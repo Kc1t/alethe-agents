@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   dataHandlers: new Map<string, (chunk: string) => void>(),
   exitHandlers: new Map<string, (payload: { code: number | null; reason: string }) => void>(),
   unlisten: vi.fn(),
-  storeListeners: new Set<() => void>(),
+  storeListeners: new Set<(...args: unknown[]) => void>(),
   runtimes: {} as Record<string, { status: string; alive: boolean }>,
   projects: [] as unknown[],
   groups: [] as unknown[],
@@ -47,7 +47,7 @@ vi.mock('../ptyVisibility', () => ({
   computeVisibleFocusedPtyIds: () => ({ visible: mocks.visible }),
 }))
 
-const subscribe = (listener: () => void) => {
+const subscribe = (listener: (...args: unknown[]) => void) => {
   mocks.storeListeners.add(listener)
   return () => mocks.storeListeners.delete(listener)
 }
@@ -126,8 +126,8 @@ function seed() {
   }
 }
 
-function notify() {
-  for (const listener of mocks.storeListeners) listener()
+function notify(...args: unknown[]) {
+  for (const listener of mocks.storeListeners) listener(...args)
 }
 
 const allowAll = () => undefined
@@ -214,19 +214,47 @@ describe('plugin terminals', () => {
     expect(terminals.size(shell.id)).toBeNull()
   })
 
-  it('fires onChange only when a session or its status changes', () => {
-    const terminals = createPluginTerminals(allowAll, subscriptions)
-    const handler = vi.fn()
-    const subscription = terminals.onChange(handler)
-    notify()
-    expect(handler).not.toHaveBeenCalled()
-    mocks.runtimes['pty-1'] = { status: 'waiting', alive: true }
-    notify()
-    expect(handler).toHaveBeenCalledTimes(1)
-    subscription.dispose()
-    mocks.runtimes['pty-1'] = { status: 'working', alive: true }
-    notify()
-    expect(handler).toHaveBeenCalledTimes(1)
+  it('fires onChange only when a session or its status changes', async () => {
+    vi.useFakeTimers()
+    try {
+      const terminals = createPluginTerminals(allowAll, subscriptions)
+      const handler = vi.fn()
+      const subscription = terminals.onChange(handler)
+      notify()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(handler).not.toHaveBeenCalled()
+      mocks.runtimes['pty-1'] = { status: 'waiting', alive: true }
+      notify()
+      notify()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(handler).toHaveBeenCalledTimes(1)
+      subscription.dispose()
+      mocks.runtimes['pty-1'] = { status: 'working', alive: true }
+      notify()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(handler).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('skips PTY output updates that leave every alive and status unchanged', async () => {
+    vi.useFakeTimers()
+    try {
+      const terminals = createPluginTerminals(allowAll, subscriptions)
+      const handler = vi.fn()
+      terminals.onChange(handler)
+      const previous = { byPtyId: { 'pty-1': { status: 'working', alive: true, lastIoAt: 1 } } }
+      const next = { byPtyId: { 'pty-1': { status: 'working', alive: true, lastIoAt: 2 } } }
+      mocks.runtimes['pty-1'] = { status: 'waiting', alive: true }
+      for (const listener of mocks.storeListeners) {
+        if (listener.length === 2) listener(next, previous)
+      }
+      await vi.advanceTimersByTimeAsync(100)
+      expect(handler).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('streams output and exit, and stops once disposed', async () => {
@@ -287,18 +315,27 @@ describe('plugin terminal conversation operations', () => {
     expect(JSON.stringify(api.sessions())).not.toContain('pty-')
   })
 
-  it('notifies consumers when cwd or agent kind changes', () => {
-    const api = createPluginTerminals(allowAll, [])
-    const handler = vi.fn()
-    const stop = api.onChange(handler)
-    const project = mocks.projects[0] as { terminals: { cwd: string; tabs: { type: string }[] }[] }
-    project.terminals[0].cwd = '/other'
-    notify()
-    expect(handler).toHaveBeenCalledTimes(1)
-    project.terminals[0].tabs[0].type = 'codex'
-    notify()
-    expect(handler).toHaveBeenCalledTimes(2)
-    stop.dispose()
+  it('notifies consumers when cwd or agent kind changes', async () => {
+    vi.useFakeTimers()
+    try {
+      const api = createPluginTerminals(allowAll, [])
+      const handler = vi.fn()
+      const stop = api.onChange(handler)
+      const project = mocks.projects[0] as {
+        terminals: { cwd: string; tabs: { type: string }[] }[]
+      }
+      project.terminals[0].cwd = '/other'
+      notify()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(handler).toHaveBeenCalledTimes(1)
+      project.terminals[0].tabs[0].type = 'codex'
+      notify()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(handler).toHaveBeenCalledTimes(2)
+      stop.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('submits through the mounted input and maps prompt and visibility refusals to typed errors', async () => {

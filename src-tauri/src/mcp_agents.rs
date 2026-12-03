@@ -470,7 +470,7 @@ impl McpAdapter for CodexAdapter {
 
 /// `ALETHE_MCP_HOME` redirects every global config lookup to a scratch copy, so the
 /// write paths can be exercised without touching the real agent configuration.
-fn mcp_home(segments: &[&str]) -> Option<PathBuf> {
+pub(crate) fn mcp_home(segments: &[&str]) -> Option<PathBuf> {
     if let Some(root) = std::env::var_os("ALETHE_MCP_HOME") {
         let base = PathBuf::from(root);
         if !base.as_os_str().is_empty() {

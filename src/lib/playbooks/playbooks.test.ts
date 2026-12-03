@@ -4,21 +4,27 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { translate } from '../i18n'
+import { addPlaybook, attachDocs, deletePlaybook, duplicatePlaybook, tidyDoc } from './flowView'
 import { buildGraph, fitView, type RoleNode } from './graph'
 import { condLabel } from './labels'
 import { claudeLiveUsage, codexLiveUsage } from './liveUsage'
 import {
+  APP_ROUTING_ID,
   applyLiveUsage,
   context,
   createPlaybooksState,
   exportData,
+  isContentEdited,
+  isEdited,
   presetUsage,
   resolvePhase,
+  syncAppRouting,
   toYaml,
   usageKey,
   workflowNow,
 } from './state'
-import { parsePlaybooksYaml, PlaybooksYamlError } from './yaml'
+import { isSafeName, playbooksProblems } from './validate'
+import { emitPlaybooksYaml, parsePlaybooksYaml, PlaybooksYamlError } from './yaml'
 
 const BUNDLED = readFileSync(
   resolve(__dirname, '../../../src-tauri/assets/skills/alethe/playbooks.yaml'),
@@ -34,6 +40,61 @@ const phase = (state: ReturnType<typeof createPlaybooksState>, playbook: string,
   if (!found) throw new Error(`no phase ${id}`)
   return found
 }
+
+const TRICKY = [
+  '1d',
+  '4o',
+  '2b',
+  '0x10',
+  '12:30',
+  '1_000',
+  '1e5',
+  '.5',
+  '+1',
+  '-1',
+  'true',
+  'False',
+  'null',
+  'yes',
+  'no',
+  'on',
+  'Off',
+  'y',
+  'N',
+  '~',
+  '',
+  ' padded ',
+  'a: b',
+  'a #b',
+  'key:',
+  '@x',
+  '`x',
+  '*x',
+  '&x',
+  '!x',
+  '%x',
+  '|x',
+  '>x',
+  '-x',
+  '?x',
+  ',x',
+  '[x]',
+  '{x}',
+  '#x',
+  "it's",
+  'say "hi"',
+  'back\\slash',
+  'tab\there',
+  'line\nbreak',
+  'nel\x85',
+  'ls ',
+  '2026-11-07',
+  '.inf',
+  '-.nan',
+  'claude-opus-above:50',
+  'not kind:research',
+  'gpt-5.1',
+]
 
 describe('playbooks yaml', () => {
   it('reads the bundled playbooks', () => {
@@ -55,6 +116,21 @@ describe('playbooks yaml', () => {
     expect(toYaml(createPlaybooksState(once))).toBe(once)
   })
 
+  it('quotes every scalar the parsers would misread', () => {
+    const root = {
+      list: TRICKY,
+      block: TRICKY.map((value) => ({ value, other: value })),
+      map: Object.fromEntries(TRICKY.filter(Boolean).map((value, i) => [value, i])),
+      nested: { deep: Object.fromEntries(TRICKY.map((value, i) => [`k${i}`, value])) },
+    }
+    expect(parsePlaybooksYaml(emitPlaybooksYaml(root))).toEqual(root)
+  })
+
+  it('leaves plain words and condition tokens unquoted', () => {
+    const text = emitPlaybooksYaml({ a: ['kind:research', 'gpt-5.1-codex', 'claude/opus'] })
+    expect(text).toContain('a: [kind:research, gpt-5.1-codex, claude/opus]')
+  })
+
   it('refuses a file without playbooks', () => {
     expect(() => createPlaybooksState('version: 1\n')).toThrow('the file has no playbooks mapping')
     expect(() => createPlaybooksState('playbooks:\n  a: { phases: [x] }\n')).toThrow(
@@ -69,7 +145,7 @@ describe('playbooks state', () => {
     const ids = Object.keys(state.workflows)
     expect(ids[0]).toBe('playbook:complete')
     expect(ids[1]).toBe('playbook:direct')
-    expect(ids.slice(-3)).toEqual(['routing:economy', 'routing:balanced', 'routing:performance'])
+    expect(ids.at(-1)).toBe('routing:app')
   })
 
   it('moves a role to the next provider when its own runs low', () => {
@@ -97,16 +173,86 @@ describe('playbooks state', () => {
     expect(resolvePhase(state, build, context(state)).final.model).toBe('sonnet')
   })
 
-  it('keeps routing edits the file already holds', () => {
+  it('writes back the routing section exactly as the file held it', () => {
+    expect(toYaml(createPlaybooksState(BUNDLED))).not.toContain('routing:')
+    const routing = {
+      basedOn: 'economy',
+      roles: [{ name: 'scout', agent: 'claude', model: 'haiku', effort: 'low' }],
+      rules: [{ when: { kinds: ['docs'] }, role: 'scout' }],
+    }
+    const text = emitPlaybooksYaml({ ...exportData(createPlaybooksState(BUNDLED)), routing })
+    const state = createPlaybooksState(text)
+    syncAppRouting(state, { preset: 'performance', roles: [], rules: [] })
+    expect(exportData(state).routing).toEqual(routing)
+  })
+
+  it('shows the routing the app preferences hold, enabled rules only', () => {
     const state = createPlaybooksState(BUNDLED)
-    const routing = state.workflows['routing:economy']
-    if (routing.kind !== 'routing') throw new Error('not routing')
-    routing.roles[0].effort = 'high'
-    state.routingWf = routing.id
-    const reloaded = createPlaybooksState(toYaml(state))
-    const kept = reloaded.workflows['routing:economy']
-    expect(reloaded.routingWf).toBe('routing:economy')
-    expect(kept.kind === 'routing' && kept.roles[0].effort).toBe('high')
+    syncAppRouting(state, {
+      preset: 'custom',
+      roles: [
+        { name: 'scout', agent: 'claude', model: 'haiku', effort: 'low', readOnly: false },
+        { name: 'scout', agent: 'codex', model: null, effort: null, readOnly: true },
+      ],
+      rules: [
+        { enabled: false, kinds: ['code'], efforts: [], gates: [], role: 'scout' },
+        { enabled: true, kinds: ['docs'], efforts: [], gates: [], role: 'scout' },
+      ],
+    })
+    const wf = state.workflows[APP_ROUTING_ID]
+    if (wf.kind !== 'routing') throw new Error('not routing')
+    expect(wf.key).toBe('custom')
+    expect(wf.roles).toEqual([
+      {
+        name: 'scout',
+        agent: 'claude',
+        model: 'haiku',
+        effort: 'low',
+        readOnly: false,
+        fallback: null,
+      },
+    ])
+    expect(wf.rules).toEqual([{ kinds: ['docs'], efforts: [], gates: [], role: 'scout' }])
+  })
+
+  it('previews a profile without changing the one the file saves', () => {
+    const state = createPlaybooksState(BUNDLED)
+    state.profile = 'savings'
+    state.simBothCritical = 'block'
+    expect(exportData(state).profile).toBe('base')
+    expect((exportData(state).quota as Record<string, unknown>).onBothCritical).toBe('ask')
+    expect(isEdited(state)).toBe(false)
+    state.activeProfile = 'savings'
+    expect(exportData(state).profile).toBe('savings')
+  })
+
+  it('lists new and copied playbooks in the pick order and drops deleted ones', () => {
+    const state = createPlaybooksState(BUNDLED)
+    attachDocs(state)
+    const picks = () =>
+      (state.data.pickOrder as Array<{ when: string; playbook: string }>).map((p) => p.playbook)
+    const added = addPlaybook(state, 'New playbook')
+    expect(picks().slice(-2)).toEqual([added.key, 'complete'])
+    const direct = state.workflows['playbook:direct']
+    if (direct.kind !== 'playbook') throw new Error('not a playbook')
+    const copy = duplicatePlaybook(state, direct, 'Direct copy')
+    expect(picks().slice(0, 2)).toEqual(['direct', copy.key])
+    expect((state.data.pickOrder as Array<{ when: string }>)[1].when).toBe(
+      'Narrow, clear task touching up to about 3 files',
+    )
+    expect(playbooksProblems(exportData(state))).toEqual([])
+    deletePlaybook(state, copy)
+    expect(picks()).not.toContain(copy.key)
+  })
+
+  it('keeps a tidy layout unsaved until the playbooks are saved', () => {
+    const state = createPlaybooksState(BUNDLED)
+    attachDocs(state)
+    const wf = state.workflows['playbook:complete']
+    if (wf.kind !== 'playbook') throw new Error('not a playbook')
+    tidyDoc(state, wf)
+    expect(state.layoutEdited).toBe(true)
+    expect(isContentEdited(state)).toBe(false)
   })
 
   it('switches to the live reading only while usage is untouched', () => {
@@ -119,6 +265,48 @@ describe('playbooks state', () => {
     edited.usage = presetUsage(edited, 'codex-out')
     applyLiveUsage(edited, { claude: { short: 50 } })
     expect(usageKey(edited)).toBe('codex-out')
+  })
+})
+
+describe('playbooks validation', () => {
+  const bundled = () => exportData(createPlaybooksState(BUNDLED))
+
+  it('accepts the bundled playbooks', () => {
+    expect(playbooksProblems(bundled())).toEqual([])
+  })
+
+  it('takes model names the skill takes', () => {
+    expect(isSafeName('gpt-5.1-codex')).toBe(true)
+    expect(isSafeName('openai/gpt-4o:latest')).toBe(true)
+    expect(isSafeName('-x')).toBe(false)
+    expect(isSafeName('my model')).toBe(false)
+    expect(isSafeName('a#b')).toBe(false)
+    expect(isSafeName('a'.repeat(129))).toBe(false)
+  })
+
+  it('names what the skill would reject', () => {
+    const data = bundled()
+    const books = data.playbooks as Record<string, { phases: Array<Record<string, unknown>> }>
+    books.complete.phases[0].model = 'bad model'
+    books.complete.phases[0].workers = 40
+    books.complete.phases[0].color = 'red'
+    books.direct.phases.push({ ...books.direct.phases[0] })
+    data.profile = 'missing'
+    data.pickOrder = [{ when: '', playbook: 'nope' }]
+    ;(data.quota as Record<string, unknown>).whenLow = 'panic'
+    const codes = playbooksProblems(data).map((p) => `${p.code}:${p.path}`)
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        'safeName:playbooks.complete.phases.plan.model',
+        'intRange:playbooks.complete.phases.plan.workers',
+        'unknownField:playbooks.complete.phases.color',
+        'duplicateId:playbooks.direct.phases.do.id',
+        'profileMissing:profile',
+        'pickPlaybook:pickOrder.playbook',
+        'nonEmpty:pickOrder.when',
+        'oneOf:quota.whenLow',
+      ]),
+    )
   })
 })
 
@@ -153,7 +341,7 @@ describe('playbooks graph', () => {
 
   it('draws a routing preset from the planner down to the result', () => {
     const state = createPlaybooksState(BUNDLED)
-    state.wf = 'routing:balanced'
+    state.wf = APP_ROUTING_ID
     const graph = buildGraph(state, t, workflowNow(state))
     expect(graph.nodes.map((n) => n.id)).toEqual(
       expect.arrayContaining(['entry', 'role:scout', 'role:builder', 'role:expert', 'end']),

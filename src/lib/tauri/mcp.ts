@@ -191,8 +191,11 @@ export type McpHealth = {
 }
 
 /** Slow for Claude: it opens a connection to every server it knows about. */
-export async function mcpHealthCheck(agent: McpAgent): Promise<McpHealth[]> {
-  return invoke<McpHealth[]>('mcp_health_check', { agent })
+export async function mcpHealthCheck(
+  agent: McpAgent,
+  repo: string | null = null,
+): Promise<McpHealth[]> {
+  return invoke<McpHealth[]>('mcp_health_check', { agent, repo })
 }
 
 export async function mcpRevealEnv(
@@ -202,6 +205,7 @@ export async function mcpRevealEnv(
   name: string,
   key: string,
   header = false,
+  sourceKind: McpSourceKind | null = null,
 ): Promise<string> {
-  return invoke<string>('mcp_reveal_env', { agent, scope, repo, name, key, header })
+  return invoke<string>('mcp_reveal_env', { agent, scope, repo, name, key, header, sourceKind })
 }

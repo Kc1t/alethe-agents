@@ -95,6 +95,21 @@ pub fn load_projects(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(merge_external_todos(migrated)))
 }
 
+fn corrupt_backup_path(path: &std::path::Path, stamp_ms: u64) -> PathBuf {
+    path.with_file_name(format!("projects.corrupt-{stamp_ms}.json"))
+}
+
+#[tauri::command]
+pub fn backup_corrupt_projects(app: AppHandle) -> Result<Option<String>, String> {
+    let path = projects_file_path(&app)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+    let backup = corrupt_backup_path(&path, now_ms());
+    fs::copy(&path, &backup).map_err(|error| error.to_string())?;
+    Ok(Some(backup.to_string_lossy().into_owned()))
+}
+
 ///
 
 pub const PROJECTS_SAVED_EVENT: &str = "projects://saved";
@@ -113,8 +128,8 @@ pub async fn save_projects(app: AppHandle, content: String, sequence: u64) -> Re
         }
 
         eprintln!(
-            "[projects] aviso: sequence {sequence} <= last {last}, mas dentro do limiar \
-             de {STALE_WRITE_THRESHOLD_MS}ms (possível recuo de relógio) — gravando mesmo assim."
+            "[projects] warning: sequence {sequence} <= last {last}, but within the \
+             {STALE_WRITE_THRESHOLD_MS}ms threshold (possible clock skew) — writing anyway."
         );
     }
 
@@ -310,6 +325,15 @@ fn generate_repo_context_files(project_dir: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn corrupt_backup_sits_next_to_the_projects_file() {
+        let path = PathBuf::from("data").join("projects.json");
+        assert_eq!(
+            corrupt_backup_path(&path, 42),
+            PathBuf::from("data").join("projects.corrupt-42.json")
+        );
+    }
 
     fn temp_dir(label: &str) -> PathBuf {
         let dir =

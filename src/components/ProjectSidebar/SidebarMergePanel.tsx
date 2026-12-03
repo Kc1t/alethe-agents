@@ -44,12 +44,12 @@ import styles from './SidebarMergePanel.module.css'
  *  own — only evaluates and responds to the user in its own terminal. */
 function reviewPrompt(branch: string, target: string): string {
   return (
-    `Revise as alterações da branch "${branch}" antes de um merge para "${target}". ` +
-    `Rode \`git diff ${target}...HEAD\` neste diretório pra ver o diff completo. ` +
-    'Aponte problemas reais (bugs, quebra de contrato, falta de tratamento de erro, ' +
-    'inconsistência com o resto do código) — não implemente nada, não corrija nada sozinho, ' +
-    'só avalie e explique. O usuário pode te responder aqui no terminal com pedidos de ajuste; ' +
-    'quando achar que está tudo certo, diga isso explicitamente.'
+    `Review the changes on branch "${branch}" before it is merged into "${target}". ` +
+    `Run \`git diff ${target}...HEAD\` in this directory to see the full diff. ` +
+    'Point out real problems (bugs, broken contracts, missing error handling, ' +
+    'inconsistencies with the rest of the code). Do not implement or fix anything on your own; ' +
+    'only evaluate and explain. The user may reply here in the terminal with requested changes; ' +
+    'when you think everything is fine, say so explicitly.'
   )
 }
 
@@ -58,11 +58,11 @@ function reviewPrompt(branch: string, target: string): string {
  *  Never commits, pushes, merges, or comments on GitHub by itself. */
 function pullRequestReviewPrompt(branch: string, target: string, pr: PullRequestSummary): string {
   return (
-    `Revise o Pull Request #${pr.number}: "${pr.title}". ` +
-    `A branch local e "${branch}" e o destino e "${target}"; o SHA remoto analisado e ${pr.headSha}. ` +
-    `Use git diff ${target}...HEAD e inspecione os arquivos alterados. ` +
-    'Procure bugs, riscos de seguranca, quebra de contrato, testes ausentes e problemas de compatibilidade. ' +
-    'Nao faca commit, push, merge ou comentarios no GitHub. Apenas apresente achados objetivos, severidade e recomendacoes.'
+    `Review Pull Request #${pr.number}: "${pr.title}". ` +
+    `The local branch is "${branch}" and the target is "${target}"; the remote SHA under review is ${pr.headSha}. ` +
+    `Use git diff ${target}...HEAD and inspect the changed files. ` +
+    'Look for bugs, security risks, broken contracts, missing tests and compatibility problems. ' +
+    'Do not commit, push, merge or comment on GitHub. Only report objective findings, severity and recommendations.'
   )
 }
 
