@@ -70,6 +70,7 @@ describe('AboutPage', () => {
 
   it('lists only older releases and asks before installing one', async () => {
     render(<AboutPage />)
+    await screen.findByText('v1.7.0')
     fireEvent.click(screen.getByRole('button', { name: 'Show older versions' }))
 
     const older = await screen.findByText('v1.6.0')
