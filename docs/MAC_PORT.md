@@ -36,6 +36,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(ai-memory): start the Codex bridge with `--no-session-id`
+  - Files: `src-tauri/src/ai_memory.rs`
+  - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
+    include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
+    before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
 - `pending` · `ui` · fix: narrow orchestration boards hide the summary rail and canvas hints, keep header alerts on one line, and show quota as title bar logo-and-percentage pills
   - Files: `src/components/OrchestratorPane/index.tsx`, `src/components/OrchestratorPane/OrchestratorPane.module.css`
 
