@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 
-import { EFFORTS, ROUTES, TIER_NAMES } from '../../../../lib/playbooks/catalog'
+import { ROUTES, TIER_NAMES } from '../../../../lib/playbooks/catalog'
 import {
   allLowOptions,
   budgetLowOptions,
@@ -12,9 +12,11 @@ import {
 import {
   activeOrder,
   daysUntil,
+  effortOptionsFor,
   finalize,
   longWindow,
   modelCost,
+  modelEfforts,
   modelsOf,
   profileNow,
   providerLabel,
@@ -223,13 +225,20 @@ export function GlobalRulesEditor() {
   )
 }
 
+type AdapterEntry = {
+  command?: string
+  args?: string[]
+  promptFlag?: string
+  denyArgs?: string[]
+  checked?: string
+}
+
 export function ProviderPanel({ id }: { id: string }) {
   const { s, t, touch } = usePlaybooks()
   const def = s.catalog[id]
   if (!def) return null
-  const adapters = s.data.adapters as
-    Record<string, { command?: string; args?: string[]; checked?: string }> | undefined
-  const adapter = adapters?.[id]
+  const adapters = s.data.adapters as Record<string, AdapterEntry> | undefined
+  const adapter = def.adapter === 'custom' ? adapters?.[id] : undefined
   const order = activeOrder(s)
   const position = order.indexOf(id)
   const via = routedVia(s, id)
@@ -247,6 +256,22 @@ export function ProviderPanel({ id }: { id: string }) {
   )
   const tiers = tiersNow(s)
   const models = modelsOf(s, id)
+  const modelRows = models
+    .map((modelId): [string, string] | null => {
+      const cost = modelCost(s, id, modelId)
+      const efforts = modelEfforts(s, id, modelId)
+      if (cost === null && efforts === null) return null
+      const parts: string[] = []
+      if (cost !== null) parts.push(t('playbooks.costMultiplier', { cost }))
+      if (efforts !== null)
+        parts.push(
+          efforts.length
+            ? t('playbooks.modelEfforts', { efforts: efforts.join(', ') })
+            : t('playbooks.modelEffortsNone'),
+        )
+      return [modelId, parts.join(' · ')]
+    })
+    .filter((row): row is [string, string] => row !== null)
   const write = (tier: string, key: keyof TierUse, value: string) => {
     let holder: Record<string, TierUse>
     if (s.profile === 'base') holder = s.tiers[tier] ??= {}
@@ -278,6 +303,11 @@ export function ProviderPanel({ id }: { id: string }) {
           [
             t('playbooks.factCommand'),
             adapter?.command ? [adapter.command, ...(adapter.args ?? [])].join(' ') : def.cli,
+          ],
+          [t('playbooks.factPromptFlag'), adapter?.promptFlag],
+          [
+            t('playbooks.factDenyArgs'),
+            adapter?.denyArgs?.length ? adapter.denyArgs.join(' ') : null,
           ],
           [
             t('playbooks.factReadOnly'),
@@ -347,9 +377,11 @@ export function ProviderPanel({ id }: { id: string }) {
       ) : null}
       <Section title={t('playbooks.tiersTitle', { profile: name })}>
         <Hint>{models.length ? t('playbooks.modelsFound') : t('playbooks.modelsNone')}</Hint>
+        {modelRows.length ? <Facts rows={modelRows} /> : null}
         <div className={styles.cards}>
           {TIER_NAMES.map((tier) => {
             const current = tiers[tier]?.[id] ?? {}
+            const efforts = effortOptionsFor(s, id, current.model ?? null, current.effort)
             return (
               <div key={tier} className={styles.card}>
                 <header>
@@ -384,7 +416,7 @@ export function ProviderPanel({ id }: { id: string }) {
                         ariaLabel={t('playbooks.tierEffortFor', { tier: tierLabel(t, tier) })}
                         options={[
                           { value: '', label: '—' },
-                          ...EFFORTS.map((effort) => ({ value: effort, label: effort })),
+                          ...efforts.map((effort) => ({ value: effort, label: effort })),
                         ]}
                         onChange={(value) => write(tier, 'effort', value)}
                       />

@@ -4078,6 +4078,8 @@ export const en = {
   'playbooks.adapterBuiltIn': 'built-in',
   'playbooks.adapterCustom': 'custom',
   'playbooks.factCommand': 'Command',
+  'playbooks.factPromptFlag': 'Prompt flag',
+  'playbooks.factDenyArgs': 'Deny args',
   'playbooks.factReadOnly': 'Read-only work',
   'playbooks.readOnlyYes': 'yes',
   'playbooks.readOnlyNo': 'no: the runner cannot enforce read-only here, so scouts skip it',
@@ -4099,6 +4101,9 @@ export const en = {
   'playbooks.modelsNone':
     'No model list was recorded; the CLI picks its default unless you name one.',
   'playbooks.modelCost': '{model} · {cost}×',
+  'playbooks.costMultiplier': '{cost}×',
+  'playbooks.modelEfforts': 'efforts: {efforts}',
+  'playbooks.modelEffortsNone': 'efforts: none',
   'playbooks.tierModelFor': 'Model for the {tier} tier',
   'playbooks.tierEffortFor': 'Effort for the {tier} tier',
   'playbooks.kindRoute': 'Route',

@@ -4125,6 +4125,8 @@ export const ptBR: Record<MessageKey, string> = {
   'playbooks.adapterBuiltIn': 'nativo',
   'playbooks.adapterCustom': 'personalizado',
   'playbooks.factCommand': 'Comando',
+  'playbooks.factPromptFlag': 'Flag de prompt',
+  'playbooks.factDenyArgs': 'Args de negação',
   'playbooks.factReadOnly': 'Trabalho somente leitura',
   'playbooks.readOnlyYes': 'sim',
   'playbooks.readOnlyNo':
@@ -4147,6 +4149,9 @@ export const ptBR: Record<MessageKey, string> = {
   'playbooks.modelsNone':
     'Nenhuma lista de modelos foi registrada; a CLI usa o padrão dela, a menos que você indique um.',
   'playbooks.modelCost': '{model} · {cost}×',
+  'playbooks.costMultiplier': '{cost}×',
+  'playbooks.modelEfforts': 'esforços: {efforts}',
+  'playbooks.modelEffortsNone': 'esforços: nenhum',
   'playbooks.tierModelFor': 'Modelo do tier {tier}',
   'playbooks.tierEffortFor': 'Esforço do tier {tier}',
   'playbooks.kindRoute': 'Rota',

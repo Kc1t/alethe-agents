@@ -3,6 +3,7 @@ import {
   BUILT_IN_PROVIDERS,
   type ChecksId,
   EFFORT_CLASSES,
+  EFFORTS,
   OUTCOMES,
   PLENTY,
   type ProviderDef,
@@ -242,7 +243,10 @@ function buildCatalog(data: Record<string, unknown>): Record<string, ProviderDef
       cli: isMap(adapter) && typeof adapter.command === 'string' ? adapter.command : id,
       adapter: 'custom',
       readOnly: false,
-      effort: false,
+      effort:
+        isMap(adapter) &&
+        typeof adapter.effortFlag === 'string' &&
+        adapter.effortFlag.startsWith('-'),
       reader: false,
       models: [],
       windows: [
@@ -440,6 +444,27 @@ export function modelsOf(s: PlaybooksState, id: string): string[] {
 export function modelCost(s: PlaybooksState, id: string, model: string): number | null {
   const found = recordedModels(s, id).find((entry) => isMap(entry) && entry.id === model)
   return isMap(found) && typeof found.cost === 'number' ? found.cost : null
+}
+
+export function modelEfforts(
+  s: PlaybooksState,
+  id: string,
+  model: string | null | undefined,
+): string[] | null {
+  if (!model) return null
+  const found = recordedModels(s, id).find((entry) => isMap(entry) && entry.id === model)
+  if (!isMap(found) || !Array.isArray(found.efforts)) return null
+  return found.efforts.filter((item): item is string => typeof item === 'string')
+}
+
+export function effortOptionsFor(
+  s: PlaybooksState,
+  id: string,
+  model: string | null | undefined,
+  current?: string | null,
+): string[] {
+  const base = modelEfforts(s, id, model) ?? EFFORTS
+  return current && !base.includes(current) ? [...base, current] : base
 }
 
 export const modelOwner = (s: PlaybooksState, model: string) =>
@@ -915,6 +940,26 @@ export const workflowNow = (s: PlaybooksState) => s.workflows[s.wf]
 export const isContentEdited = (s: PlaybooksState) =>
   s.globalEdited || Object.values(s.workflows).some((wf) => wf.edited)
 
+const TOP_KEYS = [
+  'version',
+  'goal',
+  'setup',
+  'principles',
+  'providers',
+  'models',
+  'adapters',
+  'routes',
+  'tiers',
+  'quota',
+  'budget',
+  'profile',
+  'profiles',
+  'pickOrder',
+  'playbooks',
+  'routing',
+  'sources',
+  'passive',
+]
 export const isEdited = (s: PlaybooksState) => s.layoutEdited || isContentEdited(s)
 
 const PB_KEYS = ['name', 'goal', 'pickWhen', 'saves', 'avoidWhen', 'source', 'next', 'phases']
@@ -963,8 +1008,8 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
           ordered(
             {
               ...p,
-              rules: p.rules?.length
-                ? p.rules.map((rule) => ({ if: rule.if, use: rule.use }))
+              rules: p.rules
+                ? p.rules.map((rule) => ordered({ ...rule }, ['if', 'use']))
                 : undefined,
             },
             PHASE_KEYS,
@@ -977,14 +1022,15 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
   const d = s.data
   return ordered(
     {
-      version: 1,
+      ...d,
+      version: typeof d.version === 'number' ? d.version : 1,
       goal: d.goal ?? 'orchestrate-and-save',
       setup: d.setup,
       principles: d.principles ?? [],
       providers: s.providers,
       models: d.models,
       adapters: d.adapters,
-      routes: Object.keys(s.routes).length ? s.routes : undefined,
+      routes: Object.keys(s.routes).length ? s.routes : d.routes,
       tiers: s.tiers,
       quota: s.quota,
       budget: s.budgetRule,
@@ -995,7 +1041,7 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
       routing: d.routing,
       sources: d.sources ?? [],
     },
-    [],
+    TOP_KEYS,
   )
 }
 

@@ -4,6 +4,46 @@ Use this path when Python 3.9+ is not installed or the user asked not to depend 
 `scripts/orchestrate.py` would do with your own shell and file tools. The playbooks, tiers, worker
 contract and token discipline in SKILL.md stay the same; only the mechanics change.
 
+## Worker safety and trust
+
+The Python runner's saved user policy (the file `policy show` names and onboarding writes) accepts
+this optional block; omitted fields keep these defaults:
+
+```json
+"trust": {"allowUnsafe": false, "cwdRoots": [], "workerEnv": []}
+```
+
+Only the user, or a lead explicitly asked for that exact change, may edit `trust`. Plans cannot
+grant trust. `trust.allowUnsafe: true` permits a plan's separate `allowUnsafe: true` exception for
+custom command bypass flags. `trust.cwdRoots` lists additional absolute directories workers may
+use; normally `cwd` must resolve within the checkout where `run` was invoked, or the invoking
+directory outside git. `taskFile` must resolve inside the plan directory or orchestration folder,
+including through symlinks. Copy an external brief there rather than granting it through a plan.
+`trust.deniedCommands`, when set, replaces the shell commands every worker is denied (see Denied
+commands in [providers.md](providers.md)); an empty list denies none.
+
+Worker environments remove names ending in `_TOKEN`, `_KEY`, `_SECRET`, `_PASSWORD` or
+`_CREDENTIALS` (case-insensitive), except provider auth prefixes: Claude `ANTHROPIC_`/`CLAUDE_CODE_`,
+Codex `OPENAI_`/`CODEX_`, Agy `GEMINI_`/`GOOGLE_`, Kimi `MOONSHOT_`/`KIMI_`, OpenCode `OPENCODE_`, Copilot `COPILOT_`; custom has none.
+`trust.workerEnv` explicitly allows additional variable names. Never put secrets in task text.
+`ALETHE_ORCHESTRATE_WORKER=1` is an advisory nesting guard: a worker with shell access can unset it.
+
+Read-only requires Codex or Claude; Agy (its plan mode still edits files), Kimi, OpenCode, Copilot and custom CLIs
+must use write mode in a disposable isolated worktree. Agy read-only reviewers need a diff file because plan mode cannot run shell commands.
+Unreadable safety help prevents Claude/Codex launches; readable older help keeps optional-flag
+compatibility. Claude uses only user settings when the CLI supports `--setting-sources`.
+
+Internal git operations disable hooks and fsmonitor and ignore inherited `GIT_CONFIG_*` overrides. Worktree and seed
+destinations must remain in the repository without symlink/junction components. `stop` kills only
+unfinished workers whose recorded OS start time still matches the PID; legacy/unverifiable PIDs
+are reported without being signalled.
+
+With Python, `clean [--older-than DAYS]` previews orchestration folders and temporary runs older
+than 14 days. Add `--yes` to delete only completed ones without open worktrees. It protects every
+session's current folder and unfinished waves; recent file changes also keep a folder. Legacy
+missing-worktree records without a verifiable origin are kept. Arbitrary external run folders
+are not discovered. Without Python, inspect the same conditions before removing a folder yourself.
+
 ## 1. Detect
 
 Run these yourself, in one batch, and keep only the answers:
@@ -11,7 +51,7 @@ Run these yourself, in one batch, and keep only the answers:
 | What | How |
 | --- | --- |
 | Python | `python --version`, `python3 --version`, `py --version`; any 3.9+ means the runner is an option |
-| Worker CLIs | `<cli> --version` for `claude`, `codex`, `agy`, `kimi`, plus any other agent CLI on PATH |
+| Worker CLIs | `<cli> --version` for `claude`, `codex`, `agy`, `kimi`, `opencode`, `copilot`, plus any other agent CLI on PATH |
 | Logged in | a one-word prompt on the cheap tier, only for a CLI you plan to use; an auth error means "log in first" |
 | Git | `git rev-parse --show-toplevel` and `git status --porcelain`; worktrees need a repository |
 | Saved setup | the playbooks copy, `alethe-playbooks.yaml` in `%APPDATA%\Alethe\` on Windows or `~/.config/alethe/` elsewhere; otherwise `playbooks.yaml` in this skill |
@@ -28,7 +68,9 @@ this inventory instead of `doctor`, and save the approved copy at the path above
 
 Before every wave, read Claude quota from the latest `rate_limit_event` left by each Claude
 worker. Read Codex quota from the latest quota data in its own session files under its home
-directory; do not start a worker to get it or expect it in the worker's stdout. Claude is only as
+directory, walking back from the newest `rollout-*.jsonl` past files without `rate_limits` (Codex
+Desktop leaves some); do not start a worker to get it or expect it in the worker's stdout. Map
+`window_minutes` 300, 10080 and 43200 to `5h`, `week` and `month`; ChatGPT Go reports only `month`. Claude is only as
 fresh as its last worker event; Codex is freshly read. Keep each provider/window's `usedPercent`,
 `resetsAt`, `ageMinutes`, `low` (>= active `quota.criticalThreshold`), `blocked`
 (>= `quota.stopAt`), `stale` (>30 minutes) and `reset` in `alethe-usage.json` next to the policy.
@@ -37,8 +79,10 @@ minutes, a one-line Haiku call with `--output-format stream-json --verbose` prin
 Antigravity and Kimi still need Alethe or the user; ask the user for other providers' readings.
 
 Use those readings exactly as the skill's "Watch the quota" section says: move unpinned low
-providers to the next capable provider at the same tier, and apply `quota.whenSpare` when unused
-quota would be lost, under every goal, profile and runner strategy. Tell the user at most one
+providers to the next capable provider at the same tier, and apply `quota.whenSpare` only when
+unused subscription quota would be lost, under every goal, profile and runner strategy. Check
+`billing` in `alethe-prices.json` (default `subscription`); keep the default `spend-strong`, but
+never apply it to API billing, which has no expiring quota. Tell the user at most one
 quota line per wave with the readings and reset time; append the switch and reason to `state.md`.
 Without the runner you enforce the stop line: start no worker on a blocked provider, and check
 again before each queued worker. After each wave, note what each worker took of each window, and
@@ -79,7 +123,9 @@ Create `<folder>/<NN>-<phase>/<worker-id>/` outside the repository, for example 
 temp folder. For each worker write `task.md`: the brief from [briefs.md](briefs.md), followed by the
 worker contract invariants from SKILL.md word for word. For each concurrent writer create a
 worktree first: `git worktree add .alethe/worktrees/<run>-<id> -b alethe/<run>-<id>` and add
-`.alethe/worktrees/` to `.git/info/exclude` when it is not ignored yet.
+`.alethe/worktrees/` to `.git/info/exclude` when it is not ignored yet. In a repository with
+submodules, check each one out in the worktree from the main checkout's copy:
+`git -C <worktree> -c protocol.file.allow=always -c submodule.<name>.url=<checkout>/<path> submodule update --init -- <path>`.
 
 ## 4. Launch the workers
 
@@ -90,9 +136,11 @@ of a shell tool with a short timeout; wait for the background processes to finis
 
 ```text
 codex --disable multi_agent exec --sandbox read-only|workspace-write --json --output-last-message result.md --cd <cwd> --model <m> --config model_reasoning_effort=<e> --config mcp_servers={} -  < task.md
-claude --print --output-format stream-json --verbose --permission-mode plan|acceptEdits --disallowedTools Agent,Workflow --strict-mcp-config --model <m> --effort <e>  < task.md
-agy --output-format json --mode plan|accept-edits --print-timeout <s>s --add-dir <cwd> --model <m> "--print=<task>"
+claude --print --output-format stream-json --verbose --permission-mode plan|acceptEdits --disallowedTools Agent,Workflow [Bash(<cmd>:*)...] [--allowedTools Bash] --strict-mcp-config --model <m> --effort <e>  < task.md
+agy --output-format json --mode plan|accept-edits --print-timeout <s>s --add-dir <cwd> --model <m> [--settings <file>] "--print=<task>"
 kimi --output-format stream-json --model <m> "--prompt=<task>"
+OPENCODE_CONFIG_CONTENT=<rules> opencode run --standalone --format json --archived --model <m>[#<e>] "<task>"
+copilot --output-format json --no-ask-user --no-auto-update --excluded-tools task read_agent write_agent list_agents run_dynamic_workflow dynamic_workflows_manage --disable-builtin-mcps --allow-tool write shell --deny-tool "shell(<cmd>)" --model <m> --reasoning-effort <e> "--prompt=<task>"
 ```
 
 - Drop `--model` or `--effort` only when the tier leaves it empty. Check `--help` once for flags you
@@ -102,7 +150,16 @@ kimi --output-format stream-json --model <m> "--prompt=<task>"
   `<s>` seconds in PowerShell. In Claude Code, launch with `run_in_background` and wait for the
   completion notice. With the Python runner, use `run <plan> --in current --detach` and repeat
   `wait [--timeout N]` (maximum 540 seconds per call) until `done` is true.
-- Agy and Kimi take the task as an argument; keep it short and point to files instead.
+- Agy, Kimi, OpenCode and Copilot take the task as an argument; keep it short and point to files instead.
+- Start each worker from its own cwd (`cd` first), so `PWD` matches it: opencode follows `$PWD`.
+- For a write worker, deny the commands in Denied commands ([providers.md](providers.md)): Claude
+  gets `--allowedTools Bash` plus one `Bash(<cmd>:*)` per command after `--disallowedTools`; Agy
+  gets `--settings <file>` holding `{"permissions": {"allow": ["command(*)"], "deny": ["command(<cmd>)"]}}`;
+  OpenCode gets `OPENCODE_CONFIG_CONTENT` holding `{"permission": {"bash": {"*": "allow", "<cmd>": "deny",
+  "<cmd> *": "deny"}, "external_directory": "deny", "task": "deny"}}`, plus `"edit": "deny"` for a
+  read-only worker. Keep `--standalone`: a running OpenCode service ignores that variable. Copilot gets one
+  `--deny-tool "shell(<cmd>)"` per command, and a read-only worker `--deny-tool write` instead of
+  `--allow-tool write shell`.
 - Never use bypass flags such as `--dangerously-skip-permissions` or `--yolo` unless the user asked.
 
 ## 5. Read results
@@ -115,6 +172,8 @@ Read only what the report needs, never the full stream:
 | Codex | `result.md` | `usage` on the `turn.completed` events | `thread_id` on `thread.started` |
 | Agy | `result` in the JSON | when present | `conversation` id when present |
 | Kimi | last assistant message | when present | `session` id when present |
+| OpenCode | `text` events, last one | `tokens` and `cost` on each `step_finish`, summed | `sessionID` |
+| Copilot | last `assistant.message` | `premiumRequests` in `result.usage`, no tokens | `sessionId` on `result` |
 
 Keep cache reads separate from other reported tokens. Codex `input_tokens` includes
 `cached_input_tokens`, so subtract those reads for the non-cache total; Claude reports
@@ -186,7 +245,8 @@ needs only what you know; use `null` for anything its CLI did not report:
 | `usage` | read quota sources and show windows, reset times and freshness as above |
 | `models` | show the model and price view above; refresh needed stale or missing entries |
 | `list`, `use <folder>` | list the run folders under the temp folder, newest first; remember the one picked |
-| `stop` | stop the background worker processes of the current folder |
+| `stop` | stop the background worker processes of the current folder, verifying process identity first |
+| `clean` | with Python, preview old completed folders; `--yes` deletes eligible ones; otherwise inspect and remove them manually |
 | `budget <limit>` | write the limit at the top of `state.md` and check it after every wave |
 | `note <text>`, `mark <worker> <mark>` | append it to `state.md`; the report lists notes under "Changes to the plan" |
 | `on`, `off`, `save`, `balanced`, `max`, `freestyle`, `careful` | keep the mode, goal, care level and rules in this conversation; after a compaction, ask the user whether it is still on |
