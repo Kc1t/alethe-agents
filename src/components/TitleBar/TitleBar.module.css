@@ -1,5 +1,7 @@
 .bar {
   height: 32px;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   background: var(--bg-elevated);
@@ -12,8 +14,10 @@
 
 .bar[data-style='three-areas'] {
   display: grid;
+  /* The right column is at least as wide as its fixed buttons (min-content; the widgets
+     contribute nothing to it), so minimize, maximize and close are never clipped. */
   grid-template-columns: minmax(38px, var(--topbar-left-width)) minmax(0, 1fr) minmax(
-      38px,
+      min-content,
       var(--topbar-right-width)
     );
   padding: 0;
@@ -33,6 +37,7 @@
 .iconBtn {
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
@@ -97,7 +102,9 @@
   align-items: center;
   gap: 6px;
   height: 100%;
-  flex-shrink: 0;
+  /* Shrinks only through .widgets; the sidebar and window buttons keep their size. */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .groupTabs {
@@ -283,17 +290,27 @@
 .widgets {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 7px;
   height: 100%;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
+/* When the bar runs out of room, pills that do not fit wrap onto a second line that the
+   fixed height hides, so a pill disappears whole instead of being cut in half. */
 .utilityGroup,
 .statusGroup {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
+  row-gap: 8px;
   height: 24px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
 }
 
 .statusGroup {
@@ -690,6 +707,7 @@
 .windowBtn {
   width: 36px;
   height: 32px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   color: var(--fg-muted);
@@ -745,6 +763,9 @@
 }
 
 .bar[data-style='three-areas'] .widgets {
+  /* No intrinsic width: the column sizes to the buttons, and the widgets fill what is left. */
+  contain: inline-size;
+  flex: 1 1 0;
   min-width: 0;
   gap: 6px;
   overflow: hidden;

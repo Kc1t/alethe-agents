@@ -1258,6 +1258,8 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v176.note1':
+    'Windows 和 Linux 的标题栏：窗口变窄或右侧边栏关闭时，最小化、最大化和关闭按钮不再被截断；放不下的状态标签会整个隐藏，而不是只显示一半。',
   'whatsNew.v175.note1':
     '屏幕上的工作者：主代理委派的每个工作者都会在旁边以实时面板打开，显示计划、命令、更改的文件和报告。',
   'whatsNew.v175.note2':

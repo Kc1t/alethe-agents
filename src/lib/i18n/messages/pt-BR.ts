@@ -1509,6 +1509,8 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v176.note1':
+    'Barra de título no Windows e no Linux: minimizar, maximizar e fechar não são mais cortados com a janela estreita ou a barra lateral direita fechada; os indicadores que não cabem somem inteiros, em vez de aparecer pela metade.',
   'whatsNew.v175.note1':
     'Workers na tela: cada worker que o agente líder delega abre como um painel ao vivo ao lado dele, com plano, comandos, arquivos alterados e relatório.',
   'whatsNew.v175.note2':

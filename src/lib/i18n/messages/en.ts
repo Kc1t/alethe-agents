@@ -1479,6 +1479,8 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v176.note1':
+    'Title bar on Windows and Linux: minimize, maximize and close no longer get cut off when the window is narrow or the right sidebar is closed; pills that do not fit hide whole instead of being cut in half.',
   'whatsNew.v175.note1':
     'Workers on screen: every worker the lead agent delegates opens as its own live pane next to it, with plan, commands, changed files and report.',
   'whatsNew.v175.note2':
