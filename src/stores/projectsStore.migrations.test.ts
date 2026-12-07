@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  APPEARANCE_DEFAULTS_VERSION,
   DEFAULT_PREFERENCES,
   DEFAULT_TERMINAL_FONT_FAMILY,
   EMPTY_PROJECTS_FILE,
@@ -375,12 +376,33 @@ describe('preference normalization', () => {
     ).toBe('reduced')
   })
 
+  it('moves an existing install to the default look once, then keeps what the person picks', () => {
+    const saved = {
+      ...DEFAULT_PREFERENCES,
+      uiTheme: 'nord',
+      appIconTheme: 'elite-blush',
+      terminalTheme: 'dracula',
+      visualStyle: 'normal',
+      appearanceDefaultsVersion: undefined,
+    } as unknown as Parameters<typeof normalizePreferences>[0]
+    const moved = normalizePreferences(saved)
+    expect(moved.uiTheme).toBe('min-dark')
+    expect(moved.appIconTheme).toBe('elite-original')
+    expect(moved.terminalTheme).toBeNull()
+    expect(moved.visualStyle).toBe('clean')
+    expect(moved.appearanceDefaultsVersion).toBe(APPEARANCE_DEFAULTS_VERSION)
+
+    const repicked = normalizePreferences({ ...moved, uiTheme: 'nord', visualStyle: 'normal' })
+    expect(repicked.uiTheme).toBe('nord')
+    expect(repicked.visualStyle).toBe('normal')
+  })
+
   it('starts a fresh install on the default look and keeps a saved one', () => {
     const fresh = normalizePreferences(undefined)
-    expect(fresh.uiTheme).toBe('elite-pure-black')
+    expect(fresh.uiTheme).toBe('min-dark')
     expect(fresh.visualStyle).toBe('clean')
     expect(fresh.uiZoom).toBe(0.9)
-    expect(fresh.terminalTheme).toBe('dark-lemon')
+    expect(fresh.terminalTheme).toBeNull()
     expect(fresh.leftSidebarWidth).toBe(380)
     expect(fresh.rightSidebarWidth).toBe(420)
 

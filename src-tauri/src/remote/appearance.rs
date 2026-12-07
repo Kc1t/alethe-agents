@@ -37,13 +37,13 @@ fn appearance_from_document(document: &Value) -> RemoteAppearance {
         .get("uiTheme")
         .and_then(Value::as_str)
         .filter(|theme| is_known_theme(theme))
-        .unwrap_or("elite-indigo")
+        .unwrap_or("min-dark")
         .to_string();
     let app_icon_theme = preferences
         .get("appIconTheme")
         .and_then(Value::as_str)
         .filter(|theme| is_known_app_icon(theme))
-        .unwrap_or("elite-indigo")
+        .unwrap_or("elite-original")
         .to_string();
     let language = match preferences.get("language").and_then(Value::as_str) {
         Some("pt-BR") => "pt-BR",
@@ -131,8 +131,8 @@ mod tests {
         assert_eq!(
             appearance_from_document(&json!({})),
             RemoteAppearance {
-                ui_theme: "elite-indigo".into(),
-                app_icon_theme: "elite-indigo".into(),
+                ui_theme: "min-dark".into(),
+                app_icon_theme: "elite-original".into(),
                 language: "en".into(),
                 motion_preference: "animated".into(),
                 color_scheme: "dark".into(),
@@ -172,8 +172,8 @@ mod tests {
             }
         }));
 
-        assert_eq!(appearance.ui_theme, "elite-indigo");
-        assert_eq!(appearance.app_icon_theme, "elite-indigo");
+        assert_eq!(appearance.ui_theme, "min-dark");
+        assert_eq!(appearance.app_icon_theme, "elite-original");
         assert_eq!(appearance.language, "en");
         assert_eq!(appearance.motion_preference, "animated");
     }

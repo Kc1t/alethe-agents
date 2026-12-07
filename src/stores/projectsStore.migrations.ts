@@ -19,6 +19,7 @@ import { normalizePort, normalizeRemoteUrl, normalizeRouter9Models } from '../li
 import { normalizeAppIconTheme } from '../lib/themeIcons'
 import { normalizeTodoTags, normalizeTodoTitle } from '../lib/todos'
 import {
+  APPEARANCE_DEFAULTS_VERSION,
   DEFAULT_PREFERENCES,
   DEFAULT_ROUTER9_PREFERENCES,
   DEFAULT_TERMINAL_FONT_FAMILY,
@@ -159,8 +160,13 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
   const rawRouter9 = raw?.router9
   const router9 = { ...DEFAULT_ROUTER9_PREFERENCES, ...(rawRouter9 ?? {}) }
   const rawWindowOpacity = Number(raw?.windowOpacity ?? 1)
+  const resetLook = raw !== undefined && raw.appearanceDefaultsVersion !== APPEARANCE_DEFAULTS_VERSION
   return {
     ...preferences,
+    ...(resetLook
+      ? { uiTheme: DEFAULT_PREFERENCES.uiTheme, terminalTheme: DEFAULT_PREFERENCES.terminalTheme }
+      : {}),
+    appearanceDefaultsVersion: APPEARANCE_DEFAULTS_VERSION,
     windowOpacity: Number.isFinite(rawWindowOpacity)
       ? Math.min(1, Math.max(0.6, rawWindowOpacity))
       : 1,
@@ -186,7 +192,7 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
         ? preferences.language
         : 'en',
     visualStyle:
-      raw?.visualStyle === 'clean' || raw?.visualStyle === 'normal'
+      !resetLook && (raw?.visualStyle === 'clean' || raw?.visualStyle === 'normal')
         ? raw.visualStyle
         : DEFAULT_PREFERENCES.visualStyle,
     motionPreference:
@@ -215,7 +221,9 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     // The backend migrates a legacy value before hydration. Keep this field runtime-only.
     spotifyClientSecret: '',
     uiZoom: clampUiZoom(preferences.uiZoom),
-    appIconTheme: normalizeAppIconTheme(preferences.appIconTheme),
+    appIconTheme: resetLook
+      ? DEFAULT_PREFERENCES.appIconTheme
+      : normalizeAppIconTheme(preferences.appIconTheme),
     spawnConcurrency: clampSpawnConcurrency(preferences.spawnConcurrency),
     resourcePolicy: {
       // Automatic parking was removed. Keep the legacy shape for file

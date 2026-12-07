@@ -54,7 +54,7 @@ describe('getProfileImageUrl', () => {
     const blush = getProfileImageUrl({ ...DEFAULT_PREFERENCES, appIconTheme: 'elite-blush' })
     expect(blush).toContain('elite-blush')
     expect(getProfileImageUrl({ ...DEFAULT_PREFERENCES, profileImageUrl: '  ' })).toContain(
-      'elite-indigo',
+      'elite-original',
     )
   })
 

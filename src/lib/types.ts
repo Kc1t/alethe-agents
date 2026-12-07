@@ -785,6 +785,8 @@ export type Preferences = {
   motionPreference: MotionPreference
   /** Native desktop icon theme. Defaults to Dark independently from the UI theme. */
   appIconTheme: AppIconTheme
+  /** Bumped when a release resets everyone to a new default look once; 1 = Min Dark. */
+  appearanceDefaultsVersion: number
   /** Zoom global da WebView. 1 = 100%. */
   uiZoom: number
 
@@ -992,16 +994,24 @@ export type ProjectsFile = {
 /** Ships with Windows and macOS; none of these carry Powerline or Nerd Font glyphs. */
 export const DEFAULT_TERMINAL_FONT_FAMILY = 'Cascadia Mono, Consolas, "Courier New", monospace'
 
+/**
+ * The look every install is moved to once, on the first launch of the release that set it:
+ * Min Dark, the Elite Original icon, the clean style and a terminal that follows the app theme.
+ * Bump it to push a new default look to existing installs again.
+ */
+export const APPEARANCE_DEFAULTS_VERSION = 1
+
 export const DEFAULT_PREFERENCES: Preferences = {
   voiceProviders: {},
   language: 'en',
-  uiTheme: 'elite-pure-black',
+  uiTheme: 'min-dark',
   visualStyle: 'clean',
   motionPreference: 'reduced',
-  appIconTheme: 'elite-indigo',
+  appIconTheme: 'elite-original',
+  appearanceDefaultsVersion: APPEARANCE_DEFAULTS_VERSION,
   uiZoom: 0.9,
   windowOpacity: 1,
-  terminalTheme: 'dark-lemon',
+  terminalTheme: null,
   enabledAgents: {
     shell: true,
     wsl: true,

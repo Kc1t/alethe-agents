@@ -33,7 +33,7 @@ export const APP_ICON_OPTIONS: { id: AppIconTheme; label: string }[] = [
 ]
 
 export function normalizeAppIconTheme(value: unknown): AppIconTheme {
-  return typeof value === 'string' && value in ICON_FILES ? (value as AppIconTheme) : 'elite-indigo'
+  return typeof value === 'string' && value in ICON_FILES ? (value as AppIconTheme) : 'elite-original'
 }
 
 function preferredSize(): number {
@@ -42,7 +42,7 @@ function preferredSize(): number {
 }
 
 export function getThemeIcon(theme: AppIconTheme, size = preferredSize()): string {
-  const file = ICON_FILES[theme] ?? ICON_FILES['elite-indigo']
+  const file = ICON_FILES[theme] ?? ICON_FILES['elite-original']
   return ICON_URLS[`../assets/theme-icons/${size}/${file}`] ?? ''
 }
 
