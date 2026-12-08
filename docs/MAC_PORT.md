@@ -36,6 +36,31 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Windows and Linux title bar only) · `ui` · `e263d536` fix(titlebar): keep the window buttons visible at any width on Windows and Linux
+  - Files: `src/components/TitleBar/TitleBar.module.css`
+- `skip` (macOS removed from this repo; the Swift app is the Mac product) · `platform` · chore: remove macOS from the Tauri app
+  - Files: `.github/workflows/`, `src-tauri/build.rs`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/speech.rs`, `src/components/TerminalPane/index.tsx`
+- `skip` (Tauri capability file only) · `platform` · fix(updater): allow the separate download and install steps
+  - Files: `src-tauri/capabilities/default.json`
+- `pending` · `contract` · fix(cloud): point release builds at the live Cloud server
+  - Files: `src-tauri/src/cloud_sync.rs` (`PRODUCTION_SERVER_URL` is now `https://alethe-cloud.endman987.workers.dev`)
+- `skip` (the Mac app never shipped the agent canvas) · `ui` · chore: remove the unreachable agent canvas, token HUD and dead commands
+  - Files: `src/App.tsx`, `src-tauri/src/lib.rs`, `src-tauri/src/planning.rs`
+- `pending` · `ui` · perf(ui): WebGL terminal renderer, leaner re-renders, shared job feed and cost poller, lazy dialogs, no full-screen blur
+  - Files: `src/components/XTermView/terminalWebgl.ts`, `src/App.tsx`, `src/stores/nodeCostStore.ts`, `src/hooks/usePolling.ts`
+- `pending` · `backend` · fix(resources): memory-pressure manager deadlock, single shared process snapshot, off-thread gh/git/telemetry work
+  - Also: pressure now escalates straight to the matching level when memory drops
+  - Files: `src-tauri/src/resource_manager.rs`, `src-tauri/src/resources.rs`, `src-tauri/src/stats.rs`, `src-tauri/src/github_pr.rs`
+- `pending` · `contract` · `07ea924f` feat: workers on screen, playbooks through the MCP, and orchestration fixes
+  - Files: covered by the workers-on-screen, playbooks and per-planner orchestrator entries below
+- `skip` (formatting and a test timeout only) · `backend` · `960ae96c` fix: format two files and give the empty version probe test room
+  - Files: `src-tauri/src/ai_memory.rs`, `src/lib/agentPromptDelivery.ts`
+- `skip` (Windows only) · `platform` · perf(windows): no console flashes, job-object terminal close without taskkill, background startup housekeeping
+  - Files: `src-tauri/src/cli_resolver.rs`, `src-tauri/src/process_tree.rs`, `src-tauri/src/pty.rs`, `src-tauri/src/lib.rs`
+
+- `pending` · `ui` · feat(agents-panel): agent logos, clear history, per-worker actions and a settings modal
+  - Files: `src/components/RightSidebar/AgentsPanel.tsx`, `src-tauri/src/orchestrator_core.rs` (`clear_settled_jobs`)
+
 - `pending` · `ui` · fix: narrow orchestration boards hide the summary rail and canvas hints, keep header alerts on one line, and show quota as title bar logo-and-percentage pills
   - Files: `src/components/OrchestratorPane/index.tsx`, `src/components/OrchestratorPane/OrchestratorPane.module.css`
 

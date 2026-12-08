@@ -10,6 +10,74 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.7.7] — 2026-12-08
+
+### Removed
+
+- macOS builds are no longer produced from this repository; the native macOS app is
+  [Alethe for macOS](https://github.com/Kc1t/alethe-agents-mac).
+- The unreachable experimental agent canvas view and its token HUD were removed.
+
+### Changed
+
+- The Agents sidebar panel is simpler to scan: each worker shows its agent's logo with a status
+  badge, the status and model on one line, and long-finished workers no longer show a runaway
+  elapsed time.
+- Terminals render with the GPU (WebGL) on up to 8 visible panes at once, falling back to the
+  regular renderer when WebGL is unavailable or its context is lost, so heavy agent output scrolls
+  smoothly. Resizing a pane no longer repaints terminals whose size did not change.
+- The app shell, terminal panes and the orchestration board re-render far less while agents work:
+  orchestrator events, terminal output timestamps and elapsed-time counters no longer re-render the
+  whole window, and the Agents panel and the board share one job feed and one cost poller, paused
+  while the window is hidden.
+- Rarely used dialogs load on demand and only mount while open, for a faster first window.
+- The diagram renderer (Mermaid) loads only when a document actually contains a diagram, cutting
+  the code parsed at startup by about a quarter.
+- Overlays and Home cards no longer use full-screen blur effects, and sidebars no longer animate
+  their width, which kept the GPU busy on Windows.
+- Faster startup on Windows: the orphan-process sweep, CLI shim install, scrollback cleanup and
+  OpenCode plugin install run in the background after the window opens, and the shim is only
+  rewritten when it changed.
+- Lower idle CPU and disk use: one shared process snapshot replaces the duplicated ones, the orphan
+  sweeper backs off when there is nothing to sweep, the crash heartbeat is written every 30 seconds,
+  usage telemetry writes leave the async runtime, Claude session files are no longer watched for an
+  event nothing used, and Claude activity counts are cached per session file.
+- Closing a terminal on Windows is faster: when the job object already ended the process tree, no
+  extra `taskkill` runs, and remaining processes are ended directly instead of spawning `taskkill`.
+- Memory figures in Memory Analytics now report private memory instead of working set.
+- The bundled agent library templates are now in English, and their cost badge is translated.
+
+### Added
+
+- Agents panel commands: clear finished agents from the history, resume an interrupted worker,
+  restart a finished one, and a per-worker menu (right-click or `⋯`) to open it on the board, copy
+  its prompt or id, or stop it.
+- Agent settings open in a modal straight from the Agents panel header.
+
+### Fixed
+
+- The "Update available" button installs the update again instead of failing with "not allowed by
+  ACL": the app now has permission to download and install the update as separate steps.
+- Signing in to Alethe Cloud with GitHub works again: release builds now talk to the live Cloud
+  server instead of a domain that no longer pointed at it.
+- The memory-pressure manager no longer deadlocks on its first check, so low-memory relief
+  (hibernating idle terminals, WebView low-memory mode) works again. It also escalates straight to
+  the matching level when memory drops, instead of staying at normal, and runs on the same sampling
+  loop as the resource metrics.
+- Open PRs, merging a PR and opening a diff no longer freeze the window while `gh` or `git` runs;
+  `gh` calls give up after 60 seconds.
+- Console windows no longer flash on Windows when listing an agent's models, probing the Node
+  toolchain, checking CLI versions, reading OpenCode sessions or running orchestrator git commands.
+  Model discovery and version probes now time out instead of hanging on a stuck CLI.
+- Error messages from terminals, worktrees, projects and agent cost lookups are now in English.
+
+## [1.7.6] — 2026-12-07
+
+### Fixed
+
+- Title bar on Windows and Linux: minimize, maximize and close no longer get cut off when the
+  window is narrow or the right sidebar is closed, and status pills that do not fit hide whole.
+
 ## [1.7.5] — 2026-12-01
 
 ### Added
