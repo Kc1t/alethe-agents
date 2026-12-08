@@ -1,4 +1,4 @@
-/* Este foi feito para limitar estritamente a largura da linha e dos badges no Grafo de Git, impedindo que textos ou badges vazem para a direita fora do painel da interface. */
+/* Keeps lines and badges in the Git graph from overflowing the panel. */
 
 .group {
   border-top: 1px solid var(--border);

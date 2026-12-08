@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+
+import { mergePluginMarket, type PluginMarketRow, searchPluginMarket } from './pluginMarket'
 import type { PluginRuntimeEntry } from './plugins/types'
 import type { CatalogPlugin } from './tauri/plugins'
-import { mergePluginMarket, searchPluginMarket, type PluginMarketRow } from './pluginMarket'
 
 const row = (id: string, overrides: Partial<PluginMarketRow> = {}): PluginMarketRow => ({
   id,

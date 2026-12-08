@@ -1606,7 +1606,6 @@
   width: 0;
   height: 20px;
   flex: 0 0 auto;
-  transition: width 120ms ease;
 }
 
 .rowEndSlotActive {

@@ -1,5 +1,5 @@
 import { deliverOpenCodePrompt } from '../../src/lib/agentPromptDelivery'
-import { readPtyScrollback, writePtyData, DEFAULT_PROFILE_ID } from './ptyAgent'
+import { DEFAULT_PROFILE_ID, readPtyScrollback, writePtyData } from './ptyAgent'
 
 /**
  * Pattern for stripping ANSI sequences (same format used by the

@@ -73,7 +73,7 @@ export function NormalGroupNode({
 
   const onTagClick = (e: React.MouseEvent) => {
     const tgt = e.target as HTMLElement
-    if (tgt.closest('button')) return // chevron/+ tratam o próprio click
+    if (tgt.closest('button')) return // chevron/+ handle their own click
     onToggle()
   }
 

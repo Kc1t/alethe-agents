@@ -18,12 +18,11 @@ import {
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
+import { startVisibleInterval } from '../../hooks/usePolling'
 import { restartAgentTab } from '../../lib/agentTabRestart'
 import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
-import { buildGhosttyCommand } from '../../lib/ghosttyCommand'
 import { useT } from '../../lib/i18n'
 import { startOrchestrationOn } from '../../lib/orchestrationOnTerminal'
-import { shouldUseNativeBackend } from '../../lib/platform'
 import {
   completeAgentHandoff,
   getClaudeSessionTitle,
@@ -41,7 +40,6 @@ import {
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { GhosttySurface } from '../GhosttySurface'
 import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
 import { SubTabsLane } from '../SubTabsLane'
 import { XTermView } from '../XTermView'
@@ -151,9 +149,6 @@ export const TerminalPane = memo(function TerminalPane({
   const terminalTheme = useProjectsStore(
     (s) => s.preferences.terminalTheme ?? s.preferences.uiTheme,
   )
-  // Native Ghostty rendering is opt-in and macOS-only; other platforms use xterm.js.
-  const nativeTerminalMacos = useProjectsStore((s) => s.preferences.nativeTerminalMacos ?? false)
-  const useNativeBackend = shouldUseNativeBackend(nativeTerminalMacos)
 
   // Repository to hand the Graphify MCP to when the project enables it (XTermView resolves the
   // config and bootstrap).
@@ -189,11 +184,13 @@ export const TerminalPane = memo(function TerminalPane({
   const showFloatingIdentity = Boolean(activeTab && (!isShell || topbarPinned))
   const showLeftFloating = showFloatingIdentity || (canDragPane && !isShell)
 
-  const ptyRuntime = useTerminalsStore((s) =>
-    activeTab?.ptyId ? (s.byPtyId[activeTab.ptyId] ?? null) : null,
+  const ptyExited = useTerminalsStore((s) => {
+    const runtime = activeTab?.ptyId ? s.byPtyId[activeTab.ptyId] : undefined
+    return runtime !== undefined && !runtime.alive
+  })
+  const ptyParked = useTerminalsStore((s) =>
+    activeTab?.ptyId ? s.byPtyId[activeTab.ptyId]?.parked === true : false,
   )
-  const ptyExited = ptyRuntime !== null && !ptyRuntime.alive
-  const ptyParked = ptyRuntime?.parked === true
   const canHandoff = activeTab?.type === 'claude' || activeTab?.type === 'codex'
   // A reading kept from before a failed refresh may predate a reset, so it cannot justify a switch.
   const handoffSuggested =
@@ -209,7 +206,7 @@ export const TerminalPane = memo(function TerminalPane({
     }
     if (!target) return
     await openInVscode(target).catch((err) => {
-      console.error('open vscode falhou', err)
+      console.error('open vscode failed', err)
     })
   }
 
@@ -273,7 +270,7 @@ export const TerminalPane = memo(function TerminalPane({
       window.setTimeout(() => requestPaneFocus(terminal.id), 160)
       return true
     } catch (err) {
-      console.error('restart pty falhou', err)
+      console.error('restart pty failed', err)
       pushToast({ title: t('ui.terminal.restartFailed'), body: String(err) })
       return false
     }
@@ -345,15 +342,15 @@ export const TerminalPane = memo(function TerminalPane({
           if (cancelled || !title) return
           setSessionTitle(title)
           // Promise callbacks run after the interval below is assigned.
-          window.clearInterval(intervalId)
+          stopPolling()
         })
         .catch(() => {})
     }
     fetchTitle()
-    const intervalId = window.setInterval(fetchTitle, 6000)
+    const stopPolling = startVisibleInterval(fetchTitle, 6000)
     return () => {
       cancelled = true
-      window.clearInterval(intervalId)
+      stopPolling()
     }
   }, [sessionTitleAgentType, sessionTitleId, cwd])
 
@@ -678,62 +675,47 @@ export const TerminalPane = memo(function TerminalPane({
             />
           ) : activeTab ? (
             <>
-              {useNativeBackend && !activeTab.handoff ? (
-                <GhosttySurface
-                  key={`${activeTab.id}:${resumeNonce}`}
-                  surfaceId={activeTab.id}
-                  cwd={activeTab.cwd?.trim() || terminal.cwd?.trim() || undefined}
-                  command={buildGhosttyCommand(activeTab.type, activeTab.extraArgs)}
-                  onSpawned={(id) => {
-                    setResumePending(false)
-                    if (activeTab.ptyId !== id) {
-                      setSubTabPtyId(projectId, terminal.id, activeTab.id, id)
-                    }
-                  }}
-                />
-              ) : (
-                <XTermView
-                  key={`${activeTab.id}:${resumeNonce}`}
-                  projectId={projectId}
-                  ptyId={activeTab.ptyId ?? activeTab.id}
-                  sessionKey={activeTab.id}
-                  command={activeTab.type === 'shell' ? null : activeTab.type}
-                  cwd={activeTab.cwd || null}
-                  extraArgs={runtimeExtraArgs}
-                  runAsAdmin={activeTab.type === 'shell' && activeTab.runAsAdmin}
-                  initialInput={activeTab.initialInput}
-                  runtimeProfile={activeTab.runtimeProfile}
-                  useRouter9={activeTab.useRouter9}
-                  sessionId={activeTab.sessionId}
-                  graphifyRepo={graphifyRepo}
-                  gsdWatcherEnabled={gsdWatcherEnabled}
-                  trustSessionId={terminal.gsdSyncViewer}
-                  readOnly={terminal.gsdSyncViewer}
-                  terminalTheme={terminalTheme}
-                  onSpawned={(id) => {
-                    setResumePending(false)
-                    if (activeTab.ptyId !== id) {
-                      setSubTabPtyId(projectId, terminal.id, activeTab.id, id)
-                    }
-                  }}
-                  onSessionId={(sessionId) => {
-                    setSubTabSessionId(projectId, terminal.id, activeTab.id, sessionId)
-                  }}
-                  onInitialInputSent={() =>
-                    setSubTabInitialInput(projectId, terminal.id, activeTab.id, undefined)
+              <XTermView
+                key={`${activeTab.id}:${resumeNonce}`}
+                projectId={projectId}
+                ptyId={activeTab.ptyId ?? activeTab.id}
+                sessionKey={activeTab.id}
+                command={activeTab.type === 'shell' ? null : activeTab.type}
+                cwd={activeTab.cwd || null}
+                extraArgs={runtimeExtraArgs}
+                runAsAdmin={activeTab.type === 'shell' && activeTab.runAsAdmin}
+                initialInput={activeTab.initialInput}
+                runtimeProfile={activeTab.runtimeProfile}
+                useRouter9={activeTab.useRouter9}
+                sessionId={activeTab.sessionId}
+                graphifyRepo={graphifyRepo}
+                gsdWatcherEnabled={gsdWatcherEnabled}
+                trustSessionId={terminal.gsdSyncViewer}
+                readOnly={terminal.gsdSyncViewer}
+                terminalTheme={terminalTheme}
+                onSpawned={(id) => {
+                  setResumePending(false)
+                  if (activeTab.ptyId !== id) {
+                    setSubTabPtyId(projectId, terminal.id, activeTab.id, id)
                   }
-                  onLaunchError={(error) => {
-                    if (!resumePending || !activeTab.ptyId) return
-                    setResumePending(false)
-                    useTerminalsStore.getState().markSuspended(activeTab.ptyId)
-                    pushToast({ title: t('ui.terminal.resumeFailed'), body: String(error) })
-                  }}
-                  onAgentComplete={() =>
-                    setSubTabCompletionUnread(projectId, terminal.id, activeTab.id, true)
-                  }
-                />
-              )}
-              {ptyExited && !useNativeBackend ? (
+                }}
+                onSessionId={(sessionId) => {
+                  setSubTabSessionId(projectId, terminal.id, activeTab.id, sessionId)
+                }}
+                onInitialInputSent={() =>
+                  setSubTabInitialInput(projectId, terminal.id, activeTab.id, undefined)
+                }
+                onLaunchError={(error) => {
+                  if (!resumePending || !activeTab.ptyId) return
+                  setResumePending(false)
+                  useTerminalsStore.getState().markSuspended(activeTab.ptyId)
+                  pushToast({ title: t('ui.terminal.resumeFailed'), body: String(error) })
+                }}
+                onAgentComplete={() =>
+                  setSubTabCompletionUnread(projectId, terminal.id, activeTab.id, true)
+                }
+              />
+              {ptyExited ? (
                 <div className={styles.exitedOverlay}>
                   <RefreshCw size={24} style={{ opacity: 0.5 }} />
                   {!ptyParked ? (

@@ -27,8 +27,8 @@
     flex-basis 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.shellBody :global([data-panel-group]:active [data-panel]),
-.shellBody :global([data-panel-group][data-resize-handle-active] [data-panel]) {
+.shellBody :global([data-group]:active [data-panel]),
+.shellBody :global([data-group]:has([data-separator='active']) [data-panel]) {
   transition: none !important;
 }
 
@@ -107,13 +107,13 @@
 
 .shellSeparator:hover,
 .shellSeparator:focus-visible,
-.shellBody :global([data-panel-group][data-resize-handle-active]) .shellSeparator {
+.shellSeparator[data-separator='active'] {
   background: var(--border-strong);
 }
 
 .shellSeparator:hover::before,
 .shellSeparator:focus-visible::before,
-.shellBody :global([data-panel-group][data-resize-handle-active]) .shellSeparator::before {
+.shellSeparator[data-separator='active']::before {
   opacity: 1;
   transform: translate(-50%, -50%) scaleY(1);
 }

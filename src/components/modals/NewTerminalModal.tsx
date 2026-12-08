@@ -20,13 +20,13 @@ import {
 } from '../../lib/agentProviders'
 import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
+import { enableOrchestratorFeature } from '../../lib/orchestratorUsageAccess'
 import { basename, pathSegments } from '../../lib/paths'
-import { formatShortcut, isWindows } from '../../lib/platform'
+import { isWindows } from '../../lib/platform'
 import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
 import { router9RoutingReady } from '../../lib/router9'
-import { isShellAgentType, type AgentRuntimeProfile, type AgentType } from '../../lib/types'
+import { type AgentRuntimeProfile, type AgentType, isShellAgentType } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
-import { enableOrchestratorFeature } from '../../lib/orchestratorUsageAccess'
 import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
@@ -351,7 +351,7 @@ export function NewTerminalModal() {
             {orchestrating
               ? t('term.createOrchestration')
               : t('term.openAgent', { agent: selectedAgent.label })}
-            <span className={styles.shortcut}>{formatShortcut('Ctrl+↵')}</span>
+            <span className={styles.shortcut}>Ctrl+↵</span>
           </button>
         </>
       }

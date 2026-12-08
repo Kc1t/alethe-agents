@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
 
+import { useLiveSeconds } from '../../hooks/useLiveSeconds'
 import { fmtUsd } from '../../lib/costFormat'
 import { type TFunction, useT } from '../../lib/i18n'
 import { workerSettingDisplay } from '../../lib/orchestratorWorkerDisplay'
@@ -75,14 +76,8 @@ function LiveElapsed({
   receivedAt: number
   live: boolean
 }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!live) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1_000)
-    return () => window.clearInterval(timer)
-  }, [live])
-  if (seconds === null) return null
-  const value = live ? seconds + Math.max(0, (now - receivedAt) / 1_000) : seconds
+  const value = useLiveSeconds(seconds, live, receivedAt)
+  if (value === null) return null
   return <span className={styles.elapsed}>{formatElapsed(value)}</span>
 }
 

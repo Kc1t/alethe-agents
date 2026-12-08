@@ -20,19 +20,6 @@
  * actual UI uses (the same `isTauriEnv()`/`canUseSharedCoreTransport()`
  * decision as always).
  */
-type AletheE2EWindow = {
-  __ALETHE_E2E__?: {
-    pty: {
-      spawn: (cwd: string, command?: string, cols?: number, rows?: number) => Promise<string>
-      write: (id: string, data: string) => Promise<void>
-      readScrollback: (id: string, maxBytes?: number) => Promise<string>
-      exists: (id: string) => Promise<boolean>
-      getSize: (id: string) => Promise<{ cols: number; rows: number }>
-      resize: (id: string, cols: number, rows: number) => Promise<void>
-      kill: (id: string) => Promise<void>
-    }
-  }
-}
 
 export const DEFAULT_PROFILE_ID = 'default'
 

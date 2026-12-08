@@ -4,20 +4,20 @@ import { useState } from 'react'
 
 import { agentLabel, isAgentEnabled } from '../../../lib/agentProviders'
 import {
-  CUSTOM_AGENT_ACCENT_TOKENS,
-  CUSTOM_AGENT_ICON_KEYS,
-  iconFileImportError,
-  isValidImageIconUrl,
-  normalizeCustomAgentId,
-  type CustomAgentValidationError,
-  toCustomAgentDefinition,
-  validateCustomAgent,
-} from '../../../lib/customAgents'
-import {
   importCustomAgentIconAsset,
   invalidateCustomAgentIconAsset,
   isCustomIconFileAvailable,
 } from '../../../lib/customAgentIconAssets'
+import {
+  CUSTOM_AGENT_ACCENT_TOKENS,
+  CUSTOM_AGENT_ICON_KEYS,
+  type CustomAgentValidationError,
+  iconFileImportError,
+  isValidImageIconUrl,
+  normalizeCustomAgentId,
+  toCustomAgentDefinition,
+  validateCustomAgent,
+} from '../../../lib/customAgents'
 import { pickFile } from '../../../lib/dialog'
 import { type MessageKey, useT } from '../../../lib/i18n'
 import type { AgentType, CustomAgentDefinition, CustomAgentIconSpec } from '../../../lib/types'

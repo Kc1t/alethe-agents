@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  browseRows,
   type BrowseRow,
+  browseRows,
   capabilityFacets,
   EMPTY_FILTER,
   foldSearch,

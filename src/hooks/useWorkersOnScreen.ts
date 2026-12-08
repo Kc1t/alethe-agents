@@ -167,3 +167,8 @@ export function useWorkersOnScreen(): void {
     }
   }, [])
 }
+
+export function WorkersOnScreenBridge(): null {
+  useWorkersOnScreen()
+  return null
+}

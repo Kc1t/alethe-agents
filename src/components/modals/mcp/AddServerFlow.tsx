@@ -224,9 +224,15 @@ export function AddServerFlow({
     }
   }, [name, kind, command, args, url, rows])
 
-  const pasted = source === 'paste' ? parsePastedServer(paste, name) : null
-  const servers: McpServerInput[] =
-    source === 'paste' ? (pasted?.ok ? pasted.servers : []) : manualServer ? [manualServer] : []
+  const pasted = useMemo(
+    () => (source === 'paste' ? parsePastedServer(paste, name) : null),
+    [source, paste, name],
+  )
+  const servers = useMemo<McpServerInput[]>(
+    () =>
+      source === 'paste' ? (pasted?.ok ? pasted.servers : []) : manualServer ? [manualServer] : [],
+    [source, pasted, manualServer],
+  )
 
   const blockedByAgent = useMemo(() => {
     const map = new Map<McpAgent, string[]>()

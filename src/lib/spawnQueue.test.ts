@@ -33,7 +33,7 @@ describe('acquireSpawnSlot / releaseSpawnSlot', () => {
       thirdResolved = true
     })
 
-    // ainda preso na fila
+    // still stuck in the queue
     await Promise.resolve()
     expect(thirdResolved).toBe(false)
     expect(getSpawnQueueSnapshot()).toMatchObject({ active: 1, queued: 1 })
@@ -55,7 +55,7 @@ describe('acquireSpawnSlot / releaseSpawnSlot', () => {
     await Promise.resolve()
     expect(resolved).toBe(false)
 
-    setMaxConcurrentSpawns(2) // agora cabe mais um
+    setMaxConcurrentSpawns(2) // now one more fits
     await queued
     expect(resolved).toBe(true)
   })

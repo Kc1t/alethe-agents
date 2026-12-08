@@ -2,14 +2,14 @@ import { Blocks, CloudOff, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { usePlugins } from '../../lib/plugins'
 import {
   mergePluginMarket,
-  searchPluginMarket,
-  type PluginMarketStatus,
-  type PluginMarketSource,
   type PluginMarketSort,
+  type PluginMarketSource,
+  type PluginMarketStatus,
+  searchPluginMarket,
 } from '../../lib/pluginMarket'
+import { usePlugins } from '../../lib/plugins'
 import { PluginDetailsModal } from './PluginDetailsModal'
 import { PluginMarketFilters } from './PluginMarketFilters'
 import styles from './PluginsSidebar.module.css'

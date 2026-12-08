@@ -664,7 +664,7 @@ export function createProjectsSlice({
         const { relaunchAgentPty } = await import('../lib/agentRelaunch')
         const { graphifyRepoOf } = await import('../lib/claudeMcpConfigs')
 
-        // o erro cru not_a_git_repository vazando pro toast final).
+        // Keeps the raw not_a_git_repository error out of the final toast.
         let status: Awaited<ReturnType<typeof gitStatus>> | null = null
         try {
           status = await gitStatus(repo)
@@ -703,8 +703,6 @@ export function createProjectsSlice({
               project.worktreeMode ?? 'gitWorktree',
             )
 
-            // Terminal migrado com watcher GSD ligado e rodando OpenCode nunca
-
             const gsdWatcherEnabled = gsdWatcherEnabledOverride ?? project.gsdWatcherEnabled
             if (
               gsdWatcherEnabled &&
@@ -714,7 +712,7 @@ export function createProjectsSlice({
               const modelChain = get().preferences.gsdSyncModelChain ?? []
               await gsdOpenCodePluginWrite(info.path, modelChain).catch((error) => {
                 console.error(
-                  `[projectsStore] gsdOpenCodePluginWrite falhou pra ${info.path}:`,
+                  `[projectsStore] gsdOpenCodePluginWrite failed for ${info.path}:`,
                   error,
                 )
               })
@@ -842,8 +840,7 @@ export function createProjectsSlice({
             continue
           }
 
-          // requiresRawDeletion (ou nenhuma flag ainda — primeira tentativa):
-
+          // requiresRawDeletion, or no flag yet on the first attempt.
           const agentId = orphan.path.split(/[\\/]/).filter(Boolean).pop() ?? ''
           await worktreeRemove(repoPath, agentId, true)
 

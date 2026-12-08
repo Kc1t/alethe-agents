@@ -795,10 +795,6 @@ export const en = {
     'Agents run commands and edit files without asking: Claude starts with --dangerously-skip-permissions, Codex with approvals and its sandbox turned off. Use it only where you accept whatever the agent does.',
   'prefs.terminalTheme': 'Terminal theme',
   'prefs.terminalThemeDesc': 'Follow the interface theme or choose a dedicated terminal palette.',
-  'prefs.nativeTerminalMacos': 'Native terminal (Ghostty)',
-  'prefs.nativeTerminalMacosDesc':
-    'Use the embedded Ghostty engine (GPU rendering) instead of the internal terminal. Experimental. Reopen terminals after changing this.',
-  'prefs.nativeTerminalMacosEnable': 'Enable native terminal (macOS)',
   'prefs.resourcePolicy': 'Memory monitoring',
   'prefs.resourcePolicyDesc':
     'Inspect real app and Windows memory without automatically closing or parking runtimes.',
@@ -1315,6 +1311,8 @@ export const en = {
   'prefs.cliUnsupported': 'The terminal command is not available on this platform.',
   'prefs.spotify': 'Spotify',
   'prefs.spotifyDesc': 'Configure the Spotify application used by the Now Playing widget.',
+  'prefs.spotifyClientId': 'Client ID',
+  'prefs.spotifyClientSecret': 'Client Secret',
   'prefs.discordPresence': 'Discord Rich Presence',
   'prefs.discordPresenceEnabled': 'Enabled',
   'prefs.discordPresenceDisabled': 'Disabled',
@@ -1479,6 +1477,20 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v177.note1':
+    'Smoother on Windows: terminals render with the GPU, the window re-renders far less while agents work, and idle CPU dropped by about a third.',
+  'whatsNew.v177.note2':
+    'Faster startup: background housekeeping runs after the window opens, and the diagram renderer and rare dialogs load only when needed.',
+  'whatsNew.v177.note3':
+    'Closing a terminal is near instant, and opening PRs or diffs no longer freezes the window.',
+  'whatsNew.v177.note4':
+    'The "Update available" button installs updates again.',
+  'whatsNew.v177.note5':
+    'Signing in to Alethe Cloud with GitHub works again.',
+  'whatsNew.v177.note6':
+    'Low-memory relief works again, and console windows no longer flash on Windows.',
+  'whatsNew.v177.note7':
+    'macOS now has its own native app: Alethe for macOS.',
   'whatsNew.v176.note1':
     'Title bar on Windows and Linux: minimize, maximize and close no longer get cut off when the window is narrow or the right sidebar is closed; pills that do not fit hide whole instead of being cut in half.',
   'whatsNew.v175.note1':
@@ -1614,6 +1626,18 @@ export const en = {
   'agentsPanel.emptyBody':
     'Workers the planner delegates, and its subagents, show up here while they run.',
   'agentsPanel.expand': 'Open the full orchestration board',
+  'agentsPanel.clearHistory': 'Clear finished agents',
+  'agentsPanel.cleared': 'Cleared {count} finished agents',
+  'agentsPanel.nothingToClear': 'No finished agents to clear',
+  'agentsPanel.clearFailed': 'Could not clear the history',
+  'agentsPanel.settings': 'Agent settings',
+  'agentsPanel.more': 'More actions',
+  'agentsPanel.openOnBoard': 'Open on board',
+  'agentsPanel.resume': 'Resume',
+  'agentsPanel.copyPrompt': 'Copy prompt',
+  'agentsPanel.copyId': 'Copy worker id',
+  'agentsPanel.copied': 'Copied',
+  'agentsPanel.restartFailed': 'Could not restart the agent',
 
   /* ---- home ---- */
   'home.agentHeroTitle': 'start an agents session',
@@ -2449,6 +2473,8 @@ export const en = {
   'ui.sidebar.deleteTerminal': 'Delete terminal',
   'ui.sidebar.confirmDeleteTerminal': 'Delete terminal "{name}"?',
   'ui.sidebar.designWorkspaceLayout': 'Design workspace layout',
+  'ui.sidebar.layoutWorkspace': 'Workspace',
+  'ui.titlebar.agentPlanning': 'Agent Planning',
   'ui.sidebar.designLayoutShort': 'Design layout',
   'ui.sidebar.editGrid': 'edit grid',
   'ui.sidebar.scopeProject': 'Project',
@@ -2521,102 +2547,14 @@ export const en = {
   'ws.dragEdgeHint': 'Drag to resize · double-click to fill the empty space',
   'ws.fillFreeSpace': 'Fill the empty space',
   'ws.addPaneHere': 'New terminal in this project',
-  'ws.turns': '{count} turns',
-  'ws.task': 'task',
-  'ws.feedToolCalls': 'feed · {count} tool calls',
-  'ws.noToolCallYet': 'no tool call yet',
-  'ws.result': 'result',
-  'ws.external': 'external',
-  'ws.installed': 'installed',
-  'ws.installAgent': 'Install agent',
-  'ws.installAgentName': 'Install {name}',
-  'ws.confirmOverwriteForeignAgent':
-    'An agent "{name}" that was NOT created by Alethe already exists in this project. Overwrite?',
-  'ws.confirmRemoveAgent': 'Remove the agent "{name}" from the project?',
-  'ws.confirmRemoveForeignAgent': 'The agent "{name}" was NOT created by Alethe. Remove it anyway?',
-  'ws.moreToolCalls': '+{count} tool calls — click to see all',
-  'ws.back': 'back',
-  'ws.agentCanvasPoc': 'agent canvas — poc',
   'ws.usagePillTitle':
     'Claude 5h usage · resets in {reset}\nclick to force the codex fallback (test)',
-  'ws.now': 'now',
   'ws.claude5h': 'claude 5h {pct}%',
   'ws.codex5h': 'codex 5h {pct}%',
-  'ws.codexWeek': 'codex week {pct}%',
-  'ws.usagePanelOpen': 'Usage stats (Claude / Codex)',
   'ws.usage5hLabel': '5h',
-  'ws.usageWeekLabel': '7 days',
   'ws.usageOpusLabel': 'opus 7d',
   'ws.usageModelLabel': '{model} 7d',
-  'ws.usageStatus': 'status',
-  'ws.usageOk': 'ok',
-  'ws.usageLimited': 'rate limited',
   'ws.usageCredits': 'credits',
-  'ws.usageNoClaude': 'No Claude usage — no token?',
-  'ws.usageNoCodex': 'Not signed in to Codex',
-  'ws.forceCodexFallback': 'Force codex fallback',
-  'ws.runningDone': '{running} running · {done} done',
-  'ws.tokens': 'tok',
-  'ws.sessionCostTitle': 'Session cost · lead + agents · {tokens} tokens',
-  'ws.tasksTitle': 'tasks',
-  'ws.taskPending': 'pending',
-  'ws.taskInProgress': 'in progress',
-  'ws.taskCompleted': 'done',
-  'ws.costBreakdown': 'cost · {usd} · {tokens} tokens',
-  'ws.savedRouting': 'saved ~{usd}',
-  'ws.savingsTitle':
-    'Estimated savings from routing work to cheaper models instead of the lead model',
-  'ws.budgetTitle':
-    'Session budget ceiling (USD). The lead is told to stay under it and pause before exceeding.',
-  'ws.budgetPlaceholder': 'budget $',
-  'ws.budgetBanner':
-    'Budget: {spent} of {cap} ({pct}%) — the lead pauses before exceeding the ceiling',
-  'ws.zoomIn': 'Zoom in',
-  'ws.zoomOut': 'Zoom out',
-  'ws.zoomFit': 'Fit the tree to the view',
-  'ws.workerCapTitle': 'Worker limit reached',
-  'ws.workerCapBody':
-    'Refused a new real worker — already {max} running. The lead should use in-process subagents.',
-  'ws.waitingHooks': 'waiting for hooks at {endpoint}',
-  'ws.workerManual': 'manual',
-  'ws.openNewCodexTerminal': 'Open a new codex terminal (real PTY)',
-  'ws.clearCanvas': 'Clear canvas',
-  'ws.library': 'library',
-  'ws.collapseLibrary': 'Collapse library',
-  'ws.libraryHint': 'drag to the control plane or click to install',
-  'ws.openAgentLibrary': 'Open agent library',
-  'ws.fallbackBanner': 'Claude {pct}% · reset {reset} — codex taking over heavy work',
-  'ws.workerFallbackManual': 'manual fallback',
-  'ws.leadTeam': 'lead · {team}',
-  'ws.controlPlane': 'control plane',
-  'ws.claudeMainSession': 'claude code · main session',
-  'ws.removeFromProject': 'Remove from project',
-  'ws.removeAgent': 'Remove {name}',
-  'ws.openTerminal': 'open terminal',
-  'ws.noSubagentYet': 'no subagent yet — send the test prompt in the terminal below:',
-  'ws.copied': 'copied!',
-  'ws.copy': 'copy',
-  'ws.agentsChangedRestart': 'agents changed — restart claude ↻',
-  'ws.permissionsChangedRestart': 'permission mode changed — restart claude ↻',
-  'ws.permissionsAsk': 'permissions: ask',
-  'ws.permissionsBypass': 'permissions: bypass',
-  'ws.permissionsAskTitle':
-    'Agents ask before running commands or editing files. A background worker has nobody to ask, so what needs approval is refused. Click to change.',
-  'ws.permissionsBypassTitle':
-    'Agents run commands and edit files without asking. Click to change.',
-  'ws.workerAskRefused':
-    'Ask mode: nobody could approve this worker, so any action that needed approval was refused. Change the mode in Preferences → Terminal and agents.',
-  'ws.exitedCode': 'exited (code {code})',
-  'ws.economyModeTitle':
-    "Economy mode: writes/removes Haiku and codex-executor agents in the folder's .claude/agents/",
-  'ws.economy': 'economy',
-  'ws.on': 'on',
-  'ws.off': 'off',
-  'ws.restartClaudeTitle': 'Restart the claude session (reloads agents and hooks)',
-  'ws.generatingHooksSettings': 'generating hooks settings…',
-  'ws.codexWorker': 'codex worker',
-  'ws.killCodexWorker': 'Kill this codex worker',
-  'ws.closeKeepCodexRunning': 'Close (keeps codex running in background)',
 
   /* ---- diff pane ---- */
   'diff.loading': 'Loading diff...',
@@ -2871,7 +2809,6 @@ export const en = {
   'git.initOffer.failedTitle': 'Could not initialize Git',
   'git.initOffer.failedBody': 'Error: {error}',
   'ws.exitPaneFullscreen': 'Exit fullscreen',
-  'ws.hooksSettingsFailed': 'Failed to generate hooks settings: {message}',
 
   /* ---- xterm link actions ---- */
   'xterm.linkMenu': 'Link actions',
@@ -2957,14 +2894,7 @@ export const en = {
   'notif.limitResetBody': '{agent} — {window} limit is available again',
 
   /* ---- token HUD ---- */
-  'hud.title': 'Live spend',
-  'hud.total': 'Total',
-  'hud.tokens': 'tokens',
-  'hud.noCost': 'no price',
   'hud.empty': 'No agents running',
-  'hud.collapse': 'Collapse',
-  'hud.expand': 'Expand spend panel',
-  'hud.agentsRunning': '{count} agents',
 
   /* ---- crash watch ---- */
   'crash.uncleanTitle': 'Alethe closed unexpectedly',
@@ -3363,6 +3293,7 @@ export const en = {
   'multiAgent.removeEnvFailed': 'Could not delete the agent environment',
   'multiAgent.createEnvFailed': 'Could not create the agent environment',
   'imageInput.previewTitle': 'Photo/icon preview',
+  'imageInput.previewAlt': 'Icon preview',
   'imageInput.defaultTitle': 'Default photo',
   'projects.loadFailedTitle': 'Could not load your projects',
   'projects.loadFailedBody':

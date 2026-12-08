@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { ContextMenu, type MenuItem } from '../../components/ProjectSidebar/ContextMenu'
 import { readableError } from '../../lib/errors'
 import { type MessageKey, useT } from '../../lib/i18n'
 import {
@@ -23,7 +24,6 @@ import {
   writeClipboardText,
 } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
-import { ContextMenu, type MenuItem } from '../../components/ProjectSidebar/ContextMenu'
 import styles from './GitGraph.module.css'
 import { GitGraphCommitDetail } from './GitGraphCommitDetail'
 import { GitGraphList } from './GitGraphList'

@@ -112,7 +112,7 @@ export function statusBadgeClass(status: AgentNode['status'], styles: CanvasStyl
   return styles.statusDone
 }
 
-/** Faixa de gasto (USD) → classe de cor do canvas (tokens do tema). */
+/** Spend band (USD) → canvas color class (theme tokens). */
 export function costClassFor(usd: number, styles: CanvasStyleMap): string {
   const level = costLevel(usd)
   if (level === 'high') return styles.costHigh

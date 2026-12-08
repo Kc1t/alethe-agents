@@ -1,4 +1,3 @@
-import { ProjectGrids } from './ProjectGrids'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
@@ -10,6 +9,7 @@ import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectSidebar.module.css'
 import { TerminalNode } from './TerminalNode'
 

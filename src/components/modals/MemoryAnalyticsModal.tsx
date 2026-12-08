@@ -676,7 +676,7 @@ export function MemoryAnalyticsModal() {
             <div className={`${styles.tableRow} ${styles.tableHead}`}>
               <span>{t('mod.colTime')}</span>
               <span>{t('mod.colTotal')}</span>
-              <span>App</span>
+              <span>{t('mod.bucketApp')}</span>
               <span>WebView</span>
               <span>PTY</span>
               <span>{t('mod.colProc')}</span>

@@ -1,4 +1,3 @@
-import { ProjectGrids } from './ProjectGrids'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
 
@@ -11,6 +10,7 @@ import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
+import { ProjectGrids } from './ProjectGrids'
 
 export type NormalProjectNodeProps = {
   project: Project

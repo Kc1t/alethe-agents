@@ -107,7 +107,6 @@ describe('plugin voice', () => {
     await voice.transcribePartial(opts)
     expect(mocks.invoke.mock.calls).toEqual([
       ['speech_list_input_devices'],
-      ['speech_native_locales'],
       ['speech_model_states', { locale: 'en-US' }],
       ['speech_prepare', opts],
       ['speech_start_capture', { deviceId: 'mic' }],

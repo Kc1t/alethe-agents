@@ -5,7 +5,7 @@ import { cliPathMatchesAgent } from '../../../lib/agentCliPath'
 import { agentLabel, resolveAgentCliCommand } from '../../../lib/agentProviders'
 import { pickFile } from '../../../lib/dialog'
 import { useT, useTDynamic } from '../../../lib/i18n'
-import { isMacOS, isWindows } from '../../../lib/platform'
+import { isWindows } from '../../../lib/platform'
 import { countLiveResumablePanes, resetLastSession } from '../../../lib/resetLastSession'
 import {
   AGENT_TYPE_LABELS,
@@ -384,23 +384,6 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
             : t('prefs.experimentalPermissionsAskHint')}
         </p>
       </SettingsSection>
-
-      {isMacOS() ? (
-        <SettingsSection
-          id="native-terminal-macos"
-          title={t('prefs.nativeTerminalMacos')}
-          description={t('prefs.nativeTerminalMacosDesc')}
-        >
-          <label className={styles.checkboxCard}>
-            <input
-              type="checkbox"
-              checked={preferences.nativeTerminalMacos ?? false}
-              onChange={(e) => setPreferences({ nativeTerminalMacos: e.target.checked })}
-            />
-            <span>{t('prefs.nativeTerminalMacosEnable')}</span>
-          </label>
-        </SettingsSection>
-      ) : null}
 
       <SettingsSection
         id="reset-session"

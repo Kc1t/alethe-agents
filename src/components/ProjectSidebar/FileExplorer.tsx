@@ -31,10 +31,10 @@ import {
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Modal } from '../modals/Modal'
-import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
 import { ContextMenu, type MenuItem } from './ContextMenu'
-import { FileIcon } from './FileIcon'
 import styles from './FileExplorer.module.css'
+import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
+import { FileIcon } from './FileIcon'
 
 type FileExplorerProps = {
   projectId: string

@@ -1,18 +1,18 @@
-import { AgentCompletionMonitor } from './agentCompletionMonitor'
-import { normalizeCwd } from './platform'
-import {
-  listenOpenCodeBridgeStatus,
-  listenPtyActivity,
-  listenPtyData,
-  recordActivitySamples,
-  type ActivityAgentSample,
-  type ActivitySample,
-  type OpenCodeBridgeStatus,
-} from './tauri'
-import { isShellAgentType, type AgentType } from './types'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { useUiStore } from '../stores/uiStore'
+import { AgentCompletionMonitor } from './agentCompletionMonitor'
+import { normalizeCwd } from './platform'
+import {
+  type ActivityAgentSample,
+  type ActivitySample,
+  listenOpenCodeBridgeStatus,
+  listenPtyActivity,
+  listenPtyData,
+  type OpenCodeBridgeStatus,
+  recordActivitySamples,
+} from './tauri'
+import { type AgentType, isShellAgentType } from './types'
 
 const SAMPLE_MS = 5_000
 const FLUSH_MS = 30_000
@@ -117,7 +117,6 @@ function syncTrackedAgents(): void {
         else entry.unlisten = unlisten
       })
       .catch(() => tracked.delete(ptyId))
-    // O backend para de emitir `pty:
 
     void listenPtyActivity(ptyId, (chunk) => monitor.handleOutput(chunk))
       .then((unlisten) => {

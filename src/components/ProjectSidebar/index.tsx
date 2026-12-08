@@ -28,8 +28,6 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
 import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
-import { formatShortcut } from '../../lib/platform'
 import {
   projectDropGroupId,
   sidebarDragKind,
@@ -37,6 +35,7 @@ import {
   sidebarInsertionIndex,
 } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
+import { useSidebarViews } from '../../lib/viewPlacement'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContributedView } from '../ContributedView'
@@ -46,8 +45,8 @@ import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
 import { GroupNode } from './GroupNode'
-import { NormalProjectSidebar } from './NormalProjectSidebar'
 import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { NormalProjectSidebar } from './NormalProjectSidebar'
 import { ProjectNode } from './ProjectNode'
 import styles from './ProjectSidebar.module.css'
 import { createSidebarMenus } from './sidebarMenus'
@@ -214,7 +213,7 @@ function CleanProjectSidebar() {
     if (sidebarTab === 'files' || sidebarTab === 'projects') return
     if (contributedTabs.some((tab) => tab.id === sidebarTab)) return
     setSidebarTab('projects')
-  }, [contributedTabs, sidebarTab])
+  }, [contributedTabs, sidebarTab, setSidebarTab])
 
   const openPaneSets = useMemo(() => {
     const map: Record<string, Set<string>> = {}
@@ -243,7 +242,7 @@ function CleanProjectSidebar() {
         .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))[0] ?? null
     )
   }, [activeProject, activeTerminalRef, containers])
-  // Terminal real (com cwd/tabs) para o explorer e git — ignora viewers (file/diff/web)
+  // Real terminal (with cwd/tabs) for explorer and git; skips file/diff/web viewers
   const sidebarTerminal = useMemo(() => {
     if (selectedTerminal && !selectedTerminal.kind) return selectedTerminal
     if (!activeProject) return null
@@ -501,7 +500,7 @@ function CleanProjectSidebar() {
               setActiveView('home')
             }
           }}
-          title={t('ui.sidebar.homeTitle', { shortcut: formatShortcut('Ctrl+Shift+H') })}
+          title={t('ui.sidebar.homeTitle', { shortcut: 'Ctrl+Shift+H' })}
           aria-label={t('ui.sidebar.home')}
         >
           <Home size={14} />
@@ -564,7 +563,7 @@ function CleanProjectSidebar() {
           type="button"
           className={`${styles.toolbarButton} ${styles.toolbarCreateButton}`}
           onClick={() => openModal('newProject')}
-          title={t('ui.sidebar.newProjectTitle', { shortcut: formatShortcut('Ctrl+Shift+P') })}
+          title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Shift+P' })}
           aria-label={t('ui.sidebar.newProject')}
         >
           <Plus size={15} />
@@ -589,11 +588,11 @@ function CleanProjectSidebar() {
             openModal('newProject')
           }
         }}
-        title={`${t('ui.sidebar.newAgent')}  ${formatShortcut('Ctrl+T')}`}
+        title={`${t('ui.sidebar.newAgent')}  Ctrl+T`}
       >
         <SquareTerminal size={14} className={styles.newAgentIcon} />
         <span>{t('ui.sidebar.newAgent')}</span>
-        <kbd>{formatShortcut('Ctrl+T')}</kbd>
+        <kbd>Ctrl+T</kbd>
       </button>
 
       {sidebarTab === 'files' ? (

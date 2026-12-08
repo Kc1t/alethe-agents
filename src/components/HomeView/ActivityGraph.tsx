@@ -1,15 +1,15 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-import { intlLocale, useT } from '../../lib/i18n'
 import { getCachedActivity } from '../../lib/activityCache'
-import { useProjectsStore } from '../../stores/projectsStore'
+import { intlLocale, useT } from '../../lib/i18n'
 import type { ActivityDay } from '../../lib/tauri'
+import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './HomeView.module.css'
 
-const DAYS_TOTAL = 91 // 13 semanas × 7 dias
+const DAYS_TOTAL = 91 // 13 weeks × 7 days
 
-/** Gera matriz semanas[col][weekday] alinhada por dia da semana. */
+/** Builds a weeks[col][weekday] matrix aligned by weekday. */
 function buildGrid(days: ActivityDay[]): (ActivityDay | null)[][] {
   if (days.length === 0) return []
   const firstDate = new Date(`${days[0].date}T00:00:00Z`)

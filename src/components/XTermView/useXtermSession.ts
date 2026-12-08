@@ -136,6 +136,7 @@ import {
   restoreViewportAnchor,
   viewportDistanceFromBottom,
 } from './terminalViewport'
+import { createTerminalWebglRenderer, type TerminalWebglRenderer } from './terminalWebgl'
 import {
   TERMINAL_WRITE_FALLBACK_MS,
   TERMINAL_WRITE_FRAME_BUDGET,
@@ -279,6 +280,7 @@ export function useXtermSession(params: {
     catchUp: () => Promise<boolean>
     resync: () => Promise<void>
   } | null>(null)
+  const webglRendererRef = useRef<TerminalWebglRenderer | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
@@ -446,6 +448,9 @@ export function useXtermSession(params: {
     terminal.loadAddon(new Unicode11Addon())
     terminal.unicode.activeVersion = '11'
     terminal.open(container)
+    const webglRenderer = createTerminalWebglRenderer(terminal)
+    webglRenderer.setActive(isPanelVisibleRef.current)
+    webglRendererRef.current = webglRenderer
     const releaseTextareaClean = terminal.textarea
       ? keepTerminalTextareaClean(terminal.textarea)
       : () => {}
@@ -895,7 +900,16 @@ export function useXtermSession(params: {
     }
 
     let settlingSize: string | null = null
-    const isDividerDragging = () => document.querySelector('[data-resize-handle-active]') !== null
+    const isDividerDragging = () => {
+      for (
+        let group = container.closest('[data-group]');
+        group;
+        group = group.parentElement?.closest('[data-group]') ?? null
+      ) {
+        if (group.querySelector(':scope > [data-separator="active"]')) return true
+      }
+      return false
+    }
     const runResize = () => {
       resizeTimer = null
       const id = ptyIdRef.current
@@ -903,19 +917,32 @@ export function useXtermSession(params: {
 
       const rect = container.getBoundingClientRect()
       if (rect.width < 50 || rect.height < 30) return
-      const distanceFromBottom = viewportDistanceFromBottom(terminal)
+      let proposed: ReturnType<FitAddon['proposeDimensions']>
       try {
-        fitAddon.fit()
+        proposed = fitAddon.proposeDimensions()
       } catch (error) {
         if (import.meta.env.DEV) console.error('[Alethe][xterm] fit failed', error)
 
         return
       }
-      restoreViewport(terminal, distanceFromBottom)
-      try {
-        terminal.refresh(0, Math.max(0, terminal.rows - 1))
-      } catch (error) {
-        if (import.meta.env.DEV) console.error('[Alethe][xterm] refresh failed', error)
+      const gridChanged =
+        proposed !== undefined &&
+        (proposed.cols !== terminal.cols || proposed.rows !== terminal.rows)
+      if (gridChanged || forceNextResize) {
+        const distanceFromBottom = viewportDistanceFromBottom(terminal)
+        try {
+          fitAddon.fit()
+        } catch (error) {
+          if (import.meta.env.DEV) console.error('[Alethe][xterm] fit failed', error)
+
+          return
+        }
+        restoreViewport(terminal, distanceFromBottom)
+        try {
+          terminal.refresh(0, Math.max(0, terminal.rows - 1))
+        } catch (error) {
+          if (import.meta.env.DEV) console.error('[Alethe][xterm] refresh failed', error)
+        }
       }
       clampHorizontalScroll()
       const force = forceNextResize
@@ -1999,6 +2026,8 @@ export function useXtermSession(params: {
       if (terminalRef.current === terminal) terminalRef.current = null
       ptyIdRef.current = null
       if (panelSyncRef.current === panelSync) panelSyncRef.current = null
+      if (webglRendererRef.current === webglRenderer) webglRendererRef.current = null
+      webglRenderer.dispose()
       terminal.dispose()
     }
 
@@ -2009,6 +2038,7 @@ export function useXtermSession(params: {
     isPanelVisibleRef.current = isPanelVisible
     const wasVisible = wasPanelVisibleRef.current
     wasPanelVisibleRef.current = isPanelVisible
+    webglRendererRef.current?.setActive(isPanelVisible)
 
     if (isFirstVisibilityRunRef.current) {
       isFirstVisibilityRunRef.current = false

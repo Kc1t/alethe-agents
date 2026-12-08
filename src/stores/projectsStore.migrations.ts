@@ -47,13 +47,37 @@ import {
 } from './projectsStore.constants'
 
 type LegacyPreferences = Partial<Preferences> & { showGitControl?: boolean }
+type LegacyProject = Partial<Project> & { activeTerminalIds?: string[] }
+type V1Project = Pick<Project, 'id' | 'name' | 'color'> & LegacyProject
+type LegacyGroup = Partial<Group>
+type LegacyHistoryEntry = Partial<ProjectsFile['workspace']['history'][number]>
+type LegacyWorkspace = Partial<Omit<ProjectsFile['workspace'], 'history'>> & {
+  history?: LegacyHistoryEntry[]
+}
+type LegacyProjectsFile = Partial<
+  Omit<ProjectsFile, 'version' | 'projects' | 'groups' | 'preferences' | 'workspace'>
+> & {
+  version?: number
+  projects?: LegacyProject[]
+  groups?: LegacyGroup[]
+  preferences?: LegacyPreferences
+  workspace?: LegacyWorkspace
+}
+type MigratedProjectsFile = Omit<ProjectsFile, 'version'> & { version: number }
+
+function asLegacyProjectsFile(value: unknown): LegacyProjectsFile {
+  if (typeof value !== 'object' || value === null) {
+    throw new TypeError('projects file must be an object')
+  }
+  return value as LegacyProjectsFile
+}
 
 function normalizeStoredAccent(value: unknown, fallback?: string): string | undefined {
   if (typeof value !== 'string') return fallback
   return /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value) ? value : fallback
 }
 
-function normalizeStoredAccents(file: ProjectsFile): ProjectsFile {
+function normalizeStoredAccents(file: MigratedProjectsFile): MigratedProjectsFile {
   const normalizeTab = (tab: WorkspaceTab): WorkspaceTab => ({
     ...tab,
     color: normalizeStoredAccent(tab.color),
@@ -353,13 +377,13 @@ export function normalizeTodos(raw: unknown): TodoItem[] {
 }
 
 export function migrateWorkspaceNavigation(base: {
-  workspace?: any
+  workspace?: LegacyWorkspace
   projects: Project[]
   groups: Group[]
   activeProjectId: string | null
   preferences: Preferences
 }) {
-  const rawWorkspace = base.workspace ?? {}
+  const rawWorkspace: LegacyWorkspace = base.workspace ?? {}
   const containers = rawWorkspace.containers ?? []
   const currentSnapshot = sanitizeWorkspaceSnapshot(
     captureWorkspaceSnapshot({
@@ -379,10 +403,12 @@ export function migrateWorkspaceNavigation(base: {
         ...tab,
         snapshot: sanitizeWorkspaceSnapshot(tab.snapshot ?? currentSnapshot, base.projects),
       }))
-    const tabIds = new Set(tabs.map((tab) => tab.id))
+    const tabIds = new Set<unknown>(tabs.map((tab) => tab.id))
     const history = (rawWorkspace.history ?? [])
-      .filter((entry: any) => entry?.snapshot)
-      .map((entry: any) => ({
+      .filter((entry): entry is LegacyHistoryEntry & Pick<WorkspaceTab, 'snapshot'> =>
+        Boolean(entry?.snapshot),
+      )
+      .map((entry) => ({
         ...entry,
         snapshot: sanitizeWorkspaceSnapshot(entry.snapshot, base.projects),
       }))
@@ -482,15 +508,15 @@ export function migrateWorkspaceNavigation(base: {
   }
 }
 
-function migrateToV7(parsed: any): any {
+function migrateToV7(parsed: LegacyProjectsFile): MigratedProjectsFile {
   return normalizeStoredAccents({
     ...parsed,
     version: 7,
-    projects: (parsed.projects ?? []).map((project: any) => ({
+    projects: (parsed.projects ?? []).map((project) => ({
       ...project,
       gridLayoutHistory: project.gridLayoutHistory ?? [],
     })),
-    groups: (parsed.groups ?? []).map((group: any) => ({
+    groups: (parsed.groups ?? []).map((group) => ({
       ...group,
       gridLayoutHistory: group.gridLayoutHistory ?? [],
     })),
@@ -498,7 +524,7 @@ function migrateToV7(parsed: any): any {
       ...normalizePreferences(parsed.preferences),
       workspaceGridLayoutHistory: parsed.preferences?.workspaceGridLayoutHistory ?? [],
     },
-  })
+  } as MigratedProjectsFile)
 }
 
 /**
@@ -507,7 +533,7 @@ function migrateToV7(parsed: any): any {
  * exposed (not explicitly `remoteExcluded: true`) keeps working after the
  * upgrade; only terminals created from here on default to unshared.
  */
-function migrateToV8(parsed: any): any {
+function migrateToV8(parsed: LegacyProjectsFile): MigratedProjectsFile {
   const v7 = migrateToV7(parsed)
   return {
     ...v7,
@@ -540,7 +566,8 @@ function withoutWorkerPanes(project: Project): Project {
 }
 
 /** Migrates older files and normalizes restorable snapshots. */
-export function migrate(parsed: any): ProjectsFile {
+export function migrate(raw: unknown): ProjectsFile {
+  const parsed = asLegacyProjectsFile(raw)
   const base = migrateLegacy(parsed.version === 9 ? { ...parsed, version: 8 } : parsed)
   const projects = base.projects.map((project: Project) =>
     normalizeProjectGrids(withoutWorkerPanes(project)),
@@ -602,7 +629,7 @@ export function migrate(parsed: any): ProjectsFile {
   }
 }
 
-function migrateLegacy(parsed: any): ProjectsFile {
+function migrateLegacy(parsed: LegacyProjectsFile): MigratedProjectsFile {
   if (parsed.version === 8) return migrateToV8(parsed)
   if (parsed.version === 7) return migrateToV8(parsed)
   if (parsed.version === 6) return migrateToV8(parsed)
@@ -610,7 +637,7 @@ function migrateLegacy(parsed: any): ProjectsFile {
   const v5Result = parsed.version === 5 ? parsed : migrateToV5(parsed)
 
   // Migrate v5 -> v6: track worktrees whose cleanup did not finish.
-  const v6Projects = (v5Result.projects ?? []).map((p: any) => ({
+  const v6Projects = (v5Result.projects ?? []).map((p) => ({
     ...p,
     orphanWorktrees: p.orphanWorktrees ?? [],
   }))
@@ -623,11 +650,11 @@ function migrateLegacy(parsed: any): ProjectsFile {
   })
 }
 
-function migrateToV5(parsed: any): any {
-  let v4Result: any
+function migrateToV5(parsed: LegacyProjectsFile): LegacyProjectsFile {
+  let v4Result: LegacyProjectsFile
   if (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) {
-    // backfill parentGroupId (v2.1) — grupos antigos viram raiz.
-    const groups = (parsed.groups ?? []).map((g: any) => ({
+    // Backfill parentGroupId (v2.1): old groups become roots.
+    const groups = (parsed.groups ?? []).map((g) => ({
       ...g,
       parentGroupId: g.parentGroupId ?? null,
     }))
@@ -645,15 +672,15 @@ function migrateToV5(parsed: any): any {
       ...base,
       workspace: migrateWorkspaceNavigation({
         workspace: parsed.workspace,
-        projects: base.projects,
-        groups,
+        projects: base.projects as Project[],
+        groups: groups as Group[],
         activeProjectId: base.activeProjectId,
         preferences,
       }),
     }
   } else {
     // legacy v1 -> v4
-    const oldProjects: any[] = parsed.projects ?? []
+    const oldProjects = (parsed.projects ?? []) as V1Project[]
     const projects: Project[] = oldProjects.map((p) => ({
       id: p.id,
       name: p.name,
@@ -666,7 +693,10 @@ function migrateToV5(parsed: any): any {
     }))
 
     const containers: WorkspaceContainer[] = oldProjects
-      .filter((p) => Array.isArray(p.activeTerminalIds) && p.activeTerminalIds.length > 0)
+      .filter(
+        (p): p is V1Project & { activeTerminalIds: string[] } =>
+          Array.isArray(p.activeTerminalIds) && p.activeTerminalIds.length > 0,
+      )
       .map((p) => ({
         projectId: p.id,
         paneIds: p.activeTerminalIds,
@@ -701,7 +731,7 @@ function migrateToV5(parsed: any): any {
   }
 
   // Migrate v4 -> v5
-  const projects = (v4Result.projects ?? []).map((p: any) => ({
+  const projects = (v4Result.projects ?? []).map((p) => ({
     ...p,
     worktreeMode: p.worktreeMode ?? 'gitWorktree',
     validationCommands: p.validationCommands ?? [],

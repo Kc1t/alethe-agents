@@ -11,7 +11,11 @@ export function formatElapsed(seconds: number | null): string | null {
   if (seconds === null) return null
   const whole = Math.floor(seconds)
   if (whole < 60) return `${whole}s`
-  return `${Math.floor(whole / 60)}m ${String(whole % 60).padStart(2, '0')}s`
+  if (whole < 3_600) return `${Math.floor(whole / 60)}m ${String(whole % 60).padStart(2, '0')}s`
+  if (whole < 86_400) {
+    return `${Math.floor(whole / 3_600)}h ${String(Math.floor(whole / 60) % 60).padStart(2, '0')}m`
+  }
+  return `${Math.floor(whole / 86_400)}d ${Math.floor(whole / 3_600) % 24}h`
 }
 
 export function formatTokens(total: number | undefined): string | null {

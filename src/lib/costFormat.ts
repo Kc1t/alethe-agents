@@ -1,4 +1,4 @@
-/** Shared cost and token formatting for TokenHud and Agent Canvas. */
+/** Shared cost and token formatting. */
 
 /** Readable USD format: four decimals below $1, two otherwise. */
 export function fmtUsd(v: number): string {

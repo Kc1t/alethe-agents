@@ -63,8 +63,7 @@ export function GitControl({ projectId, cwd, ptyId, terminalName }: GitControlPr
   const [message, setMessage] = useState('')
   const requestId = useRef(0)
 
-  // rajadas de eventos de foco que poderiam disparar git em loop. Refresh manual
-  // (quiet=false) ignora o throttle.
+  // Throttles focus-event bursts; a manual refresh (quiet=false) bypasses it.
   const lastAutoRefreshRef = useRef(0)
 
   useEffect(() => {

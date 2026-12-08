@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 
-import { type AgentFitness, claudeFitness, codexFitness } from '../lib/agentFitness'
 import { USAGE_FALLBACK_THRESHOLD, USAGE_POLL_MS } from '../lib/agentCanvasConfig'
+import { type AgentFitness, claudeFitness, codexFitness } from '../lib/agentFitness'
 import { loadClaudeUsage } from '../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../lib/codexUsageCache'
 import { setAgentFitness } from '../lib/tauri'
 import { useProjectsStore } from '../stores/projectsStore'
+import { startVisibleInterval } from './usePolling'
 
 export type QuotaWarning = {
   agent: 'claude' | 'codex'
@@ -71,10 +72,10 @@ export function useOrchestratorQuotaWarnings(): QuotaWarning[] {
     }
 
     void check()
-    const timer = window.setInterval(check, USAGE_POLL_MS)
+    const stopPolling = startVisibleInterval(() => void check(), USAGE_POLL_MS)
     return () => {
       cancelled = true
-      window.clearInterval(timer)
+      stopPolling()
     }
   }, [claudeAccess, codexAccess])
 

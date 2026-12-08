@@ -7,7 +7,7 @@ export const IO_TIMESTAMP_THROTTLE_MS = 250
 export type TerminalSnapshot = {
   ansiBuffer: string
   scrollTop: number
-  options: Record<string, any>
+  options: Record<string, unknown>
   cursor?: { col: number; row: number }
   selection?: string
 }

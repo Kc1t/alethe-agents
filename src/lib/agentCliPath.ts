@@ -1,5 +1,5 @@
-import { basename } from './paths'
 import { resolveAgentCliCommand } from './agentProviders'
+import { basename } from './paths'
 import type { AgentType } from './types'
 
 const EXECUTABLE_SUFFIX = /\.(cmd|exe|bat|ps1)$/i

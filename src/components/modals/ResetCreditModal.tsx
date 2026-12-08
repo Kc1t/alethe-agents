@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
+import { useT } from '../../lib/i18n'
 import type { CodexUsage } from '../../lib/tauri'
 import { consumeCodexResetCredit } from '../../lib/tauri'
-import { useT } from '../../lib/i18n'
 import { useUiStore } from '../../stores/uiStore'
-import { Modal } from './Modal'
 import controls from './controls.module.css'
+import { Modal } from './Modal'
 import styles from './ResetCreditModal.module.css'
 
 function formatExpiry(value: number): string {

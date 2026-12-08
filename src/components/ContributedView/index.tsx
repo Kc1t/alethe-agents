@@ -4,9 +4,9 @@ import { useEffect } from 'react'
 import { useT } from '../../lib/i18n'
 import {
   activateForView,
-  usePlugins,
   type SidebarTabContribution,
   type SidebarTabProps,
+  usePlugins,
 } from '../../lib/plugins'
 import styles from './ContributedView.module.css'
 

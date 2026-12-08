@@ -1,24 +1,24 @@
 import { Smartphone, Wifi, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { useT } from '../../../lib/i18n'
+import { requestRemoteControlPreference } from '../../../lib/remoteControlConsent'
 import {
   closeRemoteControlPairing,
   openRemoteControlPairing,
+  type RemoteControlInfo,
   remoteControlInfo,
   remoteControlRevoke,
   remoteControlTailscaleStatus,
   revokeRemoteControlDevice,
-  type RemoteControlInfo,
   type TailscaleStatus,
 } from '../../../lib/tauri'
-import { useT } from '../../../lib/i18n'
-import { requestRemoteControlPreference } from '../../../lib/remoteControlConsent'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import controls from '../controls.module.css'
-import styles from './RemoteControlPage.module.css'
-import { SettingsSection } from './primitives'
 import { RemoteControlSettingsFields } from '../RemoteControlSettingsFields'
 import { RemotePairingQr } from '../RemotePairingQr'
+import { SettingsSection } from './primitives'
+import styles from './RemoteControlPage.module.css'
 
 export function RemoteControlPage() {
   const t = useT()

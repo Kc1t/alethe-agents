@@ -21,7 +21,6 @@ import {
   reconcileGridLayout,
 } from '../../lib/gridLayout'
 import { useT } from '../../lib/i18n'
-import { formatShortcut } from '../../lib/platform'
 import type {
   AgentType,
   GridLayout,
@@ -38,8 +37,8 @@ import { AgentIcon } from '../icons/AgentIcons'
 import { PaneArea } from './PaneArea'
 import { PersistentPanelGroup as PanelGroup } from './PersistentPanelGroup'
 import { ProjectContainer } from './ProjectContainer'
+import { type WorkspaceEmptyAction, WorkspaceEmptyState } from './WorkspaceEmptyState'
 import { WorkspaceSurfaceProvider } from './workspaceSurface'
-import { WorkspaceEmptyState, type WorkspaceEmptyAction } from './WorkspaceEmptyState'
 import styles from './WorkspaceView.module.css'
 
 function resolveGroup(project: Project, groupsById: Map<string, Group>): Group | null {
@@ -971,12 +970,12 @@ function NoWorkspace({
         : []),
       {
         label: t('ws.emptyNewProject'),
-        shortcut: formatShortcut('Ctrl+Shift+P'),
+        shortcut: 'Ctrl+Shift+P',
         onClick: () => openModal('newProject', { groupId: group.id }),
       },
       {
         label: t('ws.emptyFindJump'),
-        shortcut: formatShortcut('Ctrl+P'),
+        shortcut: 'Ctrl+P',
         onClick: () => openModal('findJump'),
       },
     ]
@@ -1060,12 +1059,12 @@ function NoWorkspace({
       : []),
     {
       label: t('ws.emptyNewTerminal'),
-      shortcut: formatShortcut('Ctrl+T'),
+      shortcut: 'Ctrl+T',
       onClick: () => onAddTerminal(),
     },
     {
       label: t('ws.emptyAddContent'),
-      shortcut: formatShortcut('Ctrl+Shift+A'),
+      shortcut: 'Ctrl+Shift+A',
       onClick: () => openModal('addContent', { projectId: project.id }),
     },
   ]

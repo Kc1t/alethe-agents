@@ -4,23 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type MessageKey, useT } from '../../lib/i18n'
 import {
-  PLUGIN_API_VERSION,
-  refreshLocalPlugins,
-  requiresTrustConfirmation,
-  setPluginEnabled,
-  usePlugins,
-} from '../../lib/plugins'
-import {
   type BrowseFilter,
   type BrowseRow,
-  type BrowseSort,
   browseRows,
+  type BrowseSort,
   capabilityFacets,
   EMPTY_FILTER,
   listWindow,
   mergeRows,
   type PluginOrigin,
 } from '../../lib/pluginBrowse'
+import {
+  PLUGIN_API_VERSION,
+  refreshLocalPlugins,
+  requiresTrustConfirmation,
+  setPluginEnabled,
+  usePlugins,
+} from '../../lib/plugins'
 import {
   type CatalogSnapshot,
   pluginCatalog,
@@ -30,8 +30,8 @@ import {
 } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
 import { Modal } from './Modal'
-import { CapabilityList, CAPABILITY_KEYS } from './preferences/pluginCapabilities'
 import styles from './PluginMarketplaceModal.module.css'
+import { CAPABILITY_KEYS, CapabilityList } from './preferences/pluginCapabilities'
 
 const ROW_HEIGHT = 68
 const SORTS: BrowseSort[] = ['updated', 'name']

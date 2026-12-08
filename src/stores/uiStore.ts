@@ -11,9 +11,9 @@ import {
 import { basename } from '../lib/paths'
 import type {
   AntigravityUsage,
-  KimiUsage,
   ClaudeUsage,
   CodexUsage,
+  KimiUsage,
   MemoryStats,
   OpenRouterUsage,
   RuntimeSnapshot,
@@ -154,7 +154,7 @@ type UiState = {
   notifications: InAppToast[]
 
   updateInfo: UpdateInfo | null
-  /** URL aberta no visualizador in-app (overlay com iframe). null = fechado. */
+  /** URL open in the in-app viewer (iframe overlay); null when closed. */
   linkViewerUrl: string | null
   /** GSD Sync child session open in the read-only activity feed (its own
    *  overlay, no PTY terminal involved). null = closed. */

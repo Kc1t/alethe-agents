@@ -429,7 +429,7 @@ select.input {
   font-weight: 600;
 }
 
-/* --- Checkbox Inline (Corrigido para alinhamento horizontal) --- */
+/* Inline checkbox, aligned horizontally */
 .checkboxRow {
   display: flex !important;
   flex-direction: row !important;
@@ -454,7 +454,7 @@ select.input {
   cursor: pointer;
 }
 
-/* --- Grid de Cards de Agentes (Estilo NewTerminalModal) --- */
+/* --- Agent card grid (NewTerminalModal style) --- */
 .agentGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));

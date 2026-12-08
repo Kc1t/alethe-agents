@@ -282,7 +282,7 @@ export const useAgentCanvasStore = create<AgentCanvasState>((set, get) => ({
         const teammateNodeId = s.incarnations[id]
         const idx = s.nodes.findIndex((n) => n.id === (teammateNodeId ?? id))
         if (idx === -1) {
-          console.warn('[agentCanvasStore] SubagentStop órfão:', id)
+          console.warn('[agentCanvasStore] orphan SubagentStop:', id)
           return s
         }
         const isTeammate = s.nodes[idx].kind === 'teammate'

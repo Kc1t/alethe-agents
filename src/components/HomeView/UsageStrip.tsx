@@ -1,24 +1,25 @@
 import { Clock, KeyRound, RefreshCw, Route } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
+
+import { getCachedAntigravityUsage } from '../../lib/antigravityUsageCache'
 import { loadClaudeUsage } from '../../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/codexUsageCache'
-import { getCachedAntigravityUsage } from '../../lib/antigravityUsageCache'
+import { getLocale, translate, useT } from '../../lib/i18n'
+import type { MessageKey } from '../../lib/i18n/messages/en'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { formatUsd } from '../../lib/openrouterAlerts'
 import { getCachedOpenRouterUsage } from '../../lib/openrouterUsageCache'
-import { translate, getLocale, useT } from '../../lib/i18n'
-import type { MessageKey } from '../../lib/i18n/messages/en'
-import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usageProviders'
 import {
-  codexHeadlineWindow,
-  hasCodexWindow,
   type AntigravityUsage,
   type ClaudeUsage,
+  codexHeadlineWindow,
   type CodexUsage,
   deleteOpenRouterManagementKey,
-  setOpenRouterManagementKey,
+  hasCodexWindow,
   type OpenRouterUsage,
+  setOpenRouterManagementKey,
 } from '../../lib/tauri'
+import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usageProviders'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'

@@ -1,4 +1,4 @@
-import { getLocale, translateDynamic, type MessageKey, type TFunction } from './i18n'
+import { getLocale, type MessageKey, type TFunction, translateDynamic } from './i18n'
 import { themeContributions, useContributions } from './plugins/registry'
 import type { ThemeContribution } from './plugins/types'
 import type { BuiltinTheme, Theme } from './types'

@@ -1,4 +1,3 @@
-import { gridTerminals } from '../../lib/projectGrids'
 import {
   DndContext,
   type DragEndEvent,
@@ -24,6 +23,7 @@ import {
 } from '../../lib/gridLayout'
 import { useT } from '../../lib/i18n'
 import { createLayoutPresets } from '../../lib/layoutPresets'
+import { gridTerminals } from '../../lib/projectGrids'
 import type { GridCell, GridLayout, GridLayoutHistoryEntry } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'

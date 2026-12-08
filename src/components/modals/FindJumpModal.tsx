@@ -5,23 +5,23 @@ import {
   Cloud,
   Code2,
   Gift,
+  type LucideIcon,
   Moon,
   MousePointer2,
   Sparkles,
   Terminal,
   Waves,
   Zap,
-  type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { useT } from '../../lib/i18n'
 import { commandContributions, commandLabel, useContributions } from '../../lib/plugins'
+import type { AgentType, BuiltinAgentType } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import type { AgentType, BuiltinAgentType } from '../../lib/types'
-import { useT } from '../../lib/i18n'
-import { Modal } from './Modal'
 import controls from './controls.module.css'
+import { Modal } from './Modal'
 
 const ICONS: Record<BuiltinAgentType, LucideIcon> = {
   shell: Terminal,

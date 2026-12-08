@@ -1,7 +1,4 @@
-/**
- * Session Resume — persiste sessions ativas no localStorage para
- * retomar agentes automaticamente ao reabrir o app.
- */
+// Persists active sessions in localStorage so agents resume when the app reopens.
 
 import { normalizeCwd } from './platform'
 import { readScopedStorage, writeScopedStorage } from './storageNamespace'
@@ -12,7 +9,7 @@ export type SavedSession = {
   sessionId: string
   /** Claude conversation ID (nome do JSONL, ex: "abc123-def456"). */
   claudeSessionId?: string
-  /** Codex conversation ID (payload.id do session_meta em ~/.codex/sessions). */
+  /** Codex conversation ID (payload.id of session_meta in ~/.codex/sessions). */
   codexSessionId?: string
   /** OpenCode session ID (ses_... do opencode session list). */
   opencodeSessionId?: string

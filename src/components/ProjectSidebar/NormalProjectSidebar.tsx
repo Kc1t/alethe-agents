@@ -26,8 +26,6 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
 import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
-import { formatShortcut } from '../../lib/platform'
 import {
   projectDropGroupId,
   sidebarDragKind,
@@ -35,6 +33,7 @@ import {
   sidebarInsertionIndex,
 } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
+import { useSidebarViews } from '../../lib/viewPlacement'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContributedView } from '../ContributedView'
@@ -43,8 +42,8 @@ import { SidebarNowPlaying } from '../SidebarNowPlaying'
 import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
-import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { NormalProjectNode as ProjectNode } from './NormalProjectNode'
 import styles from './NormalProjectSidebar.module.css'
 import { createSidebarMenus } from './sidebarMenus'
@@ -189,7 +188,7 @@ export function NormalProjectSidebar() {
     if (sidebarTab === 'files' || sidebarTab === 'projects') return
     if (contributedTabs.some((tab) => tab.id === sidebarTab)) return
     setSidebarTab('projects')
-  }, [contributedTabs, sidebarTab])
+  }, [contributedTabs, sidebarTab, setSidebarTab])
 
   const openPaneSets = useMemo(() => {
     const map: Record<string, Set<string>> = {}
@@ -218,7 +217,7 @@ export function NormalProjectSidebar() {
         .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))[0] ?? null
     )
   }, [activeProject, activeTerminalRef, containers])
-  // Terminal real (com cwd/tabs) para o explorer e git — ignora viewers (file/diff/web)
+  // Real terminal (with cwd/tabs) for explorer and git; skips file/diff/web viewers
   const sidebarTerminal = useMemo(() => {
     if (selectedTerminal && !selectedTerminal.kind) return selectedTerminal
     if (!activeProject) return null
@@ -492,7 +491,7 @@ export function NormalProjectSidebar() {
               setActiveView('home')
             }
           }}
-          title={t('ui.sidebar.homeTitle', { shortcut: formatShortcut('Ctrl+Shift+H') })}
+          title={t('ui.sidebar.homeTitle', { shortcut: 'Ctrl+Shift+H' })}
           aria-label={t('ui.sidebar.home')}
         >
           <Home size={14} />
@@ -557,10 +556,10 @@ export function NormalProjectSidebar() {
           type="button"
           className={styles.quickNavItem}
           onClick={() => openModal('findJump')}
-          title="Search"
+          title={t('ui.sidebar.search')}
         >
           <Search size={15} className={styles.quickNavIcon} />
-          <span>Search</span>
+          <span>{t('ui.sidebar.search')}</span>
         </button>
       </div>
 
@@ -572,7 +571,7 @@ export function NormalProjectSidebar() {
               type="button"
               className={styles.iconBtn}
               onClick={() => openModal('newGroup')}
-              title={t('ui.sidebar.newGroupTitle', { shortcut: formatShortcut('Ctrl+Shift+G') })}
+              title={t('ui.sidebar.newGroupTitle', { shortcut: 'Ctrl+Shift+G' })}
               aria-label={t('ui.sidebar.newGroup')}
             >
               <FolderPlus size={14} />
@@ -581,7 +580,7 @@ export function NormalProjectSidebar() {
               type="button"
               className={styles.iconBtn}
               onClick={() => openModal('newProject')}
-              title={t('ui.sidebar.newProjectTitle', { shortcut: formatShortcut('Ctrl+Shift+P') })}
+              title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Shift+P' })}
               aria-label={t('ui.sidebar.newProject')}
             >
               <Plus size={14} />

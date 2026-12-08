@@ -1,8 +1,8 @@
 import type { MediaItem } from './orchestratorMedia'
 import { LANE_OF, type OrchestratorRun, type RunLane } from './orchestratorRuns'
 import type { ShellAttachment } from './orchestratorShells'
-import type { OrchestratorShellStatus } from './tauri/orchestrator'
 import type { OrchestratorRouting } from './tauri'
+import type { OrchestratorShellStatus } from './tauri/orchestrator'
 
 export const NODE_WIDTH = 252
 export const SIBLING_GAP = 24
@@ -372,13 +372,19 @@ export function layoutPlannerBoard(
       width: NODE_WIDTH,
       height: plannerHeight,
     }
+    const plannerNode = planner
     roots.forEach((root, index) => {
       plannerEdges.push({
-        id: `${planner!.id}->${root.id}`,
-        from: planner!.id,
+        id: `${plannerNode.id}->${root.id}`,
+        from: plannerNode.id,
         to: root.id,
         lane: runs[index].state,
-        d: connectorPath(centerX(planner!), planner!.y + planner!.height, centerX(root), root.y),
+        d: connectorPath(
+          centerX(plannerNode),
+          plannerNode.y + plannerNode.height,
+          centerX(root),
+          root.y,
+        ),
         note: null,
       })
     })

@@ -14,7 +14,7 @@ export type CliShimStatus = {
   onPath: boolean
 }
 
-/** O Rust serializa em snake_case; normalizamos na fronteira do IPC. */
+/** Rust serializes in snake_case; normalized at the IPC boundary. */
 type RawCliShimStatus = {
   supported: boolean
   installed: boolean

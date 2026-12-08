@@ -227,7 +227,7 @@ export type SubTab = {
   completionUnread?: boolean
 
   sessionId?: string
-  /** Args extras passados pro launcher (ex: --dangerously-skip-permissions). */
+  /** Extra args passed to the launcher (e.g. --dangerously-skip-permissions). */
   extraArgs?: string[]
   /** Start a plain Windows shell with administrator privileges. */
   runAsAdmin?: boolean
@@ -411,7 +411,7 @@ export type OrphanWorktree = {
   pruneOnly?: boolean
 
   cleanAttempts?: number
-  /** Motivo do lock administrativo (`git worktree lock`), se for esse o bloqueio atual. */
+  /** Reason of the administrative `git worktree lock`, when that is the current block. */
   adminLockReason?: string
 }
 
@@ -803,7 +803,7 @@ export type Preferences = {
   firstLaunchAt: number | null
   /** Nome exibido no welcome modal. */
   displayName: string
-  /** URL da foto de perfil escolhida no cadastro local. */
+  /** Profile picture URL chosen at local sign-up. */
   profileImageUrl: string
 
   accountCreated: boolean
@@ -822,7 +822,7 @@ export type Preferences = {
   lastTerminalCreation: TerminalCreationPreset | null
 
   topbarStyle: 'classic' | 'three-areas'
-  /** Local do controle Git: sidebar esquerda ou direita. */
+  /** Git control placement: left or right sidebar. */
   /** @deprecated Migrated into `viewPlacements.git`. Read only by the migration. */
   gitControlPlacement?: 'left' | 'right'
   /** Sidebar a contributed view sits in, overriding the container its manifest declares. */
@@ -832,7 +832,7 @@ export type Preferences = {
   spotifyClientId: string
   /** Runtime-only input. Persistence strips it after the backend migrates legacy values. */
   spotifyClientSecret: string
-  /** Exibe a atividade atual do Alethe no perfil do Discord. */
+  /** Shows Alethe's current activity on the Discord profile. */
   discordRichPresenceEnabled: boolean
   /**
    * Consent to read each provider's usage: doing so uses the credentials of the installed CLI and
@@ -845,7 +845,7 @@ export type Preferences = {
   usageShowAntigravity: boolean
   usageShowKimi: boolean
   usageShowOpenRouter: boolean
-  /** Itens opcionais exibidos no canto direito da topbar. */
+  /** Optional items shown on the right side of the topbar. */
   topbarShowClaudeUsage: boolean
   topbarShowCodexUsage: boolean
   topbarShowAntigravityUsage: boolean
@@ -904,8 +904,6 @@ export type Preferences = {
   workspaceGridLayout?: GridLayout
   /** Most recently saved custom layouts for the workspace. */
   workspaceGridLayoutHistory?: GridLayoutHistoryEntry[]
-
-  nativeTerminalMacos?: boolean
   /**
    * Absolute path to the binary plain shell tabs spawn. Null keeps the per-platform auto-detect
    * (`pwsh` → `powershell` on Windows, `$SHELL` elsewhere).
@@ -916,8 +914,8 @@ export type Preferences = {
   // Default false keeps scrolling and searching with the pane in the classic renderer.
   claudeFullscreen?: boolean
   /**
-   * v3 — perfil de heap do Node.js para agentes (Claude, Codex, OpenCode).
-   * Injeta --max-old-space-size e UV_THREADPOOL_SIZE no ambiente do PTY.
+   * v3: Node.js heap profile for agents (Claude, Codex, OpenCode).
+   * Injects --max-old-space-size and UV_THREADPOOL_SIZE into the PTY environment.
    */
   nodeHeapProfile?: 'conservative' | 'balanced' | 'performance'
 

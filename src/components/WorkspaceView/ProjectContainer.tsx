@@ -11,7 +11,6 @@ import {
 import { memo, useMemo } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { formatShortcut } from '../../lib/platform'
 import type { Group, Project, Terminal, WorkspaceContainer } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -214,12 +213,12 @@ export const ProjectContainer = memo(function ProjectContainer({
                 },
                 {
                   label: t('ws.emptyNewTerminal'),
-                  shortcut: formatShortcut('Ctrl+T'),
+                  shortcut: 'Ctrl+T',
                   onClick: () => openModal('newTerminal', { projectId: project.id }),
                 },
                 {
                   label: t('ws.emptyAddContent'),
-                  shortcut: formatShortcut('Ctrl+Shift+A'),
+                  shortcut: 'Ctrl+Shift+A',
                   onClick: () => openModal('addContent', { projectId: project.id }),
                 },
               ]}

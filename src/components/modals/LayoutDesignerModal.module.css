@@ -271,7 +271,7 @@
   font-family: var(--font-mono);
 }
 
-/* Badge "2×3" no header do card mostrando o span atual */
+/* "2×3" badge in the card header showing the current span */
 .boxSpanBadge {
   font-family: var(--font-mono);
   font-size: 10px;

@@ -2,18 +2,12 @@
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: rgba(10, 12, 16, 0.55);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px 32px;
   animation: linkBackdropIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-theme='light'] .backdrop {
-  background: rgba(245, 245, 250, 0.55);
 }
 
 .panel {

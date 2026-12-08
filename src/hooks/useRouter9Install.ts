@@ -56,7 +56,7 @@ export function useRouter9Install(onSettled?: () => void) {
     ptyIdRef.current = null
     if (ptyId) void killPty(ptyId).catch(() => undefined)
     releaseAgentOperation(LOCK_KEY)
-  }, [])
+  }, [clearTimer])
 
   useEffect(() => {
     disposedRef.current = false
@@ -172,7 +172,7 @@ export function useRouter9Install(onSettled?: () => void) {
         teardown()
       }
     },
-    [status, teardown],
+    [status, teardown, clearTimer],
   )
 
   const reset = useCallback(() => {

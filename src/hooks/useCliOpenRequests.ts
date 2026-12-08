@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 
+import { agentLabel } from '../lib/agentProviders'
 import { planCliOpen } from '../lib/cliOpen'
 import { useT } from '../lib/i18n'
 import { cliTakePendingOpen, listenCliOpenPath } from '../lib/tauri'
-import { agentLabel } from '../lib/agentProviders'
 import type { BuiltinAgentType } from '../lib/types'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'

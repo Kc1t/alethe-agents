@@ -9,12 +9,7 @@ type FaviconProps = {
   className?: string
 }
 
-/**
- * Favicon do site, com fallback em cadeia:
- *   1. `<origin>/favicon.ico`
- *   2. resolver do DuckDuckGo
- *   3. globo
- */
+// Falls back from <origin>/favicon.ico to DuckDuckGo's resolver, then to a globe.
 export function Favicon({ url, size = 15, className }: FaviconProps) {
   const sources = useMemo(() => {
     try {

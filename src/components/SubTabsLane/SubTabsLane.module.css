@@ -33,7 +33,7 @@
   opacity: 1;
 }
 
-/* Indicador da tab ativa — barra de acento colada na borda esquerda da lane */
+/* Active tab indicator: accent bar on the lane's left edge */
 .active::before {
   content: '';
   position: absolute;

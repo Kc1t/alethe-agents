@@ -1,21 +1,22 @@
 import { create } from 'zustand'
+
+import { getLocale, translate } from '../lib/i18n'
 import {
-  getSchedulerTasks,
-  triggerSchedulerTick,
   cancelTask,
+  getSchedulerTasks,
   listenEventBus,
   publishEvent,
   type SchedulerTask,
+  triggerSchedulerTick,
 } from '../lib/tauri'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
-import { translate, getLocale } from '../lib/i18n'
 
 type SchedulerState = {
   tasks: SchedulerTask[]
   loading: boolean
   activeProjectId: string | null
-  /** taskId → terminalId do agente spawnado (para teardown/cancel). */
+  /** taskId → spawned agent terminalId (for teardown/cancel). */
   taskTerminals: Record<string, string>
 
   loadTasks: (projectId: string) => Promise<void>
@@ -45,7 +46,7 @@ export const useSchedulerStore = create<SchedulerState>((set, get) => ({
       const list = await getSchedulerTasks(projectId)
       set({ tasks: list })
     } catch (err) {
-      console.error('[schedulerStore] Falha ao carregar tarefas do agendador:', err)
+      console.error('[schedulerStore] Failed to load scheduler tasks:', err)
     } finally {
       set({ loading: false })
     }
@@ -58,14 +59,14 @@ export const useSchedulerStore = create<SchedulerState>((set, get) => ({
       const list = await getSchedulerTasks(projectId)
       set({ tasks: list })
     } catch (err) {
-      console.error('[schedulerStore] Falha ao executar tick do agendador:', err)
+      console.error('[schedulerStore] Failed to run scheduler tick:', err)
     }
   },
 
   cancel: async (taskId) => {
     try {
       await cancelTask(taskId)
-      // Teardown do terminal do agente, se houver.
+      // Tear down the agent terminal, if any.
       const { taskTerminals, activeProjectId } = get()
       const terminalId = taskTerminals[taskId]
       if (terminalId && activeProjectId) {
@@ -85,7 +86,7 @@ export const useSchedulerStore = create<SchedulerState>((set, get) => ({
         ),
       }))
     } catch (err) {
-      console.error('[schedulerStore] Falha ao cancelar tarefa:', err)
+      console.error('[schedulerStore] Failed to cancel task:', err)
     }
   },
 
@@ -99,7 +100,7 @@ export const useSchedulerStore = create<SchedulerState>((set, get) => ({
         const taskId = String(event.agent_id ?? event.data?.task_id ?? '')
         const worktreePath = String(event.data?.worktree_path ?? '')
         const taskTitle = String(event.data?.task_title ?? taskId)
-        // O scheduler usa (project_id → task_id do payload); confere os dois.
+        // The scheduler keys on project_id → task_id from the payload; check both.
         const realTaskId = String(event.data?.task_id ?? taskId)
         if (!projectId || !worktreePath) return
         const projects = useProjectsStore.getState()
@@ -115,7 +116,7 @@ export const useSchedulerStore = create<SchedulerState>((set, get) => ({
         set((state) => ({
           taskTerminals: { ...state.taskTerminals, [realTaskId]: terminal.id },
         }))
-        // 2.4 — primeiro heartbeat do agente no bus (supervisor zera o timeout).
+        // 2.4: first agent heartbeat on the bus (the supervisor resets the timeout).
         void publishEvent({
           event_type: 'AgentHeartbeat',
           timestamp_ms: Date.now(),

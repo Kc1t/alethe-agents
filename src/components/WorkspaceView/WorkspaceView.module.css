@@ -77,8 +77,8 @@
     flex-basis 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.fullSize :global([data-panel-group]:active [data-panel]),
-.fullSize :global([data-panel-group][data-resize-handle-active] [data-panel]) {
+.fullSize :global([data-group]:active [data-panel]),
+.fullSize :global([data-group]:has([data-separator='active']) [data-panel]) {
   transition: none !important;
 }
 
@@ -252,14 +252,14 @@
 }
 .sepH:hover::after,
 .sepV:hover::after,
-.sepH[data-resize-handle-active]::after,
-.sepV[data-resize-handle-active]::after {
+.sepH[data-separator='active']::after,
+.sepV[data-separator='active']::after {
   opacity: 1;
 }
 .sepH:hover::before,
 .sepV:hover::before,
-.sepH[data-resize-handle-active]::before,
-.sepV[data-resize-handle-active]::before {
+.sepH[data-separator='active']::before,
+.sepV[data-separator='active']::before {
   opacity: 0;
 }
 

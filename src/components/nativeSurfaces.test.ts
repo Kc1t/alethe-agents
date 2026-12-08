@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest'
 // idea of an overlay — and the browser overflowed its pane on Linux as a result.
 const SURFACES = [
   'src/components/WebPane/PrivateBrowserSurface.tsx',
-  'src/components/GhosttySurface/index.tsx',
 ]
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')

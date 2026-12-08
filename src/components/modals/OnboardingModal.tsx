@@ -21,10 +21,10 @@ import {
 import { getThemeIcon } from '../../lib/themeIcons'
 import {
   AGENT_TYPE_LABELS,
-  ALL_AGENT_TYPES,
-  isShellAgentType,
   type AgentType,
+  ALL_AGENT_TYPES,
   type BuiltinAgentType,
+  isShellAgentType,
 } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'

@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import {
   INSTALL_SHELL_ENV,
   installArgv,
-  installShellLine,
   type InstallMethod,
+  installShellLine,
 } from '../lib/agentInstall'
+import { resolveAgentCliCommand } from '../lib/agentProviders'
 import {
   agentCliVersion,
   findWslCli,
@@ -16,7 +17,6 @@ import {
   spawnPty,
   writePty,
 } from '../lib/tauri'
-import { resolveAgentCliCommand } from '../lib/agentProviders'
 import type { AgentType } from '../lib/types'
 import { wslTargetFor } from '../lib/wsl'
 import { useProjectsStore } from '../stores/projectsStore'

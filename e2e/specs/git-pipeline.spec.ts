@@ -1,6 +1,7 @@
-import { expect } from '@wdio/globals'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { expect } from '@wdio/globals'
 
 import { verifyAgentSessionContinuity } from '../support/agentContinuity'
 import {
@@ -11,7 +12,6 @@ import {
   initRepoWithInitialCommit,
 } from '../support/fixtureProject'
 import { completeOnboarding } from '../support/onboardingFlow'
-import { getPtyGridSize, invokeTauri, killPty, spawnPty, waitUntil } from '../support/ptyAgent'
 import { suppressWindowFocusTax } from '../support/perf'
 import {
   completeAutoOpenedNewTerminalModal,
@@ -23,6 +23,7 @@ import {
   selectConflictAgentAndAutoWorktreeViaUi,
   selectMergePostActionAndSaveViaUi,
 } from '../support/projectUi'
+import { getPtyGridSize, invokeTauri, killPty, spawnPty, waitUntil } from '../support/ptyAgent'
 import { recordStep } from '../support/report'
 
 /**

@@ -2,6 +2,13 @@ import { CloudOff, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
+import {
+  mergePluginMarket,
+  type PluginMarketSort,
+  type PluginMarketSource,
+  type PluginMarketStatus,
+  searchPluginMarket,
+} from '../../../lib/pluginMarket'
 import { PLUGIN_API_VERSION, refreshLocalPlugins, usePlugins } from '../../../lib/plugins'
 import {
   type CatalogPlugin,
@@ -10,13 +17,6 @@ import {
   pluginInstallFromCatalog,
 } from '../../../lib/tauri'
 import { useUiStore } from '../../../stores/uiStore'
-import {
-  mergePluginMarket,
-  searchPluginMarket,
-  type PluginMarketStatus,
-  type PluginMarketSource,
-  type PluginMarketSort,
-} from '../../../lib/pluginMarket'
 import { PluginDetailsModal } from '../../PluginsSidebar/PluginDetailsModal'
 import { PluginMarketFilters } from '../../PluginsSidebar/PluginMarketFilters'
 import controls from '../controls.module.css'

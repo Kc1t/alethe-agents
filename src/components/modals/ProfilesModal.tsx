@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { backupNotes, exportProfileState } from '../../lib/backup'
 import { saveFile } from '../../lib/dialog'
@@ -71,7 +71,7 @@ export function ProfilesModal() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setBusy('load')
     setError(null)
     try {
@@ -81,7 +81,7 @@ export function ProfilesModal() {
     } finally {
       setBusy(null)
     }
-  }
+  }, [t])
 
   useEffect(() => {
     if (!open) {
@@ -96,7 +96,7 @@ export function ProfilesModal() {
       return
     }
     void load()
-  }, [open])
+  }, [open, load])
 
   const fallbackSummaries = useMemo<ProfileSummary[]>(
     () =>

@@ -1,23 +1,23 @@
 import { Folder, FolderCheck, ShieldCheck, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-import { useUiStore } from '../../stores/uiStore'
-import { useProjectsStore } from '../../stores/projectsStore'
-import { pickDirectory } from '../../lib/dialog'
-import { isWindows } from '../../lib/platform'
 import {
   agentLabel,
   isAgentEnabled,
   resolveUnrestrictedFlag,
   useAgentTypes,
 } from '../../lib/agentProviders'
-import { isShellAgentType, type AgentRuntimeProfile, type AgentType } from '../../lib/types'
-import { AgentIcon } from '../icons/AgentIcons'
+import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
+import { isWindows } from '../../lib/platform'
+import { type AgentRuntimeProfile, type AgentType, isShellAgentType } from '../../lib/types'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
+import { AgentIcon } from '../icons/AgentIcons'
+import picker from './agentPicker.module.css'
+import controls from './controls.module.css'
 import { Modal } from './Modal'
 import terminalStyles from './NewTerminalModal.module.css'
-import controls from './controls.module.css'
-import picker from './agentPicker.module.css'
 
 export function NewSubTabModal() {
   const t = useT()

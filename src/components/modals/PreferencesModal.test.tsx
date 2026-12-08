@@ -4,8 +4,8 @@ import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { orchestratorPlaybooks, orchestratorSavePlaybooks } from '../../lib/tauri'
 import { settingsContributions } from '../../lib/plugins'
+import { orchestratorPlaybooks, orchestratorSavePlaybooks } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
 import { PreferencesModal } from './PreferencesModal'
 

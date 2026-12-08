@@ -1,4 +1,4 @@
-import { Grid3x3, Layout, LayoutGrid, Sidebar as SidebarIcon, type LucideIcon } from 'lucide-react'
+import { Grid3x3, Layout, LayoutGrid, type LucideIcon, Sidebar as SidebarIcon } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { type LayoutMode } from '../../lib/types'
@@ -56,7 +56,7 @@ export function WorkspaceLayoutFooter({ forceVisible = false }: { forceVisible?:
   if (!forceVisible && containerCount < 2) return null
   return (
     <div className={styles.layoutFooter}>
-      <span className={styles.layoutLabel}>Workspace</span>
+      <span className={styles.layoutLabel}>{t('ui.sidebar.layoutWorkspace')}</span>
       <button
         type="button"
         className={`${styles.layoutBtn} ${hasCustom ? styles.layoutBtnActive : ''}`}

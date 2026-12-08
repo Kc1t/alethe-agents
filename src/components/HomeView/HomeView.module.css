@@ -2153,7 +2153,6 @@
   background: var(--bg-sunken);
   color: var(--fg);
   box-shadow: 0 5px 16px color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(14px);
   font: 650 11px/1 var(--font-mono);
 }
 
@@ -2184,8 +2183,7 @@
   width: 44px;
   height: 44px;
   font-size: 16px;
-  background: color-mix(in srgb, var(--bg-sunken) 82%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--bg-sunken);
   position: relative;
   z-index: 4;
 }
@@ -2210,7 +2208,6 @@
   padding: 3px 8px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg) 52%, transparent);
-  backdrop-filter: blur(6px);
   text-shadow: 0 2px 12px var(--bg);
 }
 
@@ -2218,8 +2215,7 @@
   width: min(100%, 560px);
   min-height: 72px;
   padding: 13px 15px;
-  background: color-mix(in srgb, var(--bg-sunken) 88%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg-sunken);
   box-shadow: 0 12px 42px color-mix(in srgb, var(--bg) 58%, transparent);
 }
 
@@ -2266,9 +2262,8 @@
   padding: 7px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  background: var(--bg);
   box-shadow: 0 14px 36px color-mix(in srgb, var(--bg) 48%, transparent);
-  backdrop-filter: blur(18px);
   overflow: visible;
 }
 
@@ -2595,8 +2590,7 @@
   gap: 0;
   overflow: visible;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 62%, transparent);
   transform-origin: left center;
   transition:
@@ -2716,7 +2710,6 @@
   color: var(--fg-muted);
   font: 11px var(--font-mono);
   cursor: pointer;
-  backdrop-filter: blur(8px);
 }
 
 .heroSecondaryAction:hover {
@@ -2739,8 +2732,7 @@
 .overviewGrid .projectCard,
 .overviewGrid .actionCard {
   min-height: 44px;
-  background: color-mix(in srgb, var(--bg-sunken) 86%, transparent);
-  backdrop-filter: blur(10px);
+  background: var(--bg-sunken);
 }
 
 .overviewGrid .projectCard {

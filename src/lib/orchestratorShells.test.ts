@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import type { OrchestratorShell } from './tauri/orchestrator'
 import {
   isOrchestratorShellPty,
   plannerTabActivity,
@@ -8,9 +7,8 @@ import {
   shellIdOfPty,
   shellsForBoard,
   shellTerminalPlan,
-  type BoardShell,
-  type ShellAttachment,
 } from './orchestratorShells'
+import type { OrchestratorShell } from './tauri/orchestrator'
 
 function makeShell(overrides: Partial<OrchestratorShell> = {}): OrchestratorShell {
   return {

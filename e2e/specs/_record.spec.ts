@@ -34,7 +34,7 @@ describe('interactive procedure recording', () => {
     this.timeout((MAX_MINUTES + 1) * 60_000)
     await attachRecorder()
 
-    // eslint-disable-next-line no-console
+     
     console.log(
       `\n>>> Recording "${PROCEDURE_NAME}" — interact with the Alethe window normally.\n` +
         `>>> A "REC" button appears in the bottom-right corner with shortcuts (e.g. create\n` +
@@ -65,7 +65,7 @@ describe('interactive procedure recording', () => {
 
     const finalSteps = await collectRecordedSteps()
     saveProcedure(PROCEDURE_NAME, finalSteps)
-    // eslint-disable-next-line no-console
+     
     console.log(
       `\n>>> Recording "${PROCEDURE_NAME}" saved with ${finalSteps.length} step(s) in e2e/support/procedures.json\n` +
         `>>> Saved procedures: ${listProcedures().join(', ')}\n` +

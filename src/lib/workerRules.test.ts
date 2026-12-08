@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { RuleSet } from './types'
 import {
   findRuleSet,
   foldName,
@@ -10,7 +11,6 @@ import {
   ruleSetsEditorState,
   uniqueRuleSetName,
 } from './workerRules'
-import type { RuleSet } from './types'
 
 const ours: RuleSet[] = [
   { id: GENERAL_RULE_ID, name: 'General', text: 'g' },

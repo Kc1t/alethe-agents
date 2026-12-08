@@ -308,6 +308,12 @@ export async function orchestratorCancelJob(jobId: string): Promise<unknown> {
   return invoke<unknown>('orchestrator_cancel_job', { jobId })
 }
 
+export async function orchestratorClearFinished(
+  plannerId: string | null,
+): Promise<{ removed: string[] }> {
+  return invoke<{ removed: string[] }>('orchestrator_clear_finished', { plannerId })
+}
+
 export async function orchestratorShellOutput(
   shellId: string,
   lines: number,

@@ -618,3 +618,87 @@ describe('projects file migration', () => {
     })
   })
 })
+
+describe('projects file migration chain', () => {
+  const v1Project = {
+    id: 'p1',
+    name: 'Legacy',
+    color: '#123456',
+    terminals: [],
+    activeTerminalIds: ['t1'],
+  }
+
+  it('brings a v1 file without a version up to the latest shape', () => {
+    const migrated = migrate({
+      projects: [v1Project, { ...v1Project, id: 'p2', activeTerminalIds: [] }],
+    })
+
+    expect(migrated.version).toBe(9)
+    expect(migrated.ungroupedOrder).toEqual(['p1', 'p2'])
+    expect(migrated.activeProjectId).toBe('p1')
+    expect(migrated.groups).toEqual([])
+    expect(migrated.todos).toEqual([])
+    expect(migrated.projects[0]).toMatchObject({
+      id: 'p1',
+      name: 'Legacy',
+      color: '#123456',
+      groupId: null,
+      layoutMode: 'auto',
+      collapsed: false,
+      worktreeMode: 'gitWorktree',
+      validationCommands: [],
+      gsdWatcherEnabled: false,
+      conflictAgentProvider: 'claude',
+      orphanWorktrees: [],
+      gridLayoutHistory: [],
+    })
+    expect(migrated.workspace.recentProjectIds).toEqual(['p1'])
+    expect(migrated.workspace.tabs).toHaveLength(1)
+    expect(migrated.workspace.tabs[0]).toMatchObject({ kind: 'project', sourceId: 'p1' })
+    expect(migrated.workspace.activeTabId).toBe(migrated.workspace.tabs[0].id)
+    expect(migrated.workspace.history).toHaveLength(1)
+  })
+
+  it('makes old groups roots and normalizes todos when migrating v2 to v4 data', () => {
+    for (const version of [2, 3, 4]) {
+      const migrated = migrate({
+        version,
+        groups: [{ id: 'g1', name: 'Group', color: '#abcdef', projectIds: [] }],
+        projects: [],
+        todos: [{ id: 'todo', title: ' Ship ', completed: false }, { id: '', title: 'bad' }],
+      })
+
+      expect(migrated.version).toBe(9)
+      expect(migrated.groups[0]).toMatchObject({ parentGroupId: null, gridLayoutHistory: [] })
+      expect(migrated.ungroupedOrder).toEqual([])
+      expect(migrated.todos.map((todo) => todo.id)).toEqual(['todo'])
+    }
+  })
+
+  it('tracks unfinished worktree cleanups when migrating v5 data', () => {
+    const migrated = migrate({
+      ...EMPTY_PROJECTS_FILE,
+      version: 5,
+      projects: [{ ...v1Project, orphanWorktrees: undefined }],
+    })
+
+    expect(migrated.version).toBe(9)
+    expect(migrated.projects[0].orphanWorktrees).toEqual([])
+  })
+
+  it('fails on a file that is not an object', () => {
+    expect(() => migrate(null)).toThrow()
+  })
+
+  it('is stable when a migrated file is loaded again, from every version', () => {
+    for (const version of [undefined, 2, 5, 6, 7, 8, 9]) {
+      const first = migrate({
+        ...(version === undefined ? {} : EMPTY_PROJECTS_FILE),
+        ...(version === undefined ? {} : { version }),
+        projects: version === undefined ? [v1Project] : [],
+      })
+      const reloaded = migrate(JSON.parse(JSON.stringify(first)))
+      expect(reloaded).toEqual(JSON.parse(JSON.stringify(first)))
+    }
+  })
+})

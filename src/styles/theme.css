@@ -174,7 +174,7 @@
   /* foco dotted (Alethe focus mode) */
   --focus-ring: #38bdf8;
 
-  /* shape-tabs-lane casa com chrome do pane */
+  /* shape-tabs-lane matches the pane chrome */
   --shape-tabs-lane-bg: #1a1c1f;
   --shape-tabs-lane-border: rgba(255, 255, 255, 0.06);
 

@@ -1,19 +1,20 @@
-import { useEffect, useState } from 'react'
 import { Check, Settings2 } from 'lucide-react'
-import { UsageStrip } from '../HomeView/UsageStrip'
+import { useEffect, useState } from 'react'
+
 import { getCachedAntigravityUsage } from '../../lib/antigravityUsageCache'
 import { loadClaudeUsage } from '../../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/codexUsageCache'
+import { useT } from '../../lib/i18n'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { getCachedOpenRouterUsage } from '../../lib/openrouterUsageCache'
-import { useT } from '../../lib/i18n'
 import { DEFAULT_PREFERENCES } from '../../lib/types'
 import { USAGE_PROVIDERS } from '../../lib/usageProviders'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { UsageStrip } from '../HomeView/UsageStrip'
 import { UsageProviderIcon } from '../icons/UsageProviderIcon'
-import { Modal } from './Modal'
 import styles from './AiUsageModal.module.css'
+import { Modal } from './Modal'
 
 function VisibilitySwitch({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
   return (

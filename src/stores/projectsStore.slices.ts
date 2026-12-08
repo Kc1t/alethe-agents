@@ -5,8 +5,8 @@ import type { StoreApi } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
 import { syncCustomAgentProviders } from '../lib/agentProviders'
-import { sanitizeCustomAgents } from '../lib/customAgents'
 import { removeCustomAgentIconAsset } from '../lib/customAgentIconAssets'
+import { sanitizeCustomAgents } from '../lib/customAgents'
 import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminalFactory'
 import { cleanupPtys } from '../lib/terminalLifecycle'
 import type {
@@ -19,7 +19,7 @@ import type {
 import type { ProjectsState } from './projectsStore'
 import { clampUiZoom } from './projectsStore.constants'
 
-/** Mutators do closure do store, injetados nas slices. */
+/** Store closure mutators, injected into the slices. */
 export type SliceCtx = {
   set: StoreApi<ProjectsState>['setState']
   get: () => ProjectsState

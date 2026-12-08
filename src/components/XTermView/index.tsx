@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { cliPathMatchesAgent } from '../../lib/agentCliPath'
+import { agentLabel, resolveAgentCliCommand } from '../../lib/agentProviders'
 import { normalizeBrowserUrl } from '../../lib/browserUrl'
 import { noteCodexPaneInput } from '../../lib/codexSessionTracking'
 import { pickFile } from '../../lib/dialog'
@@ -28,7 +29,6 @@ import {
   writeClipboardText,
   writePty,
 } from '../../lib/tauri'
-import { agentLabel, resolveAgentCliCommand } from '../../lib/agentProviders'
 import type { AgentRuntimeProfile, AgentType, Theme } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -185,7 +185,7 @@ export function XTermView({
       .catch(() => undefined)
   }, [])
 
-  // estimativa conservadora do tamanho para nunca cortar o menu na viewport.
+  // Conservative size estimate so the menu never clips at the viewport edge.
   const showLinkActionsMenu = useCallback(
     (event: MouseEvent, link: DetectedTerminalLink) => {
       event.preventDefault()

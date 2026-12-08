@@ -1,8 +1,8 @@
 import { Check, Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
-import { writeClipboardText, type RemoteControlInfo, type TailscaleStatus } from '../../lib/tauri'
 import type { useT } from '../../lib/i18n'
+import { type RemoteControlInfo, type TailscaleStatus, writeClipboardText } from '../../lib/tauri'
 import type { Preferences } from '../../lib/types'
 import { Dropdown } from '../ui/Dropdown'
 import styles from './RemoteControlSettingsFields.module.css'

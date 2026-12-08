@@ -213,7 +213,7 @@ export function terminalLinkRange(
   }
 }
 
-/** Monta o `ILink` do xterm a partir de um link detectado, com o handler de menu. */
+/** Builds the xterm `ILink` for a detected link, with its menu handler. */
 export function makeXtermLink(
   logicalLineStart: number,
   columns: number,

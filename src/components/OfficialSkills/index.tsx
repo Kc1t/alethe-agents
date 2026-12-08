@@ -1,5 +1,5 @@
 import { Download, ExternalLink, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { agentLabel } from '../../lib/agentProviders'
 import { useT } from '../../lib/i18n'
@@ -37,10 +37,10 @@ export function OfficialSkillsForProject({ projectPath }: { projectPath: string 
   const [catalog, setCatalog] = useState<BundledSkill[] | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const next = await skillsCatalog(projectPath).catch(() => [])
     if (mountedRef.current) setCatalog(next)
-  }
+  }, [projectPath])
 
   useEffect(() => {
     mountedRef.current = true
@@ -48,7 +48,7 @@ export function OfficialSkillsForProject({ projectPath }: { projectPath: string 
     return () => {
       mountedRef.current = false
     }
-  }, [projectPath])
+  }, [load])
 
   const failedBody = (failed: BundledSkillAgent[]) =>
     failed.map((entry) => `${agentLabel(entry.agent)}: ${entry.error}`).join(' · ')

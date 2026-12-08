@@ -1,6 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, memo, Suspense, useEffect, useRef } from 'react'
 import { Group as PanelGroup, Panel, Separator, usePanelRef } from 'react-resizable-panels'
 
 import styles from './App.module.css'
@@ -17,11 +17,9 @@ import { MainMenu } from './components/MainMenu'
 import { AddBrowserModal } from './components/modals/AddBrowserModal'
 import { AddContentModal } from './components/modals/AddContentModal'
 import { AiUsageModal } from './components/modals/AiUsageModal'
-import { AuditModal } from './components/modals/AuditModal'
 import { EditGroupModal } from './components/modals/EditGroupModal'
 import { EditProjectModal } from './components/modals/EditProjectModal'
 import { FindJumpModal } from './components/modals/FindJumpModal'
-import { FsBrowserModal } from './components/modals/FsBrowserModal'
 import { HandoffModal } from './components/modals/HandoffModal'
 import { McpIntroModal } from './components/modals/McpIntroModal'
 import { McpManagerModal } from './components/modals/McpManagerModal'
@@ -30,26 +28,20 @@ import { NewProjectModal } from './components/modals/NewProjectModal'
 import { NewSubTabModal } from './components/modals/NewSubTabModal'
 import { NewTerminalModal } from './components/modals/NewTerminalModal'
 import { OnboardingModal } from './components/modals/OnboardingModal'
-import { PluginMarketplaceModal } from './components/modals/PluginMarketplaceModal'
-import { PreferencesModal } from './components/modals/PreferencesModal'
 import { ProfilesModal } from './components/modals/ProfilesModal'
 import { ProjectGridModal } from './components/modals/ProjectGridModal'
 import { RecentChatsModal } from './components/modals/RecentChatsModal'
-import { RemoteControlModal } from './components/modals/RemoteControlModal'
 import { ResetCreditModal } from './components/modals/ResetCreditModal'
 import { SuspendGroupModal } from './components/modals/SuspendGroupModal'
-import { SyncModal } from './components/modals/SyncModal'
 import { ThemePickerModal } from './components/modals/ThemePickerModal'
 import { TopbarSettingsModal } from './components/modals/TopbarSettingsModal'
 import { UpdateModal } from './components/modals/UpdateModal'
 import { WelcomeModal } from './components/modals/WelcomeModal'
-import { WhatsNewModal } from './components/modals/WhatsNewModal'
-import { ProjectSidebar } from './components/ProjectSidebar'
-import { RightSidebar } from './components/RightSidebar'
-import { TitleBar } from './components/TitleBar'
-import { TokenHud } from './components/TokenHud'
+import { ProjectSidebar as ProjectSidebarView } from './components/ProjectSidebar'
+import { RightSidebar as RightSidebarView } from './components/RightSidebar'
+import { TitleBar as TitleBarView } from './components/TitleBar'
 import { AsciiEffect } from './components/ui/ascii-effect'
-import { WorkspaceView } from './components/WorkspaceView'
+import { WorkspaceView as WorkspaceViewRegion } from './components/WorkspaceView'
 import { useAgentBrowserOffers } from './hooks/useAgentBrowserOffers'
 import { useAgentHookBridge } from './hooks/useAgentHookBridge'
 import { useAgentsSidebarAutoOpen } from './hooks/useAgentsSidebarAutoOpen'
@@ -66,7 +58,7 @@ import { usePlaybooksSync } from './hooks/usePlaybooksSync'
 import { useRemoteControlService } from './hooks/useRemoteControlService'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
-import { useWorkersOnScreen } from './hooks/useWorkersOnScreen'
+import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { startActivityTracker } from './lib/activityTracker'
 import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
@@ -76,7 +68,7 @@ import { intlLocale, translate, useT } from './lib/i18n'
 import { applyLegacyPluginMigrations } from './lib/plugins'
 import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebarPanelState'
 import { setMaxConcurrentSpawns } from './lib/spawnQueue'
-import { ghosttyKillAll, setWindowOpacity, setWslIntegrationEnabled } from './lib/tauri'
+import { setWindowOpacity, setWslIntegrationEnabled } from './lib/tauri'
 import {
   getLastCrashReport,
   orchestratorDefaultRuleSets,
@@ -89,9 +81,6 @@ import { useSidebarViews } from './lib/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
-const AgentCanvasPOC = lazy(() =>
-  import('./components/AgentCanvasPOC').then((module) => ({ default: module.AgentCanvasPOC })),
-)
 const HomeView = lazy(() =>
   import('./components/HomeView').then((module) => ({ default: module.HomeView })),
 )
@@ -105,6 +94,32 @@ const MemoryAnalyticsModal = lazy(() =>
     default: module.MemoryAnalyticsModal,
   })),
 )
+const AuditModal = lazy(() =>
+  import('./components/modals/AuditModal').then((module) => ({ default: module.AuditModal })),
+)
+const FsBrowserModal = lazy(() =>
+  import('./components/modals/FsBrowserModal').then((module) => ({ default: module.FsBrowserModal })),
+)
+const PluginMarketplaceModal = lazy(() =>
+  import('./components/modals/PluginMarketplaceModal').then((module) => ({ default: module.PluginMarketplaceModal })),
+)
+const PreferencesModal = lazy(() =>
+  import('./components/modals/PreferencesModal').then((module) => ({ default: module.PreferencesModal })),
+)
+const RemoteControlModal = lazy(() =>
+  import('./components/modals/RemoteControlModal').then((module) => ({ default: module.RemoteControlModal })),
+)
+const SyncModal = lazy(() =>
+  import('./components/modals/SyncModal').then((module) => ({ default: module.SyncModal })),
+)
+const WhatsNewModal = lazy(() =>
+  import('./components/modals/WhatsNewModal').then((module) => ({ default: module.WhatsNewModal })),
+)
+
+const TitleBar = memo(TitleBarView)
+const ProjectSidebar = memo(ProjectSidebarView)
+const WorkspaceView = memo(WorkspaceViewRegion)
+const RightSidebar = memo(RightSidebarView)
 
 const LEFT_SIDEBAR_MIN_PX = 220
 const LEFT_SIDEBAR_MAX_PX = 380
@@ -220,7 +235,6 @@ export default function App() {
   useCodexSessionBridge()
   useOpenRouterUsage()
   useAgentsSidebarAutoOpen()
-  useWorkersOnScreen()
   useCliOpenRequests(hydrated)
 
   useEffect(() => {
@@ -234,12 +248,6 @@ export default function App() {
   useRouter9AutoStart(hydrated)
   useAiMemoryAutoStart(hydrated)
   useCloudSync(hydrated, activeProfileId)
-
-  useEffect(() => {
-    void ghosttyKillAll().catch(() => {
-      /* No-op on unsupported platforms. */
-    })
-  }, [])
 
   useEffect(() => {
     resumeAgentCanvasMirror()
@@ -447,7 +455,7 @@ export default function App() {
         if (!cancelled) useUiStore.getState().setUpdateInfo(info)
       })
       .catch((error) => {
-        console.error('[update] checagem de fundo falhou:', error)
+        console.error('[update] background check failed:', error)
       })
     return () => {
       cancelled = true
@@ -592,8 +600,6 @@ export default function App() {
                     <HomeView />
                   ) : activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED ? (
                     <AgentSandbox />
-                  ) : activeView === 'agentCanvas' ? (
-                    <AgentCanvasPOC />
                   ) : (
                     <WorkspaceView />
                   )}
@@ -677,6 +683,7 @@ export default function App() {
           ) : null}
         </PanelGroup>
       </div>
+      <WorkersOnScreenBridge />
       <FocusOverlay />
       <GsdSyncActivityView />
       <LinkViewerOverlay />
@@ -687,15 +694,27 @@ export default function App() {
         <NewGroupModal />
         <EditGroupModal />
         <EditProjectModal />
-        <NewTerminalModal />
+        {openModal === 'newTerminal' ? <NewTerminalModal /> : null}
         <AddContentModal />
         <AddBrowserModal />
         <NewSubTabModal />
-        <PreferencesModal />
-        <PluginMarketplaceModal />
-        <ProfilesModal />
-        <SyncModal />
-        <FindJumpModal />
+        {openModal === 'preferences' ? (
+          <Suspense fallback={null}>
+            <PreferencesModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'pluginMarketplace' ? (
+          <Suspense fallback={null}>
+            <PluginMarketplaceModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'profiles' ? <ProfilesModal /> : null}
+        {openModal === 'sync' ? (
+          <Suspense fallback={null}>
+            <SyncModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'findJump' ? <FindJumpModal /> : null}
         <OnboardingModal />
         <WelcomeModal />
         {openModal === 'layoutDesigner' ? (
@@ -703,7 +722,7 @@ export default function App() {
             <LayoutDesignerModal />
           </Suspense>
         ) : null}
-        <SuspendGroupModal />
+        {openModal === 'suspendGroup' ? <SuspendGroupModal /> : null}
         <ProjectGridModal />
         <ResetCreditModal />
         {openModal === 'memoryAnalytics' ? (
@@ -715,18 +734,33 @@ export default function App() {
         <TopbarSettingsModal />
         <AiUsageModal />
         <UpdateModal />
-        <WhatsNewModal />
-        <RecentChatsModal />
-        <HandoffModal />
+        {openModal === 'whatsNew' ? (
+          <Suspense fallback={null}>
+            <WhatsNewModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'recentChats' ? <RecentChatsModal /> : null}
+        {openModal === 'handoff' ? <HandoffModal /> : null}
         <McpManagerModal />
         <ContributedModals />
         <McpIntroModal />
-        <RemoteControlModal />
-        <AuditModal />
-        <FsBrowserModal />
+        {openModal === 'remoteControl' ? (
+          <Suspense fallback={null}>
+            <RemoteControlModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'audit' ? (
+          <Suspense fallback={null}>
+            <AuditModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'fsBrowser' ? (
+          <Suspense fallback={null}>
+            <FsBrowserModal />
+          </Suspense>
+        ) : null}
       </ErrorBoundary>
       <InAppNotifications />
-      {activeView === 'agentCanvas' ? <TokenHud /> : null}
     </>
   )
 }

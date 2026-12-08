@@ -2,12 +2,11 @@ import { useMemo } from 'react'
 
 import { useProjectsStore } from '../stores/projectsStore'
 import {
-  sidebarTabContributions,
-  useContributions,
   type SidebarSide,
   type SidebarTabContribution,
+  sidebarTabContributions,
+  useContributions,
 } from './plugins'
-
 import { resolveViewSide, type ViewPlacements } from './plugins/placement'
 
 export { resolveViewSide, type ViewPlacements }

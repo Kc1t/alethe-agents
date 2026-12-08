@@ -62,8 +62,6 @@ export function createCloseCoordinator(deps: CloseCoordinatorDependencies): {
       deps.onFailure?.('persist', error)
     }
 
-    // ("cannot move state from Destroyed") no meio do teardown, abortando o
-
     try {
       await quitWithTimeout()
       return

@@ -77,6 +77,7 @@ vi.mock('../../stores/agentCanvasStore', () => ({
   useAgentCanvasStore: (select: (state: unknown) => unknown) => select({ nodes: [] }),
 }))
 vi.mock('../../stores/nodeCostStore', () => ({
+  useNodeCostPolling: () => {},
   useNodeCostStore: Object.assign(
     (select: (state: unknown) => unknown) => select({ byNodeId: {} }),
     {

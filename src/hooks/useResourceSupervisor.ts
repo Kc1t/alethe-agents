@@ -17,6 +17,7 @@ import { clearAllTtlCaches } from '../lib/ttlCache'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { useUiStore } from '../stores/uiStore'
+import { startVisibleInterval } from './usePolling'
 
 const SAMPLE_INTERVAL_MS = 5_000
 const MEMORY_WARNING_INTERVAL_MS = 120_000
@@ -214,10 +215,10 @@ export function useResourceSupervisor(hydrated: boolean): void {
     })
 
     void tick()
-    const interval = window.setInterval(() => void tick(), SAMPLE_INTERVAL_MS)
+    const stopSampling = startVisibleInterval(() => void tick(), SAMPLE_INTERVAL_MS)
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      stopSampling()
       for (const unlisten of unlisteners) unlisten()
     }
   }, [hydrated])

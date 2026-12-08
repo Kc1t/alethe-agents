@@ -113,7 +113,7 @@ export async function worktreeFetchBranch(repo: string, agentId: string): Promis
   await invoke('worktree_fetch_branch', { repo, agentId })
 }
 
-/** Trava administrativamente um worktree (`git worktree lock`) — ver `adminLockReason` em `OrphanWorktree`. */
+/** Administratively locks a worktree (`git worktree lock`); see `adminLockReason` in `OrphanWorktree`. */
 export async function worktreeLock(repo: string, agentId: string, reason?: string): Promise<void> {
   await invoke('worktree_lock', { repo, agentId, reason })
 }

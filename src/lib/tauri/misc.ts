@@ -272,7 +272,7 @@ export type EventBusPayload = {
   correlation_id: string
   task_id: string | null
   agent_id: string | null
-  data: Record<string, any>
+  data: Record<string, unknown>
 }
 
 export type MetricData = {

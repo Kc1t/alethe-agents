@@ -2,13 +2,13 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import {
   beginCodexInitialPrompt,
   finishCodexInitialPrompt,
   markCodexInitialPromptPasted,
   pendingCodexInitialPrompt,
 } from '../../lib/agentPromptDelivery'
+import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import {
   resetCodexSessionTrackingForTests,
@@ -109,9 +109,18 @@ vi.mock('@xterm/xterm', () => ({
 vi.mock('@xterm/addon-fit', () => ({
   FitAddon: class {
     fit() {}
+    proposeDimensions() {
+      return undefined
+    }
   },
 }))
 vi.mock('@xterm/addon-search', () => ({ SearchAddon: class {} }))
+vi.mock('@xterm/addon-webgl', () => ({
+  WebglAddon: class {
+    onContextLoss() {}
+    dispose() {}
+  },
+}))
 vi.mock('@xterm/addon-unicode11', () => ({ Unicode11Addon: class {} }))
 vi.mock('../../lib/ptyVisibility', () => ({ usePtyPanelVisible: () => pane.visible }))
 vi.mock('../../lib/tauri', async (importOriginal) => ({

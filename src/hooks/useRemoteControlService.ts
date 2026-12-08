@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 
+import { translate } from '../lib/i18n'
+import { openRemoteAgent } from '../lib/remoteOpenAgent'
 import {
   listenRemoteAutoDisabled,
   listenRemoteMessages,
@@ -12,8 +14,6 @@ import {
   setRemoteControlSessionExpiry,
   setRemoteControlShellInput,
 } from '../lib/tauri'
-import { translate } from '../lib/i18n'
-import { openRemoteAgent } from '../lib/remoteOpenAgent'
 import { flushProjectsState, useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 

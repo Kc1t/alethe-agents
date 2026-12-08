@@ -22,7 +22,6 @@ import {
   useGsdSyncSessions,
 } from '../../hooks/useGsdSyncSessions'
 import { useT } from '../../lib/i18n'
-import { formatShortcut } from '../../lib/platform'
 import { type PlanningStatus, readPlanningStatus } from '../../lib/tauri'
 import { TODO_TITLE_MAX_LENGTH } from '../../lib/todos'
 import type { Terminal, TodoItem } from '../../lib/types'
@@ -568,7 +567,7 @@ export function TodoSidebar() {
             placeholder={t('todo.addPlaceholder')}
             aria-label={t('todo.addPlaceholder')}
           />
-          <kbd className={styles.composerShortcut}>{formatShortcut('Ctrl+N')}</kbd>
+          <kbd className={styles.composerShortcut}>Ctrl+N</kbd>
         </div>
         {composerExpanded ? (
           <div className={styles.composerDetails}>

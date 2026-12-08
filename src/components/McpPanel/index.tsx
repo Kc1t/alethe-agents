@@ -1,13 +1,13 @@
 import { Link2, Lock, Plug, Plus, RefreshCw, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { agentLabel } from '../../lib/agentProviders'
 import { useT } from '../../lib/i18n'
 import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp'
 import { groupSkillsByName, matchesSkillQuery } from '../../lib/skills'
-import type { SkillAgentSnapshot } from '../../lib/tauri'
 import { scanSkills, subscribeSkillScans } from '../../lib/skillsScan'
+import type { SkillAgentSnapshot } from '../../lib/tauri'
 import type { AgentType, McpAgent, McpAgentSnapshot, McpScope } from '../../lib/types'
-import { agentLabel } from '../../lib/agentProviders'
 import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../lib/types'
 import { useMcpStore } from '../../stores/mcpStore'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -15,9 +15,9 @@ import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
 import { AgentIcon } from '../icons/AgentIcons'
 import controls from '../modals/controls.module.css'
+import styles from './McpPanel.module.css'
 import { ScopeSwitch } from './ScopeSwitch'
 import { ServerRow } from './ServerRow'
-import styles from './McpPanel.module.css'
 
 type View = 'servers' | 'skills'
 
@@ -77,18 +77,21 @@ export function McpPanel() {
 
   useEffect(() => subscribeSkillScans(setSkills), [])
 
-  const keepsAgent = (agents: string[]) =>
-    agentFilter.length === 0 || agentFilter.some((agent) => agents.includes(agent))
+  const keepsAgent = useCallback(
+    (agents: string[]) =>
+      agentFilter.length === 0 || agentFilter.some((agent) => agents.includes(agent)),
+    [agentFilter],
+  )
 
   const groups = useMemo(() => groupServersByName(snapshots), [snapshots])
   const visibleServers = useMemo(
     () => groups.filter((group) => matchesQuery(group, term) && keepsAgent(group.agents)),
-    [groups, term, agentFilter],
+    [groups, term, keepsAgent],
   )
   const skillGroups = useMemo(() => groupSkillsByName(skills ?? []), [skills])
   const visibleSkills = useMemo(
     () => skillGroups.filter((group) => matchesSkillQuery(group, term) && keepsAgent(group.agents)),
-    [skillGroups, term, agentFilter],
+    [skillGroups, term, keepsAgent],
   )
 
   const diagnostics: Diagnostic[] = snapshots

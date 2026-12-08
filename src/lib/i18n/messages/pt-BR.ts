@@ -813,10 +813,6 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.terminalTheme': 'Tema do terminal',
   'prefs.terminalThemeDesc':
     'Use o tema da interface ou escolha uma paleta exclusiva para terminais.',
-  'prefs.nativeTerminalMacos': 'Terminal nativo (Ghostty)',
-  'prefs.nativeTerminalMacosDesc':
-    'Use o mecanismo Ghostty integrado (renderização por GPU) em vez do terminal interno. Experimental. Reabra os terminais após alterar esta opção.',
-  'prefs.nativeTerminalMacosEnable': 'Habilitar terminal nativo (macOS)',
   'prefs.resourcePolicy': 'Monitoramento de memória',
   'prefs.resourcePolicyDesc':
     'Mostra o consumo real do app e do Windows sem fechar nem estacionar runtimes automaticamente.',
@@ -1342,6 +1338,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.cliUnsupported': 'O comando de terminal não está disponível nesta plataforma.',
   'prefs.spotify': 'Spotify',
   'prefs.spotifyDesc': 'Configure o aplicativo do Spotify usado no widget Now Playing.',
+  'prefs.spotifyClientId': 'Client ID',
+  'prefs.spotifyClientSecret': 'Client Secret',
   'prefs.discordPresence': 'Rich Presence do Discord',
   'prefs.discordPresenceEnabled': 'Ativado',
   'prefs.discordPresenceDisabled': 'Desativado',
@@ -1509,6 +1507,20 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v177.note1':
+    'Mais fluido no Windows: os terminais renderizam pela GPU, a janela re-renderiza bem menos enquanto os agentes trabalham e o uso de CPU parado caiu cerca de um terço.',
+  'whatsNew.v177.note2':
+    'Inicialização mais rápida: a manutenção em segundo plano roda depois que a janela abre, e o renderizador de diagramas e os diálogos raros só carregam quando usados.',
+  'whatsNew.v177.note3':
+    'Fechar um terminal é quase instantâneo, e abrir PRs ou diffs não trava mais a janela.',
+  'whatsNew.v177.note4':
+    'O botão "Atualização disponível" volta a instalar as atualizações.',
+  'whatsNew.v177.note5':
+    'O login no Alethe Cloud com GitHub voltou a funcionar.',
+  'whatsNew.v177.note6':
+    'O alívio de pouca memória voltou a funcionar, e janelas de console não piscam mais no Windows.',
+  'whatsNew.v177.note7':
+    'O macOS agora tem um app nativo próprio: Alethe for macOS.',
   'whatsNew.v176.note1':
     'Barra de título no Windows e no Linux: minimizar, maximizar e fechar não são mais cortados com a janela estreita ou a barra lateral direita fechada; os indicadores que não cabem somem inteiros, em vez de aparecer pela metade.',
   'whatsNew.v175.note1':
@@ -1645,6 +1657,18 @@ export const ptBR: Record<MessageKey, string> = {
   'agentsPanel.emptyBody':
     'Os workers que o planner delega, e seus subagentes, aparecem aqui enquanto rodam.',
   'agentsPanel.expand': 'Abrir o board de orquestração completo',
+  'agentsPanel.clearHistory': 'Limpar agentes finalizados',
+  'agentsPanel.cleared': '{count} agentes finalizados removidos',
+  'agentsPanel.nothingToClear': 'Nenhum agente finalizado para limpar',
+  'agentsPanel.clearFailed': 'Não foi possível limpar o histórico',
+  'agentsPanel.settings': 'Configurações dos agentes',
+  'agentsPanel.more': 'Mais ações',
+  'agentsPanel.openOnBoard': 'Abrir no board',
+  'agentsPanel.resume': 'Retomar',
+  'agentsPanel.copyPrompt': 'Copiar prompt',
+  'agentsPanel.copyId': 'Copiar id do worker',
+  'agentsPanel.copied': 'Copiado',
+  'agentsPanel.restartFailed': 'Não foi possível reiniciar o agente',
 
   /* ---- home ---- */
   'home.agentHeroTitle': 'iniciar sessão de agents',
@@ -2488,6 +2512,8 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.sidebar.deleteTerminal': 'Apagar terminal',
   'ui.sidebar.confirmDeleteTerminal': 'Apagar terminal "{name}"?',
   'ui.sidebar.designWorkspaceLayout': 'Desenhar layout da workspace',
+  'ui.sidebar.layoutWorkspace': 'Workspace',
+  'ui.titlebar.agentPlanning': 'Planejamento de agentes',
   'ui.sidebar.designLayoutShort': 'Desenhar layout',
   'ui.sidebar.editGrid': 'editar grid',
   'ui.sidebar.scopeProject': 'Projeto',
@@ -2560,101 +2586,14 @@ export const ptBR: Record<MessageKey, string> = {
   'ws.dragEdgeHint': 'Arraste pra redimensionar · duplo clique preenche o espaço vazio',
   'ws.fillFreeSpace': 'Preencher o espaço vazio',
   'ws.addPaneHere': 'Novo terminal neste projeto',
-  'ws.turns': '{count} turno(s)',
-  'ws.task': 'tarefa',
-  'ws.feedToolCalls': 'feed · {count} tool call(s)',
-  'ws.noToolCallYet': 'nenhuma tool call ainda',
-  'ws.result': 'resultado',
-  'ws.external': 'externo',
-  'ws.installed': 'instalado',
-  'ws.installAgent': 'Instalar agent',
-  'ws.installAgentName': 'Instalar {name}',
-  'ws.confirmOverwriteForeignAgent':
-    'Já existe um agent "{name}" neste projeto que NÃO foi criado pelo Alethe. Sobrescrever?',
-  'ws.confirmRemoveAgent': 'Remover o agent "{name}" do projeto?',
-  'ws.confirmRemoveForeignAgent':
-    'O agent "{name}" NÃO foi criado pelo Alethe. Remover mesmo assim?',
-  'ws.moreToolCalls': '+{count} tool calls — clique pra ver tudo',
-  'ws.back': 'voltar',
-  'ws.agentCanvasPoc': 'agent canvas — poc',
   'ws.usagePillTitle':
     'uso 5h do Claude · reset em {reset}\nclique pra forçar o fallback codex (teste)',
-  'ws.now': 'agora',
   'ws.claude5h': 'claude 5h {pct}%',
   'ws.codex5h': 'codex 5h {pct}%',
-  'ws.codexWeek': 'codex semana {pct}%',
-  'ws.usagePanelOpen': 'Stats de uso (Claude / Codex)',
   'ws.usage5hLabel': '5h',
-  'ws.usageWeekLabel': '7 dias',
   'ws.usageOpusLabel': 'opus 7d',
   'ws.usageModelLabel': '{model} 7d',
-  'ws.usageStatus': 'status',
-  'ws.usageOk': 'ok',
-  'ws.usageLimited': 'limite atingido',
   'ws.usageCredits': 'créditos',
-  'ws.usageNoClaude': 'Sem uso do Claude — sem token?',
-  'ws.usageNoCodex': 'Codex não conectado',
-  'ws.forceCodexFallback': 'Forçar fallback codex',
-  'ws.runningDone': '{running} running · {done} done',
-  'ws.tokens': 'tok',
-  'ws.sessionCostTitle': 'Custo da sessão · lead + agents · {tokens} tokens',
-  'ws.tasksTitle': 'tasks',
-  'ws.taskPending': 'pendente',
-  'ws.taskInProgress': 'em progresso',
-  'ws.taskCompleted': 'concluída',
-  'ws.costBreakdown': 'custo · {usd} · {tokens} tokens',
-  'ws.savedRouting': 'economizou ~{usd}',
-  'ws.savingsTitle': 'Economia estimada por rotear trabalho pra modelos mais baratos que o lead',
-  'ws.budgetTitle':
-    'Teto de orçamento da sessão (USD). O lead é instruído a ficar abaixo e pausar antes de estourar.',
-  'ws.budgetPlaceholder': 'teto $',
-  'ws.budgetBanner': 'Orçamento: {spent} de {cap} ({pct}%) — o lead pausa antes de estourar o teto',
-  'ws.zoomIn': 'Mais zoom',
-  'ws.zoomOut': 'Menos zoom',
-  'ws.zoomFit': 'Encaixar a árvore na área',
-  'ws.workerCapTitle': 'Limite de workers atingido',
-  'ws.workerCapBody':
-    'Recusei um worker real novo — já tem {max} rodando. O lead deve usar subagents in-process.',
-  'ws.waitingHooks': 'aguardando hooks em {endpoint}',
-  'ws.workerManual': 'manual',
-  'ws.openNewCodexTerminal': 'Abrir um terminal codex novo (PTY real)',
-  'ws.clearCanvas': 'Limpar canvas',
-  'ws.library': 'biblioteca',
-  'ws.collapseLibrary': 'Recolher biblioteca',
-  'ws.libraryHint': 'arrasta pro control plane ou clica pra instalar',
-  'ws.openAgentLibrary': 'Abrir biblioteca de agents',
-  'ws.fallbackBanner': 'Claude {pct}% · reset {reset} — codex assumindo trabalho pesado',
-  'ws.workerFallbackManual': 'fallback manual',
-  'ws.leadTeam': 'lead · {team}',
-  'ws.controlPlane': 'control plane',
-  'ws.claudeMainSession': 'claude code · sessão principal',
-  'ws.removeFromProject': 'Remover do projeto',
-  'ws.removeAgent': 'Remover {name}',
-  'ws.openTerminal': 'abrir terminal',
-  'ws.noSubagentYet': 'nenhum subagent ainda — manda o prompt de teste no terminal abaixo:',
-  'ws.copied': 'copiado!',
-  'ws.copy': 'copiar',
-  'ws.agentsChangedRestart': 'agents mudaram — reinicia o claude ↻',
-  'ws.permissionsChangedRestart': 'modo de permissão mudou — reinicia o claude ↻',
-  'ws.permissionsAsk': 'permissões: perguntar',
-  'ws.permissionsBypass': 'permissões: ignorar',
-  'ws.permissionsAskTitle':
-    'Os agentes perguntam antes de executar comandos ou editar arquivos. Um worker em segundo plano não tem a quem perguntar, então o que precisa de aprovação é recusado. Clique para alterar.',
-  'ws.permissionsBypassTitle':
-    'Os agentes executam comandos e editam arquivos sem perguntar. Clique para alterar.',
-  'ws.workerAskRefused':
-    'Modo perguntar: ninguém podia aprovar este worker, então qualquer ação que precisava de aprovação foi recusada. Altere o modo em Preferências → Terminal e agentes.',
-  'ws.exitedCode': 'encerrado (code {code})',
-  'ws.economyModeTitle':
-    'Modo economia: escreve/remove agents Haiku e codex-executor em .claude/agents/ da pasta',
-  'ws.economy': 'economia',
-  'ws.on': 'on',
-  'ws.off': 'off',
-  'ws.restartClaudeTitle': 'Reinicia a sessão do claude (recarrega agents e hooks)',
-  'ws.generatingHooksSettings': 'gerando settings dos hooks…',
-  'ws.codexWorker': 'codex worker',
-  'ws.killCodexWorker': 'Matar este codex worker',
-  'ws.closeKeepCodexRunning': 'Fechar (mantém o codex rodando em background)',
 
   /* ---- diff pane ---- */
   'diff.loading': 'Carregando diff...',
@@ -2909,7 +2848,6 @@ export const ptBR: Record<MessageKey, string> = {
   'git.initOffer.failedTitle': 'Não foi possível inicializar o Git',
   'git.initOffer.failedBody': 'Erro: {error}',
   'ws.exitPaneFullscreen': 'Sair do fullscreen',
-  'ws.hooksSettingsFailed': 'Falha ao gerar settings dos hooks: {message}',
 
   /* ---- xterm link actions ---- */
   'xterm.linkMenu': 'Ações do link',
@@ -2993,14 +2931,7 @@ export const ptBR: Record<MessageKey, string> = {
   'notif.limitResetBody': '{agent} — limite {window} liberado',
 
   /* ---- token HUD ---- */
-  'hud.title': 'Gasto ao vivo',
-  'hud.total': 'Total',
-  'hud.tokens': 'tokens',
-  'hud.noCost': 'sem preço',
   'hud.empty': 'Nenhum agente rodando',
-  'hud.collapse': 'Recolher',
-  'hud.expand': 'Abrir painel de gasto',
-  'hud.agentsRunning': '{count} agentes',
 
   /* ---- crash watch ---- */
   'crash.uncleanTitle': 'O Alethe fechou sozinho',
@@ -3406,6 +3337,7 @@ export const ptBR: Record<MessageKey, string> = {
   'multiAgent.removeEnvFailed': 'Não foi possível excluir o ambiente do agente',
   'multiAgent.createEnvFailed': 'Não foi possível criar o ambiente do agente',
   'imageInput.previewTitle': 'Prévia da foto/ícone',
+  'imageInput.previewAlt': 'Prévia do ícone',
   'imageInput.defaultTitle': 'Foto padrão',
   'projects.loadFailedTitle': 'Não foi possível carregar seus projetos',
   'projects.loadFailedBody':

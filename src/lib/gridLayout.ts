@@ -330,7 +330,7 @@ export function gridTrackStyle(layout: GridLayout): CSSProperties {
   }
 }
 
-/** CSS style pro container do grid. */
+/** CSS style for the grid container. */
 export function gridContainerStyle(layout: GridLayout): CSSProperties {
   return {
     display: 'grid',

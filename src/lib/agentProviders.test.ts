@@ -4,6 +4,7 @@ import {
   agentAccentToken,
   agentAccentVar,
   agentLabel,
+  type AgentProviderContribution,
   agentProviderContributions,
   allAgentTypes,
   findAgentProvider,
@@ -13,7 +14,6 @@ import {
   parseAgentType,
   resolveAgentCliCommand,
   resolveUnrestrictedFlag,
-  type AgentProviderContribution,
 } from './agentProviders'
 import type { Disposable } from './plugins/types'
 

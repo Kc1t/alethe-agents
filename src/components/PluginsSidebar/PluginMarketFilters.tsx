@@ -1,9 +1,10 @@
 import { Search } from 'lucide-react'
+
 import { useT } from '../../lib/i18n'
 import type {
-  PluginMarketStatus,
-  PluginMarketSource,
   PluginMarketSort,
+  PluginMarketSource,
+  PluginMarketStatus,
 } from '../../lib/pluginMarket'
 import styles from './PluginsSidebar.module.css'
 
