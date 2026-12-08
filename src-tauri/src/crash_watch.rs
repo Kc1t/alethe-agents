@@ -1,9 +1,4 @@
-//
-
-// marca `clean_exit:true`. Se o processo foi morto/crashou (OOM, taskkill, freeze
-
-// (≠ do record_frontend_error, que depende da UI viva).
-
+// Detects an unclean previous exit through a `clean_exit` marker in `last_session.json`.
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -14,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-const HEARTBEAT_SECS: u64 = 6;
+const HEARTBEAT_SECS: u64 = 30;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct SessionRecord {
@@ -56,7 +51,7 @@ fn write_record(rec: &SessionRecord) {
     let Some(path) = FILE.get() else {
         return;
     };
-    let Ok(json) = serde_json::to_vec_pretty(rec) else {
+    let Ok(json) = serde_json::to_vec(rec) else {
         return;
     };
     let tmp = path.with_extension("json.tmp");
@@ -86,15 +81,12 @@ fn append_unclean_log(dir: &Path, prev: &SessionRecord, orphans_reaped: usize) {
     }
 }
 
-/// novo `clean_exit:false` e sobe a thread de heartbeat.
 pub fn start(app: AppHandle) {
     let Ok(dir) = crate::logging::logs_dir(&app) else {
         return;
     };
     let _ = fs::create_dir_all(&dir);
     let path = dir.join("last_session.json");
-
-    // raro do Job Object (`pty::install_kill_on_close_guard`) ter falhado
 
     let prev_crash = fs::read(&path)
         .ok()

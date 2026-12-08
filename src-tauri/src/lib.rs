@@ -2,6 +2,7 @@ mod activity_stats;
 mod agent_cost;
 mod agent_events;
 mod agent_library;
+mod agent_voice;
 mod ai_memory;
 mod ai_memory_hooks;
 mod antigravity_sessions;
@@ -31,9 +32,6 @@ mod discord_presence;
 mod economy_agents;
 mod event_bus;
 mod filesystem;
-mod ghostty_bridge;
-#[cfg(all(target_os = "macos", ghostty_linked))]
-mod ghostty_ffi;
 mod git_control;
 mod github_pr;
 mod github_sync;
@@ -77,7 +75,6 @@ mod resources;
 mod router9;
 mod router9_remote;
 mod scheduler;
-mod agent_voice;
 mod secure_store;
 mod session_watcher;
 // The handoff it reports goes over D-Bus, which only the Linux build links (zbus).
@@ -85,12 +82,11 @@ mod session_watcher;
 mod single_instance_probe;
 mod skills;
 mod speech;
-mod speech_layout;
-mod speech_hub;
-mod speech_apple;
 mod speech_capture;
-mod speech_download;
 mod speech_cloud;
+mod speech_download;
+mod speech_hub;
+mod speech_layout;
 mod speech_vad;
 mod spotify;
 mod stats;
@@ -98,14 +94,11 @@ mod supervisor;
 mod telemetry;
 mod tts;
 mod tts_local;
-mod voice_providers;
-mod voice_servers;
 mod validation;
 mod voice_hud;
+mod voice_providers;
+mod voice_servers;
 mod webview_media;
-mod window_style;
-#[cfg(windows)]
-mod windows_webview;
 mod worktrees;
 mod wsl;
 
@@ -238,7 +231,6 @@ pub fn run() {
         .manage(codex_app_server_state)
         .manage(remote::hub())
         .manage(resource_supervisor)
-        .manage(ghostty_bridge::GhosttySurfaces::default())
         .manage(filesystem::FileWatchers::default())
         .manage(discord_presence::DiscordPresence::new())
         .manage(planning::PlanningWatchers::default())
@@ -272,11 +264,6 @@ pub fn run() {
         }));
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        builder = builder.plugin(tauri_nspanel::init());
-    }
-
     builder
         .setup(move |app| {
             #[cfg(debug_assertions)]
@@ -308,19 +295,22 @@ pub fn run() {
             logging::set_logs_dir(app.handle());
             if let Ok(dir) = paths::profile_data_dir(app.handle()) {
                 process_tree::set_roots_file_dir(dir);
-                let _ = process_tree::sweep_orphans_from_previous_session();
-                process_tree::start_orphan_sweeper();
             }
-            // Keep the terminal launcher available after installation.
-            #[cfg(not(debug_assertions))]
-            let _ = cli_shim::cli_shim_install();
-            // `alethe <path>` com o app fechado: guarda o alvo agora, o
-
+            let startup_app = app.handle().clone();
+            let _ = std::thread::Builder::new()
+                .name("alethe-startup-housekeeping".to_string())
+                .spawn(move || {
+                    pty::cleanup_orphan_scrollback(&startup_app);
+                    let _ = process_tree::sweep_orphans_from_previous_session();
+                    process_tree::start_orphan_sweeper();
+                    // Keep the terminal launcher available after installation.
+                    #[cfg(not(debug_assertions))]
+                    let _ = cli_shim::cli_shim_install();
+                    opencode_bridge::ensure_installed();
+                });
+            // `alethe <path>` launched while the app was closed: capture the target now.
             cli_launch::capture_cold_start(app.handle());
             event_bus::set_app_handle(app.handle().clone());
-            // Cantos arredondados no macOS (no-op nas outras plataformas). A
-
-            window_style::apply_rounded_corners(app.handle());
 
             crash_watch::start(app.handle().clone());
             resources::start(
@@ -329,11 +319,8 @@ pub fn run() {
                 Arc::clone(&resource_supervisor_for_setup),
             );
 
-            pty::cleanup_orphan_scrollback(app.handle());
             agent_events::start_listener(app.handle().clone());
 
-            // reporta working/idle real de volta pro Alethe (ver opencode_bridge.rs).
-            opencode_bridge::ensure_installed();
             session_watcher::start_watcher(app.handle().clone());
 
             // Multi-Agent & Telemetry Event Loops
@@ -341,10 +328,6 @@ pub fn run() {
             planning::start_planning_autocommit_loop();
             scheduler::start_scheduler_event_loop();
             supervisor::start_supervisor_event_loop();
-
-            // Resource Manager (memory pressure, policy engine, task scheduler)
-            resource_manager::start(app.handle().clone());
-
 
             Ok(())
         })
@@ -385,6 +368,7 @@ pub fn run() {
             orchestrator::orchestrator_job_diff,
             orchestrator::orchestrator_job_activity,
             orchestrator::orchestrator_cancel_job,
+            orchestrator::orchestrator_clear_finished,
             orchestrator::orchestrator_shell_output,
             orchestrator::orchestrator_shell_stop,
             orchestrator::orchestrator_shell_restart,
@@ -461,14 +445,6 @@ pub fn run() {
             pty::set_pty_visible,
             pty::resume_pty_output,
             pty::set_pty_priority,
-            ghostty_bridge::ghostty_spawn,
-            ghostty_bridge::ghostty_sync_frame,
-            ghostty_bridge::ghostty_set_hidden,
-            ghostty_bridge::ghostty_set_focus,
-            ghostty_bridge::ghostty_surface_exited,
-            ghostty_bridge::ghostty_kill,
-            ghostty_bridge::ghostty_kill_all,
-            ghostty_bridge::ghostty_debug_send_read,
             pty::list_pty_processes,
             resource_manager::get_resource_metrics,
             process_tree::get_pty_tree_info,
@@ -626,7 +602,6 @@ pub fn run() {
             speech::speech_stop_and_transcribe,
             speech::speech_transcribe_partial,
             speech::speech_transcribe,
-            speech::speech_native_locales,
             speech_hub::speech_hub_search,
             speech_hub::speech_hub_resolve,
             tts::tts_speak,
@@ -745,13 +720,17 @@ pub fn run() {
             skills::skills_remove_bundled,
             opencode_sessions::snapshot_opencode_sessions,
             opencode_sessions::opencode_export_session,
-            ping,
         ])
         .build(context)
         .expect("error while building alethe")
         .run(move |_app_handle, event| {
             // The hidden voice HUD must not keep the process alive once the main window closes.
-            if let tauri::RunEvent::WindowEvent { label, event: window_event, .. } = &event {
+            if let tauri::RunEvent::WindowEvent {
+                label,
+                event: window_event,
+                ..
+            } = &event
+            {
                 if exits_with_window(label, window_event)
                     && !EXIT_REQUESTED.load(std::sync::atomic::Ordering::SeqCst)
                 {
@@ -809,11 +788,6 @@ fn quit_app(app: tauri::AppHandle, sessions: tauri::State<'_, PtySessions>) {
     app.exit(0);
 }
 
-#[tauri::command]
-fn ping() -> &'static str {
-    "pong"
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -821,9 +795,18 @@ mod tests {
     #[test]
     fn only_destroying_the_main_window_exits() {
         assert!(exits_with_window("main", &tauri::WindowEvent::Destroyed));
-        assert!(!exits_with_window("voice-hud", &tauri::WindowEvent::Destroyed));
-        assert!(!exits_with_window("orchestration-x", &tauri::WindowEvent::Destroyed));
-        assert!(!exits_with_window("main", &tauri::WindowEvent::Focused(false)));
+        assert!(!exits_with_window(
+            "voice-hud",
+            &tauri::WindowEvent::Destroyed
+        ));
+        assert!(!exits_with_window(
+            "orchestration-x",
+            &tauri::WindowEvent::Destroyed
+        ));
+        assert!(!exits_with_window(
+            "main",
+            &tauri::WindowEvent::Focused(false)
+        ));
     }
 
     #[test]

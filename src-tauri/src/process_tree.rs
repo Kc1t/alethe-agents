@@ -3,9 +3,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
-use sysinfo::{Pid, ProcessesToUpdate, System};
+use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
-/// Mapeia ptyId → PID raiz do PTY (pwsh.exe / bash).
 static PTY_ROOTS: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
 
 static TREE_CACHE: OnceLock<Mutex<Option<(Instant, HashMap<u32, Vec<u32>>)>>> = OnceLock::new();
@@ -18,11 +17,13 @@ fn tree_cache() -> &'static Mutex<Option<(Instant, HashMap<u32, Vec<u32>>)>> {
     TREE_CACHE.get_or_init(|| Mutex::new(None))
 }
 
-fn build_parent_map(sys: &mut System) -> HashMap<u32, Vec<u32>> {
-    sys.refresh_processes(ProcessesToUpdate::All);
+fn refresh_identities(sys: &mut System, pids: ProcessesToUpdate<'_>) {
+    sys.refresh_processes_specifics(pids, ProcessRefreshKind::new());
+}
+
+fn parent_map_of(sys: &System) -> HashMap<u32, Vec<u32>> {
     let mut map: HashMap<u32, Vec<u32>> = HashMap::new();
     for (pid, process) in sys.processes() {
-        // contagem/kill de PTY tree e deixando spawn/kill bem mais lentos.
         if process.thread_kind().is_some() {
             continue;
         }
@@ -45,7 +46,8 @@ fn get_parent_map() -> HashMap<u32, Vec<u32>> {
         }
     }
     let mut sys = System::new();
-    let fresh = build_parent_map(&mut sys);
+    refresh_identities(&mut sys, ProcessesToUpdate::All);
+    let fresh = parent_map_of(&sys);
     *guard = Some((Instant::now(), fresh.clone()));
     fresh
 }
@@ -83,7 +85,7 @@ pub fn register_pty_root(pty_id: &str, pid: u32) {
         guard.insert(pty_id.to_string(), pid);
     }
     pty_jobs::attach(pty_id, pid);
-    persist_roots();
+    persist_roots_in_background();
 }
 
 pub fn unregister_pty(pty_id: &str) {
@@ -91,7 +93,7 @@ pub fn unregister_pty(pty_id: &str) {
         guard.remove(pty_id);
     }
     pty_jobs::release(pty_id);
-    persist_roots();
+    persist_roots_in_background();
 }
 
 // `taskkill /T` misses children whose parent already exited; job membership does not.
@@ -103,7 +105,9 @@ mod pty_jobs {
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, TerminateJobObject,
     };
-    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
+    };
 
     static JOBS: OnceLock<Mutex<HashMap<String, isize>>> = OnceLock::new();
 
@@ -112,11 +116,7 @@ mod pty_jobs {
     }
 
     fn take(pty_id: &str) -> Option<HANDLE> {
-        jobs()
-            .lock()
-            .ok()?
-            .remove(pty_id)
-            .map(|job| job as HANDLE)
+        jobs().lock().ok()?.remove(pty_id).map(|job| job as HANDLE)
     }
 
     pub fn attach(pty_id: &str, pid: u32) {
@@ -147,12 +147,14 @@ mod pty_jobs {
         }
     }
 
-    pub fn terminate(pty_id: &str) {
-        if let Some(job) = take(pty_id) {
-            unsafe {
-                TerminateJobObject(job, 1);
-                CloseHandle(job);
-            }
+    pub fn terminate(pty_id: &str) -> bool {
+        let Some(job) = take(pty_id) else {
+            return false;
+        };
+        unsafe {
+            let terminated = TerminateJobObject(job, 1) != 0;
+            CloseHandle(job);
+            terminated
         }
     }
 
@@ -166,7 +168,9 @@ mod pty_jobs {
 #[cfg(not(windows))]
 mod pty_jobs {
     pub fn attach(_pty_id: &str, _pid: u32) {}
-    pub fn terminate(_pty_id: &str) {}
+    pub fn terminate(_pty_id: &str) -> bool {
+        false
+    }
     pub fn release(_pty_id: &str) {}
 }
 
@@ -238,26 +242,46 @@ fn still_running(sys: &System, recorded: &PersistedRoot) -> bool {
         .unwrap_or(false)
 }
 
-/// Job Object (`pty::install_kill_on_close_guard`) tenha falhado silenciosamente
+static PERSIST_LOCK: Mutex<()> = Mutex::new(());
+
+fn persist_roots_in_background() {
+    if ROOTS_DIR.get().is_none() {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("alethe-pty-roots-persist".to_string())
+        .spawn(persist_roots);
+}
 
 fn persist_roots() {
     let Some(path) = roots_file_path() else {
         return;
     };
-    let snapshot = {
+    let _serialized = PERSIST_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let root_pids: Vec<u32> = {
         let Ok(guard) = roots().lock() else { return };
-        let mut sys = System::new();
-        sys.refresh_processes(ProcessesToUpdate::All);
-        let Some(owner) = identify(&sys, std::process::id()) else {
-            return;
-        };
-        PersistedRoots {
-            owner,
-            roots: guard
-                .values()
-                .filter_map(|&pid| identify(&sys, pid))
-                .collect(),
-        }
+        guard.values().copied().collect()
+    };
+    let own_pid = std::process::id();
+    let pids: Vec<Pid> = root_pids
+        .iter()
+        .copied()
+        .chain(std::iter::once(own_pid))
+        .map(Pid::from_u32)
+        .collect();
+    let mut sys = System::new();
+    refresh_identities(&mut sys, ProcessesToUpdate::Some(&pids));
+    let Some(owner) = identify(&sys, own_pid) else {
+        return;
+    };
+    let snapshot = PersistedRoots {
+        owner,
+        roots: root_pids
+            .into_iter()
+            .filter_map(|pid| identify(&sys, pid))
+            .collect(),
     };
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
@@ -271,16 +295,24 @@ fn persist_roots() {
     }
 }
 
-/// inteira de qualquer PID raiz ainda vivo cujo nome+start_time batam com o
-
-/// falhar silenciosamente, ou qualquer processo que tenha escapado dele).
+fn foreign_roots_files() -> Vec<PathBuf> {
+    let own = roots_file_path();
+    roots_files()
+        .into_iter()
+        .filter(|path| Some(path) != own.as_ref())
+        .collect()
+}
 
 pub fn sweep_orphans_from_previous_session() -> usize {
+    let files = foreign_roots_files();
+    if files.is_empty() {
+        return 0;
+    }
     let mut sys = System::new();
-    sys.refresh_processes(ProcessesToUpdate::All);
-    let parent_map = get_parent_map();
+    refresh_identities(&mut sys, ProcessesToUpdate::All);
+    let parent_map = parent_map_of(&sys);
     let mut killed_roots = 0;
-    for path in roots_files() {
+    for path in files {
         let Ok(bytes) = std::fs::read(&path) else {
             continue;
         };
@@ -312,13 +344,21 @@ pub fn sweep_orphans_from_previous_session() -> usize {
     killed_roots
 }
 
+const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
+const SWEEP_IDLE_INTERVAL: Duration = Duration::from_secs(300);
+
 /// Reaps registries whose owner dies after this instance has already started, which commonly
 /// happens while an installer replaces a running build.
 pub fn start_orphan_sweeper() {
     let _ = std::thread::Builder::new()
         .name("alethe-orphan-sweeper".to_string())
         .spawn(|| loop {
-            std::thread::sleep(Duration::from_secs(30));
+            let interval = if foreign_roots_files().is_empty() {
+                SWEEP_IDLE_INTERVAL
+            } else {
+                SWEEP_INTERVAL
+            };
+            std::thread::sleep(interval);
             let _ = sweep_orphans_from_previous_session();
         });
 }
@@ -331,7 +371,6 @@ pub fn get_pty_tree(pty_id: &str) -> Option<PtyTreeInfo> {
     let parent_map = get_parent_map();
     let (live_descendants, alive) = if let Some(root) = root_pid {
         let desc = collect_descendants(root, &parent_map);
-        // Inclui o root se ele ainda estiver vivo (aparece no parent_map)
         let root_alive = parent_map.contains_key(&root) || desc.iter().any(|&p| p == root);
         let alive = root_alive || !desc.is_empty();
         (desc, alive)
@@ -346,6 +385,7 @@ pub fn get_pty_tree(pty_id: &str) -> Option<PtyTreeInfo> {
     })
 }
 
+#[cfg(not(windows))]
 fn run_with_timeout(mut command: std::process::Command, timeout: Duration) {
     let Ok(mut child) = command.spawn() else {
         return;
@@ -366,51 +406,67 @@ fn run_with_timeout(mut command: std::process::Command, timeout: Duration) {
     }
 }
 
-/// Mata um PID (Windows via taskkill /F, Unix via SIGKILL). Descarta
-
-fn kill_pid(pid: u32) {
-    #[cfg(windows)]
-    {
-        let mut command = std::process::Command::new("taskkill");
-        command.args(["/F", "/PID", &pid.to_string()]);
-        command.stdout(std::process::Stdio::null());
-        command.stderr(std::process::Stdio::null());
-        crate::git_control::hide_console(&mut command);
-        run_with_timeout(command, Duration::from_secs(3));
-    }
-    #[cfg(not(windows))]
-    {
-        let mut command = std::process::Command::new("kill");
-        command.args(["-9", &pid.to_string()]);
-        command.stdout(std::process::Stdio::null());
-        command.stderr(std::process::Stdio::null());
-        run_with_timeout(command, Duration::from_secs(3));
+#[cfg(windows)]
+pub fn kill_pid(pid: u32) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
+    unsafe {
+        let process = OpenProcess(PROCESS_TERMINATE, 0, pid);
+        if process.is_null() {
+            return;
+        }
+        TerminateProcess(process, 1);
+        CloseHandle(process);
     }
 }
 
-pub fn kill_pty_tree(pty_id: &str) -> Result<Vec<u32>, String> {
-    pty_jobs::terminate(pty_id);
+#[cfg(not(windows))]
+pub fn kill_pid(pid: u32) {
+    let mut command = std::process::Command::new("kill");
+    command.args(["-9", &pid.to_string()]);
+    command.stdout(std::process::Stdio::null());
+    command.stderr(std::process::Stdio::null());
+    run_with_timeout(command, Duration::from_secs(3));
+}
+
+pub struct KilledTree {
+    pub pids: Vec<u32>,
+    pub by_job: bool,
+}
+
+pub fn kill_pty_tree(pty_id: &str) -> Result<KilledTree, String> {
+    let by_job = pty_jobs::terminate(pty_id);
     let root_pid = {
-        let guard = roots().lock().map_err(|_| "PTY roots lock poisoned")?;
-        guard.get(pty_id).copied()
+        let mut guard = roots().lock().map_err(|_| "PTY roots lock poisoned")?;
+        guard.remove(pty_id)
     };
     let root = root_pid.ok_or_else(|| format!("No root PID registered for PTY: {pty_id}"))?;
+    if by_job {
+        return Ok(KilledTree {
+            pids: vec![root],
+            by_job,
+        });
+    }
 
-    let parent_map = get_parent_map();
-    let mut all = collect_descendants(root, &parent_map);
-
-    all.reverse();
-    all.push(root);
-
-    for &pid in &all {
+    let mut pids = collect_descendants(root, &get_parent_map());
+    pids.reverse();
+    pids.push(root);
+    for &pid in &pids {
         kill_pid(pid);
     }
+    Ok(KilledTree { pids, by_job })
+}
 
-    if let Ok(mut guard) = roots().lock() {
-        guard.remove(pty_id);
+#[cfg(windows)]
+pub fn kill_tree_by_root(root: u32) {
+    let mut sys = System::new();
+    refresh_identities(&mut sys, ProcessesToUpdate::All);
+    let mut pids = collect_descendants(root, &parent_map_of(&sys));
+    pids.reverse();
+    pids.push(root);
+    for pid in pids {
+        kill_pid(pid);
     }
-
-    Ok(all)
 }
 
 #[tauri::command]
@@ -420,11 +476,9 @@ pub fn get_pty_tree_info(pty_id: String) -> Option<PtyTreeInfo> {
 
 #[tauri::command]
 pub async fn kill_pty_tree_cmd(pty_id: String) -> Result<Vec<u32>, String> {
-    // `kill_pty_tree` roda `taskkill`/`kill` por descendente, sequencial e
-
-    tokio::task::spawn_blocking(move || kill_pty_tree(&pty_id))
+    tokio::task::spawn_blocking(move || kill_pty_tree(&pty_id).map(|killed| killed.pids))
         .await
-        .map_err(|error| format!("kill_pty_tree_cmd: falha na task bloqueante: {error}"))?
+        .map_err(|error| format!("kill_pty_tree_cmd: blocking task failed: {error}"))?
 }
 
 #[cfg(test)]

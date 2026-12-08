@@ -1,12 +1,31 @@
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 const DEV_RUNTIMES: &[&str] = &[
-    "node", "bun", "deno", "python", "python3", "pythonw", "uv", "bash", "sh", "cmd", "pwsh",
-    "powershell", "java", "ruby", "php", "dotnet", "cargo", "go", "adb", "codex", "claude",
-    "opencode", "esbuild",
+    "node",
+    "bun",
+    "deno",
+    "python",
+    "python3",
+    "pythonw",
+    "uv",
+    "bash",
+    "sh",
+    "cmd",
+    "pwsh",
+    "powershell",
+    "java",
+    "ruby",
+    "php",
+    "dotnet",
+    "cargo",
+    "go",
+    "adb",
+    "codex",
+    "claude",
+    "opencode",
+    "esbuild",
 ];
 
 const MIN_UPTIME_SECS: u64 = 60;
@@ -77,10 +96,31 @@ fn subtree(root: u32, children: &HashMap<u32, Vec<u32>>) -> Vec<u32> {
     ordered
 }
 
+fn candidate_pids(system: &System) -> Vec<Pid> {
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (pid, process) in system.processes() {
+        if let Some(parent) = process.parent() {
+            children
+                .entry(parent.as_u32())
+                .or_default()
+                .push(pid.as_u32());
+        }
+    }
+    let mut pids: HashSet<u32> = HashSet::from([std::process::id()]);
+    for (pid, process) in system.processes() {
+        if is_dev_runtime(&process.name().to_string_lossy()) {
+            pids.extend(subtree(pid.as_u32(), &children));
+        }
+    }
+    pids.into_iter().map(Pid::from_u32).collect()
+}
+
 fn refreshed_system() -> System {
     let mut system = System::new();
+    system.refresh_processes_specifics(ProcessesToUpdate::All, ProcessRefreshKind::new());
+    let candidates = candidate_pids(&system);
     system.refresh_processes_specifics(
-        ProcessesToUpdate::All,
+        ProcessesToUpdate::Some(&candidates),
         ProcessRefreshKind::new()
             .with_memory()
             .with_cmd(UpdateKind::OnlyIfNotSet)
@@ -170,26 +210,6 @@ fn scan(system: &System) -> (Vec<LeftoverProcess>, HashMap<u32, Vec<u32>>) {
     (leftovers, live_children)
 }
 
-fn kill_pid(pid: u32) {
-    #[cfg(windows)]
-    {
-        let mut command = std::process::Command::new("taskkill");
-        command.args(["/F", "/PID", &pid.to_string()]);
-        command.stdout(std::process::Stdio::null());
-        command.stderr(std::process::Stdio::null());
-        crate::git_control::hide_console(&mut command);
-        let _ = command.status();
-    }
-    #[cfg(not(windows))]
-    {
-        if let Ok(pid) = i32::try_from(pid) {
-            if pid > 1 {
-                unsafe { libc::kill(pid, libc::SIGKILL) };
-            }
-        }
-    }
-}
-
 #[tauri::command]
 pub async fn list_leftover_processes() -> Result<Vec<LeftoverProcess>, String> {
     tokio::task::spawn_blocking(|| scan(&refreshed_system()).0)
@@ -209,9 +229,8 @@ pub async fn kill_leftover_process(pid: u32, started_at_secs: u64) -> Result<Vec
         let mut tree = subtree(target.pid, &children);
         tree.reverse();
         for member in &tree {
-            kill_pid(*member);
+            crate::process_tree::kill_pid(*member);
         }
-        std::thread::sleep(Duration::from_millis(150));
         Ok(tree)
     })
     .await
@@ -263,8 +282,14 @@ mod tests {
 
     #[test]
     fn agent_daemons_are_not_leftovers() {
-        assert!(is_managed_daemon("claude.exe", "claude.exe daemon run --origin transcript"));
-        assert!(is_managed_daemon("codex.exe", "codex.exe app-server --listen"));
+        assert!(is_managed_daemon(
+            "claude.exe",
+            "claude.exe daemon run --origin transcript"
+        ));
+        assert!(is_managed_daemon(
+            "codex.exe",
+            "codex.exe app-server --listen"
+        ));
         assert!(!is_managed_daemon("claude.exe", "claude.exe --resume"));
         assert!(!is_managed_daemon("node.exe", "node server.js daemon"));
     }

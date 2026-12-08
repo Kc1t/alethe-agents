@@ -19,8 +19,7 @@ use crate::provider_common::now_ms;
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
 pub const SCROLLBACK_FLUSH_INTERVAL_MS: u128 = 250;
 
-/// `SCROLLBACK_CAP_BYTES`. 2× o cap = ~2× de write-amplification amortizada
-
+// Compact the scrollback file once it grows to twice the cap.
 pub const SCROLLBACK_COMPACT_BYTES: u64 = SCROLLBACK_CAP_BYTES as u64 * 2;
 
 pub const PTY_ACTIVITY_EMIT_INTERVAL_MS: u128 = 450;
@@ -46,6 +45,33 @@ fn exit_reason(teardown: u8) -> &'static str {
     }
 }
 
+fn block_until_child_exits(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) {
+    let pid = child.lock().ok().and_then(|child| child.process_id());
+    if let Some(pid) = pid {
+        wait_for_process_exit(pid);
+    }
+}
+
+// Safe against PID reuse: portable-pty keeps the child's handle open while the session holds it.
+#[cfg(windows)]
+fn wait_for_process_exit(pid: u32) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
+    };
+    unsafe {
+        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if process.is_null() {
+            return;
+        }
+        WaitForSingleObject(process, INFINITE);
+        CloseHandle(process);
+    }
+}
+
+#[cfg(not(windows))]
+fn wait_for_process_exit(_pid: u32) {}
+
 fn child_has_exited(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) -> bool {
     match child.lock() {
         Ok(mut child) => child
@@ -56,7 +82,6 @@ fn child_has_exited(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>
     }
 }
 
-/// supervisor no modo manual.
 const SPAWN_MIN_AVAILABLE_MB: f64 = 400.0;
 const SPAWN_MEMORY_WAIT_POLL_MS: u64 = 1_000;
 
@@ -92,8 +117,6 @@ fn wait_for_spawnable_memory(app: &AppHandle, id: &str) -> u128 {
     }
 }
 
-// (~5.8 GB de folga) enquanto a RAM "livre" parecia OK. Comprometer de
-
 fn prepare_memory_for_boot(app: &AppHandle, id: &str) -> u128 {
     wait_for_spawnable_memory(app, id)
 }
@@ -117,8 +140,6 @@ impl ScrollbackBuffer {
     }
 }
 
-/// a cauda de um caractere multibyte que o `read()` do PTY partiu no limite do
-
 fn env_preview(value: &str, max_chars: usize) -> String {
     value.chars().take(max_chars).collect()
 }
@@ -138,8 +159,6 @@ pub(crate) fn align_to_char_boundary(slice: &[u8], start: usize) -> usize {
     }
     start
 }
-
-/// output real → resize → nudge de redesenho) em `spawn.log`, pro
 
 fn pty_debug_enabled() -> bool {
     std::env::var("ALETHE_PTY_DEBUG").as_deref() == Ok("1")
@@ -162,7 +181,7 @@ pub struct PtySession {
     pub scrollback: Arc<Mutex<ScrollbackBuffer>>,
 
     pub reader_done: Arc<(Mutex<Option<bool>>, Condvar)>,
-    /// Motivo do teardown. Kill/restart pulam o flush final; suspend espera o
+    // Teardown reason: kill/restart skip the final flush.
     pub teardown: Arc<AtomicU8>,
     pub command: Option<String>,
     pub cwd: Option<String>,
@@ -171,11 +190,7 @@ pub struct PtySession {
     pub visible: Arc<AtomicBool>,
     pub hidden_output: Arc<Mutex<HiddenOutput>>,
 
-    /// OpenCode, disparado tanto no boot (primeiro output real do processo)
-    /// quanto em `resize_pty`. Os dois gatilhos podem cair quase juntos —
-
-    /// sobrepunham na tela em vez de um substituir o outro (texto/blocos de
-    /// um redraw colidindo com o outro), confirmado analisando os bytes
+    // Serializes the boot and resize OpenCode redraw nudges so two redraws never overlap.
     pub opencode_nudge_lock: Arc<AtomicU64>,
 }
 
@@ -337,10 +352,10 @@ pub async fn spawn_pty(
     cwd: Option<String>,
     extra_args: Option<Vec<String>>,
     run_as_admin: Option<bool>,
-    // launcher_override: path absoluto que supersede o auto-detect. Frontend
+    // Absolute launcher path that overrides auto-detection.
     launcher_override: Option<String>,
 
-    // canvas) — nunca polui o ambiente global nem outros terminais.
+    // Applied only to this PTY, never to the global environment or other terminals.
     env: Option<std::collections::HashMap<String, String>>,
     // Set only by orchestrator shells: the line the shell runs and exits with.
     command_line: Option<String>,
@@ -351,9 +366,7 @@ pub async fn spawn_pty(
         command.as_deref().is_some_and(|c| !c.trim().is_empty()) && command_line.is_none();
     let router9_env =
         crate::router9_remote::key_env(&app, router9_key_env.as_deref(), agent_launch)?;
-    // OUTRO comando IPC (spawn de outro terminal, poll do GSD Sync, leitura de
-
-    // `activity_stats`, `agent_cost`).
+    // Runs off the async runtime so it never stalls other IPC commands.
     let sessions: PtySessions = Arc::clone(sessions.inner());
     let remote_hub = Arc::clone(remote.inner());
     tokio::task::spawn_blocking(move || {
@@ -366,8 +379,6 @@ pub async fn spawn_pty(
             return Ok(SpawnPtyResponse { id });
         };
 
-                                                                        
-                                                                            
         // `prepare_memory_for_boot`).
         let memory_wait_ms = prepare_memory_for_boot(&app, &id);
 
@@ -449,13 +460,6 @@ pub async fn spawn_pty(
             .unwrap_or_else(|| "<none>".to_string());
         let cwd_warning = if let Some(cwd_value) = cwd.as_deref().filter(|cwd| !cwd.is_empty()) {
             if PathBuf::from(cwd_value).is_dir() {
-                                                                               
-                                                                                 
-                                                                                 
-                                                                               
-                                                                                
-                                                                          
-                                                                      
                 command.cwd(crate::worktrees::git_arg(Path::new(cwd_value)));
                 None
             } else {
@@ -486,23 +490,10 @@ pub async fn spawn_pty(
                 .map_err(|error| error.to_string())?,
         ));
         let opencode_nudge_lock = Arc::new(AtomicU64::new(0));
-        // Nudge de boot (ver uso mais abaixo, no loop de batches): o Ctrl+L
-                                                                           
-                                                                         
-                                                                             
-                                                                            
-        // OpenCode terminar de subir e trocar o TTY pro modo raw/alt-screen
-                                                                         
-                                                                        
-                                                                            
-                                                                      
+        // Boot nudge: Ctrl+L once OpenCode has switched the TTY to raw/alt-screen mode.
         let is_opencode = requested_command.as_deref() == Some("opencode");
         let boot_nudge_writer = Arc::clone(&writer);
         let boot_nudge_lock = Arc::clone(&opencode_nudge_lock);
-                                                                            
-                                                                             
-        // do OpenCode em branco, docs/CHANGELOG.md), separado de `event_app`
-                                                                          
         let debug_app = app.clone();
         let debug_id = id.clone();
         let event_name = format!("pty://data/{id}");
@@ -526,10 +517,7 @@ pub async fn spawn_pty(
         let thread_hidden_output = Arc::clone(&hidden_output);
         let remote_pty_id = id.clone();
 
-                                                                                 
-                                                                                    
-        // de emitir. Resultado: 1 evento IPC + 1 push_scrollback por LOTE em vez de
-                                                                               
+        // Output is batched: one IPC event and one scrollback push per batch.
         let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(1024);
         let watch_child_exit = wsl_target.is_some();
         let child_gone = Arc::new(tokio::sync::Notify::new());
@@ -537,6 +525,7 @@ pub async fn spawn_pty(
             let watch_child = Arc::clone(&child);
             let watch_signal = Arc::clone(&child_gone);
             thread::spawn(move || {
+                block_until_child_exits(&watch_child);
                 let mut exited_at: Option<Instant> = None;
                 loop {
                     if exited_at.is_none() && child_has_exited(&watch_child) {
@@ -556,11 +545,8 @@ pub async fn spawn_pty(
 
         tauri::async_runtime::spawn(async move {
         tokio::task::spawn_blocking(move || {
-                                                                              
-                                                                  
             let mut buffer = [0_u8; 32 * 1024];
             loop {
-                                                                            
                 {
                     let (lock, cvar) = &*thread_read_active;
                     let mut active = lock.lock().unwrap();
@@ -581,35 +567,14 @@ pub async fn spawn_pty(
             }
         });
 
-                                                                          
         let mut carry: Vec<u8> = Vec::new();
         let mut batch: Vec<u8> = Vec::new();
-                                                                       
-                                                                           
         let mut last_activity_emit: Option<Instant> = None;
-                                                                         
-                                                                              
-                                                                            
-                                                         
         let mut activity_pending = String::new();
         const ACTIVITY_PENDING_CAP: usize = 256 * 1024;
 
-                                                                          
-                                                                             
-                                                                            
-                                                                             
-                                                                             
-                                                                    
-        //
-        // O throttle ACUMULA em `activity_pending` em vez de descartar: o
-                                                                          
-                                                                               
-        // amostrar o stream faria um agente em segundo plano nunca sair de
-                                                                       
+        // The throttle accumulates into `activity_pending` instead of dropping output.
         let mut emit_data_or_activity = |text: &str| {
-                                                                           
-                                                                             
-                                                                  
             remote_hub.publish(&remote_pty_id, || {
                 serde_json::json!({ "type": "pty_output", "ptyId": &remote_pty_id, "text": text })
             });
@@ -650,8 +615,6 @@ pub async fn spawn_pty(
         let mut sent_boot_nudge = false;
 
         loop {
-                                                                             
-                                                                             
             let received = tokio::select! {
                 biased;
                 chunk = rx.recv() => chunk,
@@ -668,11 +631,6 @@ pub async fn spawn_pty(
             let Some(first) = received else { break };
             batch.extend_from_slice(&first);
 
-                                                                           
-                                                                      
-                                                                           
-                                                                          
-                                                                   
             if is_opencode && !sent_boot_nudge {
                 sent_boot_nudge = true;
                 if pty_debug_enabled() {
@@ -690,11 +648,6 @@ pub async fn spawn_pty(
                 let nudge_debug_id = debug_id.clone();
                 tauri::async_runtime::spawn(async move {
                     tokio::time::sleep(Duration::from_millis(150)).await;
-                                                                             
-                                                                          
-                                                                          
-                                                                           
-                                                              
                     let claimed = try_claim_opencode_nudge(&nudge_lock);
                     if pty_debug_enabled() {
                         let _ = append_spawn_log(
@@ -714,7 +667,6 @@ pub async fn spawn_pty(
                 });
             }
 
-                                                                     
             let batch_started = Instant::now();
             while batch.len() < 64 * 1024 {
                 let remaining =
@@ -724,26 +676,19 @@ pub async fn spawn_pty(
                 }
                 match tokio::time::timeout(remaining, rx.recv()).await {
                     Ok(Some(chunk)) => batch.extend_from_slice(&chunk),
-                    // None = canal fechou; ainda emitimos o lote acumulado.
+                    // None = channel closed; the accumulated batch is still emitted.
                     Ok(None) => break,
-                    // Timeout de 16ms estourou.
+                    // The 16ms timeout elapsed.
                     Err(_) => break,
                 }
             }
 
             let count = batch.len();
-                                                                              
-                                                       
             let _ = push_scrollback(&scrollback_app, &scrollback_id, &thread_scrollback, &batch);
 
-                                                                             
-                                                                               
-                                                      
             if carry.is_empty() {
-                                                                          
                 let valid = valid_utf8_prefix_len(&batch);
                 if valid > 0 {
-                                                                            
                     let text = unsafe { std::str::from_utf8_unchecked(&batch[..valid]) };
                     emit_data_or_activity(text);
                 }
@@ -754,16 +699,12 @@ pub async fn spawn_pty(
                 carry.extend_from_slice(&batch);
                 let valid = valid_utf8_prefix_len(&carry);
                 if valid > 0 {
-                                                                            
                     let text = unsafe { std::str::from_utf8_unchecked(&carry[..valid]) };
                     emit_data_or_activity(text);
                     carry.drain(..valid);
                 }
             }
 
-                                                                          
-                                                                        
-                                                                      
             if carry.len() > 3 {
                 let lossy = String::from_utf8_lossy(&carry).into_owned();
                 emit_data_or_activity(lossy.as_str());
@@ -772,11 +713,10 @@ pub async fn spawn_pty(
 
             batch.clear();
 
-                                                                     
             tokio::time::sleep(Duration::from_millis(2)).await;
         }
 
-        // Flush de qualquer cauda restante no fim do stream.
+        // Flush any remaining tail at the end of the stream.
         if !carry.is_empty() {
             let lossy = String::from_utf8_lossy(&carry).into_owned();
             let _ = event_app.emit(&event_name, lossy.as_str());
@@ -785,14 +725,7 @@ pub async fn spawn_pty(
             });
         }
 
-                                                                                  
-                                                                                      
-                                                                                  
         //
-                                                                               
-                                                                               
-                                                                               
-                                                                                  
         let teardown_reason = thread_teardown.load(Ordering::SeqCst);
         let persisted = if teardown_reason == TEARDOWN_KILLED
             || teardown_reason == TEARDOWN_RESTARTED
@@ -897,59 +830,60 @@ pub async fn spawn_pty(
             let watch_sessions = Arc::clone(&sessions);
             let watch_child = Arc::clone(&child_for_watch);
             let watch_id = id.clone();
-            thread::spawn(move || loop {
-                thread::sleep(Duration::from_millis(250));
-                let exited = watch_child
-                    .lock()
-                    .ok()
-                    .and_then(|mut child| child.try_wait().ok())
-                    .flatten()
-                    .is_some();
-                if !exited {
-                    // Someone else (kill, restart) already took the session: stop watching.
-                    let known = watch_sessions
+            thread::spawn(move || {
+                block_until_child_exits(&watch_child);
+                loop {
+                    thread::sleep(Duration::from_millis(250));
+                    let exited = watch_child
                         .lock()
-                        .map(|sessions| sessions.contains_key(&watch_id))
-                        .unwrap_or(false);
-                    if !known {
-                        break;
+                        .ok()
+                        .and_then(|mut child| child.try_wait().ok())
+                        .flatten()
+                        .is_some();
+                    if !exited {
+                        // Someone else (kill, restart) already took the session: stop watching.
+                        let known = watch_sessions
+                            .lock()
+                            .map(|sessions| sessions.contains_key(&watch_id))
+                            .unwrap_or(false);
+                        if !known {
+                            break;
+                        }
+                        continue;
                     }
-                    continue;
+                    // Dropping the session releases the master and its writer, which ends the reader and
+                    // runs the ordinary teardown: the exit is emitted with its code and reason.
+                    let session = watch_sessions
+                        .lock()
+                        .ok()
+                        .and_then(|mut sessions| sessions.remove(&watch_id));
+                    if let Some(session) = session {
+                        terminate_session(session);
+                    }
+                    break;
                 }
-                // Dropping the session releases the master and its writer, which ends the reader and
-                // runs the ordinary teardown: the exit is emitted with its code and reason.
-                let session = watch_sessions
-                    .lock()
-                    .ok()
-                    .and_then(|mut sessions| sessions.remove(&watch_id));
-                if let Some(session) = session {
-                    terminate_session(session);
-                }
-                break;
             });
         }
 
         Ok(SpawnPtyResponse { id })
     })
     .await
-    .map_err(|error| format!("spawn_pty: falha na task bloqueante: {error}"))?
+    .map_err(|error| format!("spawn_pty: blocking task failed: {error}"))?
 }
 
-/// direto (o shell/ConPTY) — `node`/`claude`/`codex` e seus filhos (MCP, workers)
-
 /// Reads the pid, releases the lock, and only then kills the tree.
-///
 /// `kill_process_tree` runs `taskkill` and waits for it, which under load takes anywhere from
 /// hundreds of milliseconds to seconds. Holding the child lock across that stalls the snapshot
 /// path, which takes the global session lock before this one — and `write_pty` starts by taking
 /// that same global lock, so a single slow kill stops every terminal in the app from accepting a
 /// keystroke while output, which never touches the lock, keeps arriving.
-fn kill_tree_without_holding_child(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) {
+fn kill_tree_without_holding_child(
+    child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>,
+    tree_already_killed: bool,
+) {
     // Scoped so the guard is visibly dropped before the kill, not merely at the end of a line.
-    let pid = {
-        child.lock().ok().and_then(|mut child| child.process_id())
-    };
-    if let Some(pid) = pid {
+    let pid = { child.lock().ok().and_then(|child| child.process_id()) };
+    if let Some(pid) = pid.filter(|_| !tree_already_killed) {
         kill_process_tree(pid);
     }
     if let Ok(mut child) = child.lock() {
@@ -959,10 +893,7 @@ fn kill_tree_without_holding_child(child: &Arc<Mutex<Box<dyn portable_pty::Child
 
 #[cfg(windows)]
 pub(crate) fn kill_process_tree(pid: u32) {
-    let mut command = std::process::Command::new("taskkill");
-    command.args(["/F", "/T", "/PID", &pid.to_string()]);
-    crate::git_control::hide_console(&mut command);
-    let _ = command.output();
+    process_tree::kill_tree_by_root(pid);
 }
 
 /// The `kill(2)` target for the process group led by `pid`. 0 and 1 are refused: as
@@ -1005,8 +936,6 @@ pub async fn restart_pty(
     env: Option<HashMap<String, String>>,
     command_line: Option<String>,
 ) -> Result<SpawnPtyResponse, String> {
-    // apagar o scrollback antigo rodava direto no corpo async, fora de
-
     let kill_sessions: PtySessions = Arc::clone(sessions.inner());
     let kill_app = app.clone();
     let kill_id = id.clone();
@@ -1019,15 +948,13 @@ pub async fn restart_pty(
         };
         if let Some(session) = session {
             session.teardown.store(TEARDOWN_RESTARTED, Ordering::SeqCst);
-            // `kill_pty_tree` (process_tree.rs) derruba raiz + descendentes em
-
-            let _ = process_tree::kill_pty_tree(&kill_id);
-            kill_tree_without_holding_child(&session.child);
+            let tree_killed = killed_by_job(process_tree::kill_pty_tree(&kill_id));
+            kill_tree_without_holding_child(&session.child, tree_killed);
         }
         delete_scrollback(&kill_app, &kill_id)
     })
     .await
-    .map_err(|error| format!("restart_pty: falha na task bloqueante: {error}"))??;
+    .map_err(|error| format!("restart_pty: blocking task failed: {error}"))??;
 
     spawn_pty(
         app,
@@ -1055,9 +982,7 @@ pub async fn attach_pty(
     id: String,
     max_bytes: Option<usize>,
 ) -> Result<String, String> {
-    // lento sob um scrollback grande. Igual a `spawn_pty`, roda em
-
-    // completo em `spawn_pty`.
+    // Runs off the async runtime like `spawn_pty`; reading a large scrollback is slow.
     let sessions: PtySessions = Arc::clone(sessions.inner());
     tokio::task::spawn_blocking(move || {
         let max_bytes = max_bytes.unwrap_or(512 * 1024).max(16 * 1024);
@@ -1080,14 +1005,14 @@ pub async fn attach_pty(
             }
         }
 
-        // liberado. Em ambos os casos o disco tem a verdade (vazio ou o scrollback final).
+        // Either way the disk holds the truth (empty or the final scrollback).
         let disk = load_scrollback(&app, &id)?;
         let bytes: Vec<u8> = disk.into_iter().collect();
         let start = align_to_char_boundary(&bytes, bytes.len().saturating_sub(max_bytes));
         Ok(String::from_utf8_lossy(&bytes[start..]).into_owned())
     })
     .await
-    .map_err(|error| format!("attach_pty: falha na task bloqueante: {error}"))?
+    .map_err(|error| format!("attach_pty: blocking task failed: {error}"))?
 }
 
 #[tauri::command]
@@ -1140,8 +1065,7 @@ pub async fn write_pty(
     id: String,
     data: String,
 ) -> Result<(), String> {
-    // lock, qualquer attach/resize/kill/spawn em outro PTY ficaria parado.
-
+    // Holding the sessions lock on the async runtime would stall every other PTY command.
     let sessions: PtySessions = Arc::clone(sessions.inner());
     tokio::task::spawn_blocking(move || {
         let writer = {
@@ -1162,7 +1086,7 @@ pub async fn write_pty(
         writer.flush().map_err(|error| error.to_string())
     })
     .await
-    .map_err(|error| format!("write_pty: falha na task bloqueante: {error}"))?
+    .map_err(|error| format!("write_pty: blocking task failed: {error}"))?
 }
 
 /// Gives the pty `cols`x`rows` unless it already has that size, and says whether it resized.
@@ -1239,19 +1163,7 @@ pub async fn resize_pty(
             })
         });
 
-        //
-
-        // entrega/tratamento desse sinal e o Ctrl+L chegando no stdin logo
-
-        // no meio — a tela sai com blocos de glifo corrompidos em vez de
-
-        //
-        // `try_claim_opencode_nudge` coordena com o nudge de boot (primeiro
-        // output do processo, em `spawn_pty`) — os dois podem disparar quase
-
-        // e o OpenCode fazia dois redesenhos concorrentes que se
-        // sobrepunham na tela (confirmado analisando os bytes crus do
-        // scrollback — texto de um redraw colidindo com blocos do outro).
+        // Delay the OpenCode Ctrl+L past SIGWINCH handling; the claim dedupes it with the boot nudge.
         if is_opencode {
             std::thread::sleep(std::time::Duration::from_millis(50));
             let claimed = try_claim_opencode_nudge(&nudge_lock);
@@ -1279,11 +1191,15 @@ pub async fn resize_pty(
         Ok(())
     })
     .await
-    .map_err(|error| format!("resize_pty: falha na task bloqueante: {error}"))?
+    .map_err(|error| format!("resize_pty: blocking task failed: {error}"))?
+}
+
+fn killed_by_job(result: Result<process_tree::KilledTree, String>) -> bool {
+    result.is_ok_and(|killed| killed.by_job)
 }
 
 fn terminate_session(session: PtySession) {
-    let _ = process_tree::kill_pty_tree(&session.pty_id);
+    let tree_killed = killed_by_job(process_tree::kill_pty_tree(&session.pty_id));
     process_tree::unregister_pty(&session.pty_id);
     {
         let (lock, cvar) = &*session.read_active;
@@ -1292,7 +1208,7 @@ fn terminate_session(session: PtySession) {
             cvar.notify_all();
         }
     }
-    kill_tree_without_holding_child(&session.child);
+    kill_tree_without_holding_child(&session.child, tree_killed);
 }
 
 #[tauri::command]
@@ -1301,8 +1217,6 @@ pub async fn kill_pty(
     sessions: State<'_, PtySessions>,
     id: String,
 ) -> Result<(), String> {
-    // fim do `if let`), prendendo TODO outro comando PTY (spawn/attach/write/
-
     let sessions: PtySessions = Arc::clone(sessions.inner());
     tokio::task::spawn_blocking(move || {
         let session = {
@@ -1320,7 +1234,7 @@ pub async fn kill_pty(
         delete_scrollback(&app, &id)
     })
     .await
-    .map_err(|error| format!("kill_pty: falha na task bloqueante: {error}"))?
+    .map_err(|error| format!("kill_pty: blocking task failed: {error}"))?
 }
 
 /// Removes several PTYs from shared state in one IPC call and tears their process trees down in
@@ -1402,8 +1316,8 @@ pub fn suspend_session_with_reason(
     };
 
     session.teardown.store(TEARDOWN_SUSPENDED, Ordering::SeqCst);
-    let _ = process_tree::kill_pty_tree(&session.pty_id);
-    kill_tree_without_holding_child(&session.child);
+    let tree_killed = killed_by_job(process_tree::kill_pty_tree(&session.pty_id));
+    kill_tree_without_holding_child(&session.child, tree_killed);
     {
         let (lock, cvar) = &*session.read_active;
         if let Ok(mut active) = lock.lock() {
@@ -1454,7 +1368,7 @@ pub async fn suspend_pty(
     let sessions: PtySessions = Arc::clone(sessions.inner());
     tokio::task::spawn_blocking(move || suspend_session(&app, &sessions, &id))
         .await
-        .map_err(|error| format!("suspend_pty: falha na task bloqueante: {error}"))?
+        .map_err(|error| format!("suspend_pty: blocking task failed: {error}"))?
 }
 
 #[tauri::command]
@@ -1575,16 +1489,14 @@ pub async fn set_pty_priority(
         Ok(())
     })
     .await
-    .map_err(|error| format!("set_pty_priority: falha na task bloqueante: {error}"))?
+    .map_err(|error| format!("set_pty_priority: blocking task failed: {error}"))?
 }
 
 #[tauri::command]
 pub async fn list_pty_processes(
     sessions: State<'_, PtySessions>,
 ) -> Result<Vec<PtyProcessSnapshot>, String> {
-    // lento sob carga. Igual aos outros comandos PTY, isolado em
-
-    // vazia se a task bloqueante falhar por algum motivo.
+    // Runs off the async runtime; returns an empty list if the blocking task fails.
     let sessions: PtySessions = Arc::clone(sessions.inner());
     let result: Vec<PtyProcessSnapshot> = tokio::task::spawn_blocking(move || {
         use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -1603,7 +1515,7 @@ pub async fn list_pty_processes(
                         .child
                         .try_lock()
                         .ok()
-                        .and_then(|mut child| child.process_id());
+                        .and_then(|child| child.process_id());
                     (
                         id.clone(),
                         pid,
@@ -1622,7 +1534,9 @@ pub async fn list_pty_processes(
         if !pids.is_empty() {
             sys.refresh_processes_specifics(
                 ProcessesToUpdate::Some(&pids),
-                ProcessRefreshKind::everything(),
+                ProcessRefreshKind::new()
+                    .with_memory()
+                    .with_cmd(sysinfo::UpdateKind::OnlyIfNotSet),
             );
         }
 
@@ -1800,7 +1714,6 @@ pub fn flush_scrollback(
     buffer.dirty = false;
     drop(buffer);
 
-    // a cauda no disco.
     let path = scrollback_path(app, id)?;
     let _ = scrollback_writer().send(ScrollbackWrite::Overwrite { path, bytes });
     Ok(())
@@ -1905,8 +1818,7 @@ pub fn job_guard_active() -> bool {
     JOB_GUARD_ACTIVE.get().copied().unwrap_or(false)
 }
 
-/// e seus descendentes (node/claude/codex/MCP) herdam o job. Enquanto o app vive,
-
+// Every PTY child inherits a kill-on-close job, so terminals die with the app.
 #[cfg(windows)]
 pub fn install_kill_on_close_guard() {
     use std::mem::{size_of, zeroed};
@@ -1921,7 +1833,7 @@ pub fn install_kill_on_close_guard() {
     let active = unsafe {
         let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
         if job.is_null() {
-            eprintln!("[pty] install_kill_on_close_guard: CreateJobObjectW falhou (GetLastError não capturado)");
+            eprintln!("[pty] install_kill_on_close_guard: CreateJobObjectW failed (GetLastError not captured)");
             false
         } else {
             let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = zeroed();
@@ -1933,19 +1845,17 @@ pub fn install_kill_on_close_guard() {
                 size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
             ) == 0
             {
-                eprintln!("[pty] install_kill_on_close_guard: SetInformationJobObject falhou");
+                eprintln!("[pty] install_kill_on_close_guard: SetInformationJobObject failed");
                 let _ = CloseHandle(job);
                 false
             } else if AssignProcessToJobObject(job, GetCurrentProcess()) != 0 {
-                // feche o Job Object cedo demais e elimine os terminais
-
+                // Keep the handle open for the app lifetime; closing it kills every terminal.
                 let _ = PTY_JOB_HANDLE.set(job as isize);
                 true
             } else {
-                // vazando.
                 eprintln!(
-                    "[pty] install_kill_on_close_guard: AssignProcessToJobObject falhou — \
-                     rede de segurança contra terminais órfãos INATIVA nesta sessão"
+                    "[pty] install_kill_on_close_guard: AssignProcessToJobObject failed; \
+                     the orphan terminal safety net is INACTIVE for this session"
                 );
                 let _ = CloseHandle(job);
                 false
@@ -2245,7 +2155,7 @@ mod tests {
 
         let cafe = "café".as_bytes();
         assert_eq!(valid_utf8_prefix_len(cafe), cafe.len());
-        // Box-drawing "─" (3 bytes) completo.
+        // Box-drawing "─" (3 bytes) complete.
         let line = "─".as_bytes();
         assert_eq!(valid_utf8_prefix_len(line), 3);
     }

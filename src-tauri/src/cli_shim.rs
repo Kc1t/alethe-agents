@@ -1,17 +1,4 @@
-//!
-//! Equivalente ao "Install 'code' command in PATH" do VS Code: escreve um shim
-
-//! `--open-path <dir>` (ver `cli_launch.rs`).
-//!
-
-//!
-
-//!
-//! | Plataforma      | Caminho                              | PATH                          |
-//! |-----------------|--------------------------------------|-------------------------------|
-
-//! | Windows         | `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` | registrado em `HKCU\Environment` |
-//!
+//! Installs an `alethe` shell command, like VS Code's "Install 'code' command in PATH".
 
 use std::path::{Path, PathBuf};
 
@@ -39,13 +26,12 @@ fn shim_bin_dir() -> Result<PathBuf, String> {
     #[cfg(windows)]
     {
         let base = dirs_next::data_local_dir()
-            .ok_or_else(|| "não foi possível resolver LOCALAPPDATA".to_string())?;
+            .ok_or_else(|| "could not resolve LOCALAPPDATA".to_string())?;
         Ok(base.join("Alethe").join("bin"))
     }
     #[cfg(not(windows))]
     {
-        let home =
-            dirs_next::home_dir().ok_or_else(|| "não foi possível resolver o HOME".to_string())?;
+        let home = dirs_next::home_dir().ok_or_else(|| "could not resolve HOME".to_string())?;
         Ok(home.join(".local").join("bin"))
     }
 }
@@ -56,14 +42,6 @@ fn shim_path() -> Result<PathBuf, String> {
 
 fn current_binary() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|error| error.to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn app_bundle(binary: &Path) -> Option<PathBuf> {
-    binary
-        .ancestors()
-        .find(|ancestor| ancestor.extension().and_then(|ext| ext.to_str()) == Some("app"))
-        .map(|bundle| bundle.to_path_buf())
 }
 
 fn dir_on_path(dir: &Path) -> bool {
@@ -136,29 +114,7 @@ target=$(cd "$target" && pwd)
 }
 
 fn render_shim(binary: &Path) -> Result<String, String> {
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(bundle) = app_bundle(binary) {
-            let quoted = sh_single_quote(&bundle.to_string_lossy());
-            let quoted_binary = sh_single_quote(&binary.to_string_lossy());
-            return Ok(unix_shim_script(
-                &bundle.to_string_lossy(),
-                &format!("exec open -na {quoted} --args --open-path \"$target\""),
-                &quoted_binary,
-            ));
-        }
-        let quoted = sh_single_quote(&binary.to_string_lossy());
-        return Ok(unix_shim_script(
-            &binary.to_string_lossy(),
-            &format!(
-                "nohup {quoted} --open-path \"$target\" >/dev/null 2>&1 &\n\
-                 exit 0"
-            ),
-            &quoted,
-        ));
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     {
         let quoted = sh_single_quote(&binary.to_string_lossy());
         return Ok(unix_shim_script(
@@ -232,10 +188,6 @@ fn shim_targets_binary(contents: &str, binary: &Path) -> bool {
     else {
         return false;
     };
-    #[cfg(target_os = "macos")]
-    if let Some(bundle) = app_bundle(binary) {
-        return line == bundle.to_string_lossy();
-    }
     line == binary.to_string_lossy()
 }
 
@@ -277,7 +229,10 @@ pub fn cli_shim_install() -> Result<CliShimStatus, String> {
     let binary = current_binary()?;
 
     std::fs::create_dir_all(&bin_dir).map_err(|error| error.to_string())?;
-    std::fs::write(&path, render_shim(&binary)?).map_err(|error| error.to_string())?;
+    let fresh = render_shim(&binary)?;
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(fresh.as_str()) {
+        std::fs::write(&path, &fresh).map_err(|error| error.to_string())?;
+    }
 
     #[cfg(unix)]
     {
@@ -310,10 +265,7 @@ pub fn cli_shim_uninstall() -> Result<CliShimStatus, String> {
     build_status()
 }
 
-///
-
-/// `REG_EXPAND_SZ` (comum, com entradas tipo `%USERPROFILE%\bin`) e a gente
-
+// Preserves the user PATH as `REG_EXPAND_SZ` so `%USERPROFILE%`-style entries keep expanding.
 #[cfg(windows)]
 mod windows_path {
     use std::path::Path;
@@ -344,7 +296,7 @@ mod windows_path {
             .encode_utf16()
             .flat_map(|unit| unit.to_ne_bytes())
             .collect();
-        // Terminador UTF-16 — o registro guarda string larga com NUL final.
+        // UTF-16 terminator: the registry stores a wide string ending in NUL.
         bytes.extend_from_slice(&[0, 0]);
         key.set_raw_value("Path", &RegValue { bytes, vtype })
             .map_err(|error| error.to_string())
@@ -520,10 +472,7 @@ mod tests {
         use std::io::Write;
         use std::process::Command;
 
-        for binary in [
-            "/opt/alethe/alethe",
-            "/Applications/Alethe.app/Contents/MacOS/Alethe",
-        ] {
+        for binary in ["/opt/alethe/alethe"] {
             let script = render_shim(Path::new(binary)).expect("script");
             let file = std::env::temp_dir().join(format!(
                 "alethe-shim-syntax-{}.sh",

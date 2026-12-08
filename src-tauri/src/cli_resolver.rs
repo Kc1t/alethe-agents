@@ -1,10 +1,11 @@
+use crate::provider_common::run_blocking;
 use portable_pty::CommandBuilder;
 use std::collections::HashMap;
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 #[cfg(windows)]
 use winreg::{enums::*, RegKey};
@@ -15,7 +16,8 @@ static REBUILT_PATH: RwLock<Option<String>> = RwLock::new(None);
 pub fn default_shell() -> String {
     #[cfg(windows)]
     {
-        if which::which("pwsh.exe").is_ok() {
+        static HAS_PWSH: OnceLock<bool> = OnceLock::new();
+        if *HAS_PWSH.get_or_init(|| which::which("pwsh.exe").is_ok()) {
             return "pwsh.exe".to_string();
         }
         "powershell.exe".to_string()
@@ -78,7 +80,7 @@ pub fn command_builder_for_terminal(
             }
             #[cfg(not(windows))]
             {
-                // POSIX shell: exec do launcher + args, com aspas simples escapadas.
+                // POSIX shell: exec the launcher + args with single quotes escaped.
                 let esc = |s: &str| s.replace('\'', "'\\''");
                 let mut line = format!("exec '{}'", esc(&arg));
                 for a in extra_args {
@@ -114,7 +116,8 @@ pub fn command_builder_for_terminal(
                         if sudo_mode != Some(3) || policy_mode.is_some_and(|mode| mode != 3) {
                             return Err("An integrated administrator shell requires gsudo or Windows Sudo enabled in inline mode".to_string());
                         }
-                        which::which("sudo.exe").map_err(|_| "Windows Sudo is unavailable".to_string())?
+                        which::which("sudo.exe")
+                            .map_err(|_| "Windows Sudo is unavailable".to_string())?
                     };
                     let mut elevated = CommandBuilder::new(elevation_command);
                     elevated.arg(&shell);
@@ -164,12 +167,6 @@ pub fn command_builder_for_terminal(
     builder.env("TERM", "xterm-256color");
     builder.env("COLORTERM", "truecolor");
 
-    // terminal vai renderizar. Confirmado com um teste isolado rodando o
-
-    // — nem DECRQSS/XTGETTCAP, embora responda OSC 10/11/DSR/DA
-
-    // causa conhecida de "artefatos estranhos contendo '66'" em terminais
-
     if trimmed == Some("opencode") {
         builder.env("OPENTUI_FORCE_EXPLICIT_WIDTH", "false");
     }
@@ -195,13 +192,16 @@ pub async fn find_cli_launcher(agent: String) -> Option<String> {
 }
 
 static LAUNCHER_CACHE: OnceLock<std::sync::Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
+static LAUNCHER_MISSES: OnceLock<std::sync::Mutex<HashMap<String, Instant>>> = OnceLock::new();
+const LAUNCHER_MISS_TTL: Duration = Duration::from_secs(30);
 
 /// Resolving a launcher walks every PATH entry and every agent directory looking for four
-/// extensions, and it runs on every terminal boot. Only hits are cached, and a hit is dropped as
-/// soon as its file is gone — so installing an agent is picked up at once and uninstalling it is
-/// noticed on the next lookup, without the cache ever answering for something that is not there.
+/// extensions, and it runs on every terminal boot. A hit is dropped as soon as its file is gone,
+/// and a miss is only trusted for a short while (or until `invalidate_rebuilt_path`), so an agent
+/// installed outside Alethe is still picked up without a restart.
 pub fn find_windows_cli_launcher(command: &str) -> Option<PathBuf> {
     let cache = LAUNCHER_CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+    let misses = LAUNCHER_MISSES.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
 
     if let Ok(map) = cache.lock() {
         if let Some(path) = map.get(command) {
@@ -210,8 +210,24 @@ pub fn find_windows_cli_launcher(command: &str) -> Option<PathBuf> {
             }
         }
     }
+    if let Ok(map) = misses.lock() {
+        if map
+            .get(command)
+            .is_some_and(|missed_at| missed_at.elapsed() < LAUNCHER_MISS_TTL)
+        {
+            return None;
+        }
+    }
 
-    let resolved = resolve_cli_launcher(command)?;
+    let Some(resolved) = resolve_cli_launcher(command) else {
+        if let Ok(mut map) = misses.lock() {
+            map.insert(command.to_string(), Instant::now());
+        }
+        return None;
+    };
+    if let Ok(mut map) = misses.lock() {
+        map.remove(command);
+    }
     if let Ok(mut map) = cache.lock() {
         map.insert(command.to_string(), resolved.clone());
     }
@@ -244,15 +260,10 @@ fn resolve_cli_launcher(command: &str) -> Option<PathBuf> {
             // Official Grok Build installer links into ~/.grok/bin.
             dirs.push(home.join(".grok").join("bin"));
         }
-        // App .app lançado via Finder/DMG não roda como login shell: herda o
-        // PATH mínimo do Launch Services (sem .zshrc/.zprofile), então CLIs
-        // instaladas via `brew install` ficam invisíveis pro `which` acima
-        // mesmo estando no disco. Cobrir os prefixos padrão do Homebrew
-        // (Apple Silicon e Intel) como fallback fixo.
+        // A desktop launcher can start the app with a minimal PATH without the Homebrew prefixes.
         dirs.extend(homebrew_dirs());
         // User-scoped installers (nvm, fnm, bun, npm --prefix, pnpm, volta) —
-        // invisible under the minimal PATH a Linux desktop menu or macOS
-        // Launch Services hands the app.
+        // invisible under the minimal PATH a Linux desktop menu hands the app.
         dirs.extend(user_bin_dirs());
         for dir in dirs {
             let candidate = dir.join(command);
@@ -293,17 +304,102 @@ pub struct InstallToolchain {
     pub pnpm: bool,
 }
 
+const VERSION_PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+const MODELS_PROBE_TIMEOUT: Duration = Duration::from_secs(15);
+
+pub(crate) struct ProcessOutput {
+    pub success: bool,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+/// Runs `command` without a console window or stdin, killing it once `timeout` passes.
+pub(crate) fn output_with_timeout(
+    mut command: std::process::Command,
+    timeout: Duration,
+) -> Option<ProcessOutput> {
+    use std::io::Read;
+    use std::process::Stdio;
+
+    crate::git_control::hide_console(&mut command);
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .ok()?;
+
+    let mut child_stdout = child.stdout.take()?;
+    let mut child_stderr = child.stderr.take()?;
+    let (out_sender, out_receiver) = std::sync::mpsc::channel();
+    let (err_sender, err_receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut buffer = Vec::new();
+        let _ = child_stdout.read_to_end(&mut buffer);
+        let _ = out_sender.send(buffer);
+    });
+    std::thread::spawn(move || {
+        let mut buffer = Vec::new();
+        let _ = child_stderr.read_to_end(&mut buffer);
+        let _ = err_sender.send(buffer);
+    });
+
+    let deadline = Instant::now() + timeout;
+    let Ok(stdout) = out_receiver.recv_timeout(timeout) else {
+        crate::pty::kill_process_tree(child.id());
+        let _ = child.kill();
+        let _ = child.wait();
+        return None;
+    };
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    let stderr = err_receiver.recv_timeout(remaining).unwrap_or_default();
+    let success = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status.success(),
+            Ok(None) => {}
+            Err(_) => return None,
+        }
+        if Instant::now() >= deadline {
+            crate::pty::kill_process_tree(child.id());
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+
+    Some(ProcessOutput {
+        success,
+        stdout,
+        stderr,
+    })
+}
+
+fn list_models_output(bin_path: &str) -> Option<ProcessOutput> {
+    let mut command = std::process::Command::new(bin_path);
+    command.arg("models");
+    output_with_timeout(command, MODELS_PROBE_TIMEOUT)
+}
+
+static NODE_VERSION: RwLock<Option<(PathBuf, Option<String>)>> = RwLock::new(None);
+
 fn node_version() -> Option<String> {
     let node = find_windows_cli_launcher("node")?;
-    let output = std::process::Command::new(node)
-        .arg("--version")
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
+    if let Ok(cached) = NODE_VERSION.read() {
+        if let Some((_, version)) = cached.as_ref().filter(|(path, _)| *path == node) {
+            return version.clone();
+        }
     }
-    let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    (!version.is_empty()).then_some(version)
+    let mut command = std::process::Command::new(&node);
+    command.arg("--version");
+    let version = output_with_timeout(command, VERSION_PROBE_TIMEOUT)
+        .filter(|output| output.success)
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .filter(|version| !version.is_empty());
+    if let Ok(mut cached) = NODE_VERSION.write() {
+        *cached = Some((node, version.clone()));
+    }
+    version
 }
 
 /// Extracts the first dotted version out of `--version` output. Agents are not consistent here:
@@ -323,13 +419,7 @@ pub(crate) fn cli_version_at(bin: &std::path::Path) -> Option<String> {
     for flag in VERSION_FLAGS {
         let mut command = std::process::Command::new(bin);
         command.arg(flag);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
-        let Ok(output) = command.output() else {
+        let Some(output) = output_with_timeout(command, VERSION_PROBE_TIMEOUT) else {
             continue;
         };
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -372,8 +462,7 @@ pub async fn probe_install_toolchain() -> InstallToolchain {
     .unwrap_or_default()
 }
 
-/// Default Homebrew prefixes on macOS (Apple Silicon uses `/opt/homebrew`, Intel
-/// uses `/usr/local`). Fixed fallback — it does not rely on the login shell having
+/// Default Homebrew prefixes. Fixed fallback — it does not rely on the login shell having
 /// run `brew shellenv` in the session of the process that launched the app.
 #[cfg(not(windows))]
 fn homebrew_dirs() -> Vec<PathBuf> {
@@ -385,8 +474,8 @@ fn homebrew_dirs() -> Vec<PathBuf> {
     ]
 }
 
-/// Standard user bin dirs for Node/JS package managers on Linux and macOS. A
-/// Linux desktop menu and macOS Launch Services both launch the app with a
+/// Standard user bin dirs for Node/JS package managers on Linux. A
+/// Linux desktop menu launches the app with a
 /// minimal PATH (no `.zshrc`/`.bashrc`), so agents installed via `npm --prefix`,
 /// bun, pnpm, volta or nvm are invisible to `which`; these are the default
 /// install roots for each tool (mirrors `agent_search_dirs` on Windows).
@@ -680,6 +769,14 @@ pub fn invalidate_rebuilt_path() {
     if let Ok(mut cached) = REBUILT_PATH.write() {
         *cached = None;
     }
+    if let Some(misses) = LAUNCHER_MISSES.get() {
+        if let Ok(mut map) = misses.lock() {
+            map.clear();
+        }
+    }
+    if let Ok(mut cached) = NODE_VERSION.write() {
+        *cached = None;
+    }
 }
 
 /// Re-reads the machine's environment, then reports the launcher for `command` — what an install
@@ -696,6 +793,7 @@ pub async fn refresh_cli_launcher(command: String) -> Option<String> {
 
 pub(crate) fn build_rebuilt_path() -> String {
     if !cfg!(windows) {
+        #[cfg_attr(windows, allow(unused_mut))]
         let mut paths: Vec<PathBuf> = env::var_os("PATH")
             .map(|value| env::split_paths(&value).collect())
             .unwrap_or_default();
@@ -846,7 +944,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
 
     match provider_lower.as_str() {
         "antigravity" | "agy" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -885,7 +983,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
         // `cursor-agent models` lists what the signed-in account can actually reach, which is the
         // only reliable source: Cursor's line-up changes per plan and over time.
         "cursor" | "cursor-agent" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -904,7 +1002,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "opencode" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -923,7 +1021,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "claude" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -960,7 +1058,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "codex" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -984,7 +1082,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
                 });
                 models.push(ModelOption {
                     id: "o3-mini".into(),
-                    label: "o3-mini (Raciocínio OpenAI)".into(),
+                    label: "o3-mini (OpenAI reasoning)".into(),
                 });
                 models.push(ModelOption {
                     id: "o1".into(),
@@ -997,7 +1095,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "mimo" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -1026,7 +1124,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "freebuff" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -1055,7 +1153,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "grok" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -1074,7 +1172,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "codewhale" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -1093,7 +1191,7 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
             }
         }
         "kiro" => {
-            if let Ok(output) = std::process::Command::new(&bin_path).arg("models").output() {
+            if let Some(output) = list_models_output(&bin_path) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();
@@ -1127,14 +1225,12 @@ fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, 
     Ok(models)
 }
 
-/// `discover_provider_models_inner` roda `std::process::Command::output()`
-
-/// `find_cli_launcher` acima.
 #[tauri::command]
 pub async fn discover_provider_models(provider: String) -> Result<Vec<ModelOption>, String> {
-    tokio::task::spawn_blocking(move || discover_provider_models_inner(provider))
-        .await
-        .map_err(|error| format!("discover_provider_models: falha na task bloqueante: {error}"))?
+    run_blocking("discover_provider_models", move || {
+        discover_provider_models_inner(provider)
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -1158,8 +1254,14 @@ mod tests {
 
     #[test]
     fn a_shell_given_a_command_line_runs_it_and_exits_with_it() {
-        let argv = argv_of(&command_builder_for_terminal(None, None, &[], Some("npm run dev"), false).unwrap());
-        assert_eq!(argv.last().map(String::as_str), Some("npm run dev"), "{argv:?}");
+        let argv = argv_of(
+            &command_builder_for_terminal(None, None, &[], Some("npm run dev"), false).unwrap(),
+        );
+        assert_eq!(
+            argv.last().map(String::as_str),
+            Some("npm run dev"),
+            "{argv:?}"
+        );
         let flag = if cfg!(windows) { "-Command" } else { "-lc" };
         assert_eq!(argv[argv.len() - 2], flag, "{argv:?}");
     }
@@ -1167,7 +1269,10 @@ mod tests {
     #[test]
     fn a_plain_shell_stays_interactive() {
         let argv = argv_of(&command_builder_for_terminal(None, None, &[], None, false).unwrap());
-        assert!(!argv.iter().any(|arg| arg == "-Command" || arg == "-lc"), "{argv:?}");
+        assert!(
+            !argv.iter().any(|arg| arg == "-Command" || arg == "-lc"),
+            "{argv:?}"
+        );
     }
 
     #[test]
@@ -1183,7 +1288,10 @@ mod tests {
         }
 
         for shell in ["bash", "/bin/zsh", "nu.exe", "cmd.exe", "fish", ""] {
-            assert!(!is_powershell(shell), "expected a non-PowerShell shell: {shell}");
+            assert!(
+                !is_powershell(shell),
+                "expected a non-PowerShell shell: {shell}"
+            );
         }
     }
 
@@ -1199,7 +1307,8 @@ mod tests {
     #[test]
     fn plain_shell_tab_falls_back_to_the_default_shell() {
         for override_value in [None, Some("")] {
-            let builder = command_builder_for_terminal(None, override_value, &[], None, false).unwrap();
+            let builder =
+                command_builder_for_terminal(None, override_value, &[], None, false).unwrap();
             assert_eq!(builder.get_argv()[0], default_shell().as_str());
         }
     }
@@ -1307,7 +1416,7 @@ mod tests {
 
     /// With the user-bin-dirs fallback, an agent installed via
     /// `npm --prefix ~/.npm-global` is found even under the minimal PATH a
-    /// Linux desktop menu or macOS Launch Services hands the app.
+    /// Linux desktop menu hands the app.
     #[cfg(not(windows))]
     #[test]
     fn user_bin_dirs_finds_npm_global_agents() {
