@@ -26,11 +26,6 @@ use crate::voice_providers::CloudProvider;
 
 pub(crate) const SAMPLE_RATE: i32 = 16_000;
 
-pub const APPLE_MODEL_ID: &str = "apple-speech";
-
-const APPLE_UNAVAILABLE: &str = "Apple speech recognition is not available in this build.";
-const APPLE_NOT_ALLOWED: &str = "Apple speech recognition is not allowed. Turn it on in System Settings → Privacy & Security → Speech Recognition.";
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpeechModelManifest {
@@ -848,7 +843,7 @@ fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(hex::encode(hasher.finalize()))
 }
 
-fn catalog_manifests(apple_available: bool) -> Vec<SpeechModelManifest> {
+fn catalog_manifests() -> Vec<SpeechModelManifest> {
     let mut list: Vec<SpeechModelManifest> = CATALOG
         .iter()
         .map(|entry| SpeechModelManifest {
@@ -878,24 +873,6 @@ fn catalog_manifests(apple_available: bool) -> Vec<SpeechModelManifest> {
         source: "catalog".to_string(),
         hub: None,
     }));
-    if apple_available {
-        list.insert(
-            0,
-            SpeechModelManifest {
-                id: APPLE_MODEL_ID.to_string(),
-                label: "Apple (native)".to_string(),
-                description: "Apple's on-device speech recognition. Nothing to download; one language at a time.".to_string(),
-                language: "single".to_string(),
-                sample_rate: SAMPLE_RATE as u32,
-                size_bytes: 0,
-                recommended: false,
-                kind: "native".to_string(),
-                capability: "stt".to_string(),
-                source: "catalog".to_string(),
-                hub: None,
-            },
-        );
-    }
     list
 }
 
@@ -921,7 +898,7 @@ fn hub_manifest_view(manifest: &HubManifest) -> SpeechModelManifest {
 
 #[tauri::command]
 pub fn speech_list_models(app: AppHandle) -> Vec<SpeechModelManifest> {
-    let mut list = catalog_manifests(crate::speech_apple::bridge().is_some());
+    let mut list = catalog_manifests();
     if let Ok(root) = models_root(&app) {
         list.extend(
             installed::list(&root)
@@ -933,16 +910,6 @@ pub fn speech_list_models(app: AppHandle) -> Vec<SpeechModelManifest> {
 }
 
 #[tauri::command]
-pub async fn speech_native_locales() -> Result<Vec<crate::speech_apple::NativeLocale>, String> {
-    let Some(bridge) = crate::speech_apple::bridge() else {
-        return Ok(Vec::new());
-    };
-    tokio::task::spawn_blocking(move || bridge.locales())
-        .await
-        .map_err(|e| format!("speech worker join: {e}"))
-}
-
-#[tauri::command]
 pub fn speech_list_input_devices() -> Result<Vec<SpeechInputDevice>, String> {
     speech_capture::list_input_devices()
 }
@@ -951,7 +918,6 @@ pub fn speech_list_input_devices() -> Result<Vec<SpeechInputDevice>, String> {
 pub async fn speech_model_states(
     app: AppHandle,
     state: State<'_, SpeechState>,
-    locale: Option<String>,
 ) -> Result<Vec<SpeechModelState>, String> {
     let root = models_root(&app)?;
     let mut states: Vec<SpeechModelState> = CATALOG
@@ -1000,29 +966,6 @@ pub async fn speech_model_states(
             manifest.family.use_name(),
         )
     }));
-    if let Some(bridge) = crate::speech_apple::bridge() {
-        let status = tokio::task::spawn_blocking(move || {
-            crate::speech_apple::native_status(
-                bridge.authorization(),
-                &bridge.locales(),
-                locale.as_deref(),
-            )
-        })
-        .await
-        .map_err(|e| format!("speech worker join: {e}"))?;
-        states.insert(
-            0,
-            SpeechModelState {
-                id: APPLE_MODEL_ID.to_string(),
-                status: status.to_string(),
-                progress: None,
-                error: None,
-                downloaded_bytes: None,
-                total_bytes: None,
-                kind: "stt",
-            },
-        );
-    }
     Ok(states)
 }
 
@@ -1050,81 +993,13 @@ fn disk_model_state(
     }
 }
 
-struct NativeInstallProgress;
-
-impl NativeInstallProgress {
-    fn event(model_id: &str, locale: &str, fraction: f64) -> DownloadProgressEvent {
-        // The OS reports a fraction, not bytes; 1000 "units" give the bar something to fill.
-        let units = 1_000u64;
-        let fraction = fraction.clamp(0.0, 1.0);
-        DownloadProgressEvent {
-            model_id: model_id.to_string(),
-            downloaded: (fraction * units as f64) as u64,
-            total: units,
-            fraction,
-            phase: "downloading",
-            file: locale.to_string(),
-            file_index: 1,
-            file_count: 1,
-        }
-    }
-}
-
-/// Installs the on-device assets of one locale, reporting the OS progress like a download.
-async fn install_native_locale(
-    app: &AppHandle,
-    model_id: String,
-    locale: Option<String>,
-) -> Result<SpeechModelState, String> {
-    let bridge = crate::speech_apple::bridge().ok_or_else(|| APPLE_UNAVAILABLE.to_string())?;
-    let locale = locale
-        .map(|id| id.trim().to_string())
-        .filter(|id| !id.is_empty())
-        .ok_or_else(|| "Choose a language first.".to_string())?;
-    let install_locale = locale.clone();
-    let install = tokio::task::spawn_blocking(move || bridge.install(&install_locale));
-    tokio::pin!(install);
-    let started = Instant::now();
-    loop {
-        tokio::select! {
-            result = &mut install => {
-                result.map_err(|e| format!("speech worker join: {e}"))??;
-                break;
-            }
-            _ = tokio::time::sleep(PROGRESS_INTERVAL) => {
-                let fraction = bridge.install_progress(&locale).unwrap_or(0.0);
-                let _ = app.emit(
-                    "speech://download-progress",
-                    NativeInstallProgress::event(&model_id, &locale, fraction),
-                );
-                if started.elapsed() > Duration::from_secs(3_600) {
-                    return Err("Installing the language took too long.".to_string());
-                }
-            }
-        }
-    }
-    Ok(SpeechModelState {
-        id: model_id,
-        status: "ready".into(),
-        progress: Some(1.0),
-        error: None,
-        downloaded_bytes: None,
-        total_bytes: None,
-        kind: "stt",
-    })
-}
-
 #[tauri::command]
 pub async fn speech_download_model(
     app: AppHandle,
     state: State<'_, SpeechState>,
     hub: State<'_, crate::speech_hub::HubState>,
     model_id: String,
-    locale: Option<String>,
 ) -> Result<SpeechModelState, String> {
-    if model_id == APPLE_MODEL_ID {
-        return install_native_locale(&app, model_id, locale).await;
-    }
     if installed::repo_of(&model_id).is_some() {
         return download_hub_model(&app, &state, &hub, &model_id).await;
     }
@@ -1416,9 +1291,6 @@ pub fn speech_delete_model(
     state: State<'_, SpeechState>,
     model_id: String,
 ) -> Result<(), String> {
-    if model_id == APPLE_MODEL_ID {
-        return Err("The Apple engine has nothing to delete.".to_string());
-    }
     ready_check(&model_id)?;
     let dir = model_dir(&app, &model_id)?;
     crate::tts_local::forget(&dir);
@@ -1689,7 +1561,6 @@ fn transcribe_samples(
 #[serde(rename_all = "lowercase")]
 pub enum SttProvider {
     Local,
-    Apple,
     Openai,
     Elevenlabs,
     Gemini,
@@ -1698,12 +1569,8 @@ pub enum SttProvider {
 
 impl SttProvider {
     /// Callers that predate providers pass only a model id.
-    fn infer(provider: Option<SttProvider>, model_id: &str) -> SttProvider {
-        provider.unwrap_or(if model_id == APPLE_MODEL_ID {
-            Self::Apple
-        } else {
-            Self::Local
-        })
+    fn infer(provider: Option<SttProvider>) -> SttProvider {
+        provider.unwrap_or(Self::Local)
     }
 
     fn cloud(self) -> Option<CloudProvider> {
@@ -1712,28 +1579,13 @@ impl SttProvider {
             Self::Elevenlabs => Some(CloudProvider::Elevenlabs),
             Self::Gemini => Some(CloudProvider::Gemini),
             Self::Openrouter => Some(CloudProvider::Openrouter),
-            Self::Local | Self::Apple => None,
+            Self::Local => None,
         }
     }
 }
 
-#[derive(Debug)]
-enum FallbackStt {
-    Apple(String),
-    Sherpa(String),
-}
-
-/// Apple Speech when ready for a locale, else the first downloaded sherpa model.
-fn pick_fallback(
-    apple_locale_ready: Option<String>,
-    ready_sherpa: &[String],
-) -> Option<FallbackStt> {
-    if let Some(locale) = apple_locale_ready {
-        return Some(FallbackStt::Apple(locale));
-    }
-    ready_sherpa
-        .first()
-        .map(|id| FallbackStt::Sherpa(id.clone()))
+fn pick_fallback(ready_sherpa: &[String]) -> Option<String> {
+    ready_sherpa.first().cloned()
 }
 
 #[derive(Clone, Serialize)]
@@ -1748,24 +1600,7 @@ struct FallbackEvent {
 async fn fallback_transcriber(
     app: &AppHandle,
     state: &SpeechState,
-    fallback_locale: Option<String>,
 ) -> Option<(Box<dyn Transcriber>, String)> {
-    let apple_ready = match (crate::speech_apple::bridge(), fallback_locale) {
-        (Some(bridge), Some(locale)) => {
-            let check = locale.clone();
-            let ready = tokio::task::spawn_blocking(move || {
-                crate::speech_apple::native_status(
-                    bridge.authorization(),
-                    &bridge.locales(),
-                    Some(&check),
-                ) == "ready"
-            })
-            .await
-            .unwrap_or(false);
-            ready.then_some(locale)
-        }
-        _ => None,
-    };
     let root = models_root(app).ok()?;
     let mut ready: Vec<String> = CATALOG
         .iter()
@@ -1778,39 +1613,15 @@ async fn fallback_transcriber(
             .filter(|(dir, m)| !m.family.is_tts() && installed::is_ready(dir, m))
             .map(|(_, m)| m.id),
     );
-    match pick_fallback(apple_ready, &ready)? {
-        FallbackStt::Apple(locale) => transcriber_for(app, state, APPLE_MODEL_ID, Some(&locale))
-            .ok()
-            .map(|t| (t, APPLE_MODEL_ID.to_string())),
-        FallbackStt::Sherpa(id) => transcriber_for(app, state, &id, None).ok().map(|t| (t, id)),
-    }
+    let id = pick_fallback(&ready)?;
+    transcriber_for(app, state, &id).ok().map(|t| (t, id))
 }
 
-enum Engine {
-    Local,
-    Apple { locale: String },
-}
-
-fn engine_for(
-    model_id: &str,
-    locale: Option<&str>,
-    apple_available: bool,
-) -> Result<Engine, String> {
-    if model_id != APPLE_MODEL_ID {
-        if installed::repo_of(model_id).is_none() {
-            find_entry(model_id)?;
-        }
-        return Ok(Engine::Local);
+fn ensure_known_model(model_id: &str) -> Result<(), String> {
+    if installed::repo_of(model_id).is_none() {
+        find_entry(model_id)?;
     }
-    if !apple_available {
-        return Err(APPLE_UNAVAILABLE.to_string());
-    }
-    match locale.map(str::trim).filter(|id| !id.is_empty()) {
-        Some(id) => Ok(Engine::Apple {
-            locale: id.to_string(),
-        }),
-        None => Err("Choose the native recognition language in Preferences → Voice.".to_string()),
-    }
+    Ok(())
 }
 
 /// Runs on a blocking worker: both engines block for the length of the decode.
@@ -1829,63 +1640,20 @@ impl Transcriber for SherpaTranscriber {
     }
 }
 
-/// Peak under which a failed Apple recognition is treated as silence.
-const APPLE_SILENCE_PEAK: f32 = 0.005;
-
-struct AppleTranscriber {
-    bridge: &'static dyn crate::speech_apple::AppleBridge,
-    locale: String,
-}
-
-impl Transcriber for AppleTranscriber {
-    fn transcribe(&self, samples: &[f32], sample_rate: u32) -> Result<String, String> {
-        if self.bridge.authorization() != crate::speech_apple::Authorization::Authorized {
-            return Err(APPLE_NOT_ALLOWED.to_string());
-        }
-        let rate = if sample_rate == 0 {
-            SAMPLE_RATE as u32
-        } else {
-            sample_rate
-        };
-        let trimmed = trim_silence(samples);
-        // SFSpeechRecognizer reports "no speech" as an error where SpeechAnalyzer returns empty
-        // text; make both engines agree that silence is an empty transcript.
-        self.bridge
-            .transcribe(trimmed, rate, &self.locale)
-            .or_else(|error| {
-                let peak = trimmed.iter().fold(0.0f32, |peak, s| peak.max(s.abs()));
-                if peak < APPLE_SILENCE_PEAK {
-                    Ok(String::new())
-                } else {
-                    Err(error)
-                }
-            })
-    }
-}
-
 /// The transcriber for a model id, or why it cannot run yet.
 fn transcriber_for(
     app: &AppHandle,
     state: &SpeechState,
     model_id: &str,
-    locale: Option<&str>,
 ) -> Result<Box<dyn Transcriber>, String> {
-    let bridge = crate::speech_apple::bridge();
-    match engine_for(model_id, locale, bridge.is_some())? {
-        Engine::Local => {
-            let (dir, layout) = local_stt(app, model_id)?;
-            Ok(Box::new(SherpaTranscriber {
-                recognizer: state
-                    .recognizer_for(&dir, &layout)
-                    .map_err(|e| load_error(model_id, e))?,
-                whisper: layout.is_whisper(),
-            }))
-        }
-        Engine::Apple { locale } => Ok(Box::new(AppleTranscriber {
-            bridge: bridge.expect("engine_for checked the bridge"),
-            locale,
-        })),
-    }
+    ensure_known_model(model_id)?;
+    let (dir, layout) = local_stt(app, model_id)?;
+    Ok(Box::new(SherpaTranscriber {
+        recognizer: state
+            .recognizer_for(&dir, &layout)
+            .map_err(|e| load_error(model_id, e))?,
+        whisper: layout.is_whisper(),
+    }))
 }
 
 async fn transcribe_on_worker(
@@ -1904,30 +1672,11 @@ pub async fn speech_prepare(
     state: State<'_, SpeechState>,
     provider: Option<SttProvider>,
     model_id: String,
-    locale: Option<String>,
 ) -> Result<bool, String> {
-    if let Some(cloud) = SttProvider::infer(provider, &model_id).cloud() {
+    if let Some(cloud) = SttProvider::infer(provider).cloud() {
         return Ok(crate::voice_providers::keys::read_key_async(&app, cloud)
             .await?
             .is_some());
-    }
-    if model_id == APPLE_MODEL_ID {
-        let Some(bridge) = crate::speech_apple::bridge() else {
-            return Ok(false);
-        };
-        return tokio::task::spawn_blocking(move || {
-            use crate::speech_apple::{native_status, Authorization};
-            if bridge.request_authorization() != Authorization::Authorized {
-                return false;
-            }
-            native_status(
-                Authorization::Authorized,
-                &bridge.locales(),
-                locale.as_deref(),
-            ) == "ready"
-        })
-        .await
-        .map_err(|e| format!("speech worker join: {e}"));
     }
     if installed::repo_of(&model_id).is_none() {
         find_entry(&model_id)?;
@@ -1971,14 +1720,12 @@ pub async fn speech_stop_and_transcribe(
     state: State<'_, SpeechState>,
     provider: Option<SttProvider>,
     model_id: String,
-    locale: Option<String>,
-    fallback_locale: Option<String>,
     usage: Option<String>,
 ) -> Result<String, String> {
     let audio = stop_capture(&state)?;
     validate_capture(&audio)?;
-    let Some(cloud) = SttProvider::infer(provider, &model_id).cloud() else {
-        let transcriber = transcriber_for(&app, &state, &model_id, locale.as_deref())?;
+    let Some(cloud) = SttProvider::infer(provider).cloud() else {
+        let transcriber = transcriber_for(&app, &state, &model_id)?;
         return transcribe_on_worker(transcriber, audio.samples, audio.sample_rate).await;
     };
     let trimmed = trim_silence(&audio.samples).to_vec();
@@ -1997,8 +1744,7 @@ pub async fn speech_stop_and_transcribe(
         &app,
         &format!("voice stt: {} failed: {error}", cloud.id()),
     );
-    let Some((transcriber, fallback)) = fallback_transcriber(&app, &state, fallback_locale).await
-    else {
+    let Some((transcriber, fallback)) = fallback_transcriber(&app, &state).await else {
         return Err(error.to_string());
     };
     let _ = app.emit(
@@ -2044,9 +1790,8 @@ pub async fn speech_transcribe_partial(
     app: AppHandle,
     state: State<'_, SpeechState>,
     model_id: String,
-    locale: Option<String>,
 ) -> Result<String, String> {
-    let transcriber = transcriber_for(&app, &state, &model_id, locale.as_deref())?;
+    let transcriber = transcriber_for(&app, &state, &model_id)?;
     let samples = {
         let slot = state
             .capture
@@ -2078,19 +1823,17 @@ pub async fn speech_transcribe(
     model_id: String,
     samples: Vec<f32>,
     sample_rate: u32,
-    locale: Option<String>,
 ) -> Result<String, String> {
     if samples.is_empty() {
         return Ok(String::new());
     }
-    let transcriber = transcriber_for(&app, &state, &model_id, locale.as_deref())?;
+    let transcriber = transcriber_for(&app, &state, &model_id)?;
     transcribe_on_worker(transcriber, samples, sample_rate).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::speech_apple::{AppleBridge, Authorization, NativeLocale};
 
     #[test]
     fn every_download_is_pinned_and_hashed() {
@@ -2137,7 +1880,7 @@ mod tests {
 
     #[test]
     fn manifests_say_they_are_speech_to_text() {
-        let list = catalog_manifests(false);
+        let list = catalog_manifests();
         for entry in CATALOG {
             let manifest = list.iter().find(|m| m.id == entry.id).unwrap();
             assert_eq!(manifest.capability, "stt", "{}", entry.id);
@@ -2332,47 +2075,31 @@ mod tests {
 
     #[test]
     fn tts_manifests_are_listed_as_text_to_speech() {
-        let list = catalog_manifests(false);
+        let list = catalog_manifests();
         let tts: Vec<_> = list.iter().filter(|m| m.capability == "tts").collect();
         assert_eq!(tts.len(), TTS_CATALOG.len());
         assert!(tts.iter().all(|m| m.kind == "download" && m.size_bytes > 0));
     }
 
     #[test]
-    fn fallback_order_prefers_apple_with_a_ready_locale() {
-        let picked = pick_fallback(
-            Some("pt-BR".into()),
-            &["parakeet-tdt-0.6b-v3-int8".to_string()],
-        );
-        assert!(matches!(picked, Some(FallbackStt::Apple(locale)) if locale == "pt-BR"));
-    }
-
-    #[test]
     fn fallback_order_uses_the_first_ready_sherpa_model() {
-        let picked = pick_fallback(
-            None,
-            &[
-                "zipformer-small-en-int8".to_string(),
-                "parakeet-tdt-0.6b-v3-int8".to_string(),
-            ],
-        );
-        assert!(matches!(picked, Some(FallbackStt::Sherpa(id)) if id == "zipformer-small-en-int8"));
+        let picked = pick_fallback(&[
+            "zipformer-small-en-int8".to_string(),
+            "parakeet-tdt-0.6b-v3-int8".to_string(),
+        ]);
+        assert_eq!(picked.as_deref(), Some("zipformer-small-en-int8"));
     }
 
     #[test]
     fn fallback_order_is_empty_without_local_engines() {
-        assert!(pick_fallback(None, &[]).is_none());
+        assert!(pick_fallback(&[]).is_none());
     }
 
     #[test]
     fn provider_defaults_from_the_model_id_for_old_callers() {
-        assert_eq!(SttProvider::infer(None, "apple-speech"), SttProvider::Apple);
+        assert_eq!(SttProvider::infer(None), SttProvider::Local);
         assert_eq!(
-            SttProvider::infer(None, "parakeet-tdt-0.6b-v3-int8"),
-            SttProvider::Local
-        );
-        assert_eq!(
-            SttProvider::infer(Some(SttProvider::Gemini), "x"),
+            SttProvider::infer(Some(SttProvider::Gemini)),
             SttProvider::Gemini
         );
     }
@@ -2381,7 +2108,7 @@ mod tests {
     fn catalog_recommends_exactly_one_downloadable_model() {
         // Which model is recommended is a product choice that changes with the catalogue; the
         // preferences list only needs exactly one of them marked, and every entry to have files.
-        let list = catalog_manifests(false);
+        let list = catalog_manifests();
         assert_eq!(
             list.iter()
                 .filter(|model| model.capability == "stt" && model.recommended)
@@ -2396,108 +2123,9 @@ mod tests {
 
     #[test]
     fn sherpa_ids_dispatch_to_their_catalog_entry() {
-        assert!(matches!(
-            engine_for("parakeet-tdt-0.6b-v3-int8", None, true),
-            Ok(Engine::Local)
-        ));
-        assert!(matches!(
-            engine_for("hf:csukuangfj/x", None, true),
-            Ok(Engine::Local)
-        ));
-        assert!(engine_for("nope", None, true).is_err());
-    }
-
-    #[test]
-    fn the_native_engine_needs_the_bridge_and_a_locale() {
-        assert!(engine_for(APPLE_MODEL_ID, Some("pt-BR"), false).is_err());
-        assert!(engine_for(APPLE_MODEL_ID, None, true).is_err());
-        assert!(engine_for(APPLE_MODEL_ID, Some("  "), true).is_err());
-        match engine_for(APPLE_MODEL_ID, Some("pt-BR"), true).unwrap() {
-            Engine::Apple { locale } => assert_eq!(locale, "pt-BR"),
-            Engine::Local => panic!("expected apple"),
-        }
-    }
-
-    #[test]
-    fn the_catalog_lists_the_native_engine_only_with_the_bridge() {
-        let with = catalog_manifests(true);
-        let native: Vec<_> = with.iter().filter(|m| m.kind == "native").collect();
-        assert_eq!(native.len(), 1);
-        assert_eq!(native[0].id, APPLE_MODEL_ID);
-        assert_eq!(native[0].size_bytes, 0);
-        assert!(catalog_manifests(false)
-            .iter()
-            .all(|m| m.kind == "download"));
-    }
-
-    struct FakeBridge {
-        auth: Authorization,
-        result: Result<String, String>,
-    }
-
-    impl AppleBridge for FakeBridge {
-        fn authorization(&self) -> Authorization {
-            self.auth
-        }
-        fn request_authorization(&self) -> Authorization {
-            self.auth
-        }
-        fn locales(&self) -> Vec<NativeLocale> {
-            Vec::new()
-        }
-        fn install(&self, _locale: &str) -> Result<(), String> {
-            Ok(())
-        }
-        fn install_progress(&self, _locale: &str) -> Option<f64> {
-            None
-        }
-        fn transcribe(&self, _: &[f32], _: u32, _: &str) -> Result<String, String> {
-            self.result.clone()
-        }
-    }
-
-    fn apple(auth: Authorization, result: Result<String, String>) -> AppleTranscriber {
-        AppleTranscriber {
-            bridge: Box::leak(Box::new(FakeBridge { auth, result })),
-            locale: "pt-BR".into(),
-        }
-    }
-
-    #[test]
-    fn apple_transcription_needs_permission() {
-        let speech = vec![0.3f32; 1_600];
-        let denied = apple(Authorization::Denied, Ok("oi".into()));
-        assert_eq!(
-            denied.transcribe(&speech, 16_000),
-            Err(APPLE_NOT_ALLOWED.to_string())
-        );
-        let allowed = apple(Authorization::Authorized, Ok("oi".into()));
-        assert_eq!(allowed.transcribe(&speech, 16_000), Ok("oi".to_string()));
-    }
-
-    #[test]
-    fn apple_no_speech_errors_on_silence_become_empty_text() {
-        let failing = apple(Authorization::Authorized, Err("No speech detected".into()));
-        assert_eq!(
-            failing.transcribe(&[0.001f32; 1_600], 16_000),
-            Ok(String::new())
-        );
-        assert_eq!(
-            failing.transcribe(&[0.3f32; 1_600], 16_000),
-            Err("No speech detected".to_string())
-        );
-    }
-
-    #[test]
-    fn native_install_progress_maps_a_fraction_to_units() {
-        let event = NativeInstallProgress::event(APPLE_MODEL_ID, "pt-BR", 0.25);
-        assert_eq!(event.downloaded, 250);
-        assert_eq!(event.total, 1_000);
-        assert_eq!(event.file, "pt-BR");
-        assert_eq!(
-            NativeInstallProgress::event(APPLE_MODEL_ID, "pt-BR", 2.0).fraction,
-            1.0
-        );
+        assert!(ensure_known_model("parakeet-tdt-0.6b-v3-int8").is_ok());
+        assert!(ensure_known_model("hf:csukuangfj/x").is_ok());
+        assert!(ensure_known_model("nope").is_err());
     }
 
     #[test]

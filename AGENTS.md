@@ -6,10 +6,11 @@
 
 ## 1. What it is
 
-**Alethe** is a cross-platform, **Windows-first** desktop app that organizes, operates, and resumes multiple coding
+**Alethe** is a **Windows-first** desktop app (Windows + Linux) that organizes, operates, and resumes multiple coding
 agents (Claude Code, Codex, Copilot CLI, Cursor, OpenCode, and more — full list in
 [`README.md`](README.md)) and shells in parallel, inside a persistent workspace with
 real terminals (PTYs), layouts, themes, history, and RAM control.
+macOS lives in a separate native SwiftUI app: [`Kc1t/alethe-agents-mac`](https://github.com/Kc1t/alethe-agents-mac).
 
 > Tagline: **Reveal the state of every agent, shell, and project.**
 > Status: functional MVP in polish. Identifier: `com.kc1t.alethe`.

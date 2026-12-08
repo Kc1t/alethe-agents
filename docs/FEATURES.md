@@ -103,8 +103,7 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
 - Keyboard navigation with arrows and Enter.
 - Keyboard shortcuts:
 
-  On macOS, `Ctrl` is read as `Cmd` (`e.ctrlKey || e.metaKey`), so the table
-  below is the same on both platforms. Most shortcuts are ignored while focus
+  `Ctrl` is also accepted as `Cmd` (`e.ctrlKey || e.metaKey`). Most shortcuts are ignored while focus
   is in an editable field; `Esc`, zoom, and the `Ctrl`-prefixed shortcuts are
   the exceptions.
 

@@ -51,8 +51,8 @@ npm run release:publish        # dispatch on the current branch
 npm run release:publish -- main
 ```
 
-This dispatches the **Release** workflow (`gh workflow run release.yml`), which builds four bundles
-— Windows x64, Linux x64, macOS Apple Silicon, macOS Intel — and creates the GitHub Release from
+This dispatches the **Release** workflow (`gh workflow run release.yml`), which builds two bundles
+— Windows x64 and Linux x64 — and creates the GitHub Release from
 the version in `tauri.conf.json`. Requires an authenticated `gh` CLI. Follow it with `gh run watch`
 or Actions → Release.
 

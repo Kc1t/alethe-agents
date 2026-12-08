@@ -40,6 +40,10 @@
   </p>
 </div>
 
+> **On a Mac?** Alethe for macOS is a separate native SwiftUI app:
+> **[Kc1t/alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac)**. This repository builds
+> the Windows and Linux app.
+
 > [!IMPORTANT]
 > Alethe is an early public release. The desktop app is free, open source, and local-first, not
 > local-only: update checks and provider usage polling are on by default, while other network features
@@ -64,7 +68,7 @@ project layout, keeps its own session and history, and stays alive when you rear
 of that, Alethe manages the things agents share: their CLIs, their MCP servers, their skills, and the
 conversations you move between them.
 
-Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, React, and `xterm.js`.
+Windows-first desktop app for Windows and Linux, local-first, built with Tauri, Rust, React, and `xterm.js`.
 “Local-first” describes workspace persistence, not an internet-free guarantee; see
 [`docs/PRIVACY.md`](./docs/PRIVACY.md) for current network defaults, credentials, and retention.
 
@@ -78,7 +82,9 @@ Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, Rea
   </tr>
   <tr>
     <td align="center">
-      <img src="./docs/screenshots/alethe-macos.png" alt="Alethe running on macOS" width="100%">
+      <a href="https://github.com/Kc1t/alethe-agents-mac"><b>Alethe for macOS</b></a><br>
+      Native SwiftUI app, built in its own repository:
+      <a href="https://github.com/Kc1t/alethe-agents-mac">Kc1t/alethe-agents-mac</a>
     </td>
     <td align="center">
       <img src="./docs/screenshots/alethe-windows.png" alt="Alethe running on Windows" width="100%">
@@ -88,7 +94,7 @@ Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, Rea
     </td>
   </tr>
   <tr>
-    <td align="center">Available on macOS</td>
+    <td align="center"><a href="https://github.com/Kc1t/alethe-agents-mac">Get it from alethe-agents-mac</a></td>
     <td align="center">Available on Windows</td>
     <td align="center">Available on Linux</td>
   </tr>
@@ -299,9 +305,8 @@ Use the published installers from [Releases](https://github.com/Kc1t/alethe-agen
 To recover it: **Windows Security → Virus & threat protection → Protection history → Actions →
 Restore**, then add an exclusion for `%LOCALAPPDATA%\Alethe` (and `src-tauri/target` if you build
 from source). Reports of incorrect detection go to
-[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). macOS builds are
-not notarized yet either — right-click the app and choose **Open** to bypass Gatekeeper. Signing and
-notarization are on the [roadmap](#roadmap).
+[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). Signing is on the
+[roadmap](#roadmap).
 
 ## Run From Source
 
@@ -337,16 +342,16 @@ alethe ~/some/project # opens the given folder
 
 If the folder is already a project, it is brought into the workspace instead of duplicated. If Alethe
 is already running, the existing window is focused. The command lands in `~/.local/bin/alethe`
-(macOS/Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
+(Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
 
 ## Roadmap
 
 - [x] Multi-agent workspace with projects, groups, containers, and sub-tabs.
 - [x] Real PTYs with spawn, attach, resize, scrollback, and session resume.
 - [x] Agent install/update/uninstall, MCP and skills management.
-- [x] Releases for Windows, Linux, and macOS.
-- [ ] Windows release signing and macOS notarization.
-- [ ] Broader Linux/macOS validation on real machines.
+- [x] Releases for Windows and Linux (macOS ships as the native [alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac) app).
+- [ ] Windows release signing.
+- [ ] Broader Linux validation on real machines.
 - [ ] First-party hosted cloud sync/backup (manual GitHub Gist Sync is already available).
 
 ## Contributing
@@ -356,7 +361,7 @@ house rules. The easiest ways to help:
 
 - Pick an issue labeled [`good first issue`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) — comment to claim it.
 - Report a bug with clear reproduction steps, or request a feature with the workflow it improves.
-- Improve docs, screenshots, and platform validation — Linux and macOS are the least tested.
+- Improve docs, screenshots, and platform validation — Linux is the least tested.
 
 For larger changes, open an issue first so the direction can be discussed.
 

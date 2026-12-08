@@ -342,8 +342,8 @@ Event methods return a `Disposable` and register it in `context.subscriptions`, 
 registration is still pending at deactivation. Failed listener registration is recorded in the Audit
 Center and its subscription is removed.
 
-STT providers are `local`, `apple`, `openai`, `elevenlabs`, `gemini`, and `openrouter`.
-TTS providers replace `apple` with `system` and also include `server`. Omitting a provider preserves
+STT providers are `local`, `openai`, `elevenlabs`, `gemini`, and `openrouter`.
+TTS providers add `system` and `server`. Omitting a provider preserves
 the backend's defaults. `server` is a configured server id, never a URL or credential.
 `prepareVad()` may download the VAD model. `providers()` reads key availability locally without
 calling provider test endpoints; the OS keychain may ask for access.
@@ -594,7 +594,7 @@ The two shapes differ in where the plugin id sits, which the handler has to reco
 
 | Platform | What the page requests | What reaches the handler | Plugin id |
 |---|---|---|---|
-| macOS, Linux | `alethe-plugin://<id>/<path>` | same | the host |
+| Linux | `alethe-plugin://<id>/<path>` | same | the host |
 | Windows, Android | `http://alethe-plugin.localhost/<id>/<path>` | `alethe-plugin://localhost/<id>/<path>` | first path segment |
 
 Tauri rewrites the `.localhost` form and the host arrives as the literal string `localhost`, not as

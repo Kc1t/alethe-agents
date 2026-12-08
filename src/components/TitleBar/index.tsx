@@ -26,18 +26,17 @@ import {
 import { useEffect, useRef, useState } from 'react'
 
 import { requestAppClose } from '../../hooks/useCloseConfirmation'
-import { useRouter9Runtime } from '../../hooks/useRouter9Runtime'
 import { usePolling } from '../../hooks/usePolling'
+import { useRouter9Runtime } from '../../hooks/useRouter9Runtime'
 import { getCachedAntigravityUsage } from '../../lib/antigravityUsageCache'
 import { loadClaudeUsage } from '../../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/codexUsageCache'
-import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { useT } from '../../lib/i18n'
-import { useSidebarViews } from '../../lib/viewPlacement'
+import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { observeClaudeReset, observeCodexReset } from '../../lib/limitResetWatch'
 import { formatUsd, openRouterAlertLevel } from '../../lib/openrouterAlerts'
-import { formatShortcut, isMacOS } from '../../lib/platform'
 import { codexHeadlineWindow, hasCodexWindow, killPty, remoteControlInfo } from '../../lib/tauri'
+import { useSidebarViews } from '../../lib/viewPlacement'
 import { usePomodoroStore } from '../../stores/pomodoroStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -49,10 +48,6 @@ import styles from './TitleBar.module.css'
 const CLAUDE_POLL_INTERVAL_MS = 5 * 60_000
 const REMOTE_CONTROL_POLL_INTERVAL_MS = 2_000
 const APP_TITLE = import.meta.env.DEV ? '(DEV) Alethe' : 'Alethe'
-// macOS draws its own close/minimize/zoom buttons (`tauri.macos.conf.json`): the bar leaves
-// room for them on the left instead of drawing a second set on the right.
-const NATIVE_WINDOW_CONTROLS = isMacOS()
-const TRAFFIC_LIGHTS_INSET = 72
 
 function usagePillColor(utilization: number): string {
   if (utilization >= 80) return 'var(--status-offline)'
@@ -443,33 +438,6 @@ export function TitleBar() {
     void win.setTitle(APP_TITLE)
   }, [win])
 
-  // The traffic lights hide in native full screen, so their gap goes with them.
-  const [fullscreen, setFullscreen] = useState(false)
-  useEffect(() => {
-    if (!NATIVE_WINDOW_CONTROLS) return
-    const appWindow = getCurrentWindow()
-    let cancelled = false
-    let unlisten: (() => void) | undefined
-    const sync = () => {
-      void appWindow
-        .isFullscreen()
-        .then((value) => {
-          if (!cancelled) setFullscreen(value)
-        })
-        .catch(() => {})
-    }
-    sync()
-    void appWindow.onResized(sync).then((fn) => {
-      if (cancelled) fn()
-      else unlisten = fn
-    })
-    return () => {
-      cancelled = true
-      unlisten?.()
-    }
-  }, [])
-  const trafficLightsInset = NATIVE_WINDOW_CONTROLS && !fullscreen ? TRAFFIC_LIGHTS_INSET : 0
-
   return (
     <div
       className={styles.bar}
@@ -478,9 +446,8 @@ export function TitleBar() {
       style={
         {
           '--topbar-left-width': preferences.leftSidebarVisible
-            ? `${Math.max(preferences.leftSidebarWidth, 38 + trafficLightsInset)}px`
-            : `${38 + trafficLightsInset}px`,
-          '--traffic-lights-inset': `${trafficLightsInset}px`,
+            ? `${Math.max(preferences.leftSidebarWidth, 38)}px`
+            : '38px',
           '--topbar-right-width': preferences.rightSidebarVisible
             ? `${preferences.rightSidebarWidth}px`
             : '38px',
@@ -505,7 +472,7 @@ export function TitleBar() {
             preferences.leftSidebarVisible
               ? t('ui.titlebar.closeSidebar')
               : t('ui.titlebar.openSidebar')
-          } (${formatShortcut('Ctrl+B')})`}
+          } (Ctrl+B)`}
           aria-label={
             preferences.leftSidebarVisible
               ? t('ui.titlebar.closeSidebar')
@@ -674,7 +641,7 @@ export function TitleBar() {
                 title={agentCanvasSession.folder}
               >
                 <Workflow size={14} className={styles.groupTabIconSvg} />
-                <span className={styles.groupTabName}>Agent Planning</span>
+                <span className={styles.groupTabName}>{t('ui.titlebar.agentPlanning')}</span>
               </button>
               <button
                 type="button"
@@ -1083,37 +1050,33 @@ export function TitleBar() {
             )}
           </button>
         ) : null}
-        {NATIVE_WINDOW_CONTROLS ? null : (
-          <>
-            <button
-              type="button"
-              className={styles.windowBtn}
-              onClick={() => void win.minimize()}
-              title={t('ui.titlebar.minimize')}
-              aria-label={t('ui.titlebar.minimize')}
-            >
-              <Minus size={14} />
-            </button>
-            <button
-              type="button"
-              className={styles.windowBtn}
-              onClick={() => void win.toggleMaximize()}
-              title={t('ui.titlebar.maximize')}
-              aria-label={t('ui.titlebar.maximize')}
-            >
-              <Maximize2 size={12} />
-            </button>
-            <button
-              type="button"
-              className={`${styles.windowBtn} ${styles.close}`}
-              onClick={() => void requestAppClose()}
-              title={t('ui.titlebar.close')}
-              aria-label={t('ui.titlebar.close')}
-            >
-              <X size={14} />
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          className={styles.windowBtn}
+          onClick={() => void win.minimize()}
+          title={t('ui.titlebar.minimize')}
+          aria-label={t('ui.titlebar.minimize')}
+        >
+          <Minus size={14} />
+        </button>
+        <button
+          type="button"
+          className={styles.windowBtn}
+          onClick={() => void win.toggleMaximize()}
+          title={t('ui.titlebar.maximize')}
+          aria-label={t('ui.titlebar.maximize')}
+        >
+          <Maximize2 size={12} />
+        </button>
+        <button
+          type="button"
+          className={`${styles.windowBtn} ${styles.close}`}
+          onClick={() => void requestAppClose()}
+          title={t('ui.titlebar.close')}
+          aria-label={t('ui.titlebar.close')}
+        >
+          <X size={14} />
+        </button>
       </div>
       {tabMenu ? (
         <ContextMenu

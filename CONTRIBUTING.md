@@ -37,7 +37,7 @@ Roughly ordered from "you can do this today" to "talk to us first":
    don't need to understand the whole app to finish one.
 2. **Report a bug** with steps to reproduce, your OS, and the app version. A good bug report is
    a real contribution — several fixes here started as one.
-3. **Validate a platform.** Alethe is Windows-first and still under-tested on Linux and macOS.
+3. **Validate a platform.** Alethe is Windows-first and still under-tested on Linux.
    Running it on your machine and reporting exactly what broke is genuinely useful.
 4. **Improve docs, screenshots, or setup notes.** If something confused you during setup, you're
    the best-positioned person in the world to fix it. See the [theme guide](docs/THEMES.md) for adding or documenting themes.
@@ -81,7 +81,8 @@ sudo apt update
 sudo apt install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 ```
 
-**macOS** — install Xcode Command Line Tools: `xcode-select --install`.
+**macOS** is not built from this repository; the Mac app is the native SwiftUI
+[`Kc1t/alethe-agents-mac`](https://github.com/Kc1t/alethe-agents-mac).
 
 ### Clone and run
 
@@ -125,8 +126,8 @@ Rust side:
 npm run test:rust  # cargo test --lib
 ```
 
-CI runs the frontend tests, the typecheck/build, and `cargo check` + `cargo test` on Windows,
-Linux, and macOS. If those four commands pass locally, CI will almost certainly be green.
+CI runs the frontend tests, the typecheck/build, and `cargo check` + `cargo test` on Windows
+and Linux. If those four commands pass locally, CI will almost certainly be green.
 
 > `npm run build` also **validates translations** — see [House rules](#house-rules). A missing
 > `pt-BR` or `zh-CN` key is a type error, not a runtime surprise.
@@ -240,7 +241,7 @@ resource in this project.
 - `Closes #123` if it resolves an issue.
 - **Before/after screenshots or a GIF for any UI change.** Not optional — Alethe is a visual app
   and this is often the fastest way to get a yes.
-- Which OS you tested on. "Windows only, untested on macOS" is a perfectly good thing to write,
+- Which OS you tested on. "Windows only, untested on Linux" is a perfectly good thing to write,
   and far better than silence.
 
 Run `npm run format` before pushing.

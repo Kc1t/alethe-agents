@@ -79,7 +79,7 @@ jobs:
               BODY="$(slice "${REL_BODY:-Nova versao publicada.}" 3200)"
               DESC="$BODY
 
-          📥 Baixar (Windows / macOS / Linux): $REL_URL
+          📥 Baixar (Windows / Linux): $REL_URL
           🌐 $SITE"
               FOOTER="Alethe Agents • release ${REL_TAG:-}"
               ;;

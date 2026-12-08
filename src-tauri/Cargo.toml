@@ -14,17 +14,8 @@ default-run = "alethe"
 name = "alethe_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
-[lints.rust]
-# ghostty_linked and apple_speech_linked are custom cfgs set by build.rs when the native Ghostty
-# backend / the Apple speech bridge are linked. Declaring them avoids "unexpected cfg" warnings.
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ghostty_linked)", "cfg(apple_speech_linked)"] }
-
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
-
-[target.'cfg(target_os = "macos")'.build-dependencies]
-cc = "1"
-serde_json = "1"
 
 [dependencies]
 nanoid = "0.4"
@@ -33,7 +24,7 @@ serde = { version = "1", features = ["derive"] }
 # preserve_order keeps a round-tripped Value in file order. Without it, rewriting one
 # key of ~/.claude.json would alphabetise its other 80+ top-level keys.
 serde_json = { version = "1", features = ["preserve_order"] }
-tauri = { version = "2", features = ["image-png", "macos-private-api", "unstable"] }
+tauri = { version = "2", features = ["image-png", "unstable"] }
 tauri-plugin-dialog = "2"
 # ~2.3: 2.4 needs Tauri 2.12 and rustc 1.90.
 tauri-plugin-global-shortcut = "~2.3"
@@ -61,13 +52,13 @@ cpal = "0.15"
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "wav", "pcm"] }
 # On-device STT (Parakeet / Whisper / …). Build script downloads prebuilt libs when unset.
 sherpa-onnx = "1.13.6"
-# Narration for voice conversation: AVSpeechSynthesizer (macOS), WinRT (Windows),
+# Narration for voice conversation: WinRT (Windows),
 # speech-dispatcher (Linux, needs libspeechd-dev at build time).
 tts = "0.26.3"
 tiny_http = "0.12"
 # keyring v3 enables NO platform backend by default: without an explicit
 # feature it uses a mock store and every get_password() fails. The native
-# backends are declared per platform below (macos/windows/linux).
+# backends are declared per platform below (windows/linux).
 keyring = { version = "3", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 dirs-next = "2"
@@ -87,23 +78,11 @@ toml_edit = "0.22"
 # Prevents parallel Alethe instances (a prerequisite of the `save_projects`
 # monotonicity guard in projects.rs). Desktop only: the crate does not support
 # mobile.
-[target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
 
-# macOS-only dependencies for the native Ghostty bridge (embedding terminal
-# surfaces in an NSView over the Tauri WebView). Versions match the ones
-# Tauri 2.11 already brings into the tree, so they are not duplicated.
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6"
-objc2-app-kit = "0.3"
-objc2-foundation = "0.3"
-# Turns the voice HUD into a non-activating NSPanel (enables Tauri's macos-private-api).
-tauri-nspanel = "2.1"
-# Keychain backend (where Claude Code stores its OAuth token on macOS).
-keyring = { version = "3", default-features = false, features = ["apple-native"] }
-
 # Windows-only dependencies (registry + Win32). `winreg` does not even compile on
-# Linux/macOS, so they sit behind `cfg(windows)`; the code that uses them is gated too.
+# Linux, so they sit behind `cfg(windows)`; the code that uses them is gated too.
 [target.'cfg(windows)'.dependencies]
 winreg = "0.52"
 # Windows Credential Manager backend.

@@ -53,8 +53,6 @@ jobs:
             label: Windows
           - platform: ubuntu-22.04
             label: Linux
-          - platform: macos-latest
-            label: macOS
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5

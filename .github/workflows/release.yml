@@ -25,12 +25,6 @@ jobs:
           - platform: ubuntu-22.04
             label: Linux x64
             args: ''
-          - platform: macos-latest
-            label: macOS Apple Silicon
-            args: '--target aarch64-apple-darwin'
-          - platform: macos-latest
-            label: macOS Intel
-            args: '--target x86_64-apple-darwin'
 
     runs-on: ${{ matrix.platform }}
 
@@ -54,8 +48,6 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -83,18 +75,6 @@ jobs:
           echo "${LINUXDEPLOY_SHA256}  $HOME/.cache/tauri/linuxdeploy-x86_64.AppImage" | sha256sum -c -
           chmod +x ~/.cache/tauri/linuxdeploy-x86_64.AppImage
 
-      - name: Select Xcode 26 (Apple speech recognition)
-        if: matrix.platform == 'macos-latest'
-        run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
-          xcodebuild -version || true
-          swift --version
-          SWIFT_VERSION=$(swift --version 2>&1 | sed -nE 's/.*Swift version ([0-9]+\.[0-9]+).*/\1/p' | head -1)
-          if [ "$(printf '6.2\n%s\n' "$SWIFT_VERSION" | sort -V | head -1)" != "6.2" ]; then
-            echo "::warning::Swift < 6.2 on this runner: the macOS build ships without SpeechAnalyzer (macOS 26 engine)"
-          fi
-
       - name: Build and upload Tauri bundles
         uses: tauri-apps/tauri-action@v0
         env:
@@ -114,7 +94,7 @@ jobs:
           releaseName: 'Alethe v__VERSION__'
           # Placeholder only. The release-notes job below replaces it with
           # docs/releases/<tag>.md once every platform has finished uploading.
-          releaseBody: 'Free desktop build of Alethe for Windows, macOS and Linux. Local app is free; cloud/sync services may be offered separately.'
+          releaseBody: 'Free desktop build of Alethe for Windows and Linux. Local app is free; cloud/sync services may be offered separately.'
           # Promoted to a real release at the end of fix-updater-target, once every check ran.
           releaseDraft: true
           prerelease: false
@@ -221,7 +201,7 @@ jobs:
 
           node <<'NODE'
           const manifest = JSON.parse(require('fs').readFileSync('check.json', 'utf8'))
-          const required = ['windows-x86_64', 'darwin-x86_64', 'darwin-aarch64', 'linux-x86_64']
+          const required = ['windows-x86_64', 'linux-x86_64']
           const missing = required.filter((key) => !manifest.platforms[key])
           const unsigned = Object.entries(manifest.platforms)
             .filter(([, value]) => !value.signature)

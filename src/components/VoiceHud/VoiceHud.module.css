@@ -7,11 +7,6 @@
   background: var(--bg-elevated);
 }
 
-/* The clear macOS HUD window draws its own shape; matches `HUD_CORNER_RADIUS` in voice_hud.rs. */
-:global([data-platform='macos']) .root {
-  border-radius: 14px;
-}
-
 .drag {
   composes: dragStrip from '../VoiceConversation/VoiceConversation.module.css';
 }
