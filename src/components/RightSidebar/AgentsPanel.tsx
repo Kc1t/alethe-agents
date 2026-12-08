@@ -1,9 +1,24 @@
-import { Bot, Check, ChevronRight, FolderX, Maximize2, Square, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import {
+  Bot,
+  Check,
+  ChevronRight,
+  Copy,
+  Eraser,
+  Eye,
+  FolderX,
+  Hash,
+  Maximize2,
+  MoreHorizontal,
+  RotateCcw,
+  Settings2,
+  Square,
+  X,
+} from 'lucide-react'
+import { type MouseEvent, useEffect, useMemo, useState } from 'react'
 
 import { useFocusedPlannerPtyId } from '../../hooks/useAgentsSidebarAutoOpen'
+import { useLiveSeconds } from '../../hooks/useLiveSeconds'
 import { useSidebarChatTitle } from '../../hooks/useSidebarChatTitle'
-import { COST_POLL_MS } from '../../lib/agentCanvasConfig'
 import {
   type AgentsPlannerGroup,
   type AgentsProjectGroup,
@@ -13,30 +28,33 @@ import {
 import { fmtUsd } from '../../lib/costFormat'
 import { useT } from '../../lib/i18n'
 import { nativeSubagentJobs } from '../../lib/orchestratorSubagents'
+import { writeClipboardText } from '../../lib/tauri/filesystem'
 import {
-  listenOrchestratorJobs,
   orchestratorAnswer,
   orchestratorCancelJob,
+  orchestratorClearFinished,
   type OrchestratorDecision,
   type OrchestratorJob,
-  orchestratorJobs,
   type OrchestratorJobStatus,
-  type OrchestratorSnapshot,
+  orchestratorRestart,
 } from '../../lib/tauri/orchestrator'
 import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
 import type { Project, Theme } from '../../lib/types'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
-import { useNodeCostStore } from '../../stores/nodeCostStore'
+import { useNodeCostPolling, useNodeCostStore } from '../../stores/nodeCostStore'
+import { retainOrchestratorFeed, useOrchestratorFeedStore } from '../../stores/orchestratorFeedStore'
 import { selectActiveProject, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentGlyph, formatElapsed } from '../OrchestratorPane/nodeFormat'
+import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { Monogram } from '../ProjectSidebar/normalSidebarPrimitives'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './AgentsPanel.module.css'
-
-const LIVE_TICK_MS = 1_000
+import { AgentsSettingsModal } from './AgentsSettingsModal'
 
 const LIVE_STATUSES: ReadonlySet<OrchestratorJobStatus> = new Set(['queued', 'running', 'blocked'])
+
+const TIMELESS_STATUSES: ReadonlySet<OrchestratorJobStatus> = new Set(['interrupted', 'queued'])
 
 function jobTitle(job: OrchestratorJob): string {
   const firstLine = job.spec
@@ -76,7 +94,7 @@ function useOpenBoard() {
 
 export function AgentsPanel() {
   const t = useT()
-  const [snapshot, setSnapshot] = useState<OrchestratorSnapshot | null>(null)
+  const snapshot = useOrchestratorFeedStore((s) => s.snapshot)
   const plannerPtyId = useFocusedPlannerPtyId()
   const [showAll, setShowAll] = useState(false)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
@@ -86,47 +104,15 @@ export function AgentsPanel() {
   const activeProject = useProjectsStore(selectActiveProject)
   const theme = useProjectsStore((s) => s.preferences.uiTheme)
   const openBoard = useOpenBoard()
-  const [, setTick] = useState(0)
+  const pushToast = useUiStore((s) => s.pushToast)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [clearing, setClearing] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    let unlisten: (() => void) | undefined
-
-    void orchestratorJobs()
-      .then((initial) => {
-        if (!cancelled) setSnapshot(initial)
-      })
-      .catch(() => {})
-
-    void listenOrchestratorJobs((next) => {
-      if (!cancelled) setSnapshot(next)
-    }).then((off) => {
-      if (cancelled) off()
-      else unlisten = off
-    })
-
-    return () => {
-      cancelled = true
-      unlisten?.()
-    }
-  }, [])
+  useEffect(() => retainOrchestratorFeed(), [])
 
   useEffect(() => setShowAll(false), [plannerPtyId])
 
-  const busy = (snapshot?.running ?? 0) > 0 || subagentNodes.some((n) => n.status === 'running')
-  useEffect(() => {
-    if (!busy) return
-    const timer = window.setInterval(() => setTick((value) => value + 1), LIVE_TICK_MS)
-    return () => window.clearInterval(timer)
-  }, [busy])
-
-  useEffect(() => {
-    if (!subagentNodes.some((node) => node.transcriptPath)) return
-    const refresh = () => void useNodeCostStore.getState().refresh(subagentNodes)
-    refresh()
-    const timer = window.setInterval(refresh, COST_POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [subagentNodes])
+  useNodeCostPolling(subagentNodes)
 
   const scoped = plannerPtyId !== null && !showAll
 
@@ -146,6 +132,25 @@ export function AgentsPanel() {
   const waitingCount = jobs.filter((job) => job.status === 'blocked').length
   const queuedCount = jobs.filter((job) => job.status === 'queued').length
   const totalCost = sumJobCost(jobs)
+  const finishedCount = jobs.filter((job) => !job.native && !LIVE_STATUSES.has(job.status)).length
+
+  const clearHistory = async () => {
+    setClearing(true)
+    try {
+      const { removed } = await orchestratorClearFinished(scoped ? plannerPtyId : null)
+      pushToast({
+        title:
+          removed.length > 0
+            ? t('agentsPanel.cleared', { count: removed.length })
+            : t('agentsPanel.nothingToClear'),
+        body: '',
+      })
+    } catch {
+      pushToast({ title: t('agentsPanel.clearFailed'), body: '' })
+    } finally {
+      setClearing(false)
+    }
+  }
 
   const toggleProject = (key: string) =>
     setCollapsed((current) => {
@@ -184,6 +189,25 @@ export function AgentsPanel() {
         <button
           type="button"
           className={styles.iconAction}
+          onClick={() => void clearHistory()}
+          disabled={clearing || finishedCount === 0}
+          title={t('agentsPanel.clearHistory')}
+          aria-label={t('agentsPanel.clearHistory')}
+        >
+          <Eraser size={13} />
+        </button>
+        <button
+          type="button"
+          className={styles.iconAction}
+          onClick={() => setSettingsOpen(true)}
+          title={t('agentsPanel.settings')}
+          aria-label={t('agentsPanel.settings')}
+        >
+          <Settings2 size={13} />
+        </button>
+        <button
+          type="button"
+          className={styles.iconAction}
           onClick={() => activeProject && openBoard(activeProject)}
           disabled={!activeProject}
           title={t('agentsPanel.expand')}
@@ -192,6 +216,7 @@ export function AgentsPanel() {
           <Maximize2 size={13} />
         </button>
       </header>
+      <AgentsSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {jobs.length > 0 ? (
         <div className={styles.summary}>
@@ -320,6 +345,7 @@ function ProjectSection({ group, theme, collapsed, onToggle, onOpenBoard }: Proj
               planner={planner}
               projectId={project?.id ?? null}
               theme={theme}
+              onOpenBoard={project ? () => onOpenBoard(project) : null}
             />
           ))}
         </div>
@@ -332,9 +358,10 @@ type PlannerBlockProps = {
   planner: AgentsPlannerGroup
   projectId: string | null
   theme: Theme
+  onOpenBoard: (() => void) | null
 }
 
-function PlannerBlock({ planner, projectId, theme }: PlannerBlockProps) {
+function PlannerBlock({ planner, projectId, theme, onOpenBoard }: PlannerBlockProps) {
   const t = useT()
   const reveal = useRevealTerminal()
   const [showFinished, setShowFinished] = useState(false)
@@ -370,7 +397,7 @@ function PlannerBlock({ planner, projectId, theme }: PlannerBlockProps) {
       </button>
       <div className={styles.plannerJobs}>
         {planner.active.map((job) => (
-          <AgentJobRow key={job.id} job={job} theme={theme} />
+          <AgentJobRow key={job.id} job={job} theme={theme} onOpenBoard={onOpenBoard} />
         ))}
         {planner.finished.length > 0 ? (
           <button
@@ -384,70 +411,135 @@ function PlannerBlock({ planner, projectId, theme }: PlannerBlockProps) {
           </button>
         ) : null}
         {showFinished
-          ? planner.finished.map((job) => <AgentJobRow key={job.id} job={job} theme={theme} />)
+          ? planner.finished.map((job) => (
+              <AgentJobRow key={job.id} job={job} theme={theme} onOpenBoard={onOpenBoard} />
+            ))
           : null}
       </div>
     </div>
   )
 }
 
-function AgentJobRow({ job, theme }: { job: OrchestratorJob; theme: Theme }) {
+type AgentJobRowProps = {
+  job: OrchestratorJob
+  theme: Theme
+  onOpenBoard: (() => void) | null
+}
+
+function AgentJobRow({ job, theme, onOpenBoard }: AgentJobRowProps) {
   const t = useT()
   const pushToast = useUiStore((s) => s.pushToast)
   const [acting, setActing] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const live = LIVE_STATUSES.has(job.status)
-  const elapsed = formatElapsed(job.seconds)
+  const liveSeconds = useLiveSeconds(
+    TIMELESS_STATUSES.has(job.status) ? null : job.seconds,
+    live,
+  )
+  const elapsed = formatElapsed(liveSeconds)
+  const model = job.native ? t('agentsPanel.subagent') : job.model
   const details = job.native
-    ? [t('agentsPanel.subagent')]
+    ? []
     : [job.model, job.effort, job.role].filter((value): value is string => Boolean(value))
   const cost = job.costUsd !== null ? fmtUsd(job.costUsd) : null
   const ask = job.native ? null : job.pendingApproval
+  const canStop = live && !job.native
+  const canRestart = !live && !job.native
+  const restartLabel =
+    job.status === 'interrupted' ? t('agentsPanel.resume') : t('orchestrator.menuRestart')
 
-  const cancel = async () => {
+  const run = async (action: () => Promise<unknown>, failure: string) => {
     setActing(true)
     try {
-      await orchestratorCancelJob(job.id)
+      await action()
     } catch {
-      pushToast({ title: t('orchestrator.stopFailed'), body: '' })
+      pushToast({ title: failure, body: '' })
     } finally {
       setActing(false)
     }
   }
 
-  const answer = (decision: OrchestratorDecision) => async () => {
-    setActing(true)
-    try {
-      await orchestratorAnswer(job.id, decision)
-    } catch {
-      pushToast({ title: t('orchestrator.answerFailed'), body: '' })
-    } finally {
-      setActing(false)
-    }
+  const cancel = () => run(() => orchestratorCancelJob(job.id), t('orchestrator.stopFailed'))
+  const restart = () => run(() => orchestratorRestart(job.id), t('agentsPanel.restartFailed'))
+  const answer = (decision: OrchestratorDecision) => () =>
+    run(() => orchestratorAnswer(job.id, decision), t('orchestrator.answerFailed'))
+  const copy = (text: string) =>
+    void writeClipboardText(text)
+      .then(() => pushToast({ title: t('agentsPanel.copied'), body: '' }))
+      .catch(() => {})
+
+  const openMenu = (event: MouseEvent) => {
+    event.preventDefault()
+    setMenu({ x: event.clientX, y: event.clientY })
+  }
+
+  const menuItems: MenuItem[] = []
+  if (onOpenBoard) {
+    menuItems.push({
+      kind: 'item',
+      label: t('agentsPanel.openOnBoard'),
+      icon: <Eye size={13} />,
+      onClick: onOpenBoard,
+    })
+  }
+  if (canRestart) {
+    menuItems.push({
+      kind: 'item',
+      label: restartLabel,
+      icon: <RotateCcw size={13} />,
+      onClick: () => void restart(),
+    })
+  }
+  menuItems.push(
+    {
+      kind: 'item',
+      label: t('agentsPanel.copyPrompt'),
+      icon: <Copy size={13} />,
+      onClick: () => copy(job.spec),
+    },
+    {
+      kind: 'item',
+      label: t('agentsPanel.copyId'),
+      icon: <Hash size={13} />,
+      onClick: () => copy(job.id),
+    },
+  )
+  if (canStop) {
+    menuItems.push(
+      { kind: 'separator' },
+      {
+        kind: 'item',
+        label: t('orchestrator.menuStop'),
+        icon: <Square size={13} />,
+        danger: true,
+        onClick: () => void cancel(),
+      },
+    )
   }
 
   return (
-    <article className={styles.job} data-status={job.status}>
-      <span className={styles.statusSlot}>
-        {job.status === 'running' ? (
-          <DotmCircular2
-            size={12}
-            dotSize={2}
-            cellPadding={1}
-            speed={1.2}
-            bloom
-            ariaLabel={t('orchestrator.status.running')}
-          />
-        ) : (
-          <span className={styles.dot} aria-hidden />
-        )}
+    <article
+      className={styles.job}
+      data-status={job.status}
+      onContextMenu={openMenu}
+      onDoubleClick={onOpenBoard ?? undefined}
+    >
+      <span className={styles.avatar} title={job.agent ?? undefined}>
+        <AgentGlyph agent={job.agent} theme={theme} size={16} className={styles.avatarGlyph} />
+        <span className={styles.statusBadge}>
+          {job.status === 'running' ? (
+            <DotmCircular2
+              size={8}
+              dotSize={2}
+              cellPadding={0}
+              speed={1.2}
+              ariaLabel={t('orchestrator.status.running')}
+            />
+          ) : (
+            <span className={styles.dot} aria-hidden />
+          )}
+        </span>
       </span>
-      <AgentGlyph
-        agent={job.agent}
-        theme={theme}
-        size={14}
-        title={job.agent}
-        className={styles.glyph}
-      />
       <div className={styles.jobBody}>
         <div className={styles.jobTop}>
           <span className={styles.jobTitle} title={job.spec}>
@@ -456,13 +548,11 @@ function AgentJobRow({ job, theme }: { job: OrchestratorJob; theme: Theme }) {
           {elapsed && <span className={styles.elapsed}>{elapsed}</span>}
         </div>
         <div className={styles.jobMeta}>
-          {details.length > 0 ? (
-            <span className={styles.details} title={details.join(' · ')}>
-              {details.join(' · ')}
+          <span className={styles.statusLabel}>{t(`orchestrator.status.${job.status}`)}</span>
+          {model ? (
+            <span className={styles.details} title={details.join(' · ') || undefined}>
+              {model}
             </span>
-          ) : null}
-          {job.status !== 'running' ? (
-            <span className={styles.statusLabel}>{t(`orchestrator.status.${job.status}`)}</span>
           ) : null}
           {cost && (
             <span className={styles.cost} title={t('orchestrator.costTitle')}>
@@ -510,17 +600,45 @@ function AgentJobRow({ job, theme }: { job: OrchestratorJob; theme: Theme }) {
           </div>
         ) : null}
       </div>
-      {live && !job.native ? (
+      <div className={styles.rowActions}>
+        {canStop ? (
+          <button
+            type="button"
+            className={styles.iconAction}
+            onClick={() => void cancel()}
+            disabled={acting}
+            title={t('orchestrator.menuStop')}
+            aria-label={t('orchestrator.menuStop')}
+          >
+            <Square size={11} />
+          </button>
+        ) : null}
+        {canRestart ? (
+          <button
+            type="button"
+            className={styles.iconAction}
+            data-reveal
+            onClick={() => void restart()}
+            disabled={acting}
+            title={restartLabel}
+            aria-label={restartLabel}
+          >
+            <RotateCcw size={11} />
+          </button>
+        ) : null}
         <button
           type="button"
           className={styles.iconAction}
-          onClick={cancel}
-          disabled={acting}
-          title={t('orchestrator.menuStop')}
-          aria-label={t('orchestrator.menuStop')}
+          data-reveal
+          onClick={openMenu}
+          title={t('agentsPanel.more')}
+          aria-label={t('agentsPanel.more')}
         >
-          <Square size={11} />
+          <MoreHorizontal size={12} />
         </button>
+      </div>
+      {menu ? (
+        <ContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={() => setMenu(null)} />
       ) : null}
     </article>
   )

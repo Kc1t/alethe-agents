@@ -6,8 +6,10 @@ import {
   listenOrchestratorJobs,
   orchestratorAnswer,
   orchestratorCancelJob,
+  orchestratorClearFinished,
   type OrchestratorJob,
   orchestratorJobs,
+  orchestratorRestart,
   type OrchestratorSnapshot,
 } from '../../lib/tauri/orchestrator'
 import { EMPTY_PROJECTS_FILE } from '../../lib/types'
@@ -21,6 +23,8 @@ vi.mock('../../lib/tauri/orchestrator', () => ({
   listenOrchestratorJobs: vi.fn(async () => () => {}),
   orchestratorCancelJob: vi.fn(async () => ({})),
   orchestratorAnswer: vi.fn(async () => ({ answered: 'ok', decision: 'accept' })),
+  orchestratorClearFinished: vi.fn(async () => ({ removed: ['job-2'] })),
+  orchestratorRestart: vi.fn(async () => ({})),
 }))
 
 function snapshot(jobs: OrchestratorJob[]): OrchestratorSnapshot {
@@ -253,5 +257,23 @@ describe('AgentsPanel', () => {
 
     expect(await screen.findByText('npm run migrate')).toBeTruthy()
     expect(screen.getByText('1 waiting on you')).toBeTruthy()
+  })
+
+  it('clears finished agents and resumes an interrupted one', async () => {
+    vi.mocked(orchestratorJobs).mockResolvedValue(
+      snapshot([
+        job({ id: 'job-2', spec: 'Old work', status: 'interrupted', seconds: 7_000_000 }),
+      ]),
+    )
+    render(<AgentsPanel />)
+    const card = (await screen.findByText('Old work')).closest('article')
+    expect(within(card!).queryByText(/\d+d \d+h/)).toBeNull()
+    fireEvent.click(within(card!).getByRole('button', { name: 'Resume' }))
+    await act(async () => {})
+    expect(orchestratorRestart).toHaveBeenCalledWith('job-2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear finished agents' }))
+    await act(async () => {})
+    expect(orchestratorClearFinished).toHaveBeenCalledWith(null)
   })
 })

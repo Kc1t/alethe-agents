@@ -294,30 +294,61 @@
 }
 
 .job {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  padding: 5px 2px 5px 4px;
+  gap: 8px;
+  padding: 6px 4px 6px 6px;
   border-radius: var(--radius-sm);
+}
+
+.job:hover {
+  background: var(--panel-hover);
 }
 
 .job[data-status='blocked'] {
   background: var(--status-waiting-soft);
 }
 
-.statusSlot {
-  width: 12px;
-  height: 16px;
+.avatar {
+  position: relative;
+  width: 22px;
+  height: 22px;
   display: grid;
   place-items: center;
   flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.avatarGlyph {
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+}
+
+.statusBadge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 10px;
+  height: 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
 }
 
 .dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--status-stopped);
+}
+
+.job[data-status='done'] .dot {
+  background: var(--status-working);
 }
 
 .job[data-status='queued'] .dot {
@@ -327,7 +358,6 @@
 
 .job[data-status='blocked'] .dot {
   background: var(--status-waiting);
-  box-shadow: 0 0 0 2px var(--status-waiting-soft);
 }
 
 .job[data-status='interrupted'] .dot {
@@ -337,6 +367,26 @@
 
 .job[data-status='failed'] .dot {
   background: var(--status-offline);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.rowActions .iconAction {
+  width: 20px;
+  height: 20px;
+}
+
+.rowActions [data-reveal] {
+  opacity: 0;
+}
+
+.job:hover .rowActions [data-reveal],
+.rowActions [data-reveal]:focus-visible {
+  opacity: 1;
 }
 
 .jobBody {
@@ -398,6 +448,10 @@
 
 .statusLabel {
   flex: none;
+}
+
+.job[data-status='running'] .statusLabel {
+  color: var(--status-working);
 }
 
 .job[data-status='blocked'] .statusLabel,
