@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
-/// Resolve `~/<segments>` a partir de `USERPROFILE` (Windows) ou `HOME` (Unix).
+/// Resolves `~/<segments>` from `USERPROFILE` (Windows) or `HOME` (Unix).
 pub(crate) fn provider_home_dir(segments: &[&str]) -> Option<PathBuf> {
     let home = host_home_dir()?;
     Some(segments.iter().fold(home, |acc, seg| acc.join(seg)))
@@ -117,6 +117,16 @@ pub(crate) fn normalize_cwd_for(cwd: &str, guest: bool) -> String {
 pub(crate) fn opencode_json_lock() -> &'static Mutex<()> {
     static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
     LOCK.get_or_init(|| Mutex::new(()))
+}
+
+pub(crate) async fn run_blocking<T, F>(name: &str, task: F) -> Result<T, String>
+where
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+    T: Send + 'static,
+{
+    tokio::task::spawn_blocking(task)
+        .await
+        .map_err(|error| format!("{name}: blocking task failed: {error}"))?
 }
 
 #[cfg(test)]

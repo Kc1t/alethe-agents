@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::fs::OpenOptions;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{mpsc, Mutex, OnceLock};
 use tauri::AppHandle;
 
 use crate::event_bus::EventBusPayload;
@@ -175,13 +175,30 @@ fn add_trace(event: EventBusPayload) {
     traces.push_back(event);
 }
 
+fn is_persisted_event(event: &EventBusPayload) -> bool {
+    event.event_type != crate::event_bus::RESOURCE_METRICS_EVENT
+}
+
+fn spawn_telemetry_writer(app: AppHandle) -> mpsc::Sender<EventBusPayload> {
+    let (tx, rx) = mpsc::channel::<EventBusPayload>();
+    std::thread::spawn(move || {
+        for event in rx {
+            append_telemetry_log(&app, &event);
+        }
+    });
+    tx
+}
+
 pub fn start_telemetry_watcher(app: AppHandle) {
+    let writer = spawn_telemetry_writer(app);
     tauri::async_runtime::spawn(async move {
         let mut rx = crate::event_bus::subscribe();
         loop {
             match rx.recv().await {
                 Ok(event) => {
-                    append_telemetry_log(&app, &event);
+                    if is_persisted_event(&event) {
+                        let _ = writer.send(event.clone());
+                    }
                     update_metrics(&event);
                     add_trace(event);
                 }
@@ -297,6 +314,14 @@ mod tests {
             .as_object()
             .unwrap()
             .contains_key("credentials"));
+    }
+
+    #[test]
+    fn resource_metric_ticks_are_not_persisted() {
+        let mut tick = payload("tick", serde_json::json!({ "memory_mb": 1 }));
+        tick.event_type = "ResourceMetricsUpdated".to_string();
+        assert!(!is_persisted_event(&tick));
+        assert!(is_persisted_event(&payload("task", serde_json::json!({}))));
     }
 
     #[test]

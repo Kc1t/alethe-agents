@@ -1,5 +1,4 @@
-// Logging de crash (Rust) e de erros do frontend.
-//
+// Crash logging (Rust) and frontend error logging.
 
 use std::fs;
 use std::io::Write;
@@ -132,8 +131,7 @@ pub fn install_panic_hook() {
     }));
 }
 
-/// Persiste um erro vindo do frontend (window.onerror / unhandledrejection /
-
+/// Persists a frontend error (window.onerror / unhandledrejection).
 #[tauri::command]
 pub fn record_frontend_error(
     message: String,

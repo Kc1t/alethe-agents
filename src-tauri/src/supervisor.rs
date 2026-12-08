@@ -14,6 +14,8 @@ pub struct MonitoredAgent {
     pub max_retries: u32,
 }
 
+const INACTIVITY_TIMEOUT_MS: u64 = 10 * 60 * 1000;
+
 static MONITORED_AGENTS: OnceLock<Mutex<HashMap<String, MonitoredAgent>>> = OnceLock::new();
 
 pub fn get_monitored_agents() -> &'static Mutex<HashMap<String, MonitoredAgent>> {
@@ -52,7 +54,6 @@ pub fn stop_monitoring(agent_id: &str) {
 }
 
 pub fn start_supervisor_event_loop() {
-    // 1. Ouvinte do EventBus para registrar atividade do agente
     tauri::async_runtime::spawn(async move {
         let mut rx = crate::event_bus::subscribe();
         while let Ok(event) = rx.recv().await {
@@ -73,6 +74,9 @@ pub fn start_supervisor_event_loop() {
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
+            if get_monitored_agents().lock().unwrap().is_empty() {
+                continue;
+            }
 
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -85,8 +89,7 @@ pub fn start_supervisor_event_loop() {
             {
                 let mut map = get_monitored_agents().lock().unwrap();
                 for agent in map.values_mut() {
-                    // 10 minutos de inatividade = 10 * 60 * 1000 ms = 600_000 ms
-                    if now - agent.last_activity_ms > 600_000 {
+                    if now.saturating_sub(agent.last_activity_ms) > INACTIVITY_TIMEOUT_MS {
                         agent.retry_count += 1;
                         if agent.retry_count <= agent.max_retries {
                             agent.last_activity_ms = now;
@@ -101,7 +104,9 @@ pub fn start_supervisor_event_loop() {
             for id in to_restart {
                 let (project_id, task_id) = {
                     let map = get_monitored_agents().lock().unwrap();
-                    let agent = map.get(&id).unwrap();
+                    let Some(agent) = map.get(&id) else {
+                        continue;
+                    };
                     (agent.project_id.clone(), agent.task_id.clone())
                 };
 
@@ -125,7 +130,9 @@ pub fn start_supervisor_event_loop() {
             for id in to_kill {
                 let (project_id, task_id) = {
                     let mut map = get_monitored_agents().lock().unwrap();
-                    let agent = map.remove(&id).unwrap();
+                    let Some(agent) = map.remove(&id) else {
+                        continue;
+                    };
                     (agent.project_id, agent.task_id)
                 };
 

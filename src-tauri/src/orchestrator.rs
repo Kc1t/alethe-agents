@@ -490,6 +490,14 @@ pub fn orchestrator_cancel_job(
     json!({ "cancelled": state.core.cancel_jobs(&[job_id]) })
 }
 
+#[tauri::command]
+pub fn orchestrator_clear_finished(
+    state: tauri::State<'_, OrchestratorState>,
+    planner_id: Option<String>,
+) -> Value {
+    json!({ "removed": state.core.clear_settled_jobs(planner_id.as_deref()) })
+}
+
 /// The label of the detached board window for one orchestration pane. The frontend reads the pane
 /// back from it, and `capabilities/orchestration-window.json` covers exactly `orchestration-*`.
 fn orchestration_window_label(terminal_id: &str) -> String {

@@ -1,3 +1,4 @@
+use crate::provider_common::run_blocking;
 use chrono::DateTime;
 use serde::Serialize;
 use std::fs;
@@ -90,11 +91,10 @@ fn cwd_matches(norm: &str, target_cwd: &str, sep: char) -> bool {
 pub async fn snapshot_antigravity_sessions(
     cwd: String,
 ) -> Result<Vec<AntigravitySessionSnapshot>, String> {
-    tokio::task::spawn_blocking(move || snapshot_antigravity_sessions_inner(cwd))
-        .await
-        .map_err(|error| {
-            format!("snapshot_antigravity_sessions: falha na task bloqueante: {error}")
-        })?
+    run_blocking("snapshot_antigravity_sessions", move || {
+        snapshot_antigravity_sessions_inner(cwd)
+    })
+    .await
 }
 
 fn snapshot_antigravity_sessions_inner(

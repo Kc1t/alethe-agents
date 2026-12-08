@@ -1,7 +1,4 @@
-//! Bloco 2.2 do plano da Central de Merges — Verificador de Contrato de API.
-//!
-
-//! frontend e rotas de Express/FastAPI/Axum do backend via regex simples
+//! API contract checker: matches frontend calls against Express/FastAPI/Axum routes via simple regexes.
 
 use regex::Regex;
 use serde::Serialize;
@@ -89,9 +86,6 @@ fn normalize_path_pattern(raw: &str) -> String {
     }
 }
 
-/// nunca seriam sinalizados, justamente o caso de versionamento divergente
-
-/// diverge corretamente.
 fn segment_prefix(path: &str, n: usize) -> Vec<&str> {
     path.trim_start_matches('/').split('/').take(n).collect()
 }
@@ -268,7 +262,7 @@ pub fn contract_check(env_path: String) -> Result<Vec<ContractWarning>, String> 
         })
         .map(|call| ContractWarning {
             reason: format!(
-                "Nenhuma rota de backend encontrada para \"{}\" (verifique se o endpoint existe)",
+                "No backend route found for \"{}\" (check that the endpoint exists)",
                 call.path_pattern
             ),
             call,

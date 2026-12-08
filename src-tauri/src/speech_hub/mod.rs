@@ -110,7 +110,11 @@ pub fn hub_info(
     meta: &ModelMeta,
     files: Option<&[RepoFile]>,
 ) -> HubModelInfo {
-    let voices = if !meta.voices.is_empty() { meta.voices.len() as u32 } else { meta.voice_count };
+    let voices = if !meta.voices.is_empty() {
+        meta.voices.len() as u32
+    } else {
+        meta.voice_count
+    };
     HubModelInfo {
         repo: hit.repo.clone(),
         commit: commit.map(str::to_string),
@@ -135,13 +139,29 @@ fn result_of(resolved: &Resolved) -> HubSearchResult {
         id: hub_id(&resolved.info.hit.repo),
         use_: family.use_name(),
         label: resolved.meta.label.clone(),
-        hub: hub_info(&resolved.info.hit, Some(&resolved.info.commit), family, &resolved.meta, Some(&resolved.planned.files)),
+        hub: hub_info(
+            &resolved.info.hit,
+            Some(&resolved.info.commit),
+            family,
+            &resolved.meta,
+            Some(&resolved.planned.files),
+        ),
     }
 }
 
-async fn fetch_hits(state: &HubState, client: &reqwest::Client, author: &str, term: &str) -> Result<Vec<SearchHit>, String> {
+async fn fetch_hits(
+    state: &HubState,
+    client: &reqwest::Client,
+    author: &str,
+    term: &str,
+) -> Result<Vec<SearchHit>, String> {
     let key = format!("{author}|{term}");
-    if let Some((at, hits)) = state.searches.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
+    if let Some((at, hits)) = state
+        .searches
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+    {
         if at.elapsed() < SEARCH_TTL {
             return Ok(hits.clone());
         }
@@ -157,7 +177,10 @@ async fn fetch_hits(state: &HubState, client: &reqwest::Client, author: &str, te
 }
 
 #[tauri::command]
-pub async fn speech_hub_search(state: State<'_, HubState>, query: SearchQuery) -> Result<HubSearchPage, String> {
+pub async fn speech_hub_search(
+    state: State<'_, HubState>,
+    query: SearchQuery,
+) -> Result<HubSearchPage, String> {
     let client = hf::client()?;
     let terms = search::terms(&query);
     let requests: Vec<(&str, String)> = hf::ALLOWED_AUTHORS
@@ -165,7 +188,9 @@ pub async fn speech_hub_search(state: State<'_, HubState>, query: SearchQuery) -
         .flat_map(|author| terms.iter().map(move |term| (*author, term.clone())))
         .collect();
     let replies = futures_util::future::join_all(
-        requests.iter().map(|(author, term)| fetch_hits(&state, &client, author, term)),
+        requests
+            .iter()
+            .map(|(author, term)| fetch_hits(&state, &client, author, term)),
     )
     .await;
     // A failure of every request is the error; a partial failure still lists what came back.
@@ -189,11 +214,19 @@ pub async fn speech_hub_search(state: State<'_, HubState>, query: SearchQuery) -
         .filter_map(|hit| {
             let name = repo_name(&hit.repo).to_string();
             let family = detect::family_of(&name)?;
-            Some(Candidate { meta: meta::describe(family, &name, None), hit, family })
+            Some(Candidate {
+                meta: meta::describe(family, &name, None),
+                hit,
+                family,
+            })
         })
         .collect();
     let (page, has_more) = search::rank(candidates, &query);
-    let resolved = state.resolved.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let resolved = state
+        .resolved
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let results = page
         .into_iter()
         .map(|c| match resolved.get(&c.hit.repo) {
@@ -209,12 +242,23 @@ pub async fn speech_hub_search(state: State<'_, HubState>, query: SearchQuery) -
     Ok(HubSearchPage { results, has_more })
 }
 
-async fn piper_config(client: &reqwest::Client, repo: &str, commit: &str, planned: &Planned) -> Option<PiperConfig> {
+async fn piper_config(
+    client: &reqwest::Client,
+    repo: &str,
+    commit: &str,
+    planned: &Planned,
+) -> Option<PiperConfig> {
     let file = planned
         .files
         .iter()
         .find(|f| f.path.ends_with(".onnx.json") && f.size <= MAX_PIPER_CONFIG_BYTES)?;
-    let (body, _) = hf::get_text(client, &hf::resolve_url(repo, commit, &file.path), MAX_PIPER_CONFIG_BYTES as usize).await.ok()?;
+    let (body, _) = hf::get_text(
+        client,
+        &hf::resolve_url(repo, commit, &file.path),
+        MAX_PIPER_CONFIG_BYTES as usize,
+    )
+    .await
+    .ok()?;
     serde_json::from_str(&body).ok()
 }
 
@@ -223,7 +267,13 @@ pub async fn resolve(state: &HubState, repo: &str) -> Result<Resolved, String> {
     if !hf::valid_repo(repo) {
         return Err(hf::UNKNOWN_REPO.into());
     }
-    if let Some(found) = state.resolved.lock().unwrap_or_else(|e| e.into_inner()).get(repo).cloned() {
+    if let Some(found) = state
+        .resolved
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(repo)
+        .cloned()
+    {
         return Ok(found);
     }
     let client = hf::client()?;
@@ -247,16 +297,31 @@ pub async fn resolve(state: &HubState, repo: &str) -> Result<Resolved, String> {
     let name = repo_name(repo);
     let planned = detect::plan(name, &files).ok_or_else(|| hf::INCOMPATIBLE.to_string())?;
     let total = total_size(&planned.files);
-    let oversized_small = planned.files.iter().any(|f| f.sha256.is_none() && f.size > MAX_SMALL_FILE_BYTES);
+    let oversized_small = planned
+        .files
+        .iter()
+        .any(|f| f.sha256.is_none() && f.size > MAX_SMALL_FILE_BYTES);
     if total > MAX_MODEL_BYTES || oversized_small {
         return Err(hf::TOO_LARGE.into());
     }
-    if planned.files.iter().any(|f| f.sha256.is_none() && f.git_sha1.is_none()) {
+    if planned
+        .files
+        .iter()
+        .any(|f| f.sha256.is_none() && f.git_sha1.is_none())
+    {
         return Err(hf::BAD_RESPONSE.into());
     }
-    let piper = if planned.family == Family::Vits { piper_config(&client, repo, &info.commit, &planned).await } else { None };
+    let piper = if planned.family == Family::Vits {
+        piper_config(&client, repo, &info.commit, &planned).await
+    } else {
+        None
+    };
     let meta = meta::describe(planned.family, name, piper.as_ref());
-    let resolved = Resolved { info, planned, meta };
+    let resolved = Resolved {
+        info,
+        planned,
+        meta,
+    };
     state
         .resolved
         .lock()
@@ -266,8 +331,13 @@ pub async fn resolve(state: &HubState, repo: &str) -> Result<Resolved, String> {
 }
 
 #[tauri::command]
-pub async fn speech_hub_resolve(state: State<'_, HubState>, repo: String) -> Result<HubSearchResult, String> {
-    resolve(&state, &repo).await.map(|resolved| result_of(&resolved))
+pub async fn speech_hub_resolve(
+    state: State<'_, HubState>,
+    repo: String,
+) -> Result<HubSearchResult, String> {
+    resolve(&state, &repo)
+        .await
+        .map(|resolved| result_of(&resolved))
 }
 
 #[cfg(test)]
@@ -275,7 +345,12 @@ mod tests {
     use super::*;
 
     fn file(size: u64) -> RepoFile {
-        RepoFile { path: "a".into(), size, sha256: None, git_sha1: None }
+        RepoFile {
+            path: "a".into(),
+            size,
+            sha256: None,
+            git_sha1: None,
+        }
     }
 
     #[test]

@@ -48,33 +48,30 @@ pub fn start_watcher(app: AppHandle) {
         let mut watcher = match RecommendedWatcher::new(tx, Config::default()) {
             Ok(w) => w,
             Err(e) => {
-                eprintln!("[session_watcher] falha criando watcher: {e}");
+                eprintln!("[session_watcher] failed to create watcher: {e}");
                 return;
             }
         };
 
-        let claude = crate::claude_sessions::claude_projects_dir();
         let codex = crate::codex_sessions::codex_sessions_dir();
-        if claude.is_none() && codex.is_none() {
-            eprintln!("[session_watcher] nenhum dir de sessão pra observar");
+        if codex.is_none() {
+            eprintln!("[session_watcher] no session directory to watch");
             return;
         }
 
         let mut announced_codex: HashSet<PathBuf> = HashSet::new();
-        let mut watching_claude = watch_dir(&mut watcher, &claude);
         let mut watching_codex = watch_dir(&mut watcher, &codex);
         if let (true, Some(dir)) = (watching_codex, &codex) {
             let mut existing = Vec::new();
             collect_jsonl_files(dir, &mut existing);
             announced_codex.extend(existing);
         }
-        eprintln!("[session_watcher] observando sessões");
+        eprintln!("[session_watcher] watching sessions");
 
         let mut next_retry = Instant::now() + WATCH_RETRY;
         loop {
             if Instant::now() >= next_retry {
                 next_retry = Instant::now() + WATCH_RETRY;
-                watching_claude = watching_claude || watch_dir(&mut watcher, &claude);
                 if !watching_codex && watch_dir(&mut watcher, &codex) {
                     watching_codex = true;
                     // Rollouts written before the watch attached were all created this run.
@@ -87,9 +84,7 @@ pub fn start_watcher(app: AppHandle) {
                     }
                 }
             }
-            let all_watched =
-                (watching_claude || claude.is_none()) && (watching_codex || codex.is_none());
-            let received = if all_watched {
+            let received = if watching_codex {
                 rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
             } else {
                 rx.recv_timeout(next_retry.saturating_duration_since(Instant::now()))
@@ -106,9 +101,7 @@ pub fn start_watcher(app: AppHandle) {
                 if path.extension().and_then(|s| s.to_str()) != Some("jsonl") {
                     continue;
                 }
-                if claude.as_ref().is_some_and(|c| path.starts_with(c)) {
-                    let _ = app.emit("session://new", serde_json::json!({ "agent": "claude" }));
-                } else if codex.as_ref().is_some_and(|c| path.starts_with(c)) {
+                if codex.as_ref().is_some_and(|c| path.starts_with(c)) {
                     announce_codex_rollout(&app, &mut announced_codex, &path);
                 }
             }

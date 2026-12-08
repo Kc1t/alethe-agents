@@ -1,8 +1,4 @@
-//! sincronizado sozinho (ver `assets/opencode-plugins/alethe-gsd-state.ts`),
-
-//! `"mcp"`).
-//!
-
+use crate::provider_common::run_blocking;
 use serde_json::Value;
 
 use crate::git_control::repository_root;
@@ -28,14 +24,6 @@ fn should_write_plugin_file(existing: Option<&str>) -> bool {
     }
 }
 
-/// o sidecar `.opencode/alethe-gsd-config.json` com a cadeia de fallback de
-
-///
-/// Nome `_inner` porque `repository_root` roda `git rev-parse` de verdade
-
-/// o Monitoramento GSD ligado (mesma classe de bug corrigida em `pty.rs`/
-
-/// `spawn_blocking`.
 fn gsd_opencode_plugin_write_inner(repo: String, model_chain: Vec<String>) -> Result<(), String> {
     let root = repository_root(&repo)?;
 
@@ -57,13 +45,13 @@ pub async fn gsd_opencode_plugin_write(
     repo: String,
     model_chain: Vec<String>,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || gsd_opencode_plugin_write_inner(repo, model_chain))
-        .await
-        .map_err(|error| format!("gsd_opencode_plugin_write: falha na task bloqueante: {error}"))?
+    run_blocking("gsd_opencode_plugin_write", move || {
+        gsd_opencode_plugin_write_inner(repo, model_chain)
+    })
+    .await
 }
 
-/// Escreve `.opencode/alethe-gsd-config.json` com a cadeia de fallback de
-
+/// Writes `.opencode/alethe-gsd-config.json` with the model fallback chain.
 fn write_gsd_config_sidecar(root: &std::path::Path, model_chain: &[String]) -> Result<(), String> {
     let path = root.join(".opencode").join("alethe-gsd-config.json");
     if let Some(parent) = path.parent() {

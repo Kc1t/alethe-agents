@@ -195,7 +195,7 @@ pub(crate) fn process_private_commit_bytes(pid: u32, fallback: u64) -> u64 {
     }
     #[cfg(target_os = "linux")]
     {
-        // do RSS bruto do sysinfo.
+        // Private memory from smaps_rollup instead of the raw sysinfo RSS.
         if let Ok(content) = std::fs::read_to_string(format!("/proc/{pid}/smaps_rollup")) {
             let mut private_kb = 0_u64;
             let mut found = false;
@@ -254,7 +254,7 @@ impl ResourceSupervisor {
                                 .child
                                 .try_lock()
                                 .ok()
-                                .and_then(|mut child| child.process_id()),
+                                .and_then(|child| child.process_id()),
                             session.command.clone(),
                             session.cwd.clone(),
                         )
@@ -264,12 +264,15 @@ impl ResourceSupervisor {
             .unwrap_or_default();
 
         let mut system = self.system.lock().unwrap_or_else(|p| p.into_inner());
-        system.refresh_processes(sysinfo::ProcessesToUpdate::All);
+        system.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::All,
+            sysinfo::ProcessRefreshKind::new().with_memory().with_cpu(),
+        );
         system.refresh_memory();
 
         let mut children = HashMap::<u32, Vec<u32>>::new();
         for (pid, process) in system.processes() {
-            // ex. roda ~30 threads).
+            // Skip threads: sysinfo lists them as processes on Linux.
             if process.thread_kind().is_some() {
                 continue;
             }
@@ -319,6 +322,7 @@ impl ResourceSupervisor {
                 to_mb(system.total_memory()),
             ),
         };
+        crate::stats::publish_memory_stats(&memory);
 
         let mut ptys = roots
             .into_iter()
@@ -463,6 +467,7 @@ fn pressure_level(memory: &MemoryStats, previous: &'static str) -> &'static str 
 
 fn run_cycle(app: &AppHandle, sessions: &PtySessions, supervisor: &ResourceSupervisor) {
     let mut snapshot = supervisor.collect(sessions);
+    crate::resource_manager::on_sample(app, &snapshot.memory);
     let now = snapshot.sampled_at_ms;
     let (policy, metas, previous_level, last_log_at_ms) = {
         let state = supervisor.state.lock().unwrap_or_else(|p| p.into_inner());

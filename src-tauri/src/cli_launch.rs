@@ -177,7 +177,7 @@ pub fn run_cli_update(mut context: tauri::Context<tauri::Wry>) -> CliExit {
                 .map_err(|err| err.to_string())?;
 
             // On Windows, `install` launches the installer and exits this process, so this is the
-            // last message printed there; macOS and Linux go on to report the finished update.
+            // last message printed there; Linux goes on to report the finished update.
             write_cli_exit(&CliExit {
                 code: 0,
                 stdout: format_install_start(&from_version, &to_version),
@@ -246,8 +246,7 @@ fn is_other_instance<'a>(
 #[derive(Default)]
 pub struct PendingOpen(Mutex<Option<String>>);
 
-/// Unknown flags must be skipped rather than treated as the target: macOS injects
-/// `-psn_0_1234` when launching a bundled app from Finder.
+/// Unknown flags must be skipped rather than treated as the target.
 fn extract_path_arg(args: &[String]) -> Option<String> {
     let mut iter = args.iter().skip(1);
     while let Some(arg) = iter.next() {
@@ -536,7 +535,7 @@ mod tests {
     }
 
     #[test]
-    fn skips_unknown_flags_like_macos_psn() {
+    fn skips_unknown_flags() {
         assert_eq!(extract_path_arg(&args(&["alethe", "-psn_0_1234"])), None);
         assert_eq!(
             extract_path_arg(&args(&["alethe", "-psn_0_1234", "/tmp/x"])),

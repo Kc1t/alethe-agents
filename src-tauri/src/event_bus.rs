@@ -13,9 +13,10 @@ pub struct EventBusPayload {
     pub data: Value,
 }
 
+pub const RESOURCE_METRICS_EVENT: &str = "ResourceMetricsUpdated";
+
 static EVENT_BUS_SENDER: OnceLock<broadcast::Sender<EventBusPayload>> = OnceLock::new();
 
-/// fora de um runtime Tauri).
 static APP_HANDLE: OnceLock<tauri::AppHandle> = OnceLock::new();
 
 pub fn set_app_handle(app: tauri::AppHandle) {
@@ -32,6 +33,9 @@ pub fn get_sender() -> &'static broadcast::Sender<EventBusPayload> {
 pub fn publish(event: EventBusPayload) {
     let sender = get_sender();
     let _ = sender.send(event.clone());
+    if event.event_type == RESOURCE_METRICS_EVENT {
+        return;
+    }
     if let Some(app) = APP_HANDLE.get() {
         use tauri::Emitter;
         let _ = app.emit("alethe://event-bus", &event);

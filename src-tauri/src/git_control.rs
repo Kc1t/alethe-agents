@@ -1,3 +1,4 @@
+use crate::provider_common::run_blocking;
 use serde::Serialize;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -26,7 +27,7 @@ pub struct GitRepositoryStatus {
     conflicts: Vec<GitFileChange>,
 }
 
-/// janelas de console abrindo e fechando sozinhas. No-op fora do Windows.
+/// Hides the console windows git would otherwise flash. No-op outside Windows.
 #[cfg(windows)]
 pub(crate) fn hide_console(command: &mut Command) {
     use std::os::windows::process::CommandExt;
@@ -62,7 +63,7 @@ fn admin_lock_reason(dir: &Path) -> Option<String> {
     let reason = std::fs::read_to_string(&locked_file).unwrap_or_default();
     let trimmed = reason.trim();
     Some(if trimmed.is_empty() {
-        "sem motivo especificado".to_string()
+        "no reason given".to_string()
     } else {
         trimmed.to_string()
     })
@@ -253,8 +254,7 @@ pub(crate) fn repository_root(path: &str) -> Result<PathBuf, String> {
         .map_err(|_| "not_a_git_repository".to_string())
 }
 
-/// Como `repository_root`, mas resolve pro checkout PRINCIPAL compartilhado,
-
+/// Like `repository_root`, but resolves to the shared MAIN checkout.
 pub(crate) fn main_repository_root(path: &str) -> Result<PathBuf, String> {
     let cwd = resolve_input_directory(path)?;
     let output = git_command(
@@ -444,7 +444,6 @@ fn branch_info(root: &Path) -> Result<(String, bool, u32, u32), String> {
     Ok((branch, detached, ahead, behind))
 }
 
-/// git dentro de outro).
 const GITIGNORE_SEED: &str = "\
 node_modules/
 target/
@@ -466,8 +465,6 @@ fn seed_gitignore_if_missing(dir: &Path) {
     }
     let _ = std::fs::write(&path, GITIGNORE_SEED);
 }
-
-/// worktree add`/`git clone --local` (isolamento por agente) exigem um HEAD
 
 fn git_init_inner(path: String) -> Result<String, String> {
     if let Ok(root) = repository_root(&path) {
@@ -495,7 +492,11 @@ fn git_init_inner(path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn git_diff(repo_root: String, path: String, staged: bool) -> Result<String, String> {
+pub async fn git_diff(repo_root: String, path: String, staged: bool) -> Result<String, String> {
+    run_blocking("git_diff", move || git_diff_inner(repo_root, path, staged)).await
+}
+
+fn git_diff_inner(repo_root: String, path: String, staged: bool) -> Result<String, String> {
     let mut args = vec!["diff"];
     if staged {
         args.push("--staged");
@@ -515,9 +516,7 @@ pub fn git_diff(repo_root: String, path: String, staged: bool) -> Result<String,
 
 #[tauri::command]
 pub async fn git_init(path: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_init_inner(path))
-        .await
-        .map_err(|error| format!("git_init: falha na task bloqueante: {error}"))?
+    run_blocking("git_init", move || git_init_inner(path)).await
 }
 
 fn git_status_inner(path: String) -> Result<GitRepositoryStatus, String> {
@@ -543,9 +542,7 @@ fn git_status_inner(path: String) -> Result<GitRepositoryStatus, String> {
 
 #[tauri::command]
 pub async fn git_status(path: String) -> Result<GitRepositoryStatus, String> {
-    tokio::task::spawn_blocking(move || git_status_inner(path))
-        .await
-        .map_err(|error| format!("git_status: falha na task bloqueante: {error}"))?
+    run_blocking("git_status", move || git_status_inner(path)).await
 }
 
 fn git_stage_inner(repo_root: String, paths: Vec<String>) -> Result<(), String> {
@@ -555,9 +552,7 @@ fn git_stage_inner(repo_root: String, paths: Vec<String>) -> Result<(), String> 
 
 #[tauri::command]
 pub async fn git_stage(repo_root: String, paths: Vec<String>) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || git_stage_inner(repo_root, paths))
-        .await
-        .map_err(|error| format!("git_stage: falha na task bloqueante: {error}"))?
+    run_blocking("git_stage", move || git_stage_inner(repo_root, paths)).await
 }
 
 fn git_unstage_inner(repo_root: String, paths: Vec<String>) -> Result<(), String> {
@@ -575,9 +570,7 @@ fn git_unstage_inner(repo_root: String, paths: Vec<String>) -> Result<(), String
 
 #[tauri::command]
 pub async fn git_unstage(repo_root: String, paths: Vec<String>) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || git_unstage_inner(repo_root, paths))
-        .await
-        .map_err(|error| format!("git_unstage: falha na task bloqueante: {error}"))?
+    run_blocking("git_unstage", move || git_unstage_inner(repo_root, paths)).await
 }
 
 fn git_discard_inner(repo_root: String, paths: Vec<String>, untracked: bool) -> Result<(), String> {
@@ -595,9 +588,10 @@ pub async fn git_discard(
     paths: Vec<String>,
     untracked: bool,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || git_discard_inner(repo_root, paths, untracked))
-        .await
-        .map_err(|error| format!("git_discard: falha na task bloqueante: {error}"))?
+    run_blocking("git_discard", move || {
+        git_discard_inner(repo_root, paths, untracked)
+    })
+    .await
 }
 
 fn git_commit_inner(repo_root: String, message: String) -> Result<String, String> {
@@ -612,13 +606,10 @@ fn git_commit_inner(repo_root: String, message: String) -> Result<String, String
 
 #[tauri::command]
 pub async fn git_commit(repo_root: String, message: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_commit_inner(repo_root, message))
-        .await
-        .map_err(|error| format!("git_commit: falha na task bloqueante: {error}"))?
+    run_blocking("git_commit", move || git_commit_inner(repo_root, message)).await
 }
 
-/// Comando git que fala com o remoto (push/pull). `GIT_TERMINAL_PROMPT=0` faz o
-
+/// Git command that talks to the remote (push/pull); `GIT_TERMINAL_PROMPT=0` keeps it from prompting.
 fn remote_command(root: &Path, args: &[&str]) -> Result<String, String> {
     with_lock_awareness(root, || {
         let mut command = git_process(&root.to_string_lossy(), args);
@@ -656,12 +647,9 @@ fn git_push_inner(repo_root: String) -> Result<String, String> {
 
 #[tauri::command]
 pub async fn git_push(repo_root: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_push_inner(repo_root))
-        .await
-        .map_err(|error| format!("git_push: falha na task bloqueante: {error}"))?
+    run_blocking("git_push", move || git_push_inner(repo_root)).await
 }
 
-/// para escolher source/target.
 fn git_list_branches_inner(repo_root: String) -> Result<Vec<String>, String> {
     let root = repository_root(&repo_root)?;
     let output = checked_output(&root, &["branch", "--format=%(refname:short)"])?;
@@ -674,32 +662,28 @@ fn git_list_branches_inner(repo_root: String) -> Result<Vec<String>, String> {
 
 #[tauri::command]
 pub async fn git_list_branches(repo_root: String) -> Result<Vec<String>, String> {
-    tokio::task::spawn_blocking(move || git_list_branches_inner(repo_root))
-        .await
-        .map_err(|error| format!("git_list_branches: falha na task bloqueante: {error}"))?
+    run_blocking("git_list_branches", move || {
+        git_list_branches_inner(repo_root)
+    })
+    .await
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiffSummaryEntry {
     pub path: String,
-    /// Primeira letra do `--name-status` do git: A(dded)/M(odified)/D(eleted)/R(enamed)/...
+    /// First letter of git's `--name-status`: A(dded)/M(odified)/D(eleted)/R(enamed)/...
     pub status: String,
     pub additions: Option<usize>,
     pub deletions: Option<usize>,
 }
 
-/// `opencode.json` (MCP do Graphify + plugin GSD, escritos automaticamente a
-
-/// `.opencode/alethe-gsd-config.json`, `.planning/goal.md` etc. como se
-
-/// Alethe escrevendo essa infraestrutura na worktree.
+/// Files Alethe writes into a worktree itself (opencode.json, GSD config, `.planning/goal.md`).
 fn is_alethe_infra_path(path: &str) -> bool {
     path.starts_with(".planning/") || path.starts_with(".opencode/") || path == "opencode.json"
 }
 
-/// --porcelain`, working-tree aware — cobre staged/unstaged/untracked).
-
+/// Uncommitted changes from `git status --porcelain` (staged, unstaged and untracked).
 fn uncommitted_entries(worktree_path: &Path) -> Vec<DiffSummaryEntry> {
     if !worktree_path.is_dir() {
         return Vec::new();
@@ -756,7 +740,7 @@ fn git_diff_summary_inner(
     let output = checked_output(&root, &["diff", "--name-status", "-z", &range])?;
     let raw = String::from_utf8_lossy(&output.stdout);
 
-    // Coleta numstat para contagem exata de linhas adicionadas e removidas
+    // Collect numstat for exact added/removed line counts
     let mut numstat_map: std::collections::HashMap<String, (usize, usize)> =
         std::collections::HashMap::new();
     if let Ok(numstat_output) = checked_output(&root, &["diff", "--numstat", "-z", &range]) {
@@ -834,11 +818,10 @@ pub async fn git_diff_summary(
     target: String,
     worktree_path: Option<String>,
 ) -> Result<Vec<DiffSummaryEntry>, String> {
-    tokio::task::spawn_blocking(move || {
+    run_blocking("git_diff_summary", move || {
         git_diff_summary_inner(repo_root, source, target, worktree_path)
     })
     .await
-    .map_err(|error| format!("git_diff_summary: blocking task failed: {error}"))?
 }
 
 /// A commit from history, for the commit graph on the Version Control panel
@@ -973,9 +956,10 @@ fn git_log_graph_inner(repo: String, max_count: u32) -> Result<Vec<GitCommitEntr
 
 #[tauri::command]
 pub async fn git_log_graph(repo: String, max_count: u32) -> Result<Vec<GitCommitEntry>, String> {
-    tokio::task::spawn_blocking(move || git_log_graph_inner(repo, max_count))
-        .await
-        .map_err(|error| format!("git_log_graph: blocking task failed: {error}"))?
+    run_blocking("git_log_graph", move || {
+        git_log_graph_inner(repo, max_count)
+    })
+    .await
 }
 
 // --- Per-commit actions from the graph (context menu) ---
@@ -1067,9 +1051,10 @@ pub async fn git_show_commit_files(
     repo: String,
     hash: String,
 ) -> Result<Vec<GitFileChange>, String> {
-    tokio::task::spawn_blocking(move || git_show_commit_files_inner(repo, hash))
-        .await
-        .map_err(|error| format!("git_show_commit_files: blocking task failed: {error}"))?
+    run_blocking("git_show_commit_files", move || {
+        git_show_commit_files_inner(repo, hash)
+    })
+    .await
 }
 
 /// The FULL commit message (`%B` — subject + body), for the commit detail
@@ -1085,9 +1070,10 @@ fn git_show_commit_message_inner(repo_root: String, hash: String) -> Result<Stri
 
 #[tauri::command]
 pub async fn git_show_commit_message(repo: String, hash: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_show_commit_message_inner(repo, hash))
-        .await
-        .map_err(|error| format!("git_show_commit_message: blocking task failed: {error}"))?
+    run_blocking("git_show_commit_message", move || {
+        git_show_commit_message_inner(repo, hash)
+    })
+    .await
 }
 
 fn git_create_branch_from_commit_inner(
@@ -1108,11 +1094,10 @@ pub async fn git_create_branch_from_commit(
     hash: String,
     branch_name: String,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || {
+    run_blocking("git_create_branch_from_commit", move || {
         git_create_branch_from_commit_inner(repo, hash, branch_name)
     })
     .await
-    .map_err(|error| format!("git_create_branch_from_commit: blocking task failed: {error}"))?
 }
 
 fn git_cherry_pick_commit_inner(repo_root: String, hash: String) -> Result<String, String> {
@@ -1124,9 +1109,10 @@ fn git_cherry_pick_commit_inner(repo_root: String, hash: String) -> Result<Strin
 
 #[tauri::command]
 pub async fn git_cherry_pick_commit(repo: String, hash: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_cherry_pick_commit_inner(repo, hash))
-        .await
-        .map_err(|error| format!("git_cherry_pick_commit: blocking task failed: {error}"))?
+    run_blocking("git_cherry_pick_commit", move || {
+        git_cherry_pick_commit_inner(repo, hash)
+    })
+    .await
 }
 
 fn git_revert_commit_inner(repo_root: String, hash: String) -> Result<String, String> {
@@ -1138,9 +1124,10 @@ fn git_revert_commit_inner(repo_root: String, hash: String) -> Result<String, St
 
 #[tauri::command]
 pub async fn git_revert_commit(repo: String, hash: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_revert_commit_inner(repo, hash))
-        .await
-        .map_err(|error| format!("git_revert_commit: blocking task failed: {error}"))?
+    run_blocking("git_revert_commit", move || {
+        git_revert_commit_inner(repo, hash)
+    })
+    .await
 }
 
 fn git_reset_to_commit_inner(repo_root: String, hash: String, mode: String) -> Result<(), String> {
@@ -1161,9 +1148,10 @@ fn git_reset_to_commit_inner(repo_root: String, hash: String, mode: String) -> R
 /// the UI confirms before calling).
 #[tauri::command]
 pub async fn git_reset_to_commit(repo: String, hash: String, mode: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || git_reset_to_commit_inner(repo, hash, mode))
-        .await
-        .map_err(|error| format!("git_reset_to_commit: blocking task failed: {error}"))?
+    run_blocking("git_reset_to_commit", move || {
+        git_reset_to_commit_inner(repo, hash, mode)
+    })
+    .await
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1216,9 +1204,10 @@ fn git_incoming_outgoing_inner(repo_root: String) -> Result<IncomingOutgoing, St
 
 #[tauri::command]
 pub async fn git_incoming_outgoing(repo: String) -> Result<IncomingOutgoing, String> {
-    tokio::task::spawn_blocking(move || git_incoming_outgoing_inner(repo))
-        .await
-        .map_err(|error| format!("git_incoming_outgoing: blocking task failed: {error}"))?
+    run_blocking("git_incoming_outgoing", move || {
+        git_incoming_outgoing_inner(repo)
+    })
+    .await
 }
 
 fn git_pull_inner(repo_root: String) -> Result<String, String> {
@@ -1229,16 +1218,16 @@ fn git_pull_inner(repo_root: String) -> Result<String, String> {
 
 #[tauri::command]
 pub async fn git_pull(repo_root: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || git_pull_inner(repo_root))
-        .await
-        .map_err(|error| format!("git_pull: falha na task bloqueante: {error}"))?
+    run_blocking("git_pull", move || git_pull_inner(repo_root)).await
 }
 
 fn strip_url_credentials(url: &str) -> String {
     match url.split_once("://") {
         Some((scheme, rest)) => {
             let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
-            let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+            let host = authority
+                .rsplit_once('@')
+                .map_or(authority, |(_, host)| host);
             format!("{scheme}://{host}{path}")
         }
         None => url.to_string(),
@@ -1263,9 +1252,7 @@ fn git_remote_origin_inner(path: String) -> Result<Option<String>, String> {
 
 #[tauri::command]
 pub async fn git_remote_origin(path: String) -> Result<Option<String>, String> {
-    tokio::task::spawn_blocking(move || git_remote_origin_inner(path))
-        .await
-        .map_err(|error| format!("git_remote_origin: blocking task failed: {error}"))?
+    run_blocking("git_remote_origin", move || git_remote_origin_inner(path)).await
 }
 
 #[cfg(test)]
@@ -1273,6 +1260,7 @@ mod tests {
     use super::*;
 
     use super::git_commit_inner as git_commit;
+    use super::git_diff_inner as git_diff;
     use super::git_diff_summary_inner as git_diff_summary;
     use super::git_discard_inner as git_discard;
     use super::git_init_inner as git_init;
@@ -1336,8 +1324,6 @@ mod tests {
             from_main, from_worktree,
             "deve resolver a mesma raiz principal a partir de qualquer worktree"
         );
-        // `repository_root` (--show-toplevel), em contraste, devolveria a
-
         let toplevel_from_worktree = repository_root(&worktree.to_string_lossy()).unwrap();
         assert_ne!(from_worktree, toplevel_from_worktree);
 
@@ -1348,7 +1334,7 @@ mod tests {
     fn rejects_paths_outside_repository() {
         assert!(validate_paths(&["../secret".to_string()]).is_err());
         assert!(validate_paths(&["..\\secret".to_string()]).is_err());
-        // Caminho absoluto Unix — rejeitado em qualquer plataforma.
+        // Absolute Unix path: rejected on every platform.
         assert!(validate_paths(&["/etc/secret".to_string()]).is_err());
 
         #[cfg(windows)]

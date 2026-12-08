@@ -1,7 +1,4 @@
-//
-
-//
-// Config (token + id do gist + timestamps + login) persiste em
+// Persists the config (token, gist id, timestamps, login) in app data.
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -56,7 +53,7 @@ impl StoredSyncConfig {
     }
 }
 
-/// Snapshot enviado pro frontend. Nunca inclui o token.
+/// Snapshot sent to the frontend. Never includes the token.
 #[derive(Serialize)]
 pub struct GithubSyncStatus {
     pub connected: bool,
@@ -247,7 +244,6 @@ async fn create_gist(
         .ok_or_else(|| "gist response missing id".to_string())
 }
 
-/// truncou o inline (arquivos > 1MB).
 async fn gist_file_content(
     client: &reqwest::Client,
     token: &str,
@@ -348,7 +344,6 @@ pub fn github_sync_logout(app: AppHandle) -> Result<GithubSyncStatus, String> {
     Ok(status_from(&cfg, false))
 }
 
-/// guardado sumiu (404/422), recria.
 #[tauri::command]
 pub async fn github_sync_push(app: AppHandle) -> Result<GithubSyncStatus, String> {
     let (mut cfg, token, _) = load_config(&app)?;

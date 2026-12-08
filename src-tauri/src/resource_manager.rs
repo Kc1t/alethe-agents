@@ -1,14 +1,12 @@
 use crate::event_bus;
-use crate::stats;
+use crate::stats::MemoryStats;
 use serde::Serialize;
-use std::collections::{HashMap, VecDeque};
-use std::hash::Hash;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
-// ── Memory Thresholds (MB de RAM livre) ──────────────────────────────────
+// ── Memory Thresholds (MB of free RAM) ──────────────────────────────────
 const MEM_OK_RESET: f64 = 2.5 * 1024.0;
 const MEM_LOW_THRESHOLD: f64 = 2.0 * 1024.0;
 const MEM_MEDIUM_RESET: f64 = 1.5 * 1024.0;
@@ -18,19 +16,14 @@ const MEM_HIGH_THRESHOLD: f64 = 512.0;
 const MEM_CRITICAL_RESET: f64 = 512.0;
 const MEM_CRITICAL_THRESHOLD: f64 = 256.0;
 
-// ── Cooldowns (segundos) ─────────────────────────────────────────────────
+// ── Cooldowns (seconds) ─────────────────────────────────────────────────
 const COOLDOWN_LOW_SECS: u64 = 15;
 const COOLDOWN_MEDIUM_SECS: u64 = 30;
 const COOLDOWN_HIGH_SECS: u64 = 60;
 const COOLDOWN_CRITICAL_SECS: u64 = 60;
 const COOLDOWN_OK_SECS: u64 = 10;
 
-// ── Polling ──────────────────────────────────────────────────────────────
-const POLL_INTERVAL_MS: u64 = 5000;
-
-static RUNNING: AtomicBool = AtomicBool::new(false);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub enum MemoryPressureLevel {
     Ok,
     Low,
@@ -51,68 +44,58 @@ pub struct ResourceMetrics {
     pub policy_trigger_count: u64,
 }
 
-// ── Task Priority ────────────────────────────────────────────────────────
-#[allow(dead_code)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum TaskPriority {
-    Idle = 0,
-    Low = 1,
-    Medium = 2,
-    High = 3,
-}
-
-#[allow(dead_code)]
-pub struct ScheduledTask {
-    pub priority: TaskPriority,
-    pub description: &'static str,
-    pub action: Box<dyn FnOnce() + Send>,
-    pub cancel_key: Option<String>,
-}
-
-impl ScheduledTask {
-    #[allow(dead_code)]
-    pub fn new(
-        priority: TaskPriority,
-        description: &'static str,
-        action: impl FnOnce() + Send + 'static,
-    ) -> Self {
-        Self {
-            priority,
-            description,
-            action: Box::new(action),
-            cancel_key: None,
-        }
-    }
-
-    #[allow(dead_code)]
-    pub fn with_cancel_key(mut self, key: &str) -> Self {
-        self.cancel_key = Some(key.to_string());
-        self
-    }
-}
-
 // ── Global State ─────────────────────────────────────────────────────────
-#[allow(dead_code)]
-struct ResourceState {
+struct PressureState {
     pressure: MemoryPressureLevel,
     cooldowns: HashMap<MemoryPressureLevel, Instant>,
     trigger_count: u64,
-    task_queue: VecDeque<ScheduledTask>,
-    running: bool,
 }
 
-static RESOURCE_STATE: OnceLock<Mutex<ResourceState>> = OnceLock::new();
-
-fn state() -> &'static Mutex<ResourceState> {
-    RESOURCE_STATE.get_or_init(|| {
-        Mutex::new(ResourceState {
+impl PressureState {
+    fn new() -> Self {
+        Self {
             pressure: MemoryPressureLevel::Ok,
-            cooldowns: std::collections::HashMap::new(),
+            cooldowns: HashMap::new(),
             trigger_count: 0,
-            task_queue: VecDeque::new(),
-            running: false,
-        })
-    })
+        }
+    }
+
+    fn apply_sample(&mut self, available_mb: f64, now: Instant) -> Option<MemoryPressureLevel> {
+        let next = next_pressure(self.pressure, available_mb);
+        if next == self.pressure {
+            return None;
+        }
+        let cooled_down = self
+            .cooldowns
+            .get(&next)
+            .map_or(true, |until| now >= *until);
+        if !cooled_down {
+            return None;
+        }
+        self.pressure = next;
+        self.trigger_count += 1;
+        self.cooldowns.insert(next, now + cooldown_for(next));
+        Some(next)
+    }
+
+    fn metrics(&self, mem: &MemoryStats) -> ResourceMetrics {
+        ResourceMetrics {
+            memory_pressure: self.pressure,
+            system_available_mb: mem.system_available_mb,
+            system_total_mb: mem.system_total_mb,
+            app_mb: mem.app_mb,
+            webview_mb: mem.webview_mb,
+            ptys_mb: mem.ptys_mb,
+            process_count: mem.process_count,
+            policy_trigger_count: self.trigger_count,
+        }
+    }
+}
+
+static PRESSURE_STATE: OnceLock<Mutex<PressureState>> = OnceLock::new();
+
+fn state() -> &'static Mutex<PressureState> {
+    PRESSURE_STATE.get_or_init(|| Mutex::new(PressureState::new()))
 }
 
 // ── Policy Engine ────────────────────────────────────────────────────────
@@ -153,30 +136,32 @@ fn cooldown_for(level: MemoryPressureLevel) -> Duration {
     }
 }
 
-// ── Task Scheduler ───────────────────────────────────────────────────────
-
-pub fn enqueue_task(task: ScheduledTask) {
-    if let Ok(mut s) = state().lock() {
-        // Cancela tarefa obsoleta com a mesma cancel_key
-        if let Some(ref key) = task.cancel_key {
-            s.task_queue
-                .retain(|t| t.cancel_key.as_deref() != Some(key));
-        }
-        s.task_queue.push_back(task);
+fn next_pressure(current: MemoryPressureLevel, available_mb: f64) -> MemoryPressureLevel {
+    let raw = evaluate_memory_pressure(available_mb);
+    if raw > current {
+        return raw;
     }
+    if raw < current {
+        return hysteresis_reset(current, available_mb);
+    }
+    current
 }
 
-fn drain_queue() {
-    let tasks: Vec<ScheduledTask> = {
-        let mut s = state().lock().unwrap();
-        let mut vec: Vec<ScheduledTask> = s.task_queue.drain(..).collect();
-        // Ordena por prioridade (maior primeiro)
-        vec.sort_by_key(|t| std::cmp::Reverse(t.priority));
-        vec
-    };
-
-    for task in tasks {
-        (task.action)();
+fn emit_relief(app: &AppHandle, level: MemoryPressureLevel) {
+    match level {
+        MemoryPressureLevel::Low => {
+            let _ = app.emit("resource://hibernate-idle", "");
+        }
+        MemoryPressureLevel::Medium => {
+            let _ = app.emit("resource://webview-low-memory", "");
+        }
+        MemoryPressureLevel::High => {
+            let _ = app.emit("resource://reduce-pool", "");
+        }
+        MemoryPressureLevel::Critical => {
+            let _ = app.emit("resource://drop-caches", "");
+        }
+        MemoryPressureLevel::Ok => {}
     }
 }
 
@@ -203,139 +188,78 @@ fn publish_metrics(app: &AppHandle, metrics: &ResourceMetrics) {
     );
 }
 
-fn tick(app: &AppHandle) {
-    let mem = stats::collect_memory_stats();
-    let available_mb = mem.system_available_mb;
-
-    let mut s = state().lock().unwrap();
-    let raw = evaluate_memory_pressure(available_mb);
-    let candidate = if raw != s.pressure {
-        hysteresis_reset(s.pressure, available_mb)
-    } else {
-        raw
+pub fn on_sample(app: &AppHandle, mem: &MemoryStats) {
+    let (escalated_to, metrics) = {
+        let mut s = state().lock().unwrap_or_else(|p| p.into_inner());
+        let previous = s.pressure;
+        let escalated_to = s
+            .apply_sample(mem.system_available_mb, Instant::now())
+            .filter(|level| *level > previous);
+        (escalated_to, s.metrics(mem))
     };
-
-    let new_pressure = if (candidate as u8) > (s.pressure as u8) {
-        candidate
-    } else if (candidate as u8) < (s.pressure as u8) {
-        if (raw as u8) < (s.pressure as u8) {
-            candidate
-        } else {
-            s.pressure
-        }
-    } else {
-        candidate
-    };
-
-    let now = Instant::now();
-    let cooldown_ok = s
-        .cooldowns
-        .get(&new_pressure)
-        .map(|cooldown_until| now >= *cooldown_until)
-        .unwrap_or(true);
-
-    if new_pressure != s.pressure && cooldown_ok {
-        s.pressure = new_pressure;
-        s.trigger_count += 1;
-        s.cooldowns
-            .insert(new_pressure, now + cooldown_for(new_pressure));
-
-        let handle = app.clone();
-        match new_pressure {
-            MemoryPressureLevel::Low => {
-                enqueue_task(
-                    ScheduledTask::new(
-                        TaskPriority::Medium,
-                        "hibernate-idle-terminals",
-                        move || {
-                            let _ = handle.emit("resource://hibernate-idle", "");
-                        },
-                    )
-                    .with_cancel_key("hibernate-idle"),
-                );
-            }
-            MemoryPressureLevel::Medium => {
-                enqueue_task(
-                    ScheduledTask::new(TaskPriority::High, "webview-low-memory", move || {
-                        #[cfg(windows)]
-                        if let Err(e) = crate::windows_webview::set_memory_mode(true) {
-                            eprintln!("[ResourceManager] WebView low-memory failed: {e}");
-                        }
-                        let _ = handle.emit("resource://webview-low-memory", "");
-                    })
-                    .with_cancel_key("webview-low-memory"),
-                );
-            }
-            MemoryPressureLevel::High => {
-                enqueue_task(
-                    ScheduledTask::new(TaskPriority::High, "reduce-pool-limit", move || {
-                        let _ = handle.emit("resource://reduce-pool", "");
-                    })
-                    .with_cancel_key("reduce-pool"),
-                );
-            }
-            MemoryPressureLevel::Critical => {
-                enqueue_task(
-                    ScheduledTask::new(TaskPriority::High, "drop-caches-gc", move || {
-                        let _ = handle.emit("resource://drop-caches", "");
-                    })
-                    .with_cancel_key("drop-caches"),
-                );
-            }
-            MemoryPressureLevel::Ok => {}
-        }
+    if let Some(level) = escalated_to {
+        emit_relief(app, level);
     }
-
-    drain_queue();
-
-    let metrics = ResourceMetrics {
-        memory_pressure: s.pressure,
-        policy_trigger_count: s.trigger_count,
-        system_available_mb: mem.system_available_mb,
-        system_total_mb: mem.system_total_mb,
-        app_mb: mem.app_mb,
-        webview_mb: mem.webview_mb,
-        ptys_mb: mem.ptys_mb,
-        process_count: mem.process_count,
-    };
-
-    drop(s);
     publish_metrics(app, &metrics);
-}
-
-// ── Start (chamado do setup) ─────────────────────────────────────────────
-
-pub fn start(app: AppHandle) {
-    if RUNNING.load(Ordering::SeqCst) {
-        return;
-    }
-    RUNNING.store(true, Ordering::SeqCst);
-
-    tauri::async_runtime::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_millis(POLL_INTERVAL_MS));
-        interval.tick().await; // primeiro tick imediato
-
-        loop {
-            interval.tick().await;
-            tick(&app);
-        }
-    });
 }
 
 // ── Tauri Commands ───────────────────────────────────────────────────────
 
 #[tauri::command]
 pub fn get_resource_metrics() -> ResourceMetrics {
-    let mem = stats::collect_memory_stats();
-    let s = state().lock().unwrap();
-    ResourceMetrics {
-        memory_pressure: s.pressure,
-        system_available_mb: mem.system_available_mb,
-        system_total_mb: mem.system_total_mb,
-        app_mb: mem.app_mb,
-        webview_mb: mem.webview_mb,
-        ptys_mb: mem.ptys_mb,
-        process_count: mem.process_count,
-        policy_trigger_count: s.trigger_count,
+    let mem = crate::stats::memory_stats_cached();
+    state()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .metrics(&mem)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use MemoryPressureLevel::*;
+
+    #[test]
+    fn falling_memory_escalates_straight_to_the_matching_level() {
+        assert_eq!(next_pressure(Ok, 4096.0), Ok);
+        assert_eq!(next_pressure(Ok, 1800.0), Low);
+        assert_eq!(next_pressure(Ok, 800.0), Medium);
+        assert_eq!(next_pressure(Low, 400.0), High);
+        assert_eq!(next_pressure(Medium, 100.0), Critical);
+    }
+
+    #[test]
+    fn recovery_waits_for_the_reset_threshold_and_steps_down_one_level() {
+        assert_eq!(next_pressure(Critical, 400.0), Critical);
+        assert_eq!(next_pressure(Critical, 600.0), High);
+        assert_eq!(next_pressure(High, 900.0), High);
+        assert_eq!(next_pressure(High, 4096.0), Medium);
+        assert_eq!(next_pressure(Medium, 1400.0), Medium);
+        assert_eq!(next_pressure(Medium, 1600.0), Low);
+        assert_eq!(next_pressure(Low, 2200.0), Low);
+        assert_eq!(next_pressure(Low, 2600.0), Ok);
+    }
+
+    #[test]
+    fn a_level_change_is_blocked_until_its_cooldown_expires() {
+        let start = Instant::now();
+        let mut s = PressureState::new();
+        assert_eq!(s.apply_sample(1800.0, start), Some(Low));
+        assert_eq!(s.apply_sample(4096.0, start), Some(Ok));
+        assert_eq!(s.apply_sample(1800.0, start + Duration::from_secs(1)), None);
+        assert_eq!(s.pressure, Ok);
+        let later = start + Duration::from_secs(COOLDOWN_LOW_SECS);
+        assert_eq!(s.apply_sample(1800.0, later), Some(Low));
+        assert_eq!(s.trigger_count, 3);
+    }
+
+    #[test]
+    fn steady_memory_triggers_nothing() {
+        let now = Instant::now();
+        let mut s = PressureState::new();
+        assert_eq!(s.apply_sample(8192.0, now), None);
+        assert_eq!(s.apply_sample(800.0, now), Some(Medium));
+        assert_eq!(s.apply_sample(800.0, now), None);
+        assert_eq!(s.trigger_count, 1);
     }
 }

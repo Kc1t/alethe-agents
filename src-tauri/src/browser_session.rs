@@ -60,16 +60,7 @@ fn browser_candidates() -> Vec<PathBuf> {
     out
 }
 
-#[cfg(target_os = "macos")]
-fn browser_candidates() -> Vec<PathBuf> {
-    vec![
-        PathBuf::from("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
-        PathBuf::from("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
-        PathBuf::from("/Applications/Chromium.app/Contents/MacOS/Chromium"),
-    ]
-}
-
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(unix)]
 fn browser_candidates() -> Vec<PathBuf> {
     [
         "/usr/bin/google-chrome",
@@ -310,10 +301,6 @@ pub fn browser_session_status(
     Ok(guard.as_ref().map(|session| session.info.clone()))
 }
 
-pub fn mcp_server_spec(endpoint: &str) -> serde_json::Value {
-    mcp_server_spec_for(Some(endpoint), None)
-}
-
 /// `dedicated_headless` only applies when `endpoint` is `None`: it decides whether the browser
 /// Playwright launches for itself runs headless or, its own default, headed.
 pub fn mcp_server_spec_for(
@@ -394,7 +381,7 @@ mod tests {
 
     #[test]
     fn mcp_spec_points_playwright_at_the_running_browser() {
-        let spec = mcp_server_spec("http://127.0.0.1:1234");
+        let spec = mcp_server_spec_for(Some("http://127.0.0.1:1234"), None);
         let args = spec["args"].as_array().expect("args");
         let flags: Vec<&str> = args.iter().filter_map(|value| value.as_str()).collect();
         assert!(flags.contains(&"--cdp-endpoint"));

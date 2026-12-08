@@ -136,13 +136,22 @@ mod tests {
 
     #[test]
     fn rejects_malformed_requests() {
-        assert_eq!(validate_request("  ", VOICE, "drama-3").unwrap_err(), "invalid_text");
+        assert_eq!(
+            validate_request("  ", VOICE, "drama-3").unwrap_err(),
+            "invalid_text"
+        );
         assert_eq!(
             validate_request(&"a".repeat(MAX_TEXT_CHARS + 1), VOICE, "drama-3").unwrap_err(),
             "invalid_text"
         );
-        assert_eq!(validate_request("Hi", "../x", "drama-3").unwrap_err(), "invalid_voice_id");
-        assert_eq!(validate_request("Hi", VOICE, "other").unwrap_err(), "invalid_model");
+        assert_eq!(
+            validate_request("Hi", "../x", "drama-3").unwrap_err(),
+            "invalid_voice_id"
+        );
+        assert_eq!(
+            validate_request("Hi", VOICE, "other").unwrap_err(),
+            "invalid_model"
+        );
     }
 
     #[test]
@@ -156,7 +165,13 @@ mod tests {
 
     #[test]
     fn http_errors_never_carry_response_bodies() {
-        assert_eq!(http_error(reqwest::StatusCode::UNAUTHORIZED), "fish_unauthorized");
-        assert_eq!(http_error(reqwest::StatusCode::BAD_GATEWAY), "fish_http_502");
+        assert_eq!(
+            http_error(reqwest::StatusCode::UNAUTHORIZED),
+            "fish_unauthorized"
+        );
+        assert_eq!(
+            http_error(reqwest::StatusCode::BAD_GATEWAY),
+            "fish_http_502"
+        );
     }
 }

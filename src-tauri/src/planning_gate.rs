@@ -1,16 +1,7 @@
-//!
-
-//!
-
-//!
-//! Estrutura de `.planning/` (ver `assets/opencode-plugins/alethe-gsd-state.ts`):
-
-//! sobrescrever o outro.
+//! Reads the GSD state under `.planning/` (see `assets/opencode-plugins/alethe-gsd-state.ts`).
 
 use serde::Serialize;
 use std::path::Path;
-
-/// dedicada (`gsd_record_step`, em `alethe-gsd-state.ts`) — nunca por parsing
 
 #[derive(Debug, Clone, Serialize, serde::Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -36,16 +27,11 @@ pub struct PlanningStatus {
     pub roadmap_pending_count: Option<usize>,
     pub roadmap_total_count: Option<usize>,
 
-    /// (`alethe-gsd-state.ts`) com o plano passo a passo, incluindo o
-
-    /// exibir (ex.: dividir em linhas pro checklist do Briefing de Testes).
+    /// Step-by-step plan text from `.planning/plan.md`.
     pub notes: Option<String>,
 }
 
-/// Parse de `status.md`: linhas `Status: <valor>` / `Progress: <pct>%`.
-
-/// (`Status: In Progress` + `Progress: 100%` esquecido) seja lido como
-/// completo por engano.
+/// Parses `status.md`; a stale `Status: In Progress` with `Progress: 100%` must not read as complete.
 fn parse_status_md(content: &str) -> (Option<String>, Option<u8>) {
     let mut status = None;
     let mut progress = None;
@@ -68,8 +54,7 @@ fn is_complete_status(status: &str) -> bool {
     matches!(status, "completed" | "complete" | "done")
 }
 
-/// Um item de checklist markdown (`- [ ] texto`/`- [x] texto`), com o texto
-
+/// A markdown checklist item (`- [ ] text`/`- [x] text`).
 pub(crate) struct RoadmapItem {
     pub checked: bool,
     pub text: String,
@@ -98,7 +83,7 @@ pub(crate) fn parse_roadmap_items(content: &str) -> Vec<RoadmapItem> {
     items
 }
 
-/// Conta checkboxes markdown — wrapper fino sobre `parse_roadmap_items`.
+/// Counts markdown checkboxes; thin wrapper over `parse_roadmap_items`.
 fn count_roadmap_checkboxes(content: &str) -> (usize, usize) {
     let items = parse_roadmap_items(content);
     let total = items.len();
@@ -157,8 +142,6 @@ pub(crate) fn compute_planning_status(worktree_root: &Path) -> PlanningStatus {
     }
 }
 
-/// principal) — `repository_root` resolve a raiz real do checkout passado,
-
 #[tauri::command]
 pub fn read_planning_status(repo_path: String) -> Result<PlanningStatus, String> {
     let root = crate::git_control::repository_root(&repo_path)?;
@@ -174,8 +157,6 @@ pub fn read_gsd_child_session(repo_path: String) -> Result<Option<String>, Strin
         .filter(|s| !s.is_empty());
     Ok(content)
 }
-
-/// `laneVisible` da pane "GSD Sync" (aparece enquanto ocupada, colapsa
 
 #[tauri::command]
 pub fn read_gsd_child_busy(repo_path: String) -> Result<bool, String> {
@@ -304,7 +285,7 @@ mod tests {
         let status = compute_planning_status(&root);
         assert!(
             !status.reported_complete,
-            "status desatualizado não pode vencer sobre progress esquecido em 100"
+            "a stale status must not win over a progress left at 100"
         );
         fs::remove_dir_all(root).unwrap();
     }
@@ -347,13 +328,13 @@ mod tests {
         fs::create_dir_all(root.join(".planning")).unwrap();
         fs::write(
             root.join(".planning").join("plan.md"),
-            "1. Criar o arquivo.\n2. Validar sua existência.\n",
+            "1. Create the file.\n2. Check that it exists.\n",
         )
         .unwrap();
         let status = compute_planning_status(&root);
-        let notes = status.notes.expect("notes deveria estar presente");
-        assert!(notes.contains("Criar o arquivo"));
-        assert!(notes.contains("Validar sua existência"));
+        let notes = status.notes.expect("notes should be present");
+        assert!(notes.contains("Create the file"));
+        assert!(notes.contains("Check that it exists"));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -416,9 +397,7 @@ mod tests {
         fs::remove_dir_all(&root).unwrap();
     }
 
-    /// `read_gsd_child_session`/`read_gsd_child_busy` passam por
-    /// `repository_root` (igual `read_planning_status`) — precisam de um repo
-
+    /// The GSD child readers go through `repository_root`, so they need a real git repo.
     fn temp_git_repo(label: &str) -> std::path::PathBuf {
         let root = temp_dir(label);
         crate::git_control::checked_output(&root, &["init", "-b", "main"]).unwrap();
@@ -488,12 +467,12 @@ mod tests {
         fs::create_dir_all(root.join(".planning")).unwrap();
         fs::write(
             root.join(".planning").join(".gsd-child-error"),
-            "todos os modelos falharam\n",
+            "all models failed\n",
         )
         .unwrap();
         assert_eq!(
             read_gsd_child_error(root.to_string_lossy().into_owned()).unwrap(),
-            Some("todos os modelos falharam".to_string())
+            Some("all models failed".to_string())
         );
 
         assert_eq!(

@@ -68,9 +68,7 @@ fn discover_token() -> Option<String> {
         }
     }
 
-    // 3. Keyring (Windows Credential Manager / macOS Keychain).
-    //    No macOS o Claude Code grava a entrada com account = username local,
-
+    // 3. Keyring (Windows Credential Manager / Linux Secret Service), account = the local username.
     let service = "Claude Code-credentials";
     let mut usernames: Vec<String> = Vec::new();
     if let Ok(user) = std::env::var("USER").or_else(|_| std::env::var("USERNAME")) {
@@ -95,7 +93,7 @@ fn discover_token() -> Option<String> {
     None
 }
 
-/// ({"claudeAiOauth":{"accessToken":...}}), como no macOS Keychain.
+/// Accepts the JSON envelope ({"claudeAiOauth":{"accessToken":...}}) as well as a bare token.
 fn extract_token_from_secret(secret: &str) -> String {
     if let Ok(json) = serde_json::from_str::<serde_json::Value>(secret) {
         if let Some(tok) = json
@@ -111,18 +109,58 @@ fn extract_token_from_secret(secret: &str) -> String {
     secret.to_string()
 }
 
-#[tauri::command]
-pub async fn get_claude_usage() -> Result<ClaudeUsage, String> {
-    let token = discover_token().ok_or_else(|| "no_token".to_string())?;
+fn token_cache() -> &'static std::sync::Mutex<Option<String>> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<Option<String>>> =
+        std::sync::OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(None))
+}
 
-    let client = http_client();
-    let resp = client
+fn cached_token() -> Option<String> {
+    token_cache().lock().ok()?.clone()
+}
+
+fn store_token(token: Option<String>) {
+    if let Ok(mut cache) = token_cache().lock() {
+        *cache = token;
+    }
+}
+
+async fn discover_token_fresh() -> Result<String, String> {
+    let token = tauri::async_runtime::spawn_blocking(discover_token)
+        .await
+        .map_err(|e| e.to_string())?;
+    store_token(token.clone());
+    token.ok_or_else(|| "no_token".to_string())
+}
+
+async fn request_usage(token: &str) -> Result<reqwest::Response, String> {
+    http_client()
         .get("https://api.anthropic.com/api/oauth/usage")
         .header("Authorization", format!("Bearer {}", token))
         .header("anthropic-beta", "oauth-2025-04-20")
         .send()
         .await
-        .map_err(|e| format!("request failed: {e}"))?;
+        .map_err(|e| format!("request failed: {e}"))
+}
+
+#[tauri::command]
+pub async fn get_claude_usage() -> Result<ClaudeUsage, String> {
+    let (token, from_cache) = match cached_token() {
+        Some(token) => (token, true),
+        None => (discover_token_fresh().await?, false),
+    };
+
+    let mut resp = request_usage(&token).await?;
+    if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
+        store_token(None);
+        if from_cache {
+            let fresh = discover_token_fresh().await?;
+            resp = request_usage(&fresh).await?;
+            if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
+                store_token(None);
+            }
+        }
+    }
 
     if !resp.status().is_success() {
         return Err(format!("API returned {}", resp.status()));

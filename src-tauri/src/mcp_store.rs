@@ -1508,7 +1508,14 @@ TOKEN = \"project-value\"
             Ok("user-value")
         );
         assert_eq!(
-            reveal_from(McpAgent::Codex, &[project_source], "discord", "TOKEN", false).as_deref(),
+            reveal_from(
+                McpAgent::Codex,
+                &[project_source],
+                "discord",
+                "TOKEN",
+                false
+            )
+            .as_deref(),
             Ok("project-value")
         );
     }

@@ -17,9 +17,6 @@ fn agents_dir(folder: &str) -> PathBuf {
     PathBuf::from(folder).join(".claude").join("agents")
 }
 
-/// `async` + `spawn_blocking`: varredura de disco, mesma classe de I/O
-
-/// despacho de IPC do Tauri.
 #[tauri::command]
 pub async fn list_installed_agents(folder: String) -> Vec<InstalledAgent> {
     tokio::task::spawn_blocking(move || list_installed_agents_inner(folder))
@@ -59,7 +56,7 @@ pub fn install_agent(
     force: bool,
 ) -> Result<String, String> {
     if name.is_empty() || name.contains(['/', '\\', '.']) {
-        return Err(format!("nome de agent inválido: {name}"));
+        return Err(format!("invalid agent name: {name}"));
     }
     let dir = agents_dir(&folder);
     fs::create_dir_all(&dir).map_err(|e| format!("criar {}: {e}", dir.display()))?;
@@ -83,7 +80,7 @@ pub fn install_agent(
 #[tauri::command]
 pub fn uninstall_agent(folder: String, name: String, force: bool) -> Result<(), String> {
     if name.is_empty() || name.contains(['/', '\\', '.']) {
-        return Err(format!("nome de agent inválido: {name}"));
+        return Err(format!("invalid agent name: {name}"));
     }
     let path = agents_dir(&folder).join(format!("{name}.md"));
     if !path.exists() {

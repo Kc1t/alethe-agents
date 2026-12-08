@@ -9,6 +9,7 @@
 //! `$APPDIR` restores the original environment.
 
 use portable_pty::CommandBuilder;
+#[cfg(unix)]
 use std::process::Command;
 use std::sync::OnceLock;
 
@@ -31,6 +32,7 @@ pub fn scrub_pty(builder: &mut CommandBuilder) {
 }
 
 /// Applies the overrides to a helper the user sees, such as the browser `xdg-open` launches.
+#[cfg(unix)]
 pub fn scrub_command(command: &mut Command) -> &mut Command {
     for (key, value) in overrides() {
         match value {

@@ -32,8 +32,7 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 /// One utterance at a time: each speak interrupts the previous one, so the callbacks report this.
 static CURRENT_ID: AtomicU64 = AtomicU64::new(0);
 
-/// Debug string of the latest utterance's id paired with our id; `UtteranceId` is only `Debug`
-/// on macOS, so its Debug string is the portable key.
+/// Debug string of the latest utterance's id paired with our id; the Debug string is the portable key.
 static LATEST: Mutex<Option<(String, u64)>> = Mutex::new(None);
 
 /// The id to report for a callback: ours when the callback is for the latest utterance, the
@@ -928,7 +927,10 @@ mod tests {
 
     #[test]
     fn shown_server_id_hides_unparsed_input() {
-        assert_eq!(super::shown_server_id("V1StGXR8_Z5jdHi6B-myT"), "V1StGXR8_Z5jdHi6B-myT");
+        assert_eq!(
+            super::shown_server_id("V1StGXR8_Z5jdHi6B-myT"),
+            "V1StGXR8_Z5jdHi6B-myT"
+        );
         assert_eq!(super::shown_server_id("not an id\nINJECT"), "invalid");
     }
 

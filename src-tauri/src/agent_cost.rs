@@ -1,13 +1,11 @@
-//
-
-// get_session_cost(agent, cwd, session_id) periodicamente pro Token HUD.
+// Session cost per agent, polled by the frontend Token HUD through get_session_cost.
 
 use serde::Serialize;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 
-/// Anthropic. Validado via skill claude-api (tabela de modelos atual).
+/// Anthropic pricing, checked against the current claude-api model table.
 struct Pricing {
     input: f64,
     output: f64,
@@ -63,7 +61,7 @@ fn opencode_db_path_fallback_guess() -> Option<PathBuf> {
 fn pricing_for(model: &str) -> Option<Pricing> {
     let m = model.to_ascii_lowercase();
 
-    // input, output → derivados: 5m=1.25x, 1h=2x, read=0.1x
+    // input, output -> derived: 5m=1.25x, 1h=2x, read=0.1x
     let base = if m.contains("opus") {
         (5.0, 25.0)
     } else if m.contains("sonnet") {
@@ -107,7 +105,7 @@ pub struct SessionCost {
     pub total_tokens: u64,
 
     pub cost_usd: Option<f64>,
-    /// Modelo dominante (mais output) — pro HUD mostrar um label.
+    /// Dominant model (most output), so the HUD can show a label.
     pub model: Option<String>,
     pub by_model: Vec<ModelCost>,
 }
@@ -128,7 +126,6 @@ impl ModelCost {
     }
 }
 
-/// agrupando por message.model.
 fn parse_claude_cost(path: &PathBuf) -> std::collections::HashMap<String, ModelCost> {
     let mut by_model: std::collections::HashMap<String, ModelCost> =
         std::collections::HashMap::new();
@@ -161,7 +158,7 @@ fn parse_claude_cost(path: &PathBuf) -> std::collections::HashMap<String, ModelC
         entry.input += u("input_tokens");
         entry.output += u("output_tokens");
         entry.cache_read += u("cache_read_input_tokens");
-        // Breakdown 5m/1h vem em cache_creation; fallback p/ cache_creation_input_tokens como 5m.
+        // The 5m/1h breakdown comes in cache_creation; fall back to cache_creation_input_tokens as 5m.
         let cc = usage.get("cache_creation");
         let cc5 = cc
             .and_then(|c| c.get("ephemeral_5m_input_tokens"))
@@ -254,7 +251,7 @@ fn get_session_cost_inner(
     let by_model: Vec<ModelCost> = match agent.as_str() {
         "codex" => {
             let Some(path) = find_codex_session_path(&session_id) else {
-                return Err(format!("sessão codex {session_id} não encontrada"));
+                return Err(format!("codex session {session_id} not found"));
             };
             vec![parse_codex_cost(&path)]
         }
@@ -269,15 +266,15 @@ fn get_session_cost_inner(
                 }
             }
             let Some(path) = path else {
-                return Err(format!("sessão claude {session_id} não encontrada"));
+                return Err(format!("claude session {session_id} not found"));
             };
             parse_claude_cost(&path).into_values().collect()
         }
         "opencode" => {
-            let db_path = opencode_db_path()
-                .ok_or_else(|| "caminho do banco do OpenCode não encontrado".to_string())?;
+            let db_path =
+                opencode_db_path().ok_or_else(|| "OpenCode database path not found".to_string())?;
             if !db_path.is_file() {
-                return Err(format!("banco do OpenCode não encontrado em: {db_path:?}"));
+                return Err(format!("OpenCode database not found at: {db_path:?}"));
             }
 
             let conn = rusqlite::Connection::open_with_flags(
@@ -285,22 +282,22 @@ fn get_session_cost_inner(
                 rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
                     | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
             )
-            .map_err(|e| format!("falha ao abrir banco do OpenCode: {e}"))?;
+            .map_err(|e| format!("failed to open OpenCode database: {e}"))?;
 
             let mut stmt = conn
                 .prepare(
                     "SELECT model, tokens_input, tokens_output, tokens_cache_read, tokens_cache_write, cost FROM session WHERE id = ?1",
                 )
-                .map_err(|e| format!("falha ao preparar query: {e}"))?;
+                .map_err(|e| format!("failed to prepare query: {e}"))?;
 
             let mut rows = stmt
                 .query(rusqlite::params![session_id])
-                .map_err(|e| format!("falha ao executar query: {e}"))?;
+                .map_err(|e| format!("failed to run query: {e}"))?;
 
             let mut result_by_model = Vec::new();
             if let Some(row) = rows
                 .next()
-                .map_err(|e| format!("falha ao ler linha: {e}"))?
+                .map_err(|e| format!("failed to read row: {e}"))?
             {
                 let model_raw: String = row.get(0).unwrap_or_default();
                 let tokens_input: u64 = row.get(1).unwrap_or(0);
@@ -331,7 +328,7 @@ fn get_session_cost_inner(
             }
             result_by_model
         }
-        other => return Err(format!("agente sem custo suportado: {other}")),
+        other => return Err(format!("agent has no supported cost source: {other}")),
     };
 
     Ok(aggregate(agent, session_id, by_model))
@@ -361,8 +358,7 @@ fn get_transcript_cost_inner(path: String, agent: Option<String>) -> Result<Sess
     Ok(aggregate(agent, path, by_model))
 }
 
-/// modelo dominante por output). Compartilhado por get_session_cost e
-
+/// Totals the per-model costs and picks the dominant model by output.
 fn aggregate(agent: String, session_id: String, mut by_model: Vec<ModelCost>) -> SessionCost {
     for mc in &mut by_model {
         mc.compute_cost();
@@ -447,8 +443,8 @@ pub async fn get_opencode_usage_summary(hours: u32) -> Result<OpenCodeUsageSumma
 }
 
 fn get_opencode_usage_summary_inner(hours: u32) -> Result<OpenCodeUsageSummary, String> {
-    let db_path = opencode_db_path()
-        .ok_or_else(|| "caminho do banco do OpenCode não encontrado".to_string())?;
+    let db_path =
+        opencode_db_path().ok_or_else(|| "OpenCode database path not found".to_string())?;
     if !db_path.is_file() {
         return Ok(OpenCodeUsageSummary::default());
     }
@@ -457,7 +453,7 @@ fn get_opencode_usage_summary_inner(hours: u32) -> Result<OpenCodeUsageSummary, 
         &db_path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
-    .map_err(|e| format!("falha ao abrir banco do OpenCode: {e}"))?;
+    .map_err(|e| format!("failed to open OpenCode database: {e}"))?;
 
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -470,18 +466,18 @@ fn get_opencode_usage_summary_inner(hours: u32) -> Result<OpenCodeUsageSummary, 
             "SELECT model, cost, tokens_input, tokens_output, tokens_cache_read, tokens_cache_write \
              FROM session WHERE time_updated >= ?1",
         )
-        .map_err(|e| format!("falha ao preparar query: {e}"))?;
+        .map_err(|e| format!("failed to prepare query: {e}"))?;
 
     let mut rows = stmt
         .query(rusqlite::params![since_ms])
-        .map_err(|e| format!("falha ao executar query: {e}"))?;
+        .map_err(|e| format!("failed to run query: {e}"))?;
 
     let mut by_model: std::collections::HashMap<String, ModelCost> =
         std::collections::HashMap::new();
     let mut session_count = 0u32;
     while let Some(row) = rows
         .next()
-        .map_err(|e| format!("falha ao ler linha: {e}"))?
+        .map_err(|e| format!("failed to read row: {e}"))?
     {
         let model_raw: String = row.get(0).unwrap_or_default();
         let cost: f64 = row.get(1).unwrap_or(0.0);
@@ -552,8 +548,7 @@ mod tests {
 
     #[test]
     fn compute_cost_never_overwrites_a_pre_set_cost_from_the_opencode_db() {
-        // Simula o que o branch "opencode" de get_session_cost_inner faz: seta
-
+        // Mirrors the opencode branch of get_session_cost_inner, which presets the cost.
         let mut mc = ModelCost {
             model: "deepseek-v4-flash".to_string(),
             input: 1000,

@@ -1,6 +1,5 @@
 use serde::Serialize;
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
 use sysinfo::System;
 
 #[derive(Serialize, Clone, Debug)]
@@ -19,39 +18,8 @@ fn shared_system() -> &'static Mutex<System> {
     SYS.get_or_init(|| Mutex::new(System::new()))
 }
 
-/// sysinfo subtracts the pages the compressor occupies from free + inactive on macOS, which
-/// saturates at 0 as soon as the compressor holds a few GB, and macOS compresses all the time.
-/// A 0 held every new terminal at the memory gate and kept the resource manager at Critical, so
-/// macOS reads the share of memory the kernel itself reports as available instead.
-#[cfg(target_os = "macos")]
-pub(crate) fn system_available_mb(sys: &System, total_mb: f64) -> f64 {
-    match macos_memorystatus_level() {
-        Some(percent) => total_mb * f64::from(percent.clamp(0, 100)) / 100.0,
-        None => sys.available_memory() as f64 / 1024.0 / 1024.0,
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
 pub(crate) fn system_available_mb(sys: &System, _total_mb: f64) -> f64 {
     sys.available_memory() as f64 / 1024.0 / 1024.0
-}
-
-/// `kern.memorystatus_level`: the percentage of memory the kernel counts as available, the same
-/// figure `memory_pressure` prints as "System-wide memory free percentage".
-#[cfg(target_os = "macos")]
-fn macos_memorystatus_level() -> Option<i32> {
-    let mut level: libc::c_int = 0;
-    let mut size = std::mem::size_of::<libc::c_int>();
-    let status = unsafe {
-        libc::sysctlbyname(
-            c"kern.memorystatus_level".as_ptr(),
-            &mut level as *mut libc::c_int as *mut libc::c_void,
-            &mut size,
-            std::ptr::null_mut(),
-            0,
-        )
-    };
-    (status == 0).then_some(level)
 }
 
 pub fn collect_memory_stats() -> MemoryStats {
@@ -60,13 +28,27 @@ pub fn collect_memory_stats() -> MemoryStats {
     let mut sys = sys_lock
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    sys.refresh_processes(sysinfo::ProcessesToUpdate::All);
+    sys.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::All,
+        sysinfo::ProcessRefreshKind::new().with_memory(),
+    );
     sys.refresh_memory();
 
     let system_total_mb = sys.total_memory() as f64 / 1024.0 / 1024.0;
     let system_available_mb = system_available_mb(&sys, system_total_mb);
 
-    // BFS no subtree de processos a partir do PID atual.
+    let mut children = std::collections::HashMap::<usize, Vec<usize>>::new();
+    for (pid, process) in sys.processes() {
+        if process.thread_kind().is_some() {
+            continue;
+        }
+        if let Some(parent) = process.parent() {
+            children
+                .entry(parent.as_u32() as usize)
+                .or_default()
+                .push(pid.as_u32() as usize);
+        }
+    }
     let root_pid = std::process::id() as usize;
     let mut visited = std::collections::HashSet::<usize>::new();
     let mut frontier = vec![root_pid];
@@ -74,15 +56,8 @@ pub fn collect_memory_stats() -> MemoryStats {
         if !visited.insert(pid) {
             continue;
         }
-        for (other_pid, process) in sys.processes() {
-            if process.thread_kind().is_some() {
-                continue;
-            }
-            if let Some(parent) = process.parent() {
-                if parent.as_u32() as usize == pid {
-                    frontier.push(other_pid.as_u32() as usize);
-                }
-            }
+        if let Some(kids) = children.get(&pid) {
+            frontier.extend(kids.iter().copied());
         }
     }
 
@@ -117,20 +92,28 @@ pub fn collect_memory_stats() -> MemoryStats {
     }
 }
 
-/// Windows). O lock do cache serializa chamadas concorrentes.
-fn cached_memory_stats() -> MemoryStats {
-    static CACHE: OnceLock<Mutex<Option<(Instant, MemoryStats)>>> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(None));
-    let mut guard = cache
+fn memory_cache() -> &'static Mutex<Option<MemoryStats>> {
+    static CACHE: OnceLock<Mutex<Option<MemoryStats>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(None))
+}
+
+pub(crate) fn publish_memory_stats(stats: &MemoryStats) {
+    let mut guard = memory_cache()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some((at, stats)) = guard.as_ref() {
-        if at.elapsed() < Duration::from_secs(2) {
-            return stats.clone();
-        }
+    *guard = Some(stats.clone());
+}
+
+// The resources sampler refreshes this every cycle; collecting here only covers the first one.
+fn cached_memory_stats() -> MemoryStats {
+    let mut guard = memory_cache()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(stats) = guard.as_ref() {
+        return stats.clone();
     }
     let fresh = collect_memory_stats();
-    *guard = Some((Instant::now(), fresh.clone()));
+    *guard = Some(fresh.clone());
     fresh
 }
 
@@ -141,25 +124,4 @@ pub fn get_memory_stats() -> MemoryStats {
 
 pub fn memory_stats_cached() -> MemoryStats {
     cached_memory_stats()
-}
-
-#[cfg(all(test, target_os = "macos"))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn macos_reports_the_kernel_available_share() {
-        let level = macos_memorystatus_level().expect("kern.memorystatus_level is readable");
-        assert!((0..=100).contains(&level), "{level}");
-
-        let stats = collect_memory_stats();
-        let expected = stats.system_total_mb * f64::from(level) / 100.0;
-        assert!(stats.system_available_mb <= stats.system_total_mb);
-        // The level can move between the two reads, so allow a few percent of drift.
-        assert!(
-            (stats.system_available_mb - expected).abs() <= stats.system_total_mb * 0.05,
-            "{} vs {expected}",
-            stats.system_available_mb
-        );
-    }
 }

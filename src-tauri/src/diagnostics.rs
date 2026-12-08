@@ -10,7 +10,7 @@ use crate::paths::{app_data_dir, spawn_log_path};
 fn existing_path_from_user_input(path: &str) -> Result<PathBuf, String> {
     let trimmed = path.trim();
     if trimmed.is_empty() {
-        return Err("path vazio".to_string());
+        return Err("empty path".to_string());
     }
     let target = PathBuf::from(trimmed);
     if !target.exists() {
@@ -33,17 +33,7 @@ pub fn open_in_file_explorer(path: String) -> Result<(), String> {
         Command::new("explorer").arg(target.as_os_str()).spawn()
     };
 
-    #[cfg(target_os = "macos")]
-    let result = if target.is_file() {
-        Command::new("open")
-            .arg("-R")
-            .arg(target.as_os_str())
-            .spawn()
-    } else {
-        Command::new("open").arg(target.as_os_str()).spawn()
-    };
-
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     let result = {
         let dir = if target.is_file() {
             target
@@ -63,7 +53,7 @@ pub fn open_in_file_explorer(path: String) -> Result<(), String> {
 pub fn open_in_vscode(path: String) -> Result<(), String> {
     let target = existing_path_from_user_input(&path)?;
     let launcher = find_vscode_launcher().ok_or_else(|| {
-        "VS Code não encontrado (procurado em PATH, LOCALAPPDATA, ProgramFiles)".to_string()
+        "VS Code not found (searched PATH, LOCALAPPDATA, ProgramFiles)".to_string()
     })?;
     let is_cmd = launcher
         .extension()
@@ -92,7 +82,7 @@ pub fn open_in_vscode(path: String) -> Result<(), String> {
 pub fn open_in_browser(target: String) -> Result<(), String> {
     let trimmed = target.trim();
     if trimmed.is_empty() {
-        return Err("target vazio".to_string());
+        return Err("empty target".to_string());
     }
 
     let open_target = if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
@@ -111,10 +101,7 @@ pub fn open_in_browser(target: String) -> Result<(), String> {
         .arg(open_target)
         .spawn();
 
-    #[cfg(target_os = "macos")]
-    let result = Command::new("open").arg(open_target).spawn();
-
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(open_target)).spawn();
 
     result.map(|_| ()).map_err(|e| e.to_string())
@@ -127,14 +114,9 @@ pub fn write_clipboard_text(text: String) -> Result<(), String> {
         windows_clipboard::write_text(&text)
     }
 
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     {
         unix_clipboard::write_text(&text)
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        macos_clipboard::write_text(&text)
     }
 }
 
@@ -145,14 +127,9 @@ pub fn read_clipboard_text() -> Result<String, String> {
         windows_clipboard::read_text()
     }
 
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     {
         unix_clipboard::read_text()
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        macos_clipboard::read_text()
     }
 }
 
@@ -175,14 +152,9 @@ pub fn read_clipboard_payload() -> Result<ClipboardPayload, String> {
         windows_clipboard::read_payload()
     }
 
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     {
         unix_clipboard::read_payload()
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        macos_clipboard::read_payload()
     }
 }
 
@@ -237,7 +209,7 @@ mod windows_clipboard {
 
         let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, size_bytes) };
         if handle.is_null() {
-            return Err("GlobalAlloc clipboard falhou".to_string());
+            return Err("GlobalAlloc clipboard failed".to_string());
         }
 
         let locked = unsafe { GlobalLock(handle) } as *mut u16;
@@ -245,7 +217,7 @@ mod windows_clipboard {
             unsafe {
                 GlobalFree(handle);
             }
-            return Err("GlobalLock clipboard falhou".to_string());
+            return Err("GlobalLock clipboard failed".to_string());
         }
 
         unsafe {
@@ -258,7 +230,7 @@ mod windows_clipboard {
             unsafe {
                 GlobalFree(handle);
             }
-            return Err("EmptyClipboard falhou".to_string());
+            return Err("EmptyClipboard failed".to_string());
         }
 
         let stored = unsafe { SetClipboardData(CF_UNICODETEXT_U32, handle) };
@@ -266,7 +238,7 @@ mod windows_clipboard {
             unsafe {
                 GlobalFree(handle);
             }
-            return Err("SetClipboardData falhou".to_string());
+            return Err("SetClipboardData failed".to_string());
         }
 
         Ok(())
@@ -281,17 +253,16 @@ mod windows_clipboard {
         read_unicode_text_locked()
     }
 
-    /// Le CF_UNICODETEXT assumindo que o clipboard ja esta aberto e o formato
-
+    /// Reads CF_UNICODETEXT assuming the clipboard is already open.
     fn read_unicode_text_locked() -> Result<String, String> {
         let handle = unsafe { GetClipboardData(CF_UNICODETEXT_U32) };
         if handle.is_null() {
-            return Err("GetClipboardData falhou".to_string());
+            return Err("GetClipboardData failed".to_string());
         }
 
         let locked = unsafe { GlobalLock(handle) } as *const u16;
         if locked.is_null() {
-            return Err("GlobalLock clipboard falhou".to_string());
+            return Err("GlobalLock clipboard failed".to_string());
         }
 
         let mut len = 0usize;
@@ -306,12 +277,11 @@ mod windows_clipboard {
         }
     }
 
-    /// Enumera os paths de CF_HDROP (arquivos copiados no Windows Explorer).
-
+    /// Lists the CF_HDROP paths (files copied in Windows Explorer).
     fn read_hdrop_paths() -> Result<Vec<String>, String> {
         let handle = unsafe { GetClipboardData(CF_HDROP_U32) };
         if handle.is_null() {
-            return Err("GetClipboardData falhou".to_string());
+            return Err("GetClipboardData failed".to_string());
         }
         let hdrop = handle as HDROP;
 
@@ -332,17 +302,17 @@ mod windows_clipboard {
         Ok(paths)
     }
 
-    /// Le os bytes crus de um formato de clipboard ja verificado como
-    /// disponivel (via GlobalLock/GlobalSize).
+    /// Reads the raw bytes of a clipboard format already checked as
+    /// available (via GlobalLock/GlobalSize).
     fn read_format_bytes(format: u32) -> Result<Vec<u8>, String> {
         let handle = unsafe { GetClipboardData(format) };
         if handle.is_null() {
-            return Err("GetClipboardData falhou".to_string());
+            return Err("GetClipboardData failed".to_string());
         }
         let size = unsafe { GlobalSize(handle) };
         let locked = unsafe { GlobalLock(handle) } as *const u8;
         if locked.is_null() {
-            return Err("GlobalLock clipboard falhou".to_string());
+            return Err("GlobalLock clipboard failed".to_string());
         }
         let bytes = unsafe {
             let slice = std::slice::from_raw_parts(locked, size);
@@ -360,8 +330,7 @@ mod windows_clipboard {
         Ok(path.to_string_lossy().into_owned())
     }
 
-    /// Se o clipboard tiver o formato registrado "PNG" (Chrome/Edge colocam
-
+    /// Reads the registered "PNG" clipboard format that Chrome/Edge put on the clipboard.
     fn read_registered_png() -> Option<Result<String, String>> {
         let name: Vec<u16> = "PNG".encode_utf16().chain(std::iter::once(0)).collect();
         let format = unsafe { RegisterClipboardFormatW(name.as_ptr()) };
@@ -371,12 +340,10 @@ mod windows_clipboard {
         Some(read_format_bytes(format).and_then(|bytes| write_bytes_to_temp_png(&bytes)))
     }
 
-    /// 14 bytes que um .bmp de verdade tem. Prepende esse header manualmente
-
     fn read_dib_as_png() -> Result<String, String> {
         let dib = read_format_bytes(CF_DIB_U32)?;
         if dib.len() < 40 {
-            return Err("dados DIB invalidos".to_string());
+            return Err("invalid DIB data".to_string());
         }
 
         let header_size = u32::from_le_bytes(dib[0..4].try_into().unwrap()) as usize;
@@ -432,12 +399,12 @@ mod windows_clipboard {
     }
 }
 
-/// Backend de clipboard pra Linux/BSD via ferramentas de linha de comando
+/// Clipboard backend for Linux/BSD through command-line tools.
 /// On Linux the clipboard can be accessed through external tools (`wl-paste`/
 /// `wl-copy` on Wayland, `xclip` on X11) or — on KDE — through the Klipper
 /// D-Bus service via `qdbus`.  When none of these is available the commands
 /// return a clear error instead of panicking.
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(unix)]
 mod unix_clipboard {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -695,7 +662,7 @@ mod unix_clipboard {
         child
             .stdin
             .take()
-            .ok_or_else(|| "stdin do clipboard indisponível".to_string())?
+            .ok_or_else(|| "clipboard stdin unavailable".to_string())?
             .write_all(text.as_bytes())
             .map_err(|e| e.to_string())?;
 
@@ -763,9 +730,7 @@ pub fn open_data_folder(app: AppHandle) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     let result = Command::new("explorer").arg(&path).spawn();
-    #[cfg(target_os = "macos")]
-    let result = Command::new("open").arg(&path).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(&path)).spawn();
 
     result.map(|_| ()).map_err(|error| error.to_string())
@@ -783,15 +748,12 @@ pub fn open_spawn_log(app: AppHandle) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     let result = Command::new("notepad").arg(&path).spawn();
-    #[cfg(target_os = "macos")]
-    let result = Command::new("open").arg(&path).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(&path)).spawn();
 
     result.map(|_| ()).map_err(|error| error.to_string())
 }
 
-/// permitir que o app continue rodando.
 #[tauri::command]
 pub fn reset_app_data(app: AppHandle) -> Result<(), String> {
     let dir = app_data_dir(&app)?;
@@ -845,9 +807,7 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     let result = Command::new("explorer").arg(&path).spawn();
-    #[cfg(target_os = "macos")]
-    let result = Command::new("open").arg(&path).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(&path)).spawn();
 
     result.map(|_| ()).map_err(|error| error.to_string())
@@ -877,7 +837,7 @@ pub fn export_logs(app: AppHandle, target_path: String) -> Result<(), String> {
             }
             let name = path
                 .file_name()
-                .ok_or_else(|| "log sem nome".to_string())?
+                .ok_or_else(|| "unnamed log".to_string())?
                 .to_string_lossy()
                 .to_string();
             zip.start_file(name, opts).map_err(|e| e.to_string())?;
@@ -887,136 +847,4 @@ pub fn export_logs(app: AppHandle, target_path: String) -> Result<(), String> {
     }
     zip.finish().map_err(|e| e.to_string())?;
     Ok(())
-}
-
-#[cfg(target_os = "macos")]
-mod macos_clipboard {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-
-    use objc2_app_kit::{
-        NSBitmapImageFileType, NSBitmapImageRep, NSPasteboard, NSPasteboardTypeFileURL,
-        NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardTypeTIFF,
-    };
-    use objc2_foundation::NSDictionary;
-
-    use super::ClipboardPayload;
-
-    pub fn write_text(text: &str) -> Result<(), String> {
-        let mut child = Command::new("pbcopy")
-            .stdin(Stdio::piped())
-            .spawn()
-            .map_err(|e| e.to_string())?;
-
-        if let Some(mut stdin) = child.stdin.take() {
-            stdin
-                .write_all(text.as_bytes())
-                .map_err(|e| e.to_string())?;
-        }
-
-        let status = child.wait().map_err(|e| e.to_string())?;
-        if status.success() {
-            Ok(())
-        } else {
-            Err("pbcopy falhou".to_string())
-        }
-    }
-
-    pub fn read_text() -> Result<String, String> {
-        let output = Command::new("pbpaste")
-            .output()
-            .map_err(|e| e.to_string())?;
-        if output.status.success() {
-            Ok(String::from_utf8_lossy(&output.stdout).to_string())
-        } else {
-            Err("pbpaste falhou".to_string())
-        }
-    }
-
-    /// `pbpaste` only hands out text, so this reads `NSPasteboard` directly. Files come first
-    /// because a Finder copy also carries the file names as text; text comes before images, as on
-    /// Windows, because spreadsheets and slide apps put a rendered picture next to copied text.
-    pub fn read_payload() -> Result<ClipboardPayload, String> {
-        let pasteboard = NSPasteboard::generalPasteboard();
-
-        let paths = read_file_paths(&pasteboard);
-        if !paths.is_empty() {
-            return Ok(ClipboardPayload::Paths { paths });
-        }
-
-        if let Some(text) = unsafe { pasteboard.stringForType(NSPasteboardTypeString) } {
-            let text = text.to_string();
-            if !text.trim().is_empty() {
-                return Ok(ClipboardPayload::Text { text });
-            }
-        }
-
-        if let Some(png) = read_image_as_png(&pasteboard) {
-            return save_png_to_temp(&png).map(|path| ClipboardPayload::Image { path });
-        }
-
-        Ok(ClipboardPayload::Empty)
-    }
-
-    /// Each file copied in Finder is its own pasteboard item with a `file://` URL.
-    fn read_file_paths(pasteboard: &NSPasteboard) -> Vec<String> {
-        let Some(items) = pasteboard.pasteboardItems() else {
-            return Vec::new();
-        };
-        items
-            .iter()
-            .filter_map(|item| unsafe { item.stringForType(NSPasteboardTypeFileURL) })
-            .filter_map(|url| file_url_to_path(&url.to_string()))
-            .collect()
-    }
-
-    fn file_url_to_path(url: &str) -> Option<String> {
-        let encoded = url.strip_prefix("file://")?;
-        let encoded = encoded.strip_prefix("localhost").unwrap_or(encoded);
-        let path = urlencoding::decode(encoded)
-            .map(|decoded| decoded.into_owned())
-            .unwrap_or_else(|_| encoded.to_string());
-        Some(path.trim_end_matches('/').to_string()).filter(|path| !path.is_empty())
-    }
-
-    /// Screenshots land on the pasteboard as TIFF, and most apps' "Copy image" as PNG, TIFF or
-    /// both; TIFF is re-encoded so agents always receive a PNG.
-    fn read_image_as_png(pasteboard: &NSPasteboard) -> Option<Vec<u8>> {
-        if let Some(png) = unsafe { pasteboard.dataForType(NSPasteboardTypePNG) } {
-            if png.length() > 0 {
-                return Some(png.to_vec());
-            }
-        }
-        let tiff = unsafe { pasteboard.dataForType(NSPasteboardTypeTIFF) }?;
-        let rep = NSBitmapImageRep::imageRepWithData(&tiff)?;
-        let png = unsafe {
-            rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
-        }?;
-        (png.length() > 0).then(|| png.to_vec())
-    }
-
-    fn save_png_to_temp(bytes: &[u8]) -> Result<String, String> {
-        let path =
-            std::env::temp_dir().join(format!("alethe-clipboard-img-{}.png", nanoid::nanoid!(8)));
-        std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
-        Ok(path.to_string_lossy().into_owned())
-    }
-
-    #[cfg(test)]
-    mod tests {
-        use super::file_url_to_path;
-
-        #[test]
-        fn file_url_to_path_decodes_finder_urls() {
-            assert_eq!(
-                file_url_to_path("file:///Users/me/My%20Shot.png").as_deref(),
-                Some("/Users/me/My Shot.png")
-            );
-            assert_eq!(
-                file_url_to_path("file://localhost/Users/me/folder/").as_deref(),
-                Some("/Users/me/folder")
-            );
-            assert_eq!(file_url_to_path("https://example.com/a.png"), None);
-        }
-    }
 }

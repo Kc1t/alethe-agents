@@ -54,7 +54,10 @@ pub struct ShellOwner {
 
 impl ShellOwner {
     pub fn planner(id: impl Into<String>) -> Self {
-        Self { kind: ShellOwnerKind::Planner, id: id.into() }
+        Self {
+            kind: ShellOwnerKind::Planner,
+            id: id.into(),
+        }
     }
 
     pub fn to_value(&self) -> Value {
@@ -67,7 +70,10 @@ impl ShellOwner {
         if id.is_empty() {
             return None;
         }
-        Some(Self { kind, id: id.to_string() })
+        Some(Self {
+            kind,
+            id: id.to_string(),
+        })
     }
 }
 
@@ -101,18 +107,12 @@ pub fn is_equivalent_running(existing: &Shell, command: &str, cwd: &str) -> bool
     existing.status == SHELL_RUNNING && existing.command == command && existing.cwd == cwd
 }
 
-/// Finds a running shell equivalent to `command`/`cwd`, so a duplicate `alethe_open_shell` call can
-/// adopt it instead of starting a second process for the same thing.
-pub fn find_equivalent_running<'a>(
-    shells: &'a [Shell],
-    command: &str,
-    cwd: &str,
-) -> Option<&'a Shell> {
-    shells.iter().find(|shell| is_equivalent_running(shell, command, cwd))
-}
-
 pub fn default_name(command: &str) -> String {
-    command.split_whitespace().next().unwrap_or("shell").to_string()
+    command
+        .split_whitespace()
+        .next()
+        .unwrap_or("shell")
+        .to_string()
 }
 
 /// Removes terminal escape sequences: CSI (colors, cursor moves), OSC (window titles) and the
@@ -201,7 +201,12 @@ impl Shell {
 
     /// A shell read back from disk never runs: its process died with the app that owned it.
     pub fn from_record(value: &Value) -> Option<Shell> {
-        let text = |key: &str| value.get(key).and_then(Value::as_str).map(ToOwned::to_owned);
+        let text = |key: &str| {
+            value
+                .get(key)
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned)
+        };
         Some(Shell {
             id: text("id")?,
             name: text("name").unwrap_or_default(),
@@ -320,8 +325,16 @@ mod tests {
 
     #[test]
     fn a_different_command_or_cwd_is_not_equivalent() {
-        assert!(!is_equivalent_running(&sample(), "npm run build", "C:\\app"));
-        assert!(!is_equivalent_running(&sample(), "npm run dev", "C:\\other"));
+        assert!(!is_equivalent_running(
+            &sample(),
+            "npm run build",
+            "C:\\app"
+        ));
+        assert!(!is_equivalent_running(
+            &sample(),
+            "npm run dev",
+            "C:\\other"
+        ));
     }
 
     #[test]
@@ -333,19 +346,5 @@ mod tests {
         let mut exited = sample();
         exited.status = SHELL_EXITED.into();
         assert!(!is_equivalent_running(&exited, "npm run dev", "C:\\app"));
-    }
-
-    #[test]
-    fn finding_an_equivalent_running_shell_skips_ones_that_do_not_match() {
-        let mut stopped = sample();
-        stopped.id = "shell-00".into();
-        stopped.status = SHELL_STOPPED.into();
-        let running = sample();
-        let shells = vec![stopped, running];
-
-        let found = find_equivalent_running(&shells, "npm run dev", "C:\\app").expect("a match");
-        assert_eq!(found.id, "shell-01");
-
-        assert!(find_equivalent_running(&shells, "npm run dev", "C:\\other").is_none());
     }
 }

@@ -79,13 +79,6 @@ pub fn safe_entry_path(name: &str) -> Result<PathBuf, String> {
     Ok(out)
 }
 
-pub fn check_download_size(len: usize) -> Result<(), String> {
-    if len > MAX_DOWNLOAD_BYTES {
-        return Err("package_too_large".to_string());
-    }
-    Ok(())
-}
-
 /// Unpacks into `destination`, which must not already exist. Directories are
 /// created from entry paths rather than from directory entries, so an archive
 /// cannot create a directory it never declares a file in.
@@ -248,12 +241,6 @@ mod tests {
             safe_entry_path("assets\\icon.svg").unwrap(),
             PathBuf::from("assets").join("icon.svg")
         );
-    }
-
-    #[test]
-    fn an_oversized_download_is_refused() {
-        assert!(check_download_size(1024).is_ok());
-        assert!(check_download_size(MAX_DOWNLOAD_BYTES + 1).is_err());
     }
 
     fn zip_of(entries: &[(&str, &[u8])]) -> Vec<u8> {

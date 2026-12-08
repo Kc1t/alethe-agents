@@ -6,7 +6,11 @@ use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
 
 const MAX_KEY_BYTES: usize = 512;
 /// The only env vars a terminal may receive the key in.
-const KEY_ENV_NAMES: [&str; 3] = ["ANTHROPIC_AUTH_TOKEN", "ALETHE_ROUTER9_KEY", "OPENAI_API_KEY"];
+const KEY_ENV_NAMES: [&str; 3] = [
+    "ANTHROPIC_AUTH_TOKEN",
+    "ALETHE_ROUTER9_KEY",
+    "OPENAI_API_KEY",
+];
 
 fn active_profile_id(app: &AppHandle) -> Result<String, String> {
     Ok(crate::profiles::ensure_profiles_index(app)?.active_profile_id)
@@ -24,7 +28,10 @@ fn validate_key_env_names(names: &[String], agent_launch: bool) -> Result<(), St
     if !agent_launch {
         return Err("router9_key_env_needs_agent".into());
     }
-    match names.iter().find(|name| !KEY_ENV_NAMES.contains(&name.as_str())) {
+    match names
+        .iter()
+        .find(|name| !KEY_ENV_NAMES.contains(&name.as_str()))
+    {
         Some(name) => Err(format!("router9_key_env_refused: {name}")),
         None => Ok(()),
     }
@@ -69,7 +76,10 @@ pub fn key_env(
         .get(&profile_id, SecretKind::Router9RemoteKey)
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "router9_key_missing".to_string())?;
-    Ok(names.iter().map(|name| (name.clone(), key.clone())).collect())
+    Ok(names
+        .iter()
+        .map(|name| (name.clone(), key.clone()))
+        .collect())
 }
 
 #[cfg(test)]
@@ -78,7 +88,10 @@ mod tests {
 
     #[test]
     fn accepts_only_the_known_key_env_names() {
-        let ok = vec!["ANTHROPIC_AUTH_TOKEN".to_string(), "ALETHE_ROUTER9_KEY".to_string()];
+        let ok = vec![
+            "ANTHROPIC_AUTH_TOKEN".to_string(),
+            "ALETHE_ROUTER9_KEY".to_string(),
+        ];
         assert!(validate_key_env_names(&ok, true).is_ok());
         let bad = vec!["PATH".to_string()];
         assert_eq!(

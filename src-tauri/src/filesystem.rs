@@ -1,3 +1,4 @@
+use crate::provider_common::run_blocking;
 use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -41,9 +42,7 @@ pub struct DirectoryEntry {
 
 #[tauri::command]
 pub async fn list_directory(path: String) -> Result<Vec<DirectoryEntry>, String> {
-    tokio::task::spawn_blocking(move || list_directory_inner(path))
-        .await
-        .map_err(|error| format!("list_directory: blocking task failed: {error}"))?
+    run_blocking("list_directory", move || list_directory_inner(path)).await
 }
 
 fn list_directory_inner(path: String) -> Result<Vec<DirectoryEntry>, String> {
@@ -160,9 +159,7 @@ pub fn strip_extended_prefix(path: &str) -> String {
 
 #[tauri::command]
 pub async fn browse_directory(path: String) -> Result<DirectoryListing, String> {
-    tokio::task::spawn_blocking(move || browse_directory_inner(path))
-        .await
-        .map_err(|error| format!("browse_directory: blocking task failed: {error}"))?
+    run_blocking("browse_directory", move || browse_directory_inner(path)).await
 }
 
 fn browse_directory_inner(path: String) -> Result<DirectoryListing, String> {
@@ -508,7 +505,7 @@ mod tests {
             file.set_modified(at).unwrap();
         };
 
-        // The temp folder has aliases git does not print (`/var` is `/private/var` on macOS, and
+        // The temp folder has aliases git does not print (symlinked temp roots, and
         // Windows may hand out an 8.3 short name), so a match is compared by the file it names.
         let found = |path: &str| {
             find_relative_path_inner(&main, path).map(|found| fs::canonicalize(found).unwrap())

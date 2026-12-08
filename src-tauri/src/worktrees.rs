@@ -1,15 +1,6 @@
-//! RFC-003 — Worktree Manager (dual-mode).
-//!
+//! RFC-003: worktree manager with two modes, a `git worktree` under `<repo>/.alethe/worktrees/<id>/` or a `git clone --local` copy.
 
-//!
-
-//!   `<repo>/.alethe/worktrees/<id>/`, compartilhando o `.git` do repo. Nesse
-
-//! - **LocalCopy** (pesado/mais funcional): `git clone --local` gera um repo
-
-//!   dois modos ao listar/remover.
-//!
-
+use crate::provider_common::run_blocking;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -80,9 +71,10 @@ pub async fn worktree_provision(
     agent_id: String,
     mode: WorktreeMode,
 ) -> Result<WorktreeInfo, String> {
-    tokio::task::spawn_blocking(move || worktree_provision_inner(repo, agent_id, mode))
-        .await
-        .map_err(|error| format!("worktree_provision: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_provision", move || {
+        worktree_provision_inner(repo, agent_id, mode)
+    })
+    .await
 }
 
 pub(crate) fn worktree_provision_inner(
@@ -90,7 +82,6 @@ pub(crate) fn worktree_provision_inner(
     agent_id: String,
     mode: WorktreeMode,
 ) -> Result<WorktreeInfo, String> {
-    // dentro da outra.
     let root = main_repository_root(&repo)?;
     let id = sanitize_id(&agent_id)?;
     let base = worktrees_base(&root);
@@ -112,8 +103,7 @@ pub(crate) fn worktree_provision_inner(
         }
         WorktreeMode::LocalCopy => {
             let root_arg = git_arg(&root);
-            // `--local` usa hardlinks nos objetos: independente do repo original,
-
+            // `--local` hardlinks the objects, so the copy is independent of the original repo.
             checked_output(&root, &["clone", "--local", &root_arg, &dest_arg])?;
             checked_output(&dest, &["checkout", "-b", &branch])?;
         }
@@ -129,9 +119,7 @@ pub(crate) fn worktree_provision_inner(
 
 #[tauri::command]
 pub async fn worktree_list(repo: String) -> Result<Vec<WorktreeInfo>, String> {
-    tokio::task::spawn_blocking(move || worktree_list_inner(repo))
-        .await
-        .map_err(|error| format!("worktree_list: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_list", move || worktree_list_inner(repo)).await
 }
 
 pub(crate) fn worktree_list_inner(repo: String) -> Result<Vec<WorktreeInfo>, String> {
@@ -167,9 +155,10 @@ pub(crate) fn worktree_list_inner(repo: String) -> Result<Vec<WorktreeInfo>, Str
 
 #[tauri::command]
 pub async fn worktree_remove(repo: String, agent_id: String, force: bool) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || worktree_remove_inner(repo, agent_id, force))
-        .await
-        .map_err(|error| format!("worktree_remove: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_remove", move || {
+        worktree_remove_inner(repo, agent_id, force)
+    })
+    .await
 }
 
 pub(crate) fn worktree_remove_inner(
@@ -185,7 +174,7 @@ pub(crate) fn worktree_remove_inner(
         return Err("worktree_not_found".to_string());
     }
 
-    // que o destino esteja dentro de `<repo>/.alethe/worktrees`.
+    // Refuse to remove anything outside `<repo>/.alethe/worktrees`.
     let canon_base = base
         .canonicalize()
         .map_err(|_| "invalid_worktree_path".to_string())?;
@@ -217,17 +206,17 @@ pub(crate) fn worktree_remove_inner(
     Ok(())
 }
 
-/// Trava administrativamente um worktree (`git worktree lock`), com motivo
-
+/// Locks a worktree (`git worktree lock`) with an optional reason.
 #[tauri::command]
 pub async fn worktree_lock(
     repo: String,
     agent_id: String,
     reason: Option<String>,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || worktree_lock_inner(repo, agent_id, reason))
-        .await
-        .map_err(|error| format!("worktree_lock: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_lock", move || {
+        worktree_lock_inner(repo, agent_id, reason)
+    })
+    .await
 }
 
 pub(crate) fn worktree_lock_inner(
@@ -255,9 +244,10 @@ pub(crate) fn worktree_lock_inner(
 
 #[tauri::command]
 pub async fn worktree_unlock(repo: String, agent_id: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || worktree_unlock_inner(repo, agent_id))
-        .await
-        .map_err(|error| format!("worktree_unlock: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_unlock", move || {
+        worktree_unlock_inner(repo, agent_id)
+    })
+    .await
 }
 
 pub(crate) fn worktree_unlock_inner(repo: String, agent_id: String) -> Result<(), String> {
@@ -275,9 +265,10 @@ pub(crate) fn worktree_unlock_inner(repo: String, agent_id: String) -> Result<()
 
 #[tauri::command]
 pub async fn worktree_fetch_branch(repo: String, agent_id: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || worktree_fetch_branch_inner(repo, agent_id))
-        .await
-        .map_err(|error| format!("worktree_fetch_branch: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_fetch_branch", move || {
+        worktree_fetch_branch_inner(repo, agent_id)
+    })
+    .await
 }
 
 pub(crate) fn worktree_fetch_branch_inner(repo: String, agent_id: String) -> Result<(), String> {
@@ -307,9 +298,10 @@ pub(crate) fn worktree_fetch_branch_inner(repo: String, agent_id: String) -> Res
 /// hand. No-op on an already-clean worktree.
 #[tauri::command]
 pub async fn worktree_commit_pending(repo: String, agent_id: String) -> Result<bool, String> {
-    tokio::task::spawn_blocking(move || worktree_commit_pending_inner(repo, agent_id))
-        .await
-        .map_err(|error| format!("worktree_commit_pending: blocking task failed: {error}"))?
+    run_blocking("worktree_commit_pending", move || {
+        worktree_commit_pending_inner(repo, agent_id)
+    })
+    .await
 }
 
 pub(crate) fn worktree_commit_pending_inner(
@@ -393,9 +385,10 @@ pub async fn worktree_pending_changes(
     repo: String,
     agent_id: String,
 ) -> Result<Vec<PendingChange>, String> {
-    tokio::task::spawn_blocking(move || worktree_pending_changes_inner(repo, agent_id))
-        .await
-        .map_err(|error| format!("worktree_pending_changes: blocking task failed: {error}"))?
+    run_blocking("worktree_pending_changes", move || {
+        worktree_pending_changes_inner(repo, agent_id)
+    })
+    .await
 }
 
 pub(crate) fn worktree_pending_changes_inner(
@@ -416,9 +409,10 @@ pub async fn worktree_commit_worktree(
     agent_id: String,
     message: String,
 ) -> Result<bool, String> {
-    tokio::task::spawn_blocking(move || worktree_commit_worktree_inner(repo, agent_id, message))
-        .await
-        .map_err(|error| format!("worktree_commit_worktree: blocking task failed: {error}"))?
+    run_blocking("worktree_commit_worktree", move || {
+        worktree_commit_worktree_inner(repo, agent_id, message)
+    })
+    .await
 }
 
 pub(crate) fn worktree_commit_worktree_inner(
@@ -432,9 +426,7 @@ pub(crate) fn worktree_commit_worktree_inner(
 
 #[tauri::command]
 pub async fn worktree_cleanup(repo: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || worktree_cleanup_inner(repo))
-        .await
-        .map_err(|error| format!("worktree_cleanup: falha na task bloqueante: {error}"))?
+    run_blocking("worktree_cleanup", move || worktree_cleanup_inner(repo)).await
 }
 
 pub(crate) fn worktree_cleanup_inner(repo: String) -> Result<(), String> {
@@ -503,7 +495,7 @@ mod tests {
         .unwrap();
         assert!(
             !missing.status.success(),
-            "branch não devia existir antes do fetch"
+            "branch should not exist before the fetch"
         );
 
         worktree_fetch_branch(root_str.clone(), "fetchme".into()).unwrap();
@@ -740,9 +732,6 @@ mod tests {
         )
         .unwrap();
 
-        // timing em git_control::tests::admin_lock_takes_precedence_and_is_never_retried.
-
-        // motivo correto.
         let error = worktree_remove(root_str.clone(), "ambiente-a".into(), true).unwrap_err();
         assert_eq!(error, "admin_locked:Aguardando homologacao");
 
@@ -753,13 +742,7 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
-    // ========================================================================
-
-    //
-
-    //
-
-    // manualmente com `cargo test --lib worktrees::tests::opencode_e2e -- --ignored --nocapture`.
+    // Manual e2e: `cargo test --lib worktrees::tests::opencode_e2e -- --ignored --nocapture`.
     #[cfg(test)]
     mod opencode_e2e {
         use super::temp_repo;
@@ -773,7 +756,6 @@ mod tests {
         use std::process::{Command, Stdio};
         use std::time::{SystemTime, UNIX_EPOCH};
 
-        /// corrida nenhuma, ainda mais com N agentes paralelos.
         fn opencode_binary() -> Option<PathBuf> {
             crate::cli_resolver::find_windows_cli_launcher("opencode")
         }
@@ -783,17 +765,17 @@ mod tests {
         fn task_pool() -> Vec<(&'static str, &'static str, &'static str)> {
             vec![
                 (
-                    "Crie um arquivo chamado resultado.txt contendo exatamente a palavra ALFA (maiúsculas, sem mais nada). Não peça confirmação, apenas crie.",
+                    "Create a file named resultado.txt containing exactly the word ALFA (uppercase, nothing else). Do not ask for confirmation, just create it.",
                     "resultado.txt",
                     "ALFA",
                 ),
                 (
-                    "Crie um arquivo chamado resultado.txt contendo exatamente a palavra BETA (maiúsculas, sem mais nada). Não peça confirmação, apenas crie.",
+                    "Create a file named resultado.txt containing exactly the word BETA (uppercase, nothing else). Do not ask for confirmation, just create it.",
                     "resultado.txt",
                     "BETA",
                 ),
                 (
-                    "Crie um arquivo chamado resultado.txt contendo exatamente a palavra GAMA (maiúsculas, sem mais nada). Não peça confirmação, apenas crie.",
+                    "Create a file named resultado.txt containing exactly the word GAMA (uppercase, nothing else). Do not ask for confirmation, just create it.",
                     "resultado.txt",
                     "GAMA",
                 ),
@@ -835,7 +817,7 @@ mod tests {
 
             let output = cmd
                 .output()
-                .map_err(|e| format!("falha ao rodar opencode: {e}"))?;
+                .map_err(|e| format!("failed to run opencode: {e}"))?;
             if !output.status.success() {
                 return Err(format!(
                     "opencode run saiu com codigo {:?}\nstderr: {}\nstdout (ultimos 2000 chars): {}",
@@ -882,7 +864,9 @@ mod tests {
         #[ignore]
         fn parallel_opencode_agents_respect_worktree_isolation_and_session_continuity() {
             let Some(bin) = opencode_binary() else {
-                eprintln!("[e2e] opencode não encontrado no PATH — pulando (instale o CLI pra rodar este teste)");
+                eprintln!(
+                    "[e2e] opencode not found on PATH, skipping (install the CLI to run this test)"
+                );
                 return;
             };
 
@@ -892,7 +876,7 @@ mod tests {
 
             let pool = task_pool();
 
-            // 1) Provisiona N worktrees.
+            // 1) Provision N worktrees.
             let mut worktrees = Vec::new();
             for i in 0..N {
                 let agent_id = format!("e2e-{i}");
@@ -901,7 +885,7 @@ mod tests {
                     agent_id.clone(),
                     WorktreeMode::GitWorktree,
                 )
-                .expect("worktree_provision falhou");
+                .expect("worktree_provision failed");
                 let wt_path = PathBuf::from(&wt.path);
 
                 let _ = crate::graphify::graphify_opencode_config_write_inner(
@@ -913,8 +897,7 @@ mod tests {
                 worktrees.push((agent_id, wt_path, prompt, expected_file, expected_content));
             }
 
-            // 2) Dispara os N `opencode run` em paralelo de verdade (threads,
-
+            // 2) Run the N `opencode run` processes truly in parallel.
             let handles: Vec<_> = worktrees
                 .iter()
                 .map(|(agent_id, wt_path, prompt, _, _)| {
@@ -938,7 +921,7 @@ mod tests {
                     Ok(outcome) => {
                         outcomes.insert(agent_id, outcome);
                     }
-                    Err(e) => panic!("agente {agent_id} falhou: {e}"),
+                    Err(e) => panic!("agent {agent_id} failed: {e}"),
                 }
             }
 
@@ -952,7 +935,7 @@ mod tests {
                 let content = fs::read_to_string(&own_file).unwrap_or_default();
                 assert!(
                     content.contains(expected_content),
-                    "conteúdo de {expected_file} do agente {agent_id} não bate com o esperado ({expected_content}): {content:?}"
+                    "{expected_file} content from agent {agent_id} does not match the expected ({expected_content}): {content:?}"
                 );
 
                 for (other_id, other_path, _, _, other_expected_content) in &worktrees {
@@ -971,7 +954,7 @@ mod tests {
                 }
                 assert!(
                     !root.join(expected_file).is_file(),
-                    "vazamento: arquivo do agente {agent_id} apareceu no repo principal (fora de qualquer worktree)"
+                    "leak: agent {agent_id} file showed up in the main repo (outside any worktree)"
                 );
             }
 
@@ -980,25 +963,24 @@ mod tests {
                 let resumed = run_opencode(
                     &bin,
                     wt_path,
-                    "Confirme rapidamente: qual arquivo voce acabou de criar?",
+                    "Confirm quickly: which file did you just create?",
                     Some(&outcome.session_id),
                 )
-                .unwrap_or_else(|e| panic!("retomada de sessão falhou pro agente {agent_id}: {e}"));
+                .unwrap_or_else(|e| panic!("session resume failed for agent {agent_id}: {e}"));
                 assert_eq!(
                     resumed.session_id, outcome.session_id,
-                    "retomada com --session {} devia continuar a MESMA sessão pro agente {agent_id}, não criar uma nova",
+                    "resume with --session {} should continue the SAME session for agent {agent_id}, not create a new one",
                     outcome.session_id
                 );
                 assert!(
                     !resumed.raw_events.is_empty(),
-                    "retomada da sessão do agente {agent_id} não produziu nenhum evento"
+                    "session resume for agent {agent_id} produced no events"
                 );
             }
 
             for (agent_id, _, _, _, _) in &worktrees {
-                worktree_remove(root_str.clone(), agent_id.clone(), true).unwrap_or_else(|e| {
-                    panic!("worktree_remove falhou pro agente {agent_id}: {e}")
-                });
+                worktree_remove(root_str.clone(), agent_id.clone(), true)
+                    .unwrap_or_else(|e| panic!("worktree_remove failed for agent {agent_id}: {e}"));
             }
             assert_eq!(
                 worktree_list(root_str).unwrap().len(),

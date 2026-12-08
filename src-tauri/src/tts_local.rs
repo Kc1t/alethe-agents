@@ -12,11 +12,33 @@ use sherpa_onnx::{
 
 /// File names are relative to the voice folder; `espeak-ng-data/` and `dict/` are folders there.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum TtsLayout {
-    Vits { model: String, tokens: String, lexicon: Option<String>, data_dir: bool, dict_dir: bool, rule_fsts: Vec<String> },
-    Kokoro { model: String, voices: String, tokens: String, lexicons: Vec<String>, dict_dir: bool, rule_fsts: Vec<String> },
-    Kitten { model: String, voices: String, tokens: String },
+    Vits {
+        model: String,
+        tokens: String,
+        lexicon: Option<String>,
+        data_dir: bool,
+        dict_dir: bool,
+        rule_fsts: Vec<String>,
+    },
+    Kokoro {
+        model: String,
+        voices: String,
+        tokens: String,
+        lexicons: Vec<String>,
+        dict_dir: bool,
+        rule_fsts: Vec<String>,
+    },
+    Kitten {
+        model: String,
+        voices: String,
+        tokens: String,
+    },
 }
 
 impl TtsLayout {
@@ -36,17 +58,34 @@ impl TtsLayout {
     pub fn files(&self) -> Vec<&str> {
         let mut files: Vec<&str> = Vec::new();
         match self {
-            Self::Vits { model, tokens, lexicon, rule_fsts, .. } => {
+            Self::Vits {
+                model,
+                tokens,
+                lexicon,
+                rule_fsts,
+                ..
+            } => {
                 files.extend([model.as_str(), tokens.as_str()]);
                 files.extend(lexicon.as_deref());
                 files.extend(rule_fsts.iter().map(String::as_str));
             }
-            Self::Kokoro { model, voices, tokens, lexicons, rule_fsts, .. } => {
+            Self::Kokoro {
+                model,
+                voices,
+                tokens,
+                lexicons,
+                rule_fsts,
+                ..
+            } => {
                 files.extend([model.as_str(), voices.as_str(), tokens.as_str()]);
                 files.extend(lexicons.iter().map(String::as_str));
                 files.extend(rule_fsts.iter().map(String::as_str));
             }
-            Self::Kitten { model, voices, tokens } => files.extend([model.as_str(), voices.as_str(), tokens.as_str()]),
+            Self::Kitten {
+                model,
+                voices,
+                tokens,
+            } => files.extend([model.as_str(), voices.as_str(), tokens.as_str()]),
         }
         files
     }
@@ -85,22 +124,43 @@ pub(crate) fn tts_config(dir: &Path, layout: &TtsLayout, lang: Option<&str>) -> 
                 .join(",")
         })
     };
-    let mut model = OfflineTtsModelConfig { num_threads: 2, ..Default::default() };
+    let mut model = OfflineTtsModelConfig {
+        num_threads: 2,
+        ..Default::default()
+    };
     let mut rule_fsts = None;
     match layout {
         // The default noise and length scales are the ones Piper voices are tuned for.
-        TtsLayout::Vits { model: file, tokens, lexicon, data_dir, dict_dir, rule_fsts: fsts } => {
+        TtsLayout::Vits {
+            model: file,
+            tokens,
+            lexicon,
+            data_dir,
+            dict_dir,
+            rule_fsts: fsts,
+        } => {
             model.vits = OfflineTtsVitsModelConfig {
                 model: path(file),
                 tokens: path(tokens),
                 lexicon: lexicon.as_deref().and_then(path),
-                data_dir: if *data_dir { path("espeak-ng-data") } else { None },
+                data_dir: if *data_dir {
+                    path("espeak-ng-data")
+                } else {
+                    None
+                },
                 dict_dir: if *dict_dir { path("dict") } else { None },
                 ..Default::default()
             };
             rule_fsts = joined(fsts);
         }
-        TtsLayout::Kokoro { model: file, voices, tokens, lexicons, dict_dir, rule_fsts: fsts } => {
+        TtsLayout::Kokoro {
+            model: file,
+            voices,
+            tokens,
+            lexicons,
+            dict_dir,
+            rule_fsts: fsts,
+        } => {
             model.kokoro = OfflineTtsKokoroModelConfig {
                 model: path(file),
                 voices: path(voices),
@@ -113,7 +173,11 @@ pub(crate) fn tts_config(dir: &Path, layout: &TtsLayout, lang: Option<&str>) -> 
             };
             rule_fsts = joined(fsts);
         }
-        TtsLayout::Kitten { model: file, voices, tokens } => {
+        TtsLayout::Kitten {
+            model: file,
+            voices,
+            tokens,
+        } => {
             model.kitten = OfflineTtsKittenModelConfig {
                 model: path(file),
                 voices: path(voices),
@@ -123,7 +187,12 @@ pub(crate) fn tts_config(dir: &Path, layout: &TtsLayout, lang: Option<&str>) -> 
             };
         }
     }
-    OfflineTtsConfig { model, rule_fsts, max_num_sentences: 1, ..Default::default() }
+    OfflineTtsConfig {
+        model,
+        rule_fsts,
+        max_num_sentences: 1,
+        ..Default::default()
+    }
 }
 
 fn cached<'a, T>(
@@ -180,7 +249,11 @@ fn speed(rate: f32) -> f32 {
 
 /// A saved speaker the model does not have (another model, a removed voice) speaks as speaker 0.
 fn speaker(sid: i32, available: i32) -> i32 {
-    if sid >= 0 && sid < available { sid } else { 0 }
+    if sid >= 0 && sid < available {
+        sid
+    } else {
+        0
+    }
 }
 
 /// Speakers the model reports (1 for a single-voice model). Loads the voice; call on a worker.
@@ -255,7 +328,11 @@ mod tests {
         assert_eq!(speaker(3, 8), 3);
         assert_eq!(speaker(8, 8), 0);
         assert_eq!(speaker(-1, 8), 0);
-        assert_eq!(speaker(2, 0), 0, "a model reporting no speakers uses speaker 0");
+        assert_eq!(
+            speaker(2, 0),
+            0,
+            "a model reporting no speakers uses speaker 0"
+        );
     }
 
     #[test]
@@ -266,9 +343,17 @@ mod tests {
             None,
         );
         let vits = &config.model.vits;
-        assert!(vits.model.as_deref().unwrap().ends_with("pt_BR-faber-medium.onnx"));
+        assert!(vits
+            .model
+            .as_deref()
+            .unwrap()
+            .ends_with("pt_BR-faber-medium.onnx"));
         assert!(vits.tokens.as_deref().unwrap().ends_with("tokens.txt"));
-        assert!(vits.data_dir.as_deref().unwrap().ends_with("espeak-ng-data"));
+        assert!(vits
+            .data_dir
+            .as_deref()
+            .unwrap()
+            .ends_with("espeak-ng-data"));
         assert!(vits.lexicon.is_none() && vits.dict_dir.is_none() && config.rule_fsts.is_none());
     }
 
@@ -354,7 +439,11 @@ mod tests {
 
     #[test]
     fn tts_layouts_round_trip_through_json() {
-        let layout = TtsLayout::Kitten { model: "model.fp16.onnx".into(), voices: "voices.bin".into(), tokens: "tokens.txt".into() };
+        let layout = TtsLayout::Kitten {
+            model: "model.fp16.onnx".into(),
+            voices: "voices.bin".into(),
+            tokens: "tokens.txt".into(),
+        };
         let json = serde_json::to_string(&layout).unwrap();
         assert!(json.starts_with(r#"{"kind":"kitten""#), "{json}");
         assert_eq!(serde_json::from_str::<TtsLayout>(&json).unwrap(), layout);

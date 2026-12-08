@@ -1,8 +1,10 @@
+use crate::provider_common::run_blocking;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::provider_common::{file_modified_ms, provider_home_dir, provider_scope};
@@ -191,7 +193,6 @@ fn parse_session_file(
     })
 }
 
-/// letter maiuscula ou minuscula).
 fn matching_project_dirs(root: &PathBuf, encoded: &str) -> Vec<PathBuf> {
     let direct = root.join(encoded);
     if direct.is_dir() {
@@ -251,9 +252,10 @@ fn claude_session_exists_inner(cwd: &str, session_id: &str) -> Result<bool, Stri
 
 #[tauri::command]
 pub async fn claude_session_exists(cwd: String, session_id: String) -> Result<bool, String> {
-    tokio::task::spawn_blocking(move || claude_session_exists_inner(&cwd, &session_id))
-        .await
-        .map_err(|error| format!("claude_session_exists: falha na task bloqueante: {error}"))?
+    run_blocking("claude_session_exists", move || {
+        claude_session_exists_inner(&cwd, &session_id)
+    })
+    .await
 }
 
 pub(crate) fn project_dirs_for_cwd(cwd: &str) -> Result<Vec<PathBuf>, String> {
@@ -273,9 +275,10 @@ pub(crate) fn project_dirs_for_cwd(cwd: &str) -> Result<Vec<PathBuf>, String> {
 
 #[tauri::command]
 pub async fn snapshot_claude_sessions(cwd: String) -> Result<Vec<ClaudeSessionSnapshot>, String> {
-    tokio::task::spawn_blocking(move || snapshot_claude_sessions_inner(cwd))
-        .await
-        .map_err(|error| format!("snapshot_claude_sessions: falha na task bloqueante: {error}"))?
+    run_blocking("snapshot_claude_sessions", move || {
+        snapshot_claude_sessions_inner(cwd)
+    })
+    .await
 }
 
 fn snapshot_claude_sessions_inner(cwd: String) -> Result<Vec<ClaudeSessionSnapshot>, String> {
@@ -320,7 +323,7 @@ fn snapshot_claude_sessions_inner(cwd: String) -> Result<Vec<ClaudeSessionSnapsh
 /// MB. Running it on Tauri's dispatch thread froze the whole window.
 #[tauri::command]
 pub async fn list_claude_sessions(cwd: String) -> Result<Vec<ClaudeSessionMeta>, String> {
-    tokio::task::spawn_blocking(move || {
+    run_blocking("list_claude_sessions", move || {
         let started = std::time::Instant::now();
         let result = list_claude_sessions_inner(cwd);
         log_slow_scan(
@@ -331,7 +334,6 @@ pub async fn list_claude_sessions(cwd: String) -> Result<Vec<ClaudeSessionMeta>,
         result
     })
     .await
-    .map_err(|error| format!("list_claude_sessions: falha na task bloqueante: {error}"))?
 }
 
 const SLOW_SCAN_MS: u128 = 250;
@@ -396,14 +398,13 @@ pub async fn get_claude_session_title(
     cwd: String,
     session_id: String,
 ) -> Result<Option<String>, String> {
-    tokio::task::spawn_blocking(move || {
+    run_blocking("get_claude_session_title", move || {
         let started = std::time::Instant::now();
         let result = get_claude_session_title_inner(cwd, session_id);
         log_slow_scan("get_claude_session_title", started, 1);
         result
     })
     .await
-    .map_err(|error| format!("get_claude_session_title: falha na task bloqueante: {error}"))?
 }
 
 fn get_claude_session_title_inner(
@@ -491,23 +492,82 @@ fn get_claude_activity_inner(days: usize) -> Result<Vec<ActivityDay>, String> {
     Ok(build_activity_window(days, &counts))
 }
 
+#[derive(Deserialize)]
+struct ActivityRecord {
+    #[serde(rename = "type", default)]
+    entry_type: Option<String>,
+    #[serde(default)]
+    timestamp: Option<String>,
+}
+
+struct CachedDailyCounts {
+    len: u64,
+    modified: SystemTime,
+    counts: HashMap<String, usize>,
+}
+
+fn daily_counts_cache() -> &'static Mutex<HashMap<PathBuf, CachedDailyCounts>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, CachedDailyCounts>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
 fn count_messages_per_day(path: &PathBuf, counts: &mut HashMap<String, usize>) {
-    let Ok(file) = fs::File::open(path) else {
+    let stamp = fs::metadata(path)
+        .ok()
+        .and_then(|metadata| Some((metadata.len(), metadata.modified().ok()?)));
+
+    if let Some((len, modified)) = stamp {
+        if let Ok(cache) = daily_counts_cache().lock() {
+            if let Some(cached) = cache.get(path) {
+                if cached.len == len && cached.modified == modified {
+                    merge_daily_counts(counts, &cached.counts);
+                    return;
+                }
+            }
+        }
+    }
+
+    let Some(file_counts) = parse_daily_counts(path) else {
         return;
     };
+    merge_daily_counts(counts, &file_counts);
+
+    if let Some((len, modified)) = stamp {
+        if let Ok(mut cache) = daily_counts_cache().lock() {
+            cache.insert(
+                path.clone(),
+                CachedDailyCounts {
+                    len,
+                    modified,
+                    counts: file_counts,
+                },
+            );
+        }
+    }
+}
+
+fn merge_daily_counts(counts: &mut HashMap<String, usize>, file_counts: &HashMap<String, usize>) {
+    for (date, count) in file_counts {
+        *counts.entry(date.clone()).or_insert(0) += count;
+    }
+}
+
+fn parse_daily_counts(path: &PathBuf) -> Option<HashMap<String, usize>> {
+    let file = fs::File::open(path).ok()?;
     let reader = BufReader::new(file);
+    let mut counts = HashMap::new();
     for line in reader.lines().map_while(Result::ok) {
         if line.is_empty() {
             continue;
         }
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) else {
+        let Ok(record) = serde_json::from_str::<ActivityRecord>(&line) else {
             continue;
         };
-        let entry_type = value.get("type").and_then(|v| v.as_str()).unwrap_or("");
+        let entry_type = record.entry_type.as_deref().unwrap_or("");
         if entry_type != "user" && entry_type != "assistant" {
             continue;
         }
-        let Some(timestamp) = value.get("timestamp").and_then(|v| v.as_str()) else {
+        let Some(timestamp) = record.timestamp.as_deref() else {
             continue;
         };
         // ISO8601: "2026-05-10T14:23:45.123Z" → the first 10 chars are the UTC date
@@ -520,6 +580,7 @@ fn count_messages_per_day(path: &PathBuf, counts: &mut HashMap<String, usize>) {
         }
         *counts.entry(date.to_string()).or_insert(0) += 1;
     }
+    Some(counts)
 }
 
 #[tauri::command]
@@ -595,7 +656,7 @@ fn get_multi_agent_activity_inner(days: usize) -> Result<Vec<ActivityDay>, Strin
         }
     }
 
-    // OpenCode: mensagem por mensagem, direto do opencode.db (mesma granularidade do Claude).
+    // OpenCode: per message, straight from opencode.db (same granularity as Claude).
     if let Some(db_path) = crate::agent_cost::opencode_db_path() {
         if db_path.is_file() {
             if let Ok(conn) = rusqlite::Connection::open_with_flags(
@@ -659,8 +720,7 @@ fn days_ago_ymd(today: &(i64, u32, u32), days: usize) -> String {
     format!("{:04}-{:02}-{:02}", y, m, d)
 }
 
-/// Converte segundos UNIX → (year, month, day) UTC. Algoritmo de Howard
-
+/// Converts UNIX seconds to a UTC (year, month, day) with Howard Hinnant's algorithm.
 fn epoch_secs_to_ymd(secs: i64) -> (i64, u32, u32) {
     let days = secs.div_euclid(86_400);
     epoch_days_to_ymd(days)
@@ -806,6 +866,9 @@ mod encode_cwd_tests {
             encode_cwd_for_claude(r"C:\Users\dev\Projeto Demanda Review"),
             "C--Users-dev-Projeto-Demanda-Review"
         );
-        assert_eq!(encode_cwd_for_claude("/home/dev/my_app ção"), "-home-dev-my-app---o");
+        assert_eq!(
+            encode_cwd_for_claude("/home/dev/my_app ção"),
+            "-home-dev-my-app---o"
+        );
     }
 }

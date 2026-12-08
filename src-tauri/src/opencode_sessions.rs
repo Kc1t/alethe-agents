@@ -1,3 +1,4 @@
+use crate::provider_common::run_blocking;
 use serde::Serialize;
 use std::path::Path;
 use std::process::Command;
@@ -62,7 +63,8 @@ fn run_opencode(cwd: &str, binary: &str, args: &[&str]) -> std::io::Result<Openc
     match opencode_command_plan(cwd, binary, args) {
         OpencodeInvocation::Windows { program, args, cwd } => {
             let mut command = Command::new(program);
-            command.args(&args);
+            command.args(&args).stdin(std::process::Stdio::null());
+            crate::git_control::hide_console(&mut command);
             if !cwd.is_empty() && Path::new(&cwd).is_dir() {
                 command.current_dir(crate::worktrees::git_arg(Path::new(&cwd)));
             }
@@ -152,9 +154,10 @@ fn normalize_path(path: &str) -> String {
 pub async fn snapshot_opencode_sessions(
     cwd: String,
 ) -> Result<Vec<OpenCodeSessionSnapshot>, String> {
-    tokio::task::spawn_blocking(move || snapshot_opencode_sessions_inner(cwd))
-        .await
-        .map_err(|error| format!("snapshot_opencode_sessions: falha na task bloqueante: {error}"))?
+    run_blocking("snapshot_opencode_sessions", move || {
+        snapshot_opencode_sessions_inner(cwd)
+    })
+    .await
 }
 
 fn snapshot_opencode_sessions_inner(cwd: String) -> Result<Vec<OpenCodeSessionSnapshot>, String> {
@@ -221,9 +224,10 @@ pub async fn opencode_export_session(
     cwd: String,
     session_id: String,
 ) -> Result<serde_json::Value, String> {
-    tokio::task::spawn_blocking(move || opencode_export_session_inner(cwd, session_id))
-        .await
-        .map_err(|error| format!("opencode_export_session: blocking task failed: {error}"))?
+    run_blocking("opencode_export_session", move || {
+        opencode_export_session_inner(cwd, session_id)
+    })
+    .await
 }
 
 fn opencode_export_session_inner(

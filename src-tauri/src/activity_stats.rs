@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -239,20 +240,33 @@ fn write_stats(path: &Path, stats: &ActivityStatsFile) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|error| error.to_string())
 }
 
+static STATS_WRITE_LOCK: Mutex<()> = Mutex::new(());
+
 #[tauri::command]
-pub fn record_activity_samples(app: AppHandle, samples: Vec<ActivitySample>) -> Result<(), String> {
+pub async fn record_activity_samples(
+    app: AppHandle,
+    samples: Vec<ActivitySample>,
+) -> Result<(), String> {
     if samples.is_empty() {
         return Ok(());
     }
     let path = activity_stats_file_path(&app)?;
+    tokio::task::spawn_blocking(move || record_activity_samples_inner(&path, &samples))
+        .await
+        .map_err(|e| e.to_string())?
+}
 
-    let mut stats = read_stats(&path)?;
-    for sample in &samples {
+fn record_activity_samples_inner(path: &Path, samples: &[ActivitySample]) -> Result<(), String> {
+    let _guard = STATS_WRITE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut stats = read_stats(path)?;
+    for sample in samples {
         if sample.date.len() == 10 {
             apply_sample(stats.days.entry(sample.date.clone()).or_default(), sample);
         }
     }
-    write_stats(&path, &stats)
+    write_stats(path, &stats)
 }
 
 #[tauri::command]

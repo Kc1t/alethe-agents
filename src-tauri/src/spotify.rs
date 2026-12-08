@@ -555,7 +555,7 @@ fn wait_for_oauth_callback(expected_state: &str) -> Result<String, String> {
         let path_and_query = parts.get(1).copied().unwrap_or("/");
 
         if !path_and_query.starts_with("/callback") {
-            // ignora favicon etc
+            // ignore favicon etc
             let body = b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n";
             let _ = stream.write_all(body);
             continue;
@@ -576,7 +576,7 @@ fn wait_for_oauth_callback(expected_state: &str) -> Result<String, String> {
             }
         }
 
-        let success_html = b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body style='background:#0d0d0d;color:#e8e8e8;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h1 style='font-weight:500'>Conectado ao Spotify</h1><p style='color:#888'>Pode fechar essa aba e voltar pro Alethe.</p></div></body></html>";
+        let success_html = b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body style='background:#0d0d0d;color:#e8e8e8;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h1 style='font-weight:500'>Connected to Spotify</h1><p style='color:#888'>You can close this tab and return to Alethe.</p></div></body></html>";
         let _ = stream.write_all(success_html);
         let _ = stream.flush();
 
@@ -584,7 +584,7 @@ fn wait_for_oauth_callback(expected_state: &str) -> Result<String, String> {
             return Err(format!("authorize error: {err}"));
         }
         if state.as_deref() != Some(expected_state) {
-            return Err("state mismatch — possível CSRF".to_string());
+            return Err("state mismatch, possible CSRF".to_string());
         }
         return code.ok_or_else(|| "no code in callback".to_string());
     }
@@ -618,18 +618,11 @@ pub async fn spotify_login(
         urlencoding::encode(&state),
     );
 
-    // interpreta os `&` da URL como separadores de comando.
+    // cmd's `start` would read the URL's `&` as command separators.
     #[cfg(target_os = "windows")]
     {
         std::process::Command::new("rundll32")
             .args(["url.dll,FileProtocolHandler", &auth_url])
-            .spawn()
-            .map_err(|e| format!("open browser: {e}"))?;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(&auth_url)
             .spawn()
             .map_err(|e| format!("open browser: {e}"))?;
     }

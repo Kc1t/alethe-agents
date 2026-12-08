@@ -1,15 +1,6 @@
-//!
+//! Graphify integration: graph generation, parsing for Cytoscape, and graph snapshots with rollback.
 
-//!
-
-//!    para `{ nodes, edges }` prontos para o Cytoscape (parsing pesado no Rust,
-
-//! 3. **Versionamento + memory policy:** snapshot/list/diff/rollback de
-//!    `graphify-out/graph.json` em `<repo>/.alethe/graph-snapshots/`, e `prune`
-
-//!
-//! O comando/args exatos do CLI do Graphify ainda dependem de pinar a fonte
-
+use crate::provider_common::run_blocking;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -25,8 +16,7 @@ const DEFAULT_COMMAND: &str = "graphify";
 /// The Graphify CLI has no `--mcp` flag; its MCP server is this separate console script.
 const DEFAULT_MCP_COMMAND: &str = "graphify-mcp";
 
-/// resultado vem truncado (com a flag `truncated`), preservando os N primeiros
-
+/// Above this many nodes the result is truncated (flagged `truncated`).
 const MAX_VIZ_NODES: usize = 3000;
 
 const GRAPH_SUBDIR: &str = "graphify-out";
@@ -207,9 +197,10 @@ pub async fn graphify_ensure_graph(
     repo: String,
     command: Option<String>,
 ) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || graphify_ensure_graph_inner(repo, command))
-        .await
-        .map_err(|error| format!("graphify_ensure_graph: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_ensure_graph", move || {
+        graphify_ensure_graph_inner(repo, command)
+    })
+    .await
 }
 
 fn graphify_detect_inner(command: Option<String>) -> Result<GraphifyStatus, String> {
@@ -236,9 +227,7 @@ fn graphify_detect_inner(command: Option<String>) -> Result<GraphifyStatus, Stri
 
 #[tauri::command]
 pub async fn graphify_detect(command: Option<String>) -> Result<GraphifyStatus, String> {
-    tokio::task::spawn_blocking(move || graphify_detect_inner(command))
-        .await
-        .map_err(|error| format!("graphify_detect: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_detect", move || graphify_detect_inner(command)).await
 }
 
 fn graphify_mcp_config_path_inner(repo: String, command: Option<String>) -> Result<String, String> {
@@ -262,20 +251,13 @@ pub async fn graphify_mcp_config_path(
     repo: String,
     command: Option<String>,
 ) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || graphify_mcp_config_path_inner(repo, command))
-        .await
-        .map_err(|error| format!("graphify_mcp_config_path: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_mcp_config_path", move || {
+        graphify_mcp_config_path_inner(repo, command)
+    })
+    .await
 }
 
-/// `mcp` (schema em https://opencode.ai/docs/config/ e
-/// https://opencode.ai/docs/mcp-servers/); Codex usa `.codex/config.toml` no
-
-/// `[mcp_servers.<nome>]` (schema em
-/// https://developers.openai.com/codex/config-schema.json).
-
-///
-
-/// `spawn_blocking`.
+/// Adds the Graphify MCP server under `mcp` in `opencode.json` (https://opencode.ai/docs/mcp-servers/).
 pub(crate) fn graphify_opencode_config_write_inner(
     repo: String,
     command: Option<String>,
@@ -326,11 +308,10 @@ pub async fn graphify_opencode_config_write(
     repo: String,
     command: Option<String>,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || graphify_opencode_config_write_inner(repo, command))
-        .await
-        .map_err(|error| {
-            format!("graphify_opencode_config_write: falha na task bloqueante: {error}")
-        })?
+    run_blocking("graphify_opencode_config_write", move || {
+        graphify_opencode_config_write_inner(repo, command)
+    })
+    .await
 }
 
 fn graphify_codex_config_write_inner(repo: String, command: Option<String>) -> Result<(), String> {
@@ -381,11 +362,10 @@ pub async fn graphify_codex_config_write(
     repo: String,
     command: Option<String>,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || graphify_codex_config_write_inner(repo, command))
-        .await
-        .map_err(|error| {
-            format!("graphify_codex_config_write: falha na task bloqueante: {error}")
-        })?
+    run_blocking("graphify_codex_config_write", move || {
+        graphify_codex_config_write_inner(repo, command)
+    })
+    .await
 }
 
 fn value_to_id(value: &Value) -> Option<String> {
@@ -401,7 +381,6 @@ fn first_str<'a>(obj: &'a serde_json::Map<String, Value>, keys: &[&str]) -> Opti
         .find_map(|k| obj.get(*k).and_then(|v| v.as_str()))
 }
 
-/// nomes de campo comuns.
 fn graphify_read_graph_inner(repo: String) -> Result<GraphData, String> {
     let root = repository_root(&repo)?;
     let path = graph_path(&root);
@@ -489,13 +468,13 @@ fn graphify_read_graph_inner(repo: String) -> Result<GraphData, String> {
 
 #[tauri::command]
 pub async fn graphify_read_graph(repo: String) -> Result<GraphData, String> {
-    tokio::task::spawn_blocking(move || graphify_read_graph_inner(repo))
-        .await
-        .map_err(|error| format!("graphify_read_graph: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_read_graph", move || {
+        graphify_read_graph_inner(repo)
+    })
+    .await
 }
 
-/// Copia o `graph.json` atual para `.alethe/graph-snapshots/<ts>.json`.
-
+/// Copies the current `graph.json` to `.alethe/graph-snapshots/<ts>.json`.
 pub(crate) fn graphify_snapshot_inner(
     repo: String,
     project_id: Option<String>,
@@ -531,9 +510,10 @@ pub async fn graphify_snapshot(
     repo: String,
     project_id: Option<String>,
 ) -> Result<SnapshotInfo, String> {
-    tokio::task::spawn_blocking(move || graphify_snapshot_inner(repo, project_id))
-        .await
-        .map_err(|error| format!("graphify_snapshot: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_snapshot", move || {
+        graphify_snapshot_inner(repo, project_id)
+    })
+    .await
 }
 
 fn read_snapshots(root: &Path) -> Result<Vec<SnapshotInfo>, String> {
@@ -573,9 +553,10 @@ fn graphify_list_snapshots_inner(repo: String) -> Result<Vec<SnapshotInfo>, Stri
 
 #[tauri::command]
 pub async fn graphify_list_snapshots(repo: String) -> Result<Vec<SnapshotInfo>, String> {
-    tokio::task::spawn_blocking(move || graphify_list_snapshots_inner(repo))
-        .await
-        .map_err(|error| format!("graphify_list_snapshots: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_list_snapshots", move || {
+        graphify_list_snapshots_inner(repo)
+    })
+    .await
 }
 
 fn id_sets(
@@ -654,12 +635,13 @@ pub async fn graphify_diff_snapshot(
     base_id: String,
     compare_id: Option<String>,
 ) -> Result<GraphDiff, String> {
-    tokio::task::spawn_blocking(move || graphify_diff_snapshot_inner(repo, base_id, compare_id))
-        .await
-        .map_err(|error| format!("graphify_diff_snapshot: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_diff_snapshot", move || {
+        graphify_diff_snapshot_inner(repo, base_id, compare_id)
+    })
+    .await
 }
 
-/// Restaura um snapshot sobre `graphify-out/graph.json`.
+/// Restores a snapshot over `graphify-out/graph.json`.
 fn graphify_rollback_inner(
     repo: String,
     snapshot_id: String,
@@ -686,9 +668,10 @@ pub async fn graphify_rollback(
     snapshot_id: String,
     project_id: Option<String>,
 ) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || graphify_rollback_inner(repo, snapshot_id, project_id))
-        .await
-        .map_err(|error| format!("graphify_rollback: falha na task bloqueante: {error}"))?
+    run_blocking("graphify_rollback", move || {
+        graphify_rollback_inner(repo, snapshot_id, project_id)
+    })
+    .await
 }
 
 fn graphify_prune_snapshots_inner(
@@ -732,11 +715,10 @@ pub async fn graphify_prune_snapshots(
     max_age_days: Option<u64>,
     project_id: Option<String>,
 ) -> Result<usize, String> {
-    tokio::task::spawn_blocking(move || {
+    run_blocking("graphify_prune_snapshots", move || {
         graphify_prune_snapshots_inner(repo, keep_last, max_age_days, project_id)
     })
     .await
-    .map_err(|error| format!("graphify_prune_snapshots: falha na task bloqueante: {error}"))?
 }
 
 #[cfg(test)]
@@ -842,7 +824,7 @@ mod tests {
         graphify_rollback(root_str.clone(), snap.id.clone(), None).unwrap();
         assert_eq!(graphify_read_graph(root_str.clone()).unwrap().node_count, 3);
 
-        // Prune keep_last=0 remove tudo.
+        // Prune with keep_last=0 removes everything.
         let removed = graphify_prune_snapshots(root_str.clone(), 0, None, None).unwrap();
         assert_eq!(removed, 1);
         assert_eq!(graphify_list_snapshots(root_str).unwrap().len(), 0);
@@ -943,7 +925,7 @@ mod tests {
         let body = fs::read_to_string(codex_dir.join("config.toml")).unwrap();
         assert!(
             body.contains("model = \"gpt-5\""),
-            "chave do usuário deve sobreviver: {body}"
+            "user key must survive: {body}"
         );
         assert!(
             body.contains("[mcp_servers.other]"),

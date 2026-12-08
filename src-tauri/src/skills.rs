@@ -67,7 +67,9 @@ const BUNDLED_SKILLS: [BundledSkill; 1] = [BundledSkill {
         },
         BundledSkillFile {
             path: "assets/brands/openai-official-white.svg",
-            content: include_str!("../assets/skills/alethe/assets/brands/openai-official-white.svg"),
+            content: include_str!(
+                "../assets/skills/alethe/assets/brands/openai-official-white.svg"
+            ),
         },
         BundledSkillFile {
             path: "assets/brands/router9-official.svg",
@@ -663,7 +665,10 @@ fn remove_managed(dir: &Path) -> Result<(), String> {
     if files.is_empty() {
         files.push(SKILL_FILE.to_string());
     }
-    for relative in files.iter().filter_map(|path| bundled_relative_path(path).ok()) {
+    for relative in files
+        .iter()
+        .filter_map(|path| bundled_relative_path(path).ok())
+    {
         let target = managed_file_target(dir, &relative, false)?;
         if target.is_file() {
             fs::remove_file(&target).map_err(|error| format!("remove_failed:{error}"))?;
@@ -827,7 +832,9 @@ fn install_into(skill: &BundledSkill, dir: &Path) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(|error| format!("mkdir_failed:{error}"))?;
     let targets = files
         .into_iter()
-        .map(|(file, relative)| managed_file_target(dir, &relative, true).map(|target| (file, target)))
+        .map(|(file, relative)| {
+            managed_file_target(dir, &relative, true).map(|target| (file, target))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let stale_targets = stale
         .into_iter()
@@ -898,7 +905,9 @@ fn remove_bundled_inner(
 }
 
 #[tauri::command]
-pub async fn skills_catalog(project_path: Option<String>) -> Result<Vec<BundledSkillEntry>, String> {
+pub async fn skills_catalog(
+    project_path: Option<String>,
+) -> Result<Vec<BundledSkillEntry>, String> {
     tokio::task::spawn_blocking(move || with_roots(project_path, |roots| Ok(catalog_inner(roots))))
         .await
         .map_err(|error| format!("skills_catalog:{error}"))?
@@ -911,7 +920,9 @@ pub async fn skills_install_bundled(
     project_path: Option<String>,
 ) -> Result<Vec<BundledSkillAgent>, String> {
     tokio::task::spawn_blocking(move || {
-        with_roots(project_path, |roots| install_bundled_inner(&name, &agents, roots))
+        with_roots(project_path, |roots| {
+            install_bundled_inner(&name, &agents, roots)
+        })
     })
     .await
     .map_err(|error| format!("skills_install_bundled:{error}"))?
@@ -924,7 +935,9 @@ pub async fn skills_remove_bundled(
     project_path: Option<String>,
 ) -> Result<Vec<BundledSkillAgent>, String> {
     tokio::task::spawn_blocking(move || {
-        with_roots(project_path, |roots| remove_bundled_inner(&name, &agents, roots))
+        with_roots(project_path, |roots| {
+            remove_bundled_inner(&name, &agents, roots)
+        })
     })
     .await
     .map_err(|error| format!("skills_remove_bundled:{error}"))?
@@ -1210,7 +1223,10 @@ mod tests {
         symlink(&outside, installed.join("references")).unwrap();
 
         let report = install_bundled_inner(skill.name, &["claude".to_string()], &root_of).unwrap();
-        let error = report[0].error.clone().expect("the nested link must be refused");
+        let error = report[0]
+            .error
+            .clone()
+            .expect("the nested link must be refused");
 
         assert!(error.starts_with("managed_path_conflict:"), "{error}");
         assert_eq!(
@@ -1262,7 +1278,10 @@ mod tests {
         assert_eq!(states(&report), ["installed", "installed"]);
         assert!(report.iter().all(|agent| agent.error.is_none()));
         assert!(!legacy.exists());
-        assert_eq!(fs::read_to_string(theirs.join(SKILL_FILE)).unwrap(), "user copy");
+        assert_eq!(
+            fs::read_to_string(theirs.join(SKILL_FILE)).unwrap(),
+            "user copy"
+        );
         fs::remove_dir_all(home).unwrap();
     }
 
@@ -1280,18 +1299,26 @@ mod tests {
         assert_eq!(states(&report), ["installed", "installed"]);
         let claude = project.join(".claude").join("skills").join(skill.name);
         let codex = project.join(".agents").join("skills").join(skill.name);
-        assert_eq!(fs::read_to_string(claude.join(SKILL_FILE)).unwrap(), skill.entrypoint());
+        assert_eq!(
+            fs::read_to_string(claude.join(SKILL_FILE)).unwrap(),
+            skill.entrypoint()
+        );
         assert_eq!(sidecar_version(&codex), Some(skill.version));
         fs::write(codex.join("notes.md"), "mine").unwrap();
 
-        let removed =
-            with_roots(Some(raw), |roots| remove_bundled_inner(skill.name, &both(), roots)).unwrap();
+        let removed = with_roots(Some(raw), |roots| {
+            remove_bundled_inner(skill.name, &both(), roots)
+        })
+        .unwrap();
         assert_eq!(states(&removed), ["available", "conflict"]);
         assert!(!claude.exists());
         assert_eq!(fs::read_to_string(codex.join("notes.md")).unwrap(), "mine");
         assert!(!codex.join(SKILL_FILE).exists());
         assert_eq!(
-            with_roots(Some("relative/path".to_string()), |roots| Ok(catalog_inner(roots))).unwrap_err(),
+            with_roots(Some("relative/path".to_string()), |roots| Ok(
+                catalog_inner(roots)
+            ))
+            .unwrap_err(),
             "invalid_project"
         );
         fs::remove_dir_all(project).unwrap();
@@ -1303,7 +1330,10 @@ mod tests {
         let root_of = |agent: &str| Some(home.join(agent));
         let skill = &BUNDLED_SKILLS[0];
         fs::create_dir_all(home.join("claude").join(skill.name)).unwrap();
-        assert_eq!(states(&catalog_inner(&root_of)[0].agents), ["available", "available"]);
+        assert_eq!(
+            states(&catalog_inner(&root_of)[0].agents),
+            ["available", "available"]
+        );
         let report = install_bundled_inner(skill.name, &["claude".to_string()], &root_of).unwrap();
         assert_eq!(states(&report), ["installed"]);
         fs::remove_dir_all(home).unwrap();
@@ -1312,7 +1342,11 @@ mod tests {
     #[test]
     fn a_codex_system_skill_cannot_be_uninstalled() {
         let home = temp_home("system");
-        let system = home.join(".codex").join("skills").join(".system").join("imagegen");
+        let system = home
+            .join(".codex")
+            .join("skills")
+            .join(".system")
+            .join("imagegen");
         fs::create_dir_all(&system).unwrap();
         fs::write(system.join(SKILL_FILE), "---\nname: imagegen\n---\nbody").unwrap();
         std::env::set_var("ALETHE_MCP_HOME", &home);

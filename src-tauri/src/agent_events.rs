@@ -1,5 +1,6 @@
 // Receives agent hooks and orchestration requests over authenticated local HTTP.
 
+use crate::provider_common::run_blocking;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU16, Ordering};
@@ -169,7 +170,10 @@ fn build_hooks(
             ]),
         );
     }
-    hooks.insert("UserPromptSubmit".to_string(), entry(HOOK_TIMEOUT_SECS, false));
+    hooks.insert(
+        "UserPromptSubmit".to_string(),
+        entry(HOOK_TIMEOUT_SECS, false),
+    );
     if orchestrator {
         for event in ORCHESTRATOR_EVENTS {
             hooks.insert(event.to_string(), entry(HOOK_TIMEOUT_SECS, false));
@@ -294,6 +298,7 @@ struct HeldPermission {
 pub(crate) struct PendingPermissions {
     held: std::sync::Mutex<std::collections::HashMap<String, HeldPermission>>,
     targets: std::sync::Mutex<std::collections::HashSet<String>>,
+    expiry_wake: std::sync::Condvar,
 }
 
 impl PendingPermissions {
@@ -328,10 +333,34 @@ impl PendingPermissions {
         match self.held.lock() {
             Ok(mut map) => {
                 map.insert(id.clone(), held);
+                self.expiry_wake.notify_all();
             }
             Err(_) => held.responder.answer(None),
         }
         id
+    }
+
+    /// Blocks until the earliest held request reaches its deadline.
+    pub(crate) fn wait_for_expiry(&self) {
+        let Ok(mut map) = self.held.lock() else {
+            std::thread::sleep(Duration::from_secs(1));
+            return;
+        };
+        loop {
+            let now = Instant::now();
+            let next = map.values().map(|held| held.deadline).min();
+            map = match next {
+                Some(deadline) if deadline <= now => return,
+                Some(deadline) => match self.expiry_wake.wait_timeout(map, deadline - now) {
+                    Ok((map, _)) => map,
+                    Err(_) => return,
+                },
+                None => match self.expiry_wake.wait(map) {
+                    Ok(map) => map,
+                    Err(_) => return,
+                },
+            };
+        }
     }
 
     pub(crate) fn decide(
@@ -346,7 +375,8 @@ impl PendingPermissions {
             .map_err(|_| "the permission map is poisoned".to_string())?
             .remove(id)
             .ok_or_else(|| format!("no pending permission request {id}"))?;
-        held.responder.answer(permission_decision_body(behavior, message));
+        held.responder
+            .answer(permission_decision_body(behavior, message));
         Ok(())
     }
 
@@ -560,7 +590,10 @@ pub fn agent_hooks_settings_path(
     let ai_port = ai_memory_port.unwrap_or(crate::ai_memory::DEFAULT_PORT);
     let ai_on = ai_memory_enabled.unwrap_or(false);
     if let Some(theirs) = crate::ai_memory::claude_hooks(&app, ai_on, ai_port) {
-        if let Some(hooks) = settings.get_mut("hooks").and_then(|value| value.as_object_mut()) {
+        if let Some(hooks) = settings
+            .get_mut("hooks")
+            .and_then(|value| value.as_object_mut())
+        {
             if let Err(error) = crate::ai_memory_hooks::merge_hooks(hooks, &theirs) {
                 eprintln!("[ai_memory] hooks not merged: {error}");
             }
@@ -1029,9 +1062,10 @@ pub async fn codex_mcp_config_write(
             agent: planner_agent,
             cwd: Some(repo.clone()),
         });
-    tokio::task::spawn_blocking(move || codex_mcp_config_write_inner(repo, planner_id))
-        .await
-        .map_err(|error| format!("codex_mcp_config_write: falha na task bloqueante: {error}"))?
+    run_blocking("codex_mcp_config_write", move || {
+        codex_mcp_config_write_inner(repo, planner_id)
+    })
+    .await
 }
 
 const CODEX_HOOK_FORWARDER: &str = "alethe-codex-hook-forward-";
@@ -1189,9 +1223,10 @@ fn codex_hooks_config_write_inner(repo: String, _planner_id: String) -> Result<(
 /// canvas can hang them off the terminal that spawned them.
 #[tauri::command]
 pub async fn codex_hooks_config_write(repo: String, planner_id: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || codex_hooks_config_write_inner(repo, planner_id))
-        .await
-        .map_err(|error| format!("codex_hooks_config_write: falha na task bloqueante: {error}"))?
+    run_blocking("codex_hooks_config_write", move || {
+        codex_hooks_config_write_inner(repo, planner_id)
+    })
+    .await
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1256,8 +1291,8 @@ pub fn start_listener(app: AppHandle) {
 
         let Some((server, port)) = bound else {
             eprintln!(
-                "[agent_events] falha ao subir listener em {HOST}:{DEFAULT_PORT}-{MAX_PORT}: {}",
-                last_error.unwrap_or_else(|| "sem erro detalhado".to_string())
+                "[agent_events] failed to start listener on {HOST}:{DEFAULT_PORT}-{MAX_PORT}: {}",
+                last_error.unwrap_or_else(|| "no detailed error".to_string())
             );
             return;
         };
@@ -1267,7 +1302,7 @@ pub fn start_listener(app: AppHandle) {
 
         let sweeper = app.clone();
         std::thread::spawn(move || loop {
-            std::thread::sleep(Duration::from_secs(1));
+            pending_permissions().wait_for_expiry();
             let released = pending_permissions().release_expired(Instant::now());
             emit_released(&sweeper, &released, "timeout");
         });
@@ -1283,7 +1318,7 @@ pub fn start_listener(app: AppHandle) {
                 .take(BODY_LIMIT)
                 .read_to_string(&mut body)
             {
-                eprintln!("[agent_events] erro lendo corpo: {e}");
+                eprintln!("[agent_events] failed to read body: {e}");
                 let _ = request.respond(tiny_http::Response::empty(400));
                 continue;
             }
@@ -1332,7 +1367,7 @@ pub fn start_listener(app: AppHandle) {
                         if !matches!(agent.as_str(), "shell" | "claude" | "codex" | "opencode") {
                             let _ = request.respond(
                                 tiny_http::Response::from_string(
-                                    "agent invalido (use claude|codex|opencode)",
+                                    "invalid agent (use claude|codex|opencode)",
                                 )
                                 .with_status_code(400),
                             );
@@ -1567,7 +1602,6 @@ mod tests {
         }
     }
 
-
     fn http_status(method: &str, url: &str, token: Option<&str>) -> u16 {
         use std::io::{Read, Write};
         use std::net::TcpStream;
@@ -1691,23 +1725,40 @@ mod tests {
                 "UserPromptSubmit"
             ]
         );
-        assert_eq!(entry(&hooks, "PermissionRequest")["timeout"], PERMISSION_HOOK_TIMEOUT_SECS);
+        assert_eq!(
+            entry(&hooks, "PermissionRequest")["timeout"],
+            PERMISSION_HOOK_TIMEOUT_SECS
+        );
         assert_eq!(entry(&hooks, "PreToolUse")["timeout"], 5);
-        assert_eq!(entry(&hooks, "PreToolUse")["headers"]["X-Alethe-Voice-Only"], "1");
-        assert!(entry(&hooks, "SessionStart")["headers"].get("X-Alethe-Voice-Only").is_none());
+        assert_eq!(
+            entry(&hooks, "PreToolUse")["headers"]["X-Alethe-Voice-Only"],
+            "1"
+        );
+        assert!(entry(&hooks, "SessionStart")["headers"]
+            .get("X-Alethe-Voice-Only")
+            .is_none());
     }
 
     #[test]
     fn voice_on_the_full_variant_registers_no_event_twice() {
         let hooks = build_hooks("http://127.0.0.1:9123", "tok", "pty-1", true, true);
         for event in ["PreToolUse", "PostToolUse", "Stop"] {
-            assert_eq!(hooks[event].as_array().unwrap().len(), 1, "{event} registered twice");
+            assert_eq!(
+                hooks[event].as_array().unwrap().len(),
+                1,
+                "{event} registered twice"
+            );
             assert!(
-                entry(&hooks, event)["headers"].get("X-Alethe-Voice-Only").is_none(),
+                entry(&hooks, event)["headers"]
+                    .get("X-Alethe-Voice-Only")
+                    .is_none(),
                 "{event} belongs to the orchestrator variant, so it is not voice-only"
             );
         }
-        assert_eq!(entry(&hooks, "PermissionRequest")["headers"]["X-Alethe-Voice-Only"], "1");
+        assert_eq!(
+            entry(&hooks, "PermissionRequest")["headers"]["X-Alethe-Voice-Only"],
+            "1"
+        );
         assert!(hooks.contains_key("SubagentStart"));
     }
 
@@ -1783,7 +1834,10 @@ mod tests {
     fn codex_mcp_bridge_script_speaks_utf8_both_ways() {
         let script = super::CODEX_MCP_BRIDGE_SCRIPT;
 
-        assert!(script.is_ascii(), "Windows PowerShell reads a BOM-less script as ANSI");
+        assert!(
+            script.is_ascii(),
+            "Windows PowerShell reads a BOM-less script as ANSI"
+        );
         assert!(script.contains("New-Object System.Text.UTF8Encoding $false"));
         assert!(script.contains("[Console]::InputEncoding = $utf8"));
         assert!(script.contains("[Console]::OutputEncoding = $utf8"));
@@ -1816,7 +1870,8 @@ mod tests {
             &std::fs::read_to_string(dir.join("alethe-codex-mcp-0a1b2c3d.json")).unwrap(),
         )
         .unwrap();
-        let default_tag = std::fs::read_to_string(dir.join("alethe-codex-mcp-default.txt")).unwrap();
+        let default_tag =
+            std::fs::read_to_string(dir.join("alethe-codex-mcp-default.txt")).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
 
         assert_eq!(path.file_name().unwrap(), "alethe-codex-mcp-bridge.ps1");
@@ -1928,17 +1983,31 @@ mod permission_tests {
         }
     }
 
-    fn held(pending: &PendingPermissions, planner: &str, answers: &Answers, now: Instant) -> String {
-        pending.hold(planner.to_string(), Box::new(Recorder(answers.clone())), now)
+    fn held(
+        pending: &PendingPermissions,
+        planner: &str,
+        answers: &Answers,
+        now: Instant,
+    ) -> String {
+        pending.hold(
+            planner.to_string(),
+            Box::new(Recorder(answers.clone())),
+            now,
+        )
     }
 
     #[test]
     fn allow_answers_with_the_documented_decision_shape() {
         let body = permission_decision_body(PermissionBehavior::Allow, Some("ignored")).unwrap();
         let value: serde_json::Value = serde_json::from_str(&body).unwrap();
-        assert_eq!(value["hookSpecificOutput"]["hookEventName"], "PermissionRequest");
+        assert_eq!(
+            value["hookSpecificOutput"]["hookEventName"],
+            "PermissionRequest"
+        );
         assert_eq!(value["hookSpecificOutput"]["decision"]["behavior"], "allow");
-        assert!(value["hookSpecificOutput"]["decision"].get("message").is_none());
+        assert!(value["hookSpecificOutput"]["decision"]
+            .get("message")
+            .is_none());
     }
 
     #[test]
@@ -1946,12 +2015,18 @@ mod permission_tests {
         let body = permission_decision_body(PermissionBehavior::Deny, Some(" use pnpm ")).unwrap();
         let value: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(value["hookSpecificOutput"]["decision"]["behavior"], "deny");
-        assert_eq!(value["hookSpecificOutput"]["decision"]["message"], "use pnpm");
+        assert_eq!(
+            value["hookSpecificOutput"]["decision"]["message"],
+            "use pnpm"
+        );
     }
 
     #[test]
     fn defer_answers_with_no_decision() {
-        assert_eq!(permission_decision_body(PermissionBehavior::Defer, None), None);
+        assert_eq!(
+            permission_decision_body(PermissionBehavior::Defer, None),
+            None
+        );
     }
 
     #[test]
@@ -1960,9 +2035,14 @@ mod permission_tests {
         let answers: Answers = Arc::default();
         let id = held(&pending, "pty-1", &answers, Instant::now());
 
-        pending.decide(&id, PermissionBehavior::Allow, None).unwrap();
+        pending
+            .decide(&id, PermissionBehavior::Allow, None)
+            .unwrap();
         assert_eq!(answers.lock().unwrap().len(), 1);
-        assert!(answers.lock().unwrap()[0].as_deref().unwrap().contains("allow"));
+        assert!(answers.lock().unwrap()[0]
+            .as_deref()
+            .unwrap()
+            .contains("allow"));
         assert!(pending.decide(&id, PermissionBehavior::Deny, None).is_err());
         assert_eq!(answers.lock().unwrap().len(), 1);
     }
@@ -1970,7 +2050,9 @@ mod permission_tests {
     #[test]
     fn an_unknown_id_is_refused() {
         let pending = PendingPermissions::default();
-        assert!(pending.decide("nope", PermissionBehavior::Allow, None).is_err());
+        assert!(pending
+            .decide("nope", PermissionBehavior::Allow, None)
+            .is_err());
     }
 
     #[test]
@@ -1980,7 +2062,9 @@ mod permission_tests {
         let start = Instant::now();
         let id = held(&pending, "pty-1", &answers, start);
 
-        assert!(pending.release_expired(start + Duration::from_secs(10)).is_empty());
+        assert!(pending
+            .release_expired(start + Duration::from_secs(10))
+            .is_empty());
         let released = pending.release_expired(start + PERMISSION_HOLD);
         assert_eq!(released, vec![id]);
         assert_eq!(*answers.lock().unwrap(), vec![None]);
@@ -2026,9 +2110,18 @@ mod permission_tests {
 
     #[test]
     fn behavior_parsing_refuses_unknown_values() {
-        assert_eq!(PermissionBehavior::parse("allow").unwrap(), PermissionBehavior::Allow);
-        assert_eq!(PermissionBehavior::parse("deny").unwrap(), PermissionBehavior::Deny);
-        assert_eq!(PermissionBehavior::parse("defer").unwrap(), PermissionBehavior::Defer);
+        assert_eq!(
+            PermissionBehavior::parse("allow").unwrap(),
+            PermissionBehavior::Allow
+        );
+        assert_eq!(
+            PermissionBehavior::parse("deny").unwrap(),
+            PermissionBehavior::Deny
+        );
+        assert_eq!(
+            PermissionBehavior::parse("defer").unwrap(),
+            PermissionBehavior::Defer
+        );
         assert!(PermissionBehavior::parse("yes").is_err());
     }
 }

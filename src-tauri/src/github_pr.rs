@@ -1,5 +1,8 @@
+use crate::provider_common::run_blocking;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -57,15 +60,33 @@ impl From<GhPullRequest> for PullRequestSummary {
     }
 }
 
+const GH_TIMEOUT: Duration = Duration::from_secs(60);
+
 fn gh_output(command: &mut Command) -> Result<String, String> {
     crate::git_control::hide_console(command);
-    let output = command.output().map_err(|error| {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let child = command.spawn().map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             "gh_not_found: install the GitHub CLI and run gh auth login".to_string()
         } else {
             format!("gh_exec_failed:{error}")
         }
     })?;
+    let pid = child.id();
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(child.wait_with_output());
+    });
+    let output = match receiver.recv_timeout(GH_TIMEOUT) {
+        Ok(result) => result.map_err(|error| format!("gh_exec_failed:{error}"))?,
+        Err(_) => {
+            crate::pty::kill_process_tree(pid);
+            return Err("gh_timeout".to_string());
+        }
+    };
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         return Err(if stderr.is_empty() {
@@ -178,7 +199,16 @@ impl From<GhRepoPullRequest> for MyPullRequestSummary {
 /// open, or one that is not a checkout — it falls back to every open PR the
 /// authenticated `gh` user is involved in, across every repo they can see.
 #[tauri::command]
-pub fn github_pr_list_mine(repo: Option<String>) -> Result<Vec<MyPullRequestSummary>, String> {
+pub async fn github_pr_list_mine(
+    repo: Option<String>,
+) -> Result<Vec<MyPullRequestSummary>, String> {
+    run_blocking("github_pr_list_mine", move || {
+        github_pr_list_mine_inner(repo)
+    })
+    .await
+}
+
+fn github_pr_list_mine_inner(repo: Option<String>) -> Result<Vec<MyPullRequestSummary>, String> {
     let scoped = repo.unwrap_or_default();
     let scoped = scoped.trim();
     if !scoped.is_empty() {
@@ -219,7 +249,17 @@ fn pr_json_fields() -> &'static str {
 }
 
 #[tauri::command]
-pub fn github_pr_find(
+pub async fn github_pr_find(
+    repo: String,
+    head_branch: String,
+) -> Result<Vec<PullRequestSummary>, String> {
+    run_blocking("github_pr_find", move || {
+        github_pr_find_inner(repo, head_branch)
+    })
+    .await
+}
+
+fn github_pr_find_inner(
     repo: String,
     head_branch: String,
 ) -> Result<Vec<PullRequestSummary>, String> {
@@ -244,7 +284,19 @@ pub fn github_pr_find(
 }
 
 #[tauri::command]
-pub fn github_pr_merge(
+pub async fn github_pr_merge(
+    repo: String,
+    number: u64,
+    method: String,
+    expected_head_sha: Option<String>,
+) -> Result<String, String> {
+    run_blocking("github_pr_merge", move || {
+        github_pr_merge_inner(repo, number, method, expected_head_sha)
+    })
+    .await
+}
+
+fn github_pr_merge_inner(
     repo: String,
     number: u64,
     method: String,

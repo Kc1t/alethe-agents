@@ -27,7 +27,7 @@ pub struct Task {
     pub assigned_agent_id: Option<String>,
     pub lease_resource: Option<String>,
 
-    /// checando o `.planning/` real dessa worktree (ver `run_scheduler_tick`).
+    /// Set for worktree runs, so readiness checks that worktree's own `.planning/`.
     pub worktree_path: Option<String>,
     pub priority: i32,
 }
@@ -39,8 +39,7 @@ pub struct Scheduler {
 
 static SCHEDULER: OnceLock<Mutex<Scheduler>> = OnceLock::new();
 
-/// o front informa o modo no `trigger_scheduler_tick` e o autotick (event-loop,
-
+/// Worktree mode per project, set by the frontend through `trigger_scheduler_tick`.
 static PROJECT_MODES: OnceLock<Mutex<HashMap<String, crate::worktrees::WorktreeMode>>> =
     OnceLock::new();
 
@@ -65,16 +64,14 @@ pub fn get_scheduler() -> &'static Mutex<Scheduler> {
     })
 }
 
-/// (`task.md`) — hash do texto do item. Namespacing por `project_id` corrige
-
+/// Stable task id from the item text, namespaced by `project_id`.
 fn derive_item_task_id(project_id: &str, text: &str) -> String {
     let mut hasher = DefaultHasher::new();
     text.hash(&mut hasher);
     format!("{project_id}-gsd-{:x}", hasher.finish())
 }
 
-/// formato real (escrito por `alethe-gsd-state.ts` a partir de `todowrite`)
-
+/// Loads `.planning/task.md` as written by `alethe-gsd-state.ts` from `todowrite`.
 pub fn load_gsd_tasks(project_id: &str, repo_path: &str) -> Result<(), String> {
     let repo_root = crate::git_control::repository_root(repo_path)?;
     let task_md_path = repo_root.join(".planning").join("task.md");
@@ -179,7 +176,7 @@ pub fn run_scheduler_tick(project_id: &str, repo_path: &str) -> Result<(), Strin
         }
     }
 
-    // 2. Ready -> Running se puder obter lease
+    // 2. Ready -> Running when a lease is available
     let mut to_start = Vec::new();
     for task in scheduler.tasks.values() {
         if task.project_id == project_id && task.status == TaskStatus::Ready {
@@ -245,7 +242,7 @@ pub fn run_scheduler_tick(project_id: &str, repo_path: &str) -> Result<(), Strin
                     }
                     Err(e) => {
                         eprintln!(
-                            "[Scheduler] Falha ao provisionar worktree para {}: {}",
+                            "[Scheduler] Failed to provision worktree for {}: {}",
                             task_id_clone, e
                         );
                         let mut sched = get_scheduler().lock().unwrap();
@@ -385,7 +382,7 @@ pub fn start_scheduler_event_loop() {
                                 .unwrap_or_default();
                             if !repo_path.is_empty() {
                                 eprintln!(
-                                    "[Scheduler] Autotick disparado por PlanningUpdated para {}",
+                                    "[Scheduler] Autotick triggered by PlanningUpdated for {}",
                                     project_id
                                 );
                                 let _ = trigger_scheduler_tick(project_id.clone(), repo_path, None);
@@ -436,7 +433,7 @@ mod tests {
         assert_eq!(a1, a2, "mesmo projeto + mesmo texto = mesmo id");
         assert_ne!(
             a1, b,
-            "projetos diferentes nunca colidem, mesmo com texto igual"
+            "different projects never collide, even with the same text"
         );
     }
 
@@ -504,12 +501,12 @@ mod tests {
         let a = scheduler
             .tasks
             .get(&item_a_id)
-            .expect("Running sobrevive mesmo com a linha removida");
+            .expect("Running survives even with the line removed");
         assert_eq!(a.status, TaskStatus::Running);
         assert_eq!(a.worktree_path.as_deref(), Some("D:/fake/worktree"));
         assert!(
             scheduler.tasks.get(&item_b_id).is_none(),
-            "Pending cuja linha sumiu deve ser descartada"
+            "Pending whose line is gone must be discarded"
         );
         let item_c_id = derive_item_task_id(&project_id, "Item C");
         assert!(scheduler.tasks.get(&item_c_id).is_some());
@@ -560,7 +557,7 @@ mod tests {
         assert_eq!(task.status, TaskStatus::Completed);
         assert!(
             !scheduler.leases.contains(&format!("worktree:{task_id}")),
-            "lease deve ser liberado quando a task completa"
+            "lease must be released when the task completes"
         );
 
         drop(scheduler);

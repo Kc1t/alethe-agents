@@ -68,14 +68,9 @@ fn extract_token_from_entry(entry: &keyring::Entry) -> Option<String> {
     None
 }
 
-/// O `agy` guarda o envelope OAuth no Credential Manager (Windows) usando o
-/// target literal `gemini:antigravity`, enquanto no Linux (Secret Service) e
-/// macOS (Keychain) grava com service `gemini` e username `antigravity` sem
-/// target explícito. Testamos ambas as formas para compatibilidade cross-platform.
-/// Apenas o access token é mantido em memória durante a requisição; nunca
-/// persistimos nem registramos o segredo.
+/// Tries the Windows Credential Manager target first, then the service + user entry used on Linux.
 fn discover_access_token() -> Option<String> {
-    // 1. Target literal `gemini:antigravity` (necessário no Windows Credential Manager)
+    // 1. Literal `gemini:antigravity` target (required by the Windows Credential Manager)
     if let Ok(entry) =
         keyring::Entry::new_with_target("gemini:antigravity", "gemini", "antigravity")
     {
@@ -84,7 +79,7 @@ fn discover_access_token() -> Option<String> {
         }
     }
 
-    // 2. Entrada padrão service + user (Linux Secret Service / macOS Keychain)
+    // 2. Standard service + user entry (Linux Secret Service)
     if let Ok(entry) = keyring::Entry::new("gemini", "antigravity") {
         if let Some(token) = extract_token_from_entry(&entry) {
             return Some(token);

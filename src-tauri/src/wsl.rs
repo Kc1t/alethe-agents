@@ -176,15 +176,13 @@ fn query_installed_distros() -> Vec<String> {
 
 #[cfg(windows)]
 fn query_installed_distros() -> Vec<String> {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-    let Ok(output) = std::process::Command::new("wsl.exe")
+    let mut command = std::process::Command::new("wsl.exe");
+    command
         .args(["-l", "-q"])
         .env("WSL_UTF8", "1")
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-    else {
+        .stdin(std::process::Stdio::null());
+    crate::git_control::hide_console(&mut command);
+    let Ok(output) = command.output() else {
         return Vec::new();
     };
 
@@ -386,16 +384,15 @@ pub(crate) struct WslOutput {
 #[cfg(windows)]
 pub(crate) fn wsl_output(distro: &str, args: &[String], timeout: Duration) -> Option<WslOutput> {
     use std::io::Read;
-    use std::os::windows::process::CommandExt;
     use std::process::Stdio;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-    let mut child = std::process::Command::new("wsl.exe")
+    let mut command = std::process::Command::new("wsl.exe");
+    crate::git_control::hide_console(&mut command);
+    let mut child = command
         .arg("-d")
         .arg(distro)
         .args(args)
         .env("WSL_UTF8", "1")
-        .creation_flags(CREATE_NO_WINDOW)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

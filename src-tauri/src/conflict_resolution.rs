@@ -22,6 +22,7 @@
 //! doesn't contaminate the merge commit; the prompt lives inside (the agent
 //! needs to read it), but it's removed before the commit.
 
+use crate::provider_common::run_blocking;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -156,9 +157,10 @@ pub async fn merge_prepare(
     target: String,
     project_id: Option<String>,
 ) -> Result<ConflictEnv, String> {
-    tokio::task::spawn_blocking(move || merge_prepare_inner(repo, source, target, project_id))
-        .await
-        .map_err(|error| format!("merge_prepare: blocking task failed: {error}"))?
+    run_blocking("merge_prepare", move || {
+        merge_prepare_inner(repo, source, target, project_id)
+    })
+    .await
 }
 
 pub(crate) fn merge_prepare_inner(
@@ -269,7 +271,7 @@ pub async fn merge_finalize(
     health_check_command: Option<String>,
     health_check_path: Option<String>,
 ) -> Result<MergeOutcome, String> {
-    tokio::task::spawn_blocking(move || {
+    run_blocking("merge_finalize", move || {
         merge_finalize_inner(
             repo,
             env_id,
@@ -279,7 +281,6 @@ pub async fn merge_finalize(
         )
     })
     .await
-    .map_err(|error| format!("merge_finalize: blocking task failed: {error}"))?
 }
 
 /// Result of `validate_and_stage`: either it's blocked (with a `MergeOutcome`
@@ -378,9 +379,10 @@ pub async fn merge_validate(
     env_id: String,
     validation_commands: Vec<String>,
 ) -> Result<MergeOutcome, String> {
-    tokio::task::spawn_blocking(move || merge_validate_inner(repo, env_id, validation_commands))
-        .await
-        .map_err(|error| format!("merge_validate: blocking task failed: {error}"))?
+    run_blocking("merge_validate", move || {
+        merge_validate_inner(repo, env_id, validation_commands)
+    })
+    .await
 }
 
 pub(crate) fn merge_validate_inner(
@@ -631,9 +633,10 @@ fn safe_abort(env: &Path, args: &[&str]) -> Result<(), String> {
 /// treats it as `TerminalError`.
 #[tauri::command]
 pub async fn merge_preflight_abort(repo: String, env_id: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || merge_preflight_abort_inner(repo, env_id))
-        .await
-        .map_err(|error| format!("merge_preflight_abort: blocking task failed: {error}"))?
+    run_blocking("merge_preflight_abort", move || {
+        merge_preflight_abort_inner(repo, env_id)
+    })
+    .await
 }
 
 pub(crate) fn merge_preflight_abort_inner(repo: String, env_id: String) -> Result<(), String> {
@@ -670,9 +673,10 @@ pub async fn merge_rebase_onto_target(
     repo: String,
     env_id: String,
 ) -> Result<MergeOutcome, String> {
-    tokio::task::spawn_blocking(move || merge_rebase_onto_target_inner(repo, env_id))
-        .await
-        .map_err(|error| format!("merge_rebase_onto_target: blocking task failed: {error}"))?
+    run_blocking("merge_rebase_onto_target", move || {
+        merge_rebase_onto_target_inner(repo, env_id)
+    })
+    .await
 }
 
 pub(crate) fn merge_rebase_onto_target_inner(
@@ -769,9 +773,10 @@ pub async fn merge_force_cleanup(
     repo: String,
     env_id: String,
 ) -> Result<ForceCleanupResult, String> {
-    tokio::task::spawn_blocking(move || merge_force_cleanup_inner(repo, env_id))
-        .await
-        .map_err(|error| format!("merge_force_cleanup: blocking task failed: {error}"))?
+    run_blocking("merge_force_cleanup", move || {
+        merge_force_cleanup_inner(repo, env_id)
+    })
+    .await
 }
 
 pub(crate) fn merge_force_cleanup_inner(
@@ -807,9 +812,7 @@ pub(crate) fn merge_force_cleanup_inner(
 /// Destroys the ephemeral environment without integrating anything.
 #[tauri::command]
 pub async fn merge_abort(repo: String, env_id: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || merge_abort_inner(repo, env_id))
-        .await
-        .map_err(|error| format!("merge_abort: blocking task failed: {error}"))?
+    run_blocking("merge_abort", move || merge_abort_inner(repo, env_id)).await
 }
 
 pub(crate) fn merge_abort_inner(repo: String, env_id: String) -> Result<(), String> {
