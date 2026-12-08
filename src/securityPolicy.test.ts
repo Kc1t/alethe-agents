@@ -164,7 +164,8 @@ describe('production renderer security policy', () => {
       'notification:allow-request-permission',
       'notification:allow-notify',
       'updater:allow-check',
-      'updater:allow-download-and-install',
+      'updater:allow-download',
+      'updater:allow-install',
       'process:allow-restart',
     ])
     expect(capability.permissions).not.toContain('core:default')

@@ -7,7 +7,7 @@ import { downloadRelease, installDownloadedRelease } from './tauri/releases'
 export type UpdateInfo = {
   version: string
   currentVersion: string
-  /** Release notes (corpo do `latest.json`), se houver. */
+  // Release notes from the `latest.json` body, when present
   notes: string | null
 
   date: string | null
