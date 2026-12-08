@@ -1260,16 +1260,11 @@ export const zhCN: Record<MessageKey, string> = {
     'Windows 上更流畅：终端使用 GPU 渲染，代理工作时窗口重绘大幅减少，空闲 CPU 降低约三分之一。',
   'whatsNew.v177.note2':
     '启动更快：后台维护在窗口打开后运行，图表渲染器和不常用的对话框仅在需要时加载。',
-  'whatsNew.v177.note3':
-    '关闭终端几乎瞬间完成，打开 PR 或差异不再卡住窗口。',
-  'whatsNew.v177.note4':
-    '“有可用更新”按钮可以再次安装更新。',
-  'whatsNew.v177.note5':
-    '使用 GitHub 登录 Alethe Cloud 已恢复正常。',
-  'whatsNew.v177.note6':
-    '低内存缓解功能已恢复，Windows 上不再闪现控制台窗口。',
-  'whatsNew.v177.note7':
-    'macOS 现在有独立的原生应用：Alethe for macOS。',
+  'whatsNew.v177.note3': '关闭终端几乎瞬间完成，打开 PR 或差异不再卡住窗口。',
+  'whatsNew.v177.note4': '“有可用更新”按钮可以再次安装更新。',
+  'whatsNew.v177.note5': '使用 GitHub 登录 Alethe Cloud 已恢复正常。',
+  'whatsNew.v177.note6': '低内存缓解功能已恢复，Windows 上不再闪现控制台窗口。',
+  'whatsNew.v177.note7': 'macOS 现在有独立的原生应用：Alethe for macOS。',
   'whatsNew.v176.note1':
     'Windows 和 Linux 的标题栏：窗口变窄或右侧边栏关闭时，最小化、最大化和关闭按钮不再被截断；放不下的状态标签会整个隐藏，而不是只显示一半。',
   'whatsNew.v175.note1':

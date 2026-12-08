@@ -79,10 +79,9 @@ describe('useNodeCostPolling', () => {
   })
 
   it('does not restart when only the node array identity changes', () => {
-    const { rerender, unmount } = renderHook(
-      ({ nodes }) => useNodeCostPolling(nodes),
-      { initialProps: { nodes: [{ id: 'a', transcriptPath: '/a.jsonl' }] } },
-    )
+    const { rerender, unmount } = renderHook(({ nodes }) => useNodeCostPolling(nodes), {
+      initialProps: { nodes: [{ id: 'a', transcriptPath: '/a.jsonl' }] },
+    })
     rerender({ nodes: [{ id: 'a', transcriptPath: '/a.jsonl' }] })
     expect(getTranscriptCost).toHaveBeenCalledTimes(1)
     unmount()

@@ -665,7 +665,10 @@ describe('projects file migration chain', () => {
         version,
         groups: [{ id: 'g1', name: 'Group', color: '#abcdef', projectIds: [] }],
         projects: [],
-        todos: [{ id: 'todo', title: ' Ship ', completed: false }, { id: '', title: 'bad' }],
+        todos: [
+          { id: 'todo', title: ' Ship ', completed: false },
+          { id: '', title: 'bad' },
+        ],
       })
 
       expect(migrated.version).toBe(9)

@@ -42,7 +42,10 @@ import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
 import type { Project, Theme } from '../../lib/types'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
 import { useNodeCostPolling, useNodeCostStore } from '../../stores/nodeCostStore'
-import { retainOrchestratorFeed, useOrchestratorFeedStore } from '../../stores/orchestratorFeedStore'
+import {
+  retainOrchestratorFeed,
+  useOrchestratorFeedStore,
+} from '../../stores/orchestratorFeedStore'
 import { selectActiveProject, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentGlyph, formatElapsed } from '../OrchestratorPane/nodeFormat'
@@ -432,10 +435,7 @@ function AgentJobRow({ job, theme, onOpenBoard }: AgentJobRowProps) {
   const [acting, setActing] = useState(false)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const live = LIVE_STATUSES.has(job.status)
-  const liveSeconds = useLiveSeconds(
-    TIMELESS_STATUSES.has(job.status) ? null : job.seconds,
-    live,
-  )
+  const liveSeconds = useLiveSeconds(TIMELESS_STATUSES.has(job.status) ? null : job.seconds, live)
   const elapsed = formatElapsed(liveSeconds)
   const model = job.native ? t('agentsPanel.subagent') : job.model
   const details = job.native

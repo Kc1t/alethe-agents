@@ -97,7 +97,6 @@ describe('diagnostic: non-interactive OpenCode click', () => {
       cy,
     )
 
-     
     console.log(
       '\n>>> DIAGNOSTIC elementFromPoint(%d, %d):\n%s\n',
       cx,

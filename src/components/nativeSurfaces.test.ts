@@ -7,9 +7,7 @@ import { describe, expect, it } from 'vitest'
 // therefore has to solve the same two problems: what part of the pane is actually on screen, and
 // what is covering it. They drifted apart once — one clipped nothing and had its own, narrower
 // idea of an overlay — and the browser overflowed its pane on Linux as a result.
-const SURFACES = [
-  'src/components/WebPane/PrivateBrowserSurface.tsx',
-]
+const SURFACES = ['src/components/WebPane/PrivateBrowserSurface.tsx']
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 

@@ -98,16 +98,24 @@ const AuditModal = lazy(() =>
   import('./components/modals/AuditModal').then((module) => ({ default: module.AuditModal })),
 )
 const FsBrowserModal = lazy(() =>
-  import('./components/modals/FsBrowserModal').then((module) => ({ default: module.FsBrowserModal })),
+  import('./components/modals/FsBrowserModal').then((module) => ({
+    default: module.FsBrowserModal,
+  })),
 )
 const PluginMarketplaceModal = lazy(() =>
-  import('./components/modals/PluginMarketplaceModal').then((module) => ({ default: module.PluginMarketplaceModal })),
+  import('./components/modals/PluginMarketplaceModal').then((module) => ({
+    default: module.PluginMarketplaceModal,
+  })),
 )
 const PreferencesModal = lazy(() =>
-  import('./components/modals/PreferencesModal').then((module) => ({ default: module.PreferencesModal })),
+  import('./components/modals/PreferencesModal').then((module) => ({
+    default: module.PreferencesModal,
+  })),
 )
 const RemoteControlModal = lazy(() =>
-  import('./components/modals/RemoteControlModal').then((module) => ({ default: module.RemoteControlModal })),
+  import('./components/modals/RemoteControlModal').then((module) => ({
+    default: module.RemoteControlModal,
+  })),
 )
 const SyncModal = lazy(() =>
   import('./components/modals/SyncModal').then((module) => ({ default: module.SyncModal })),

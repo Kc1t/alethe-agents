@@ -1483,14 +1483,11 @@ export const en = {
     'Faster startup: background housekeeping runs after the window opens, and the diagram renderer and rare dialogs load only when needed.',
   'whatsNew.v177.note3':
     'Closing a terminal is near instant, and opening PRs or diffs no longer freezes the window.',
-  'whatsNew.v177.note4':
-    'The "Update available" button installs updates again.',
-  'whatsNew.v177.note5':
-    'Signing in to Alethe Cloud with GitHub works again.',
+  'whatsNew.v177.note4': 'The "Update available" button installs updates again.',
+  'whatsNew.v177.note5': 'Signing in to Alethe Cloud with GitHub works again.',
   'whatsNew.v177.note6':
     'Low-memory relief works again, and console windows no longer flash on Windows.',
-  'whatsNew.v177.note7':
-    'macOS now has its own native app: Alethe for macOS.',
+  'whatsNew.v177.note7': 'macOS now has its own native app: Alethe for macOS.',
   'whatsNew.v176.note1':
     'Title bar on Windows and Linux: minimize, maximize and close no longer get cut off when the window is narrow or the right sidebar is closed; pills that do not fit hide whole instead of being cut in half.',
   'whatsNew.v175.note1':

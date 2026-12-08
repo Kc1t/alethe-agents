@@ -150,7 +150,10 @@ export function createTerminalsSlice({
               worktreeAgentId: agentId,
             })
           } catch (error) {
-            console.warn('[projectsStore] autoWorktree failed; falling back to a plain terminal:', error)
+            console.warn(
+              '[projectsStore] autoWorktree failed; falling back to a plain terminal:',
+              error,
+            )
             useUiStore.getState().pushToast({
               title: t('term.autoIsolationFailedTitle'),
               body: t('term.autoIsolationFailedBody', { error: String(error).slice(0, 200) }),

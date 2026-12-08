@@ -1513,14 +1513,11 @@ export const ptBR: Record<MessageKey, string> = {
     'Inicialização mais rápida: a manutenção em segundo plano roda depois que a janela abre, e o renderizador de diagramas e os diálogos raros só carregam quando usados.',
   'whatsNew.v177.note3':
     'Fechar um terminal é quase instantâneo, e abrir PRs ou diffs não trava mais a janela.',
-  'whatsNew.v177.note4':
-    'O botão "Atualização disponível" volta a instalar as atualizações.',
-  'whatsNew.v177.note5':
-    'O login no Alethe Cloud com GitHub voltou a funcionar.',
+  'whatsNew.v177.note4': 'O botão "Atualização disponível" volta a instalar as atualizações.',
+  'whatsNew.v177.note5': 'O login no Alethe Cloud com GitHub voltou a funcionar.',
   'whatsNew.v177.note6':
     'O alívio de pouca memória voltou a funcionar, e janelas de console não piscam mais no Windows.',
-  'whatsNew.v177.note7':
-    'O macOS agora tem um app nativo próprio: Alethe for macOS.',
+  'whatsNew.v177.note7': 'O macOS agora tem um app nativo próprio: Alethe for macOS.',
   'whatsNew.v176.note1':
     'Barra de título no Windows e no Linux: minimizar, maximizar e fechar não são mais cortados com a janela estreita ou a barra lateral direita fechada; os indicadores que não cabem somem inteiros, em vez de aparecer pela metade.',
   'whatsNew.v175.note1':

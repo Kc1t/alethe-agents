@@ -37,7 +37,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('vite/preload-helper')) return 'preload'
-          if (/node_modules[\/](@xterm[\/](xterm|addon-fit|addon-search))[\/]/.test(id)) return 'xterm'
+          if (/node_modules[\/](@xterm[\/](xterm|addon-fit|addon-search))[\/]/.test(id))
+            return 'xterm'
           if (/node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) return 'react'
           if (/node_modules[\/]cytoscape[\/]/.test(id)) return 'cytoscape'
           if (/node_modules[\/](react-markdown|remark-gfm)[\/]/.test(id)) return 'markdown'

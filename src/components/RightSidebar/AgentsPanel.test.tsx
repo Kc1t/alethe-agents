@@ -261,9 +261,7 @@ describe('AgentsPanel', () => {
 
   it('clears finished agents and resumes an interrupted one', async () => {
     vi.mocked(orchestratorJobs).mockResolvedValue(
-      snapshot([
-        job({ id: 'job-2', spec: 'Old work', status: 'interrupted', seconds: 7_000_000 }),
-      ]),
+      snapshot([job({ id: 'job-2', spec: 'Old work', status: 'interrupted', seconds: 7_000_000 })]),
     )
     render(<AgentsPanel />)
     const card = (await screen.findByText('Old work')).closest('article')
