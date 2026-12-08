@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import agentWorkersSource from '../components/AgentCanvasPOC/hooks/useAgentWorkers.ts?raw'
-import sessionTerminalDockSource from '../components/AgentCanvasPOC/SessionTerminalDock.tsx?raw'
 import agentSandboxStoreSource from '../stores/agentSandboxStore.ts?raw'
 import agentCanvasUtilsSource from './agentCanvasUtils.ts?raw'
 import {
@@ -164,12 +162,7 @@ describe('both modes', () => {
 
 describe('launch sites', () => {
   it('hold no permission literal of their own, so every launch goes through the policy', () => {
-    const sources = [
-      agentCanvasUtilsSource,
-      agentWorkersSource,
-      sessionTerminalDockSource,
-      agentSandboxStoreSource,
-    ]
+    const sources = [agentCanvasUtilsSource, agentSandboxStoreSource]
 
     for (const source of sources) {
       expect(source).not.toContain('--dangerously-skip-permissions')

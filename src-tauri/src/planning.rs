@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::git_control::{checked_output, git_command};
 
@@ -54,7 +54,6 @@ pub fn start_gsd_watcher_core(
                 return;
             }
 
-            // Publica no EventBus com correlation_id usando nanoid!()
             let correlation_id = format!("gsd-{}", nanoid!());
             crate::event_bus::publish_event_simple(
                 "PlanningUpdated",
@@ -104,15 +103,10 @@ pub fn stop_gsd_watcher_core(
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
-// RFC-005 — Auditoria do planejamento (versionamento de tarefas via Git).
-//
-
-// ---------------------------------------------------------------------------
+// RFC-005: planning audit (task versioning through Git).
 
 const PLANNING_DIR: &str = ".planning";
-/// Separadores ASCII (unit/record) no pretty-format do git log — imunes a
-/// mensagens de commit com caracteres "normais".
+/// ASCII unit/record separators in git log's pretty-format, immune to ordinary commit messages.
 const FIELD_SEP: char = '\u{1f}';
 const RECORD_SEP: char = '\u{1e}';
 
@@ -281,7 +275,7 @@ pub fn start_planning_autocommit_loop() {
                 continue;
             };
             let my_generation = {
-                let mut map = generations.lock().unwrap();
+                let mut map = generations.lock().unwrap_or_else(PoisonError::into_inner);
                 let entry = map.entry(planning_dir.clone()).or_insert(0);
                 *entry += 1;
                 *entry
@@ -293,7 +287,7 @@ pub fn start_planning_autocommit_loop() {
 
                 let latest = generations
                     .lock()
-                    .unwrap()
+                    .unwrap_or_else(PoisonError::into_inner)
                     .get(&planning_dir)
                     .copied()
                     .unwrap_or(0);
@@ -304,7 +298,7 @@ pub fn start_planning_autocommit_loop() {
                     return;
                 };
                 if let Err(error) = audit_record(&root, None, Some("auto-commit"), project_id) {
-                    eprintln!("[planning] auto-commit falhou: {error}");
+                    eprintln!("[planning] auto-commit failed: {error}");
                 }
             });
         }
@@ -426,148 +420,6 @@ fn extract_plan_title(path: &Path) -> Option<String> {
         }
     }
     None
-}
-
-#[tauri::command]
-pub fn save_project_plan(
-    repo_path: String,
-    project_id: String,
-    terminal_id: Option<String>,
-    filename: String,
-    content: String,
-) -> Result<PlanItem, String> {
-    let repo_root = Path::new(&repo_path);
-    let mut target_dir = repo_root.join(".alethe").join("plans");
-    if let Some(ref tid) = terminal_id {
-        target_dir = target_dir.join(tid);
-    }
-    std::fs::create_dir_all(&target_dir).map_err(|e| format!("failed to create plan dir: {e}"))?;
-
-    let file_stem = if filename.is_empty() {
-        format!("plan_{}", crate::provider_common::now_ms())
-    } else {
-        filename
-            .strip_suffix(".md")
-            .unwrap_or(&filename)
-            .to_string()
-    };
-
-    let target_file = target_dir.join(format!("{file_stem}.md"));
-    std::fs::write(&target_file, &content).map_err(|e| format!("failed to write plan: {e}"))?;
-
-    let title = extract_plan_title(&target_file).unwrap_or_else(|| file_stem.clone());
-    let relative_path = target_file
-        .strip_prefix(repo_root)
-        .unwrap_or(&target_file)
-        .to_string_lossy()
-        .replace('\\', "/");
-    let now = crate::provider_common::now_ms();
-
-    Ok(PlanItem {
-        id: file_stem,
-        project_id,
-        terminal_id,
-        title,
-        file_path: target_file.to_string_lossy().to_string(),
-        relative_path,
-        created_at_ms: now,
-        modified_at_ms: now,
-        content: Some(content),
-    })
-}
-
-#[tauri::command]
-pub fn patch_project_plan(
-    file_path: String,
-    target_content: String,
-    replacement_content: String,
-) -> Result<PlanItem, String> {
-    let path = Path::new(&file_path);
-    if !path.is_file() {
-        return Err(format!("plan file not found: {file_path}"));
-    }
-    let current = std::fs::read_to_string(path).map_err(|e| format!("read failed: {e}"))?;
-    if !current.contains(&target_content) {
-        return Err("target content to replace was not found in the plan".to_string());
-    }
-    let updated = current.replacen(&target_content, &replacement_content, 1);
-    std::fs::write(path, &updated).map_err(|e| format!("write failed: {e}"))?;
-
-    let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
-    let modified_at_ms = metadata
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or_else(crate::provider_common::now_ms);
-
-    let stem = path
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "Plan".to_string());
-    let title = extract_plan_title(path).unwrap_or_else(|| stem.clone());
-
-    Ok(PlanItem {
-        id: stem,
-        project_id: "".to_string(),
-        terminal_id: None,
-        title,
-        file_path: path.to_string_lossy().to_string(),
-        relative_path: path.to_string_lossy().to_string(),
-        created_at_ms: modified_at_ms,
-        modified_at_ms,
-        content: Some(updated),
-    })
-}
-
-#[tauri::command]
-pub fn append_plan_diagram(
-    file_path: String,
-    title: String,
-    mermaid_code: String,
-) -> Result<PlanItem, String> {
-    let path = Path::new(&file_path);
-    if !path.is_file() {
-        return Err(format!("plan file not found: {file_path}"));
-    }
-    let current = std::fs::read_to_string(path).map_err(|e| format!("read failed: {e}"))?;
-    let diagram_block = format!(
-        "\n\n### {}\n\n```mermaid\n{}\n```\n",
-        if title.is_empty() {
-            "Architecture Diagram"
-        } else {
-            &title
-        },
-        mermaid_code.trim()
-    );
-    let updated = format!("{}{}", current.trim_end(), diagram_block);
-    std::fs::write(path, &updated).map_err(|e| format!("write failed: {e}"))?;
-
-    let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
-    let modified_at_ms = metadata
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or_else(crate::provider_common::now_ms);
-
-    let stem = path
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "Plan".to_string());
-    let title = extract_plan_title(path).unwrap_or_else(|| stem.clone());
-
-    Ok(PlanItem {
-        id: stem,
-        project_id: "".to_string(),
-        terminal_id: None,
-        title,
-        file_path: path.to_string_lossy().to_string(),
-        relative_path: path.to_string_lossy().to_string(),
-        created_at_ms: modified_at_ms,
-        modified_at_ms,
-        content: Some(updated),
-    })
 }
 
 #[cfg(test)]
