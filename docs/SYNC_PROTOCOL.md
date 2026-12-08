@@ -10,7 +10,7 @@ machine id).
 
 ## Server
 
-- Release builds: `https://cloud.kc1t.com`. Debug builds: `http://127.0.0.1:8790` (`wrangler dev`).
+- Release builds: `https://alethe-cloud.endman987.workers.dev`. Debug builds: `http://127.0.0.1:8790` (`wrangler dev`).
 - `ALETHE_SYNC_SERVER` overrides the URL at runtime; `ALETHE_SYNC_SERVER_URL` at compile time.
 - JSON everywhere. Errors are `{ "error": "<code>" }` with the HTTP status below.
 

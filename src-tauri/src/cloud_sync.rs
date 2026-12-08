@@ -17,12 +17,19 @@ const GITHUB_DEVICE_CODE_URL: &str = "https://github.com/login/device/code";
 const GITHUB_ACCESS_TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
 const DEVICE_GRANT_TYPE: &str = "urn:ietf:params:oauth:grant-type:device_code";
 const DEV_SERVER_URL: &str = "http://127.0.0.1:8790";
-const PRODUCTION_SERVER_URL: &str = "https://cloud.kc1t.com";
+const PRODUCTION_SERVER_URL: &str = "https://alethe-cloud.endman987.workers.dev";
 const DEFAULT_GITHUB_CLIENT_ID: &str = "Ov23liE8HEZvJ3LGIbIp";
 const CONFIG_FILE: &str = "cloud_sync.json";
 const STATE_FILE: &str = "sync-state.json";
 const MACHINE_ID_FILE: &str = "machine-id";
-const SCOPES: &[&str] = &["settings", "projects", "tooling", "workspace", "stats", "vault"];
+const SCOPES: &[&str] = &[
+    "settings",
+    "projects",
+    "tooling",
+    "workspace",
+    "stats",
+    "vault",
+];
 
 fn compiled_server_url() -> &'static str {
     match option_env!("ALETHE_SYNC_SERVER_URL") {
@@ -311,7 +318,11 @@ pub async fn cloud_sync_device_start() -> Result<CloudDeviceStart, String> {
     })
 }
 
-async fn poll_github_token(device_code: &str, interval: u64, expires_in: u64) -> Result<String, String> {
+async fn poll_github_token(
+    device_code: &str,
+    interval: u64,
+    expires_in: u64,
+) -> Result<String, String> {
     let mut wait = interval.max(5);
     let deadline = now_ms() + expires_in.min(900) * 1000;
     loop {
@@ -498,10 +509,17 @@ pub async fn cloud_sync_revisions(app: AppHandle, scope: String) -> Result<Value
 }
 
 #[tauri::command]
-pub async fn cloud_sync_revision(app: AppHandle, scope: String, version: u64) -> Result<Value, String> {
+pub async fn cloud_sync_revision(
+    app: AppHandle,
+    scope: String,
+    version: u64,
+) -> Result<Value, String> {
     validate_scope(&scope)?;
     let mut session = load_session(&app)?;
-    let request = http().get(format!("{}/v1/sync/{scope}/revisions/{version}", server_url()));
+    let request = http().get(format!(
+        "{}/v1/sync/{scope}/revisions/{version}",
+        server_url()
+    ));
     let resp = send(&mut session, request).await?;
     into_json(resp).await
 }
@@ -516,7 +534,11 @@ pub async fn cloud_sync_devices(app: AppHandle) -> Result<Value, String> {
 
 #[tauri::command]
 pub async fn cloud_sync_revoke_device(app: AppHandle, device_id: String) -> Result<(), String> {
-    if device_id.is_empty() || !device_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+    if device_id.is_empty()
+        || !device_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
         return Err("invalid_device".to_string());
     }
     let mut session = load_session(&app)?;
@@ -673,17 +695,32 @@ mod tests {
     struct MemoryStore(RefCell<HashMap<String, String>>);
 
     impl SecretStore for MemoryStore {
-        fn get(&self, profile_id: &str, kind: SecretKind) -> Result<Option<String>, SecureStoreError> {
-            Ok(self.0.borrow().get(&format!("{profile_id}:{kind:?}")).cloned())
+        fn get(
+            &self,
+            profile_id: &str,
+            kind: SecretKind,
+        ) -> Result<Option<String>, SecureStoreError> {
+            Ok(self
+                .0
+                .borrow()
+                .get(&format!("{profile_id}:{kind:?}"))
+                .cloned())
         }
-        fn set(&self, profile_id: &str, kind: SecretKind, value: &str) -> Result<(), SecureStoreError> {
+        fn set(
+            &self,
+            profile_id: &str,
+            kind: SecretKind,
+            value: &str,
+        ) -> Result<(), SecureStoreError> {
             self.0
                 .borrow_mut()
                 .insert(format!("{profile_id}:{kind:?}"), value.to_string());
             Ok(())
         }
         fn delete(&self, profile_id: &str, kind: SecretKind) -> Result<(), SecureStoreError> {
-            self.0.borrow_mut().remove(&format!("{profile_id}:{kind:?}"));
+            self.0
+                .borrow_mut()
+                .remove(&format!("{profile_id}:{kind:?}"));
             Ok(())
         }
     }
@@ -708,7 +745,10 @@ mod tests {
         assert_eq!(token.as_deref(), Some("jwt-123"));
         assert_eq!(cfg.login.as_deref(), Some("kc1t"));
         assert_eq!(
-            store.get("default", SecretKind::CloudSyncToken).unwrap().as_deref(),
+            store
+                .get("default", SecretKind::CloudSyncToken)
+                .unwrap()
+                .as_deref(),
             Some("jwt-123")
         );
         let rewritten = fs::read_to_string(dir.join(CONFIG_FILE)).unwrap();
@@ -726,7 +766,9 @@ mod tests {
 
         let (_, token) = load_session_at(&dir, "p1", &store).unwrap();
         assert_eq!(token.as_deref(), Some("new"));
-        assert!(!fs::read_to_string(dir.join(CONFIG_FILE)).unwrap().contains("old"));
+        assert!(!fs::read_to_string(dir.join(CONFIG_FILE))
+            .unwrap()
+            .contains("old"));
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -760,11 +802,17 @@ mod tests {
         let work = profile("work", "Work");
         assert_eq!(
             machine_for_profile("abc", "DESKTOP", Some(&default)),
-            CloudMachine { id: "abc".into(), name: "DESKTOP".into() }
+            CloudMachine {
+                id: "abc".into(),
+                name: "DESKTOP".into()
+            }
         );
         assert_eq!(
             machine_for_profile("abc", "DESKTOP", Some(&work)),
-            CloudMachine { id: "abc:work".into(), name: "DESKTOP · Work".into() }
+            CloudMachine {
+                id: "abc:work".into(),
+                name: "DESKTOP · Work".into()
+            }
         );
     }
 
@@ -782,7 +830,10 @@ mod tests {
         assert_eq!(error_code(402, Some("profile_limit")), "profile_limit");
         assert_eq!(error_code(413, None), "payload_too_large");
         assert_eq!(error_code(429, Some("rate_limited")), "rate_limited");
-        assert_eq!(error_code(500, Some("internal_error")), "server_error:internal_error");
+        assert_eq!(
+            error_code(500, Some("internal_error")),
+            "server_error:internal_error"
+        );
         assert_eq!(error_code(502, None), "server returned 502");
     }
 
