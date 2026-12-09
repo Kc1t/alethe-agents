@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(pty): reject an unusable requested working directory
+  - Files: `src-tauri/src/pty.rs`, `src-tauri/src/wsl.rs`, `src/components/XTermView/useXtermSession.ts`, `TerminalRegistry.swift`
+  - Mac port: validate the requested CWD before ending the existing session or clearing its scrollback, so a failed restart preserves the current session.
+
 - `skip` (Windows and Linux title bar only) · `ui` · `e263d536` fix(titlebar): keep the window buttons visible at any width on Windows and Linux
   - Files: `src/components/TitleBar/TitleBar.module.css`
 - `skip` (macOS removed from this repo; the Swift app is the Mac product) · `platform` · chore: remove macOS from the Tauri app

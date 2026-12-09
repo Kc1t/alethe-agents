@@ -10,6 +10,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Fixed
+
+- PTY sessions now report an error when a requested project folder is unavailable instead of
+  starting in the user's home directory.
+
 ## [1.7.7] — 2026-12-08
 
 ### Removed

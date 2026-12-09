@@ -433,6 +433,9 @@ export const ptBR: Record<MessageKey, string> = {
   'xterm.exitedImmediately': '{agent} encerrou imediatamente (código {code}).',
   'xterm.exitedImmediatelyHint':
     'Verifique a instalação do CLI ou configure o caminho nas Preferências.',
+  'xterm.cwdUnavailableTitle': 'Pasta do projeto indisponível',
+  'xterm.cwdUnavailableBody':
+    'A sessão não foi iniciada porque o Alethe não consegue usar {path}. Confira se a pasta existe, é um diretório e está acessível.',
   'recentChats.title': 'Chats recentes',
   'recentChats.unrestricted': 'Modo irrestrito',
   'recentChats.openInNewPane': 'Novo pane',
