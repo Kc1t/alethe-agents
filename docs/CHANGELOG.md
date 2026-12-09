@@ -10,6 +10,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- OpenCode Go appears in the AI usage panel and the topbar: the 5-hour, weekly and monthly
+  allowances with the reset countdown, read from opencode.ai with the key the OpenCode CLI already
+  stores. Low and spent windows raise the same warnings as the other providers; the key itself is
+  never shown, logged or sent anywhere else.
+
 ## [1.7.7] — 2026-12-08
 
 ### Removed

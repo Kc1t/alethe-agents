@@ -34,13 +34,15 @@ import { getCachedCodexUsage } from '../../lib/codexUsageCache'
 import { useT } from '../../lib/i18n'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { observeClaudeReset, observeCodexReset } from '../../lib/limitResetWatch'
+import { openCodeGoWindowLabelKey, openCodeGoWorstWindow } from '../../lib/opencodeGoAlerts'
+import { getCachedOpenCodeGoUsage } from '../../lib/opencodeGoUsageCache'
 import { formatUsd, openRouterAlertLevel } from '../../lib/openrouterAlerts'
 import { codexHeadlineWindow, hasCodexWindow, killPty, remoteControlInfo } from '../../lib/tauri'
 import { useSidebarViews } from '../../lib/viewPlacement'
 import { usePomodoroStore } from '../../stores/pomodoroStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
+import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon, OpenCodeIcon } from '../icons/AgentIcons'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { NotificationHistory } from './NotificationHistory'
 import styles from './TitleBar.module.css'
@@ -279,6 +281,8 @@ export function TitleBar() {
   const setAntigravityUsage = useUiStore((s) => s.setAntigravityUsage)
   const kimiUsage = useUiStore((s) => s.kimiUsage)
   const setKimiUsage = useUiStore((s) => s.setKimiUsage)
+  const openCodeGoUsage = useUiStore((s) => s.openCodeGoUsage)
+  const setOpenCodeGoUsage = useUiStore((s) => s.setOpenCodeGoUsage)
   const openModal = useUiStore((s) => s.openModal_)
   const workspaceTabs = useProjectsStore((s) => s.workspace.tabs)
   const activeWorkspaceTabId = useProjectsStore((s) => s.workspace.activeTabId)
@@ -410,6 +414,20 @@ export function TitleBar() {
     },
     60_000,
     usageAccess.kimi,
+  )
+
+  usePolling(
+    async (isCancelled) => {
+      if (!activeRef.current) return
+      try {
+        const usage = await getCachedOpenCodeGoUsage()
+        if (!isCancelled()) setOpenCodeGoUsage(usage)
+      } catch {
+        if (!isCancelled()) setOpenCodeGoUsage(null)
+      }
+    },
+    60_000,
+    usageAccess['opencode-go'],
   )
 
   const win = getCurrentWindow()
@@ -922,6 +940,48 @@ export function TitleBar() {
                     ))
                   ) : (
                     <div className={styles.usagePopoverMain}>{t('widget.kimiUsageHint')}</div>
+                  )}
+                </div>
+              </div>
+            ) : null}
+            {preferences.topbarShowOpenCodeGoUsage && usageAccess['opencode-go'] ? (
+              <div className={styles.usageWidget}>
+                <button
+                  type="button"
+                  className={styles.usagePill}
+                  style={{ '--pill-color': 'var(--agent-opencode)' } as React.CSSProperties}
+                  onClick={() => openModal('aiUsage')}
+                  title={t('ui.titlebar.itemOpenCodeGo')}
+                  aria-label={t('ui.titlebar.itemOpenCodeGo')}
+                >
+                  <OpenCodeIcon size={13} theme={preferences.uiTheme} />
+                  <span>
+                    {openCodeGoUsage?.status === 'ready' && openCodeGoWorstWindow(openCodeGoUsage)
+                      ? formatPct(openCodeGoWorstWindow(openCodeGoUsage)!.percent)
+                      : '—'}
+                  </span>
+                </button>
+                <div className={styles.usagePopover} role="tooltip">
+                  <div className={styles.usagePopoverTitle}>{t('ui.titlebar.itemOpenCodeGo')}</div>
+                  {openCodeGoUsage?.status === 'ready' ? (
+                    <>
+                      {openCodeGoUsage.windows.map((window) => (
+                        <div className={styles.usagePopoverLine} key={window.id}>
+                          <span>{t(openCodeGoWindowLabelKey(window.id))}</span>
+                          <strong>
+                            {formatPct(window.percent)} · {formatResetTime(window.resets_at)}
+                          </strong>
+                        </div>
+                      ))}
+                      <div className={styles.usagePopoverFooter}>
+                        {t('widget.statusLabel')} ·{' '}
+                        {openCodeGoUsage.rate_limited
+                          ? t('widget.statusLimited')
+                          : t('widget.statusOk')}
+                      </div>
+                    </>
+                  ) : (
+                    <div className={styles.usagePopoverMain}>{t('openCodeGo.pillHint')}</div>
                   )}
                 </div>
               </div>

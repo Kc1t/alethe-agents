@@ -7,6 +7,8 @@ import { getCachedCodexUsage } from '../../lib/codexUsageCache'
 import { getLocale, translate, useT } from '../../lib/i18n'
 import type { MessageKey } from '../../lib/i18n/messages/en'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
+import { openCodeGoWindowLabelKey, openCodeGoWorstWindow } from '../../lib/opencodeGoAlerts'
+import { getCachedOpenCodeGoUsage } from '../../lib/opencodeGoUsageCache'
 import { formatUsd } from '../../lib/openrouterAlerts'
 import { getCachedOpenRouterUsage } from '../../lib/openrouterUsageCache'
 import {
@@ -22,7 +24,8 @@ import {
 import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usageProviders'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
+import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon, OpenCodeIcon } from '../icons/AgentIcons'
+import { UsageProviderIcon } from '../icons/UsageProviderIcon'
 import { ActivityGraph } from './ActivityGraph'
 import styles from './HomeView.module.css'
 
@@ -84,6 +87,15 @@ async function refreshKimi(): Promise<void> {
   }
 }
 
+async function refreshOpenCodeGo(): Promise<void> {
+  const { setOpenCodeGoUsage } = useUiStore.getState()
+  try {
+    setOpenCodeGoUsage(await getCachedOpenCodeGoUsage(true))
+  } catch {
+    setOpenCodeGoUsage(null)
+  }
+}
+
 async function refreshOpenRouter(): Promise<void> {
   const { setOpenRouterUsage } = useUiStore.getState()
   try {
@@ -104,36 +116,36 @@ async function refreshAntigravity(): Promise<void> {
 
 const PROVIDER_CARD: Record<
   UsageProviderDef['id'],
-  { name: string; badgeClass: string; icon: ReactNode; refresh: () => Promise<void> }
+  { name: string; badgeClass: string; refresh: () => Promise<void> }
 > = {
   claude: {
     name: 'claude code',
     badgeClass: styles.badgeClaude,
-    icon: <ClaudeIcon size={16} />,
     refresh: refreshClaude,
   },
   codex: {
     name: 'codex',
     badgeClass: styles.badgeCodex,
-    icon: <CodexIcon size={16} />,
     refresh: refreshCodex,
   },
   antigravity: {
     name: 'antigravity',
     badgeClass: styles.badgeAntigravity,
-    icon: <AntigravityIcon size={16} />,
     refresh: refreshAntigravity,
   },
   kimi: {
     name: 'kimi code',
     badgeClass: styles.badgeKimi,
-    icon: <KimiIcon size={16} />,
     refresh: refreshKimi,
+  },
+  'opencode-go': {
+    name: 'opencode go',
+    badgeClass: styles.badgeOpenCodeGo,
+    refresh: refreshOpenCodeGo,
   },
   openrouter: {
     name: 'openrouter',
     badgeClass: styles.badgeOpenRouter,
-    icon: <Route size={16} />,
     refresh: refreshOpenRouter,
   },
 }
@@ -143,6 +155,7 @@ function UsageOffCard({ providerId }: { providerId: UsageProviderDef['id'] }) {
   const t = useT()
   const provider = USAGE_PROVIDERS.find((entry) => entry.id === providerId)!
   const card = PROVIDER_CARD[providerId]
+  const uiTheme = useProjectsStore((s) => s.preferences.uiTheme)
 
   const turnOn = () => {
     const { preferences, setPreferences } = useProjectsStore.getState()
@@ -153,7 +166,9 @@ function UsageOffCard({ providerId }: { providerId: UsageProviderDef['id'] }) {
   return (
     <div className={styles.usageCard}>
       <div className={styles.cardHead}>
-        <div className={`${styles.badge} ${card.badgeClass}`}>{card.icon}</div>
+        <div className={`${styles.badge} ${card.badgeClass}`}>
+          <UsageProviderIcon provider={provider} size={16} theme={uiTheme} />
+        </div>
         <span className={styles.name}>{card.name}</span>
       </div>
       <div className={styles.usageEmpty}>
@@ -641,6 +656,85 @@ function AntigravityCard({ usage }: { usage: AntigravityUsage | null }) {
   )
 }
 
+/** Why an OpenCode Go reading has no meters, and what the reader can do about it. */
+const OPENCODE_GO_EMPTY: Record<string, { title: MessageKey; hint: MessageKey }> = {
+  no_credential: {
+    title: 'openCodeGo.notConnected',
+    hint: 'openCodeGo.notConnectedHint',
+  },
+  unsupported_auth: {
+    title: 'openCodeGo.unsupportedAuth',
+    hint: 'openCodeGo.unsupportedAuthHint',
+  },
+  auth: { title: 'openCodeGo.keyRejected', hint: 'openCodeGo.keyRejectedHint' },
+  entitlement: { title: 'openCodeGo.noSubscription', hint: 'openCodeGo.noSubscriptionHint' },
+  unavailable: { title: 'widget.usageUnavailable', hint: 'openCodeGo.unavailableHint' },
+}
+
+function OpenCodeGoCard() {
+  const t = useT()
+  const theme = useProjectsStore((s) => s.preferences.uiTheme)
+  const usage = useUiStore((s) => s.openCodeGoUsage)
+  const setUsage = useUiStore((s) => s.setOpenCodeGoUsage)
+  const accent = 'var(--agent-opencode)'
+  const ready = usage?.status === 'ready' && usage.windows.length > 0
+  const worst = openCodeGoWorstWindow(usage)
+  const empty = OPENCODE_GO_EMPTY[usage?.status ?? 'unavailable'] ?? OPENCODE_GO_EMPTY.unavailable
+  const refresh = async () => {
+    try {
+      setUsage(await getCachedOpenCodeGoUsage(true))
+    } catch {
+      setUsage(null)
+    }
+  }
+  return (
+    <div className={styles.usageCard}>
+      <CardHead
+        badgeClass={styles.badgeOpenCodeGo}
+        icon={<OpenCodeIcon size={16} theme={theme} />}
+        name="OpenCode Go"
+        accent={accent}
+        hasData={ready}
+        onRefresh={refresh}
+      />
+      {ready && worst ? (
+        <>
+          <Hero
+            percent={worst.percent}
+            reset={formatResetTime(worst.resets_at)}
+            critical={worst.percent >= 80}
+            sub={t(openCodeGoWindowLabelKey(worst.id))}
+          />
+          <div className={styles.cardBody}>
+            <div className={styles.meterList}>
+              {usage.windows.map((window) => (
+                <Meter
+                  key={window.id}
+                  label={t(openCodeGoWindowLabelKey(window.id))}
+                  reset={formatResetTime(window.resets_at)}
+                  value={`${pctNum(window.percent)}%`}
+                  util={window.percent}
+                  base={accent}
+                />
+              ))}
+            </div>
+          </div>
+          <CardFoot
+            accent={accent}
+            left={usage.rate_limited ? t('widget.statusLimited') : t('widget.live')}
+            right={t('widget.peak', { v: `${pctNum(worst.percent)}%` })}
+          />
+        </>
+      ) : (
+        <div className={styles.usageEmpty}>
+          <span className={styles.usageEmptyTitle}>{t(empty.title)}</span>
+          <span className={styles.usageEmptyHint}>{t(empty.hint)}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function KimiCard() {
   const t = useT()
   const usage = useUiStore((s) => s.kimiUsage)
@@ -989,10 +1083,18 @@ export function UsageStrip({
   const showCodex = useProjectsStore((s) => s.preferences.usageShowCodex)
   const showAntigravity = useProjectsStore((s) => s.preferences.usageShowAntigravity)
   const showKimi = useProjectsStore((s) => s.preferences.usageShowKimi ?? true)
+  const showOpenCodeGo = useProjectsStore((s) => s.preferences.usageShowOpenCodeGo ?? true)
   const showOpenRouter = useProjectsStore((s) => s.preferences.usageShowOpenRouter)
   const access = useProjectsStore((s) => s.preferences.usageAccess)
 
-  if (!showClaude && !showCodex && !showAntigravity && !showKimi && !showOpenRouter) {
+  if (
+    !showClaude &&
+    !showCodex &&
+    !showAntigravity &&
+    !showKimi &&
+    !showOpenCodeGo &&
+    !showOpenRouter
+  ) {
     return (
       <div className={`${styles.usageStrip} ${showActivity ? '' : styles.usageStripTwo}`}>
         <div className={styles.usageEmpty}>{t('usageModal.allHidden')}</div>
@@ -1018,6 +1120,11 @@ export function UsageStrip({
         <UsageOffCard providerId="antigravity" />
       )}
       {!showKimi ? null : access.kimi ? <KimiCard /> : <UsageOffCard providerId="kimi" />}
+      {!showOpenCodeGo ? null : access['opencode-go'] ? (
+        <OpenCodeGoCard />
+      ) : (
+        <UsageOffCard providerId="opencode-go" />
+      )}
       {showActivity || !showOpenRouter ? null : access.openrouter ? (
         <OpenRouterCard usage={openrouterUsage} />
       ) : (

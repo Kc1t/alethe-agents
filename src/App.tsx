@@ -52,6 +52,7 @@ import { useCloudSync } from './hooks/useCloudSync'
 import { useCodexSessionBridge } from './hooks/useCodexSessionBridge'
 import { useDiscordPresence } from './hooks/useDiscordPresence'
 import { useKeybindings } from './hooks/useKeybindings'
+import { useOpenCodeGoUsage } from './hooks/useOpenCodeGoUsage'
 import { useOpenRouterUsage } from './hooks/useOpenRouterUsage'
 import { useOrchestrationSettingsSync } from './hooks/useOrchestrationSettingsSync'
 import { usePlaybooksSync } from './hooks/usePlaybooksSync'
@@ -241,6 +242,7 @@ export default function App() {
   useAgentBrowserOffers(playwrightEnabled)
   useAgentHookBridge()
   useCodexSessionBridge()
+  useOpenCodeGoUsage()
   useOpenRouterUsage()
   useAgentsSidebarAutoOpen()
   useCliOpenRequests(hydrated)

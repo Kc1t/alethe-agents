@@ -8,7 +8,7 @@ import { AiUsageModal } from './AiUsageModal'
 import { UsageAccessStep } from './onboarding/UsageAccessStep'
 import { TopbarSettingsModal } from './TopbarSettingsModal'
 
-const PROVIDERS = ['Claude Code', 'Codex', 'Antigravity', 'Kimi Code', 'OpenRouter']
+const PROVIDERS = ['Claude Code', 'Codex', 'Antigravity', 'Kimi Code', 'OpenCode Go', 'OpenRouter']
 
 beforeEach(() => {
   useProjectsStore.setState({ preferences: { ...DEFAULT_PREFERENCES, language: 'en' } })
@@ -22,7 +22,7 @@ describe('OpenRouter sits with the other usage providers', () => {
     expect(rows.map((row) => row.textContent)).toEqual(
       PROVIDERS.map((name) => expect.stringContaining(name)),
     )
-    const openrouter = rows[4]
+    const openrouter = rows[5]
     expect(openrouter).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(openrouter)
     expect(useProjectsStore.getState().preferences.usageAccess.openrouter).toBe(true)

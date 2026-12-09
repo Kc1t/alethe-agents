@@ -49,6 +49,7 @@ mod mcp_model;
 mod mcp_store;
 mod merge_analyzer;
 mod opencode_bridge;
+mod opencode_go_usage;
 mod opencode_gsd_plugin;
 mod opencode_sessions;
 mod openrouter_usage;
@@ -572,6 +573,7 @@ pub fn run() {
             codex_usage::consume_codex_reset_credit,
             antigravity_usage::get_antigravity_usage,
             kimi_usage::get_kimi_usage,
+            opencode_go_usage::get_opencode_go_usage,
             openrouter_usage::get_openrouter_usage,
             openrouter_usage::openrouter_set_management_key,
             openrouter_usage::openrouter_delete_management_key,
