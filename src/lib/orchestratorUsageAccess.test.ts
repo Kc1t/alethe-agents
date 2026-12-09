@@ -24,6 +24,7 @@ describe('enableOrchestratorFeature', () => {
       codex: true,
       antigravity: false,
       kimi: false,
+      'opencode-go': false,
       openrouter: false,
     })
     const [toast] = useUiStore.getState().toasts

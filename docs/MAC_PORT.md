@@ -36,6 +36,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(usage): monitor the OpenCode Go allowance in the panel and topbar
+  - Files: `src/lib/sync/scopes/settings.ts` (new synced `topbarShowOpenCodeGoUsage`), `src/lib/types.ts`
+- `pending` · `ui` · feat(usage): monitor the OpenCode Go allowance in the panel and topbar (card, pill and warnings)
+  - Files: `src-tauri/src/opencode_go_usage.rs`, `src/components/HomeView/UsageStrip.tsx`, `src/components/TitleBar/index.tsx`
+
 - `skip` (Windows and Linux title bar only) · `ui` · `e263d536` fix(titlebar): keep the window buttons visible at any width on Windows and Linux
   - Files: `src/components/TitleBar/TitleBar.module.css`
 - `skip` (macOS removed from this repo; the Swift app is the Mac product) · `platform` · chore: remove macOS from the Tauri app

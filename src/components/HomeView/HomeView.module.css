@@ -1163,6 +1163,12 @@
   border-color: color-mix(in srgb, var(--agent-kimi) 28%, transparent);
 }
 
+.badgeOpenCodeGo {
+  color: var(--agent-opencode);
+  background: var(--agent-opencode-soft);
+  border-color: color-mix(in srgb, var(--agent-opencode) 28%, transparent);
+}
+
 .badgeOpenRouter {
   color: var(--accent);
   background: var(--accent-soft);

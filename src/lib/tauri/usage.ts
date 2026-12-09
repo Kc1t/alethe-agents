@@ -99,6 +99,35 @@ export async function getAntigravityUsage(): Promise<AntigravityUsage> {
   return withUsageAccess('antigravity', () => invoke<AntigravityUsage>('get_antigravity_usage'))
 }
 
+/** One OpenCode Go allowance window: the 5-hour `rolling` window, `weekly` or `monthly`. */
+export type OpenCodeGoWindow = {
+  id: 'rolling' | 'weekly' | 'monthly'
+  /** `ok`, or `rate-limited` once the window is used up. */
+  status: string
+  /** Used share of the window, 0–100. */
+  percent: number
+  /** ISO 8601 instant the window resets. */
+  resets_at: string
+}
+
+export type OpenCodeGoUsage = {
+  /**
+   * `no_credential` when the OpenCode CLI has no Go key, `unsupported_auth` when its stored
+   * credential is not a key this endpoint accepts, `auth`/`entitlement` when the key is refused.
+   */
+  status: 'ready' | 'no_credential' | 'unsupported_auth' | 'auth' | 'entitlement' | 'unavailable'
+  has_credential: boolean
+  error: 'network' | 'timeout' | 'other' | null
+  windows: OpenCodeGoWindow[]
+  /** Any window the API marks rate-limited: requests on it are refused until it resets. */
+  rate_limited: boolean
+}
+
+/** Reads the Go meters with the key the OpenCode CLI already stores; never calls inference. */
+export async function getOpenCodeGoUsage(): Promise<OpenCodeGoUsage> {
+  return withUsageAccess('opencode-go', () => invoke<OpenCodeGoUsage>('get_opencode_go_usage'))
+}
+
 /** Account balance; read only with an OpenRouter management key. */
 export type OpenRouterAccount = {
   total_credits: number

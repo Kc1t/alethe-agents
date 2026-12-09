@@ -13,6 +13,7 @@ const granted: Record<UsageProviderId, boolean> = {
   codex: false,
   antigravity: false,
   kimi: false,
+  'opencode-go': false,
   openrouter: false,
 }
 

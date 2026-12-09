@@ -6,6 +6,7 @@ import { loadClaudeUsage } from '../../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/codexUsageCache'
 import { useT } from '../../lib/i18n'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
+import { getCachedOpenCodeGoUsage } from '../../lib/opencodeGoUsageCache'
 import { getCachedOpenRouterUsage } from '../../lib/openrouterUsageCache'
 import { DEFAULT_PREFERENCES } from '../../lib/types'
 import { USAGE_PROVIDERS } from '../../lib/usageProviders'
@@ -76,11 +77,13 @@ export function AiUsageModal() {
   const setCodexUsage = useUiStore((state) => state.setCodexUsage)
   const setAntigravityUsage = useUiStore((state) => state.setAntigravityUsage)
   const setKimiUsage = useUiStore((state) => state.setKimiUsage)
+  const setOpenCodeGoUsage = useUiStore((state) => state.setOpenCodeGoUsage)
   const setOpenRouterUsage = useUiStore((state) => state.setOpenRouterUsage)
   const claudeAccess = useProjectsStore((state) => state.preferences.usageAccess.claude)
   const codexAccess = useProjectsStore((state) => state.preferences.usageAccess.codex)
   const antigravityAccess = useProjectsStore((state) => state.preferences.usageAccess.antigravity)
   const kimiAccess = useProjectsStore((state) => state.preferences.usageAccess.kimi)
+  const openCodeGoAccess = useProjectsStore((state) => state.preferences.usageAccess['opencode-go'])
   const openrouterAccess = useProjectsStore((state) => state.preferences.usageAccess.openrouter)
   const preferences = useProjectsStore((state) => state.preferences)
   const [editing, setEditing] = useState(false)
@@ -116,6 +119,12 @@ export function AiUsageModal() {
         () => !cancelled && setKimiUsage(null),
       )
     }
+    if (openCodeGoAccess) {
+      void getCachedOpenCodeGoUsage(true).then(
+        (usage) => !cancelled && setOpenCodeGoUsage(usage),
+        () => !cancelled && setOpenCodeGoUsage(null),
+      )
+    }
     if (openrouterAccess) {
       void getCachedOpenRouterUsage(true).then(
         (usage) => !cancelled && setOpenRouterUsage(usage),
@@ -131,10 +140,12 @@ export function AiUsageModal() {
     codexAccess,
     antigravityAccess,
     kimiAccess,
+    openCodeGoAccess,
     openrouterAccess,
     setAntigravityUsage,
     setCodexUsage,
     setKimiUsage,
+    setOpenCodeGoUsage,
     setOpenRouterUsage,
   ])
 
