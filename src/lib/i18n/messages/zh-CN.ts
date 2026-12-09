@@ -391,6 +391,9 @@ export const zhCN: Record<MessageKey, string> = {
   'xterm.previousSessionUnavailable': '上一个会话不可用 — 正在打开新会话…',
   'xterm.exitedImmediately': '{agent} 立即退出（代码 {code}）。',
   'xterm.exitedImmediatelyHint': '请检查 CLI 安装，或在偏好设置中配置其路径。',
+  'xterm.cwdUnavailableTitle': '项目文件夹不可用',
+  'xterm.cwdUnavailableBody':
+    'Alethe 无法使用 {path}，会话未启动。请检查文件夹是否存在、是否为目录以及是否可访问。',
   'recentChats.title': '最近的聊天',
   'recentChats.unrestricted': '无限制模式',
   'recentChats.openInNewPane': '新窗格',

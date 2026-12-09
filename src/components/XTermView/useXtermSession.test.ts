@@ -21,12 +21,14 @@ import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import type { AgentHookPayload } from '../../stores/agentCanvasStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
+import { useUiStore } from '../../stores/uiStore'
 import { useXtermSession } from './useXtermSession'
 
 const hooks = vi.hoisted(() => new Set<(event: { payload: AgentHookPayload }) => void>())
 const pane = vi.hoisted(() => ({
   visible: false,
   written: [] as string[],
+  writelnText: [] as string[],
   onData: null as ((chunk: string) => void) | null,
   onExit: null as ((payload: { code: number | null; reason: string }) => void) | null,
   keyHandler: null as ((event: KeyboardEvent) => boolean) | null,
@@ -97,7 +99,10 @@ vi.mock('@xterm/xterm', () => ({
     }
     onData() {}
     dispose() {}
-    writeln() {}
+    writeln(data: string) {
+      this.writes.push(data)
+      pane.writelnText.push(data)
+    }
     // A full reset (RIS) leaves the alternate screen and turns the modes off.
     reset() {
       this.buffer.active.type = 'normal'
@@ -217,6 +222,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   pane.visible = false
   pane.written = []
+  pane.writelnText = []
   pane.onData = null
   pane.onExit = null
   pane.keyHandler = null
@@ -684,5 +690,26 @@ describe('fullscreen terminal lifecycle', () => {
 
     expect(terminal.scrollLines).not.toHaveBeenCalled()
     expect(terminal.writes.join('')).not.toContain('\x1b[?1049l')
+  })
+})
+
+describe('a project folder that is gone', () => {
+  it('reports which folder is missing and never starts the agent', async () => {
+    vi.mocked(tauri.spawnPty).mockRejectedValueOnce('cwd_unavailable:D:/missing-project')
+    useUiStore.setState({ toasts: [] })
+
+    const input = params()
+    renderHook(() => useXtermSession(input))
+
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+
+    expect(input.onLaunchErrorRef.current).toHaveBeenCalled()
+    expect(useTerminalsStore.getState().byPtyId).toEqual({})
+
+    const toast = useUiStore.getState().toasts.at(-1)
+    expect(toast?.title).toBe('Project folder unavailable')
+    expect(toast?.body).toContain('D:/missing-project')
+    expect(toast?.body).toContain('was not started')
+    expect(pane.writelnText.join('')).toContain('D:/missing-project')
   })
 })

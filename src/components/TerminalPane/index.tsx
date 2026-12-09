@@ -709,6 +709,7 @@ export const TerminalPane = memo(function TerminalPane({
                   if (!resumePending || !activeTab.ptyId) return
                   setResumePending(false)
                   useTerminalsStore.getState().markSuspended(activeTab.ptyId)
+                  if (String(error).startsWith('cwd_unavailable:')) return
                   pushToast({ title: t('ui.terminal.resumeFailed'), body: String(error) })
                 }}
                 onAgentComplete={() =>

@@ -1,4 +1,4 @@
-use portable_pty::{native_pty_system, MasterPty, PtySize};
+use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize, SlavePty};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
@@ -303,6 +303,37 @@ fn reserve_spawn(sessions: &PtySessions, id: &str) -> Result<Option<SpawnReserva
     }
 }
 
+/// Prefix of the error returned when a caller requested a folder that cannot host the PTY.
+pub const CWD_UNAVAILABLE_PREFIX: &str = "cwd_unavailable:";
+
+/// Reject an unusable explicit directory while preserving the platform default for no CWD.
+fn resolve_requested_cwd(cwd: Option<String>) -> Result<Option<String>, String> {
+    let Some(requested) = cwd else {
+        return Ok(None);
+    };
+    if requested.trim().is_empty() {
+        return Ok(None);
+    }
+    if !crate::wsl::path_is_dir(&requested) {
+        return Err(format!("{CWD_UNAVAILABLE_PREFIX}{requested}"));
+    }
+    Ok(Some(requested))
+}
+
+fn spawn_in_resolved_cwd(
+    slave: &(dyn SlavePty + Send),
+    command: CommandBuilder,
+    cwd: Option<&str>,
+) -> Result<Box<dyn Child + Send + Sync>, String> {
+    let mut command = command;
+    if let Some(value) = cwd {
+        command.cwd(crate::worktrees::git_arg(Path::new(value)));
+    }
+    slave
+        .spawn_command(command)
+        .map_err(|error| error.to_string())
+}
+
 #[derive(Serialize)]
 pub struct SpawnPtyResponse {
     pub id: String,
@@ -379,6 +410,8 @@ pub async fn spawn_pty(
             return Ok(SpawnPtyResponse { id });
         };
 
+        let cwd = resolve_requested_cwd(cwd)?;
+
         // `prepare_memory_for_boot`).
         let memory_wait_ms = prepare_memory_for_boot(&app, &id);
 
@@ -406,7 +439,7 @@ pub async fn spawn_pty(
         if run_as_admin.unwrap_or(false) && wsl_target.is_some() {
             return Err("Administrator shell mode is not available inside WSL".to_string());
         }
-        let mut command = if let Some(target) = wsl_target.as_ref() {
+        let command = if let Some(target) = wsl_target.as_ref() {
             crate::wsl::command_builder_for_wsl(
                 target,
                 requested_command.as_deref(),
@@ -458,22 +491,7 @@ pub async fn spawn_pty(
             .or_else(|| command.get_env("PATH"))
             .map(|value| env_preview(&value.to_string_lossy(), 240))
             .unwrap_or_else(|| "<none>".to_string());
-        let cwd_warning = if let Some(cwd_value) = cwd.as_deref().filter(|cwd| !cwd.is_empty()) {
-            if PathBuf::from(cwd_value).is_dir() {
-                command.cwd(crate::worktrees::git_arg(Path::new(cwd_value)));
-                None
-            } else {
-                Some(format!(
-                    "\r\nWarning: cwd not found, using default directory: {cwd_value}\r\n"
-                ))
-            }
-        } else {
-            None
-        };
-        let child = pair
-            .slave
-            .spawn_command(command)
-            .map_err(|error| error.to_string())?;
+        let child = spawn_in_resolved_cwd(pair.slave.as_ref(), command, cwd.as_deref())?;
         let shell_spawn_ms = spawn_started.elapsed().as_millis();
         let child = Arc::new(Mutex::new(child));
         let child_pid = child.lock().ok().and_then(|child| child.process_id());
@@ -508,7 +526,6 @@ pub async fn spawn_pty(
         let thread_reader_done = Arc::clone(&reader_done);
         let thread_child = Arc::clone(&child);
         let thread_sessions = sessions.clone();
-        let initial_warning = cwd_warning.clone();
         let read_active = Arc::new((std::sync::Mutex::new(true), std::sync::Condvar::new()));
         let thread_read_active = Arc::clone(&read_active);
         let visible = Arc::new(AtomicBool::new(true));
@@ -601,16 +618,6 @@ pub async fn spawn_pty(
                 last_activity_emit = Some(Instant::now());
             }
         };
-
-        if let Some(warning) = initial_warning {
-            let _ = event_app.emit(&event_name, &warning);
-            let _ = push_scrollback(
-                &scrollback_app,
-                &scrollback_id,
-                &thread_scrollback,
-                warning.as_bytes(),
-            );
-        }
 
         let mut sent_boot_nudge = false;
 
@@ -936,10 +943,12 @@ pub async fn restart_pty(
     env: Option<HashMap<String, String>>,
     command_line: Option<String>,
 ) -> Result<SpawnPtyResponse, String> {
+    let kill_cwd = cwd.clone();
     let kill_sessions: PtySessions = Arc::clone(sessions.inner());
     let kill_app = app.clone();
     let kill_id = id.clone();
     tokio::task::spawn_blocking(move || {
+        resolve_requested_cwd(kill_cwd)?;
         let session = {
             let mut sessions = kill_sessions
                 .lock()
@@ -2201,5 +2210,100 @@ mod tests {
         let mut carry = first[valid..].to_vec();
         carry.extend_from_slice(&full[2..]); // + 0xA9
         assert_eq!(valid_utf8_prefix_len(&carry), carry.len());
+    }
+
+    fn temp_cwd_dir(tag: &str) -> PathBuf {
+        let suffix = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!("alethe-cwd-{tag}-{suffix}"))
+    }
+
+    fn test_pty_size() -> PtySize {
+        PtySize {
+            rows: 24,
+            cols: 80,
+            pixel_width: 0,
+            pixel_height: 0,
+        }
+    }
+
+    #[cfg(windows)]
+    fn marker_command() -> CommandBuilder {
+        let mut command = CommandBuilder::new("cmd.exe");
+        command.args(["/c", "echo ok> marker.txt"]);
+        command
+    }
+
+    #[cfg(unix)]
+    fn marker_command() -> CommandBuilder {
+        let mut command = CommandBuilder::new("/bin/sh");
+        command.args(["-c", "echo ok > marker.txt"]);
+        command
+    }
+
+    #[test]
+    fn no_requested_cwd_keeps_the_platform_default() {
+        assert_eq!(resolve_requested_cwd(None), Ok(None));
+        assert_eq!(resolve_requested_cwd(Some(String::new())), Ok(None));
+        assert_eq!(resolve_requested_cwd(Some("   ".to_string())), Ok(None));
+    }
+
+    #[test]
+    fn an_existing_directory_is_kept_untouched() {
+        let dir = temp_cwd_dir("valid");
+        std::fs::create_dir_all(&dir).unwrap();
+        let requested = dir.to_string_lossy().into_owned();
+        assert_eq!(
+            resolve_requested_cwd(Some(requested.clone())),
+            Ok(Some(requested))
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_missing_directory_is_an_error_instead_of_a_fallback() {
+        let dir = temp_cwd_dir("missing");
+        let requested = dir.to_string_lossy().into_owned();
+        assert_eq!(
+            resolve_requested_cwd(Some(requested.clone())),
+            Err(format!("{CWD_UNAVAILABLE_PREFIX}{requested}"))
+        );
+    }
+
+    #[test]
+    fn a_file_is_not_a_directory() {
+        let base = temp_cwd_dir("file");
+        std::fs::create_dir_all(&base).unwrap();
+        let file = base.join("notes.txt");
+        std::fs::write(&file, "x").unwrap();
+        assert!(resolve_requested_cwd(Some(file.to_string_lossy().into_owned())).is_err());
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn a_real_pty_starts_in_the_requested_directory() {
+        let dir = temp_cwd_dir("spawn");
+        std::fs::create_dir_all(&dir).unwrap();
+        let pair = native_pty_system().openpty(test_pty_size()).unwrap();
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        let drain = thread::spawn(move || {
+            let mut buffer = [0_u8; 1024];
+            while matches!(reader.read(&mut buffer), Ok(count) if count > 0) {}
+        });
+
+        let resolved = resolve_requested_cwd(Some(dir.to_string_lossy().into_owned()))
+            .expect("an existing folder resolves");
+        let mut child =
+            spawn_in_resolved_cwd(pair.slave.as_ref(), marker_command(), resolved.as_deref())
+                .expect("the PTY starts in the requested folder");
+        let status = child.wait().unwrap();
+        drop(pair);
+        drain.join().unwrap();
+
+        assert!(status.success());
+        assert!(dir.join("marker.txt").is_file());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

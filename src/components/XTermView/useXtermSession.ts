@@ -1969,8 +1969,23 @@ export function useXtermSession(params: {
       } catch (err) {
         console.error(`[pty-launch] ${command ?? 'shell'} FAILED to start:`, err)
         onLaunchErrorRef.current?.(err)
-        if (!disposed) terminal.writeln(`Failed to start PTY: ${String(err)}`)
         if (!disposed) {
+          const message = String(err)
+          const unavailableCwd = message.startsWith('cwd_unavailable:')
+            ? message.slice('cwd_unavailable:'.length).trim()
+            : null
+          if (unavailableCwd) {
+            const body = translate(getLocale(), 'xterm.cwdUnavailableBody', {
+              path: unavailableCwd,
+            })
+            terminal.writeln(`\r\n\x1b[33m[alethe] ${body}\x1b[0m\r\n`)
+            useUiStore.getState().pushToast({
+              title: translate(getLocale(), 'xterm.cwdUnavailableTitle'),
+              body,
+            })
+          } else {
+            terminal.writeln(`Failed to start PTY: ${message}`)
+          }
           setMemoryWait?.(null)
           setBootPhase('ready')
         }
