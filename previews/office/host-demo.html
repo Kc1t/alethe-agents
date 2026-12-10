@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office host demo</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 340px 1fr; background: #101114; color: #e8eaee; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
+  aside { padding: 12px; border-right: 1px solid #33363d; overflow: auto; }
+  h1 { font-size: 14px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: #9aa0ab; }
+  button { font: inherit; color: inherit; background: #1f2125; border: 1px solid #33363d; border-radius: 6px; padding: 5px 9px; margin: 0 4px 6px 0; cursor: pointer; }
+  pre { margin: 8px 0 0; padding: 8px; background: #1a1c1f; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font: 11px/1.5 ui-monospace, monospace; }
+  iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Host demo</h1>
+  <p>This page plays the part of Alethe: it embeds the office in an iframe and feeds it fake sessions through <code>postMessage</code>. Prompts typed in the office come back here.</p>
+  <div>
+    <button id="add">Add session</button>
+    <button id="sub">Add subagent</button>
+    <button id="wait">Make one wait</button>
+    <button id="finish">Finish one</button>
+    <button id="remove">Remove one</button>
+  </div>
+  <pre id="log">waiting for office:ready…</pre>
+</aside>
+<iframe id="office" src="./index.html" title="Office"></iframe>
+<script>
+  const frame = document.getElementById('office');
+  const log = document.getElementById('log');
+  const sessions = [];
+  let seq = 0, ready = false;
+  const say = (line) => { log.textContent = `${new Date().toLocaleTimeString()}  ${line}\n${log.textContent}`.slice(0, 4000); };
+  const send = (msg) => frame.contentWindow.postMessage(msg, location.origin);
+  const sync = () => { if (ready) send({ type: 'office:sync', agents: sessions }); };
+  const add = (task, extra = {}) => {
+    const n = ++seq;
+    const s = { id: `s${n}`, name: `session-${n}`, provider: ['claude', 'codex', 'gemini'][n % 3], state: 'working', task, startedAt: Date.now(), ...extra };
+    sessions.push(s); sync(); return s;
+  };
+  const pick = (f) => sessions.filter(f)[0];
+
+  window.addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
+    const m = e.data || {};
+    if (m.type === 'office:ready') { ready = true; say(`office:ready v${m.version}`); if (!sessions.length) add('Fix the flaky login test'); else sync(); }
+    else if (m.type === 'office:prompt') {
+      say(`office:prompt → ${m.target || 'new agent'}: ${m.text}`);
+      const target = sessions.find((s) => s.id === m.target);
+      if (target) { target.state = 'thinking'; target.task = m.text; sync(); setTimeout(() => { target.state = 'working'; sync(); }, 1500); }
+      else add(m.text, { state: 'thinking' });
+    }
+    else if (m.type === 'office:select') say(`office:select ${m.id}`);
+    else if (m.type === 'office:focus') say(`office:focus ${m.id} (Alethe would focus that terminal)`);
+  });
+
+  document.getElementById('add').onclick = () => add('Refactor the session store');
+  document.getElementById('sub').onclick = () => { const p = pick((s) => !s.parentId); if (p) add('Search the codebase', { parentId: p.id, name: `sub-${seq + 1}` }); };
+  document.getElementById('wait').onclick = () => { const s = pick((x) => x.state === 'working' && !x.parentId); if (s) { s.state = 'waiting'; send({ type: 'office:event', id: s.id, state: 'waiting' }); } };
+  document.getElementById('finish').onclick = () => { const s = pick((x) => x.state !== 'done' && !x.parentId); if (s) { s.state = 'done'; send({ type: 'office:event', id: s.id, state: 'done' }); } };
+  document.getElementById('remove').onclick = () => { if (sessions.length) { sessions.pop(); sync(); } };
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+/* Flat HUD over the 3D scene. Every colour is a token the host can override through `office:config`. */
+:root {
+  --office-bg: #101114;
+  --office-surface: #1f2125;
+  --office-surface-sunken: #1a1c1f;
+  --office-border: #33363d;
+  --office-text: #e8eaee;
+  --office-text-muted: #9aa0ab;
+  --office-accent: #7aa2f7;
+  --office-accent-text: #0d1016;
+  --office-radius: 10px;
+  --office-font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--office-bg); color: var(--office-text); font: 13px/1.4 var(--office-font); overflow: hidden; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+
+#stage { position: fixed; inset: 0; }
+#scene { width: 100%; height: 100%; display: block; outline: none; }
+
+#status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--office-text-muted); pointer-events: none; }
+
+.hud { position: absolute; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+
+/* Top bar */
+#topbar { top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px;
+  background: var(--office-surface); border: 1px solid var(--office-border); white-space: nowrap; }
+#mode { color: var(--office-text-muted); }
+#mode::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--office-text-muted); }
+#mode[data-mode='host']::before { background: #57c98a; }
+#mode[data-mode='source']::before { background: var(--office-accent); }
+.spacer { flex: 1; pointer-events: none; }
+#mute { cursor: pointer; width: 28px; padding: 0; justify-content: center; }
+#mute svg { width: 14px; height: 14px; }
+#mute .off { display: none; }
+#mute[aria-pressed='true'] .on { display: none; }
+#mute[aria-pressed='true'] .off { display: block; }
+#mute:hover, #prompt-target.is-agent:hover { border-color: var(--office-text-muted); }
+
+/* Roster */
+#roster { top: 52px; left: 12px; width: 280px; max-height: calc(100% - 170px); display: flex; flex-direction: column;
+  background: var(--office-surface); border: 1px solid var(--office-border); border-radius: var(--office-radius); overflow: hidden; }
+#roster-title { display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer; padding: 8px 12px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--office-text-muted);
+  border-bottom: 1px solid var(--office-border); }
+#roster-list { list-style: none; margin: 0; padding: 4px; overflow-y: auto; }
+.agent { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.agent:hover { background: var(--office-surface-sunken); }
+.agent.is-selected { background: var(--office-surface-sunken); box-shadow: inset 0 0 0 1px var(--office-accent); }
+.agent.is-sub { margin-left: 14px; }
+.dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; }
+.agent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.agent-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.agent-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-provider { flex: none; font-size: 11px; color: var(--office-text-muted); }
+.agent-task { color: var(--office-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; color: var(--office-text-muted); }
+.agent-time { font-variant-numeric: tabular-nums; }
+.agent-overflow { padding: 6px 8px; font-size: 11px; color: var(--office-text-muted); }
+
+#empty { left: 0; right: 0; bottom: 96px; text-align: center; color: var(--office-text-muted); }
+
+/* Floating prompt bar */
+#prompt { left: 50%; bottom: 20px; transform: translateX(-50%); width: min(680px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px;
+  padding: 6px; background: var(--office-surface); border: 1px solid var(--office-border); border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+#prompt:focus-within { border-color: var(--office-accent); }
+#prompt-target { flex: none; max-width: 160px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--office-border);
+  background: var(--office-surface-sunken); color: var(--office-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+#prompt-target.is-agent { color: var(--office-text); cursor: pointer; }
+#prompt-input { flex: 1; min-width: 0; height: 34px; padding: 0 4px; border: 0; outline: 0; background: transparent; color: var(--office-text); font: inherit; font-size: 14px; }
+#prompt-input::placeholder { color: var(--office-text-muted); }
+#prompt-send { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 9px; cursor: pointer;
+  background: var(--office-accent); color: var(--office-accent-text); }
+#prompt-send svg { width: 16px; height: 16px; }
+
+#detail { left: 50%; bottom: 76px; transform: translateX(-50%); width: min(680px, calc(100% - 24px)); max-height: 30%; margin: 0; padding: 10px 12px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-word; font: 12px/1.5 var(--office-font); color: var(--office-text);
+  background: var(--office-surface); border: 1px solid var(--office-border); border-radius: var(--office-radius); }
+
+#notice { z-index: 2; left: 50%; bottom: 84px; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px;
+  background: var(--office-surface); border: 1px solid var(--office-border); }
+
+:focus-visible { outline: 2px solid var(--office-accent); outline-offset: 2px; }
+#prompt-input:focus-visible { outline: 0; }
+
+#roster.is-collapsed { width: auto; }
+#roster.is-collapsed #roster-title { border-bottom: 0; }
+#roster.is-collapsed #roster-list { display: none; }
+@media (max-width: 720px) {
+  #roster:not(.is-collapsed) { max-height: 38%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agent, .pill, #prompt { transition: background-color 0.12s, border-color 0.12s; }
+}

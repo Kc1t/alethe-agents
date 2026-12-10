@@ -1,0 +1,13 @@
+{
+  "id": "03-build",
+  "name": "03-build",
+  "status": "running",
+  "goal": "Ship the settings page",
+  "workers": {
+    "api": { "id": "api", "provider": "codex", "status": "succeeded", "outputBytes": 18234, "idleSeconds": 0 },
+    "ui": { "id": "ui", "provider": "claude", "status": "running", "outputBytes": 9021, "idleSeconds": 3 },
+    "tests": { "id": "tests", "provider": "gemini", "status": "running", "outputBytes": 120, "idleSeconds": 45 },
+    "docs": { "id": "docs", "provider": "claude", "status": "queued" },
+    "migrate": { "id": "migrate", "provider": "codex", "status": "failed" }
+  }
+}
