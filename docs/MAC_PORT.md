@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(plugins): add the Office plugin, an isometric 3D view of every open terminal
+  - Files: `src/plugins/escritorio/OfficeView.tsx`, `src/plugins/escritorio/officeState.ts`, `src/plugins/escritorio/stage.ts`, `src/plugins/escritorio/scene/OfficeScene.ts`, `src/plugins/escritorio/scene/room.ts`, `src/plugins/escritorio/scene/workstation.ts`
+  - Contract: none persisted. Plugin API 3 `TerminalSession` gains additive `startedAt` (epoch ms of the current process spawn or restart, from the PTY runtime).
+
 - `pending` · `contract` · feat(terminal): preserve pane scroll and make Claude Code fullscreen rendering optional
   - Commit: Merge pull request #322 from MarkHiarley/fix/terminal-scroll-ownership
   - Also: `9135adde` fix(terminal): keep a pane's scroll with the reader; `8657a542` feat(terminal): make Claude Code's fullscreen renderer a preference; `0d1f31da` fix(terminal): close the gaps found porting #322

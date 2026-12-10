@@ -12,6 +12,20 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Office plugin (preview).** A bundled plugin, *Open office* in the command palette, shows every
+  open agent and shell as a character at a desk in an isometric 3D office. Characters type while
+  output arrives, raise a question balloon when the agent shows an approval menu or a Claude
+  permission request, celebrate when a turn ends, doze off after a quiet minute, and show an error
+  balloon when the CLI could not start or the process exited with an error. The office grows with
+  the number of open sessions, in four levels: a bedroom desk, a home office, a studio with a
+  lounge, and an office floor with one room per project; on a level-up the walls move out, new
+  furniture pops in and the camera pulls back. The look is a dark diorama at night (neon, LED
+  strips in each agent's color, a rainy city through the windows) and a daytime room in light
+  themes. A quiet HUD shows the level, a roster of every terminal with its state and running time,
+  an alert for whoever needs you, and counters. Clicking a character opens its terminal. Colors
+  follow the active theme.
+- **Plugin terminal sessions carry `startedAt`.** `context.terminals.sessions()` now reports when
+  each session's process was spawned or last restarted.
 - **Voice plugin.** A new plugin in the catalogue, [Voice](https://github.com/Kc1t/alethe-voice),
   brings the voice conversation from #336 by @SrAmaral: talk to an agent tab, hear its progress and
   replies, answer permission prompts by voice, and follow along in the floating HUD. Its settings sit

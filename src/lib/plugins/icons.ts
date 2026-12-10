@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Building2,
   Check,
   FileText,
   GitBranch,
@@ -25,6 +26,7 @@ import {
  */
 const PLUGIN_ICONS: Record<string, LucideIcon> = {
   boxes: Boxes,
+  building: Building2,
   check: Check,
   'file-text': FileText,
   'git-branch': GitBranch,

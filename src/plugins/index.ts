@@ -1,5 +1,6 @@
 import type { PluginModule } from '../lib/plugins/types'
 import type { PluginManifest } from '../lib/tauri'
+import { ESCRITORIO_MANIFEST } from './escritorio/manifest'
 import { GIT_CONTROL_MANIFEST } from './git-control/manifest'
 import { THEME_PACK_MANIFEST } from './theme-pack/manifest'
 import { TODOS_MANIFEST } from './todos/manifest'
@@ -27,5 +28,9 @@ export const BUNDLED_PLUGINS: readonly BundledPlugin[] = [
   {
     manifest: TODOS_MANIFEST,
     load: () => import('./todos/main').then((module) => module.default),
+  },
+  {
+    manifest: ESCRITORIO_MANIFEST,
+    load: () => import('./escritorio/main').then((module) => module.default),
   },
 ]

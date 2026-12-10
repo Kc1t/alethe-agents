@@ -137,6 +137,7 @@ export default plugin
 | Scratch Notes | `docs/examples/notes-plugin/` | plain JavaScript, a sidebar tab, translated strings and a command |
 | Agent Voice | [`Kc1t/alethe-agent-voice`](https://github.com/Kc1t/alethe-agent-voice) | an **external** plugin on API 3: it reads agent output through `context.terminals`, types spoken replies back, streams audio from a host command through a function argument, and draws the app's own agent icons and dropdowns from `context.components`; the Fish Audio key stays behind narrow `agent_voice_*` commands in the core |
 | Voice | [`Kc1t/alethe-voice`](https://github.com/Kc1t/alethe-voice) | an **external** plugin on API 3, ported from #336: voice conversation with agent tabs through `context.terminals`, `context.agents` and `context.voice`, narration, permission prompts, and the floating HUD the core renders from the state it publishes; its settings sit under Preferences → Voice |
+| Office | `src/plugins/escritorio/` | a **bundled** plugin on API 3 that opens a large contributed modal from a command and draws every session from `context.terminals` as a character in a three.js scene, with state from session status, output timing, `readScreen` and `context.agents.onHook` |
 | Jev | [`Kc1t/alethe-jev`](https://github.com/Kc1t/alethe-jev) | an **external** plugin with a real toolchain: its own repository, TypeScript, React and CSS Modules built by Vite into one IIFE, overlays, settings sections, a sidebar view, the workspace API, `context.voice` for capture and transcription, and a reproducible release zip listed in the catalogue |
 
 Start from Jev's `vite.config.ts` and `scripts/package.mjs` when a plugin outgrows a single
@@ -284,7 +285,8 @@ capability and the trust dialog names it.
 
 Sessions additionally carry `projectName`, `tabName`, `cwd`, `tabActive` (front sub-tab), `visible`
 (output streaming in the workspace), `agentSessionId` (conversation id or `null`), and `order`
-(zero-based sidebar project order, then pane order, then sub-tab order). `disabled` lets pickers
+(zero-based sidebar project order, then pane order, then sub-tab order), and `startedAt` (epoch ms
+when the current process was spawned or last restarted). `disabled` lets pickers
 exclude disabled panes from restart offers. Hidden projects absent
 from the sidebar follow the listed projects so existing session enumeration still includes them.
 The `agent` field identifies the harness and `shell` distinguishes shells. Use the existing

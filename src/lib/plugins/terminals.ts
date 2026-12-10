@@ -99,6 +99,7 @@ export function terminalSessions(): TerminalSession[] {
     agentSessionId: tab.sessionId ?? null,
     disabled: Boolean(terminal.disabled),
     order,
+    startedAt: runtimes[ptyId].spawnedAt,
   }))
 }
 

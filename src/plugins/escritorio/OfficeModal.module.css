@@ -1,0 +1,11 @@
+.modal {
+  height: min(900px, calc(100vh - 80px));
+}
+
+/* Modal's body: let the office fill it instead of scrolling */
+.modal > div {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 10px;
+}

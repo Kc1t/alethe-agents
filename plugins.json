@@ -145,6 +145,21 @@
       "description": "A checklist in the right sidebar, with tags and per-project assignment.",
       "version": "1.0.0",
       "capabilities": ["ui.sidebarTab", "ui.command", "ui.modal", "invoke:ensure_todo_template"]
+    },
+    {
+      "id": "alethe.escritorio",
+      "name": "Office",
+      "description": "An isometric office where every open agent and shell sits at a desk and acts out its state.",
+      "version": "0.1.0",
+      "capabilities": [
+        "ui.command",
+        "ui.modal",
+        "workspace.read",
+        "workspace.control",
+        "terminal.read",
+        "terminal.write",
+        "agent.observe"
+      ]
     }
   ]
 }

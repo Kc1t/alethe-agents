@@ -145,6 +145,8 @@ export type TerminalSession = {
   disabled: boolean
   // position in sidebar order: project, then pane, then sub-tab
   order: number
+  // epoch ms when the current process was spawned or last restarted
+  startedAt: number
 }
 
 export type TerminalSubmitErrorCode =
