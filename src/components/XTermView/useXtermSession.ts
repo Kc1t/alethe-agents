@@ -456,13 +456,13 @@ export function useXtermSession(params: {
       : () => {}
     terminalRef.current = terminal
     const clampHorizontalScroll = () => {
-      container.scrollLeft = 0
+      if (container.scrollLeft !== 0) container.scrollLeft = 0
       const xterm = container.querySelector<HTMLElement>('.xterm')
       const viewport = container.querySelector<HTMLElement>('.xterm-viewport')
       const screen = container.querySelector<HTMLElement>('.xterm-screen')
-      if (xterm) xterm.scrollLeft = 0
-      if (viewport) viewport.scrollLeft = 0
-      if (screen) screen.style.maxWidth = '100%'
+      if (xterm && xterm.scrollLeft !== 0) xterm.scrollLeft = 0
+      if (viewport && viewport.scrollLeft !== 0) viewport.scrollLeft = 0
+      if (screen && screen.style.maxWidth !== '100%') screen.style.maxWidth = '100%'
     }
     linkProviderDisposable = terminal.registerLinkProvider({
       provideLinks: (bufferLineNumber, callback) => {
