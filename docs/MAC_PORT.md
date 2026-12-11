@@ -36,6 +36,29 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
+
+- `pending` · `contract` · feat: `alethe_offer_chat` takes an optional `role` (≤40 chars) shown as "Start a <role> agent in another chat"; offer renders as a fork with a context-savings line
+  - Files: `src-tauri/src/orchestrator_core.rs`, `src/components/ChatView/ChatOfferCard.tsx`
+- `pending` · `ui` · change: `alethe_offer_chat` is auto-allowed in Claude chats and its card renders after the reply; neutral permission card styling
+  - Files: `src/stores/chatStore.ts`, `src/components/ChatView/ChatThread.tsx`, `src/components/ChatView/ChatView.module.css`
+- `pending` · `ui` · change: Continue in chat opens a new grid pane next to the terminal (no view switch, no replaced chat); question card redesign with waiting time, step count, checkbox/radio rows
+  - Files: `src/stores/chatStore.ts`, `src/components/ChatView/ChatQuestionCard.tsx`, `src/components/TerminalPane/index.tsx`, `src/components/ProjectSidebar/sidebarMenus.tsx`
+- `pending` · `ui` · change: empty workspace drops the Alethe watermark
+  - Files: `src/components/WorkspaceView/WorkspaceEmptyState.tsx`
+- `pending` · `ui` · fix: chat / and @ popups are capped to the pane height and never scroll sideways
+  - Files: `src/components/ChatView/ChatView.module.css`
+- `pending` · `ui` · change: compact side-chat offer step; unboxed thinking indicator line
+  - Files: `src/components/ChatView/ChatOfferCard.tsx`, `src/components/ChatView/ChatThread.tsx`
+- `pending` · `ui` · change: chat question card paged like Claude Code (tabs + Review, numbered options, 1-9/arrows/Enter, single question sends on pick)
+  - Files: `src/components/ChatView/ChatQuestionCard.tsx`
+- `pending` · `ui` · `e54f309a` fix: faster Settings opening, navigation, and search; compact sidebar without subtitles and aligned page layout
+  - Files: `src/components/modals/PreferencesModal.tsx`, `src/components/modals/PreferencesModal.module.css`, `src/components/modals/preferences/primitives.tsx`
+
+- `pending` · `backend` · fix: Claude session titles skip `<local-command-*>`/caveat user records, use `<command-name>` (+ args) for slash commands, and drop `<system-reminder>` blocks (first 20 user records scanned)
+  - Files: `src-tauri/src/claude_sessions.rs`
+- `pending` · `ui` · change: sidebar chat rows show the agent logo with a small outlined white chat mark
+  - Files: `src/components/ProjectSidebar/ChatSessionIcon.tsx`
 - `pending` · `backend` · `382293e0` perf(backend): incremental agent cost tallies and non-blocking installs
 - `pending` · `ui` · `49cc23ae` feat(ui): softer chrome
 - `pending` · `ui` · `0e5d7861` feat(preferences): hide the Voice page without a voice plugin
@@ -44,7 +67,7 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · `10630443` feat(terminal): move secondary top bar actions into a More menu
 - `pending` · `ui` · change: the projects sidebar drops the earlier-chats list (and its delete button); conversations reopen from a chat pane's history
   - Files: `src/components/ProjectSidebar/ProjectNode.tsx`, `src/components/ProjectSidebar/NormalProjectNode.tsx`
-- `pending` · `ui` · fix: the orchestration card header shrinks in narrow chat panes instead of overflowing
+- `pending` · `ui` · fix: the orchestration card header, the in-terminal note and the usage-limit banner wrap in narrow chat panes
   - Files: `src/components/ChatView/ChatOrchestration.tsx`, `src/components/ChatView/ChatOrchestration.module.css`
 - `pending` · `contract` · feat: chats can offer a side chat (`alethe_offer_chat`)
   - Files: `src-tauri/src/orchestrator_core.rs`, `src/components/ChatView/ChatOfferCard.tsx`, `src/stores/chatStore.ts`, `src/lib/types.ts`

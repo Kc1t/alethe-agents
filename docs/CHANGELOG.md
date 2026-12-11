@@ -144,6 +144,25 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Chat: the offer to continue in a new chat no longer asks for permission first and shows below the
+  reply once it ends as a suggested fork: the agent's note on why, how much context it saves (this
+  chat's tokens against the brief's), and "Start a frontend agent in another chat" with the agent's
+  logo, Keep here and Open beside; once answered it stays as a divider linking to the new chat; permission cards drop the yellow fill for the
+  same neutral card and light primary button as questions.
+- Continue in chat on a Claude or Codex terminal opens the conversation as a new chat pane next to
+  the terminal, in the same grid, instead of switching to the chat view and replacing the chat shown
+  there. A chat question card now reads like a form: who is waiting and for how long, the question
+  set as tabs with a step count, check boxes or radio buttons per option, and Back, Next and Send.
+- Chat: the offer to continue in a new chat is a single compact step (Open, Keep here, and the brief
+  behind a chevron), and the thinking indicator is a plain line with a spinner instead of a boxed step.
+- A chat question from the agent is a compact card like Claude Code's: one question per page with
+  tabs on top (a check on each answered one) and a Review page when there are several, numbered
+  options with the description beside the label, and key hints drawn as keys (1-9 to pick, the arrows
+  to switch question, Enter to send). A single question is sent as soon as you pick an option.
+- Settings opens, switches pages, and searches more responsively, with compact sidebar rows without subtitles and aligned header and page spacing.
+
+- Chat rows in the projects sidebar show the agent's logo (Claude or Codex) with a small outlined white
+  chat mark, instead of a chat bubble tinted in the agent's color.
 - Agent cost tracking on the orchestration board and the Agents panel no longer re-reads the whole
   Claude or Codex transcript on every refresh: only new lines are parsed, and a Codex session's file
   is remembered instead of searched for again, lowering CPU and disk use in long sessions.
@@ -152,12 +171,20 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Removed
 
+- The faint Alethe mark behind the empty workspace.
 - The projects sidebar no longer lists earlier chats under each project; reopen them from a chat
   pane's history button.
 - The leftover "Agent Planning" title-bar tab from the retired agent canvas.
 
 ### Fixed
 
+- Chat: the / and @ suggestion lists fit inside short panes instead of running off the top (which hid
+  the best matches), and long entries are cut with an ellipsis instead of adding a sideways scroll.
+- Claude terminal and chat titles no longer show Claude Code's internal wrappers such as
+  `<local-command-caveat>`: a session that starts with a slash command is named after the command, and
+  command output or caveats are skipped to find the first real prompt.
+- Chat: the orchestration card header, the "continued in a terminal" note and the usage-limit banner
+  wrap in narrow panes instead of overflowing or squeezing their button.
 - Chat: messages from earlier days show their date next to the time; an attached image too big for the
   agent's 5 MB limit once encoded is sent as a file path instead of failing the turn, and previews of
   images up to 15 MB load; unsent text and attachments stay with their conversation when a pane
