@@ -10,6 +10,176 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- **Side topics move to a new chat.** When a chat that orchestrates drifts into a separate topic that
+  needs its own long back-and-forth, the agent can offer to continue it elsewhere: a card in the chat
+  shows why and what it would send, and Open new chat starts a chat in the same folder next to this
+  one (in the grid or as a split) with that brief as its first message, so the original keeps its
+  context. Keep it here dismisses the offer.
+- **Rename chats.** Double-click a chat's title to rename it; renaming a chat pane from the sidebar
+  renames the conversation too.
+- **Find in a chat.** Ctrl+F (or the search button in the chat header) opens a find bar that
+  highlights every match in the conversation, with Enter and Shift+Enter to move between them.
+- **Images and videos in chat.** Images in replies, image attachments and images an agent reads
+  or writes show as previews that open full size in a viewer (click to zoom, Esc to close); images
+  from the web wait for a click before they load. YouTube, Vimeo and Loom links in a message get a
+  player card that plays in place. Links in your own messages are clickable, and a Jump to latest
+  button appears when you scroll up in a conversation.
+- **Chat panes in the grid.** New session gets a Chat option under Open as: pick Claude or Codex and
+  the conversation opens as a pane in the grid you are on, next to terminals and shells, and shows up
+  in the projects sidebar with its title, a working indicator and a dot while it waits for your answer.
+  The history button in a chat pane lists the project's conversations with search and a New
+  conversation row; picking one switches that pane to it.
+  Chat panes have the same drag handle as terminals to reorder them in the grid and no longer repeat
+  the project name in their header.
+  Ctrl+N opens a chat in the visible grid without the dialog, and Ctrl+Shift+D duplicates the focused
+  session (same type, agent, folder and grid). The dialog drops the planner Goal field and the duplicate
+  folder path field and keeps Grid under Advanced (defaulting to the grid you are on); "always start unrestricted", "always route" and the runtime profile moved to
+  Preferences > Terminal > New sessions.
+- **Orchestration at a glance.** When an agent delegates through Alethe's MCP tools, its terminal or
+  chat shows a worker count (done/total, with a spinner while any runs and a highlight when one waits
+  on you) in the sidebar row and the pane top bar, and a chat shows an Orchestration card above the
+  input. Clicking any of them opens the Agents panel on the right scoped to that session. In chat,
+  Alethe tool calls and skills read as "Alethe delegate", "Alethe check" and the skill name instead of
+  raw MCP names.
+- **Live orchestration card in chat.** When a chat delegates, the call turns into a card that lists
+  each worker with its status, what it is doing right now, and its result once settled, without
+  opening anything. A Diagram button expands a map of your prompt, the lead agent, the wave of workers
+  (agent, model, read-only or worktree), their results and the final report, colored by status, in
+  a Professional, Sketch (hand-drawn) or Explained style that is remembered. Follow-up "check" and
+  "status" calls fold into the card as a count. Claude chats now also report their own subagents and
+  tool use to the orchestration board, like a Claude terminal does.
+- **Simple mode for Playbooks.** Preferences > Playbooks opens in a Simple mode: the strategy list and
+  the same flow canvas, with a side panel for how much to spend (Base, Savings or Aggressive), quota
+  limits and a one-line summary of what that means. Clicking a step picks its tier and read-only in
+  place. Advanced keeps the full editor (blocks palette, routing, providers, simulation, YAML), and
+  the choice is remembered.
+- **Demo projects (dev builds).** The main menu in dev builds can add three demo groups with projects
+  that mix logos and folder icons, grids, shells, WSL, several agents, multi-tab and disabled terminals,
+  chat panes and earlier chats, to check the sidebar and workspace with realistic data.
+- **Softer chrome.** The title bar keeps one light bottom line and the sidebars one light edge; its
+  other separators go away, the active tab is a plain fill, and the RAM, profile and sync pills are
+  borderless (RAM pressure now colors the text). Panes and project containers drop their outlines (including the colored top line) and
+  the blue focus ring for a very faint outline on each pane; pane and chat headers lose their bottom
+  rule, and the chat input is a filled box without a border or shadow. The sidebar footer drops its
+  dividers, the player and account rows are more compact, and the sidebar toolbar uses even spacing
+  with no bordered active button. Agent usage percentages stay in the
+  title bar.
+- **Leaner AI terminal top bar.** Recent chats, Continue in chat, Handoff, Open orchestration, VS Code,
+  Restart, Pin top bar and the tabs lane moved into a "More" menu; focus, minimize and delete stay,
+  and a suggested handoff still shows its button.
+- **One list for chats and terminals.** The Chat tab is gone: chats live in the projects sidebar next to
+  terminals and shells, in the same tree with groups, logos, drag and drop, and menus. The new Sessions
+  rows add a second line with type, agent or model and state (running, waiting for you or reply ready),
+  and the top bar becomes one row of icons plus "New Agent". Grids show as folders, and dragging a chat
+  or terminal onto a grid moves it there (onto the project moves it back to the default grid). Earlier
+  chats that are not open in any grid sit under each project and reopen as a pane. Preferences >
+  Appearance > Projects list switches between Sessions and the previous
+  one-line Minimal rows. Choosing chat in onboarding now opens a chat pane.
+- **Chat mode.** A new Chat tab in the sidebar opens a conversation view on top of the Claude Code or
+  Codex CLI you are already signed into, with no API key. In the input, pick the agent (only before the
+  first message), a registered project (or no project, which runs in a temporary folder), a model (the
+  list comes from your account: the Claude models your plan offers or the Codex models) and a permission mode,
+  then talk in bubbles. Attach files with the clip, by pasting an image or by dragging them onto the
+  chat; images go to the agent as images and other files as paths it reads. Continue any chat in the
+  other agent from the header, which opens a new chat carrying a summary of
+  this one, and the chat offers it on its own when the agent nears or hits its usage limit: replies stream in as they
+  are written, thinking and tool calls collapse into compact steps you can expand, and Esc or the stop
+  button interrupts the turn. The list groups conversations by project, with the project you are on
+  at the top and a live dot on the ones still answering, and reopening a conversation after a restart resumes the same Claude session. Split the
+  chat into up to three resizable conversations (side by side, or stacked when the window is too
+  narrow, each one adapting its layout to its size), switch between reading width and full
+  width, continue a Claude or Codex terminal session in the chat (the chat button on the pane header,
+  "Continue in chat" in the terminal's menu in the projects sidebar, or the recent sessions under a
+  new conversation, all of which bring the history along), and send a chat back to a terminal pane
+  that resumes the same session. Onboarding gains a step that presents terminals and chat, how a
+  conversation moves between them, and where Alethe opens. Typing / in the input lists the slash
+  commands and skills your Claude Code has (read from the CLI itself, with descriptions and
+  argument hints) plus chat commands to start a new conversation, open the folder in VS Code or the
+  file explorer, or move the chat to a terminal; the header also opens the folder in VS Code. A tools
+  button in the chat header opens a Chat tab in the right sidebar with the focused conversation's
+  commands and skills (searchable, a click puts it in the input), its MCP servers with live status
+  and a shortcut to manage them, the subagents Claude Code can call, and a way into the orchestration
+  workers panel. A microphone button in the input dictates with the local speech model you already
+  downloaded (click again to transcribe, Esc to cancel), with a level ring while it listens and a
+  shortcut to the voice settings when no model is ready. An effort menu next to the model sets how hard the
+  agent thinks, listing only the levels that model supports (Claude: low to max; Codex: its own
+  reasoning levels). A Claude chat starts with the same MCP servers a Claude terminal gets
+  (orchestration, Playwright, AI memory, Graphify, each when it is on), so it can delegate work to
+  workers like a planner terminal; the chat tools panel lists that chat's workers with live status,
+  or offers to turn orchestration on. Codex chats get the same: they register as planners through the
+  project's Codex config (in a git repository) and can delegate too, and typing / lists your Codex
+  skills, inserting $skill and sending it to Codex as a skill. Your messages can be copied or brought back
+  into the input to edit and send again, the last reply has a button to send the last message
+  again, the header exports the conversation as Markdown, and the list search also matches what was
+  said in each conversation, not only its title. Typing @ in the input suggests the project's files (what git
+  tracks, or a scan that skips dependency and build folders), ranked by name, and inserts the path. While
+  the agent is answering you can keep writing: Enter queues the message (attachments included), the
+  queue shows above the input with a way to drop each one, and it is sent in order as each reply
+  ends, holding after you stop a reply. A small ring in the input shows how full the conversation's
+  context is (tokens used of the model's window, read from Claude Code and Codex), turns amber past
+  80%, and on Claude a click compacts the conversation. Chats now ask before acting: a new "Ask first" mode, and
+  anything the current mode does not allow on its own (such as a command in "Accept edits"), shows a
+  permission card with the command or file and Allow, Allow for this chat, or Deny, for Claude Code
+  and Codex alike. A finished reply or a permission request notifies you when you are not looking at
+  that chat. When the agent asks you something, the chat shows its question with clickable options
+  (several at once when it allows it, or your own answer) and sends your choice back; a finished plan
+  shows in full with Approve and accept edits, Approve and ask before edits, or Keep planning, and the
+  mode in the input follows the agent. Denying can carry a note telling the agent what to do instead,
+  and an edit waiting for permission previews its diff. Edits show their changes as a diff with line
+  numbers (Claude Code and Codex alike), commands show what ran with their output and exit code, file
+  steps open the file in VS Code, and subagent work nests under its Agent step with a live view of
+  what it is doing, even when it runs in the background after the reply. The agent's task list
+  (Claude Code tasks or the Codex plan) stays pinned above the input while it works. Tools appear as
+  soon as the agent starts writing them, thinking can be read while it streams, connection retries
+  and context compaction show in the conversation, replies show their cost when Claude Code reports
+  one, a run that hits the turn limit says so, real failures are no longer shown as stopped, and a
+  sign-in error offers to open the agent in a terminal to sign in. In the input, Up and Down walk
+  through the messages you sent, Shift+Tab cycles the permission mode, and /clear starts a new
+  conversation; switching a Claude chat's mode or model applies right away without restarting it.
+  Any message you sent can rewind the conversation to that point, putting the message back in the
+  input (Claude Code forks the session there; Codex reverts its thread history; files are not
+  restored).
+
+### Changed
+
+- Agent cost tracking on the orchestration board and the Agents panel no longer re-reads the whole
+  Claude or Codex transcript on every refresh: only new lines are parsed, and a Codex session's file
+  is remembered instead of searched for again, lowering CPU and disk use in long sessions.
+- Installing ai-memory or a catalog plugin, and starting the browser session, no longer stall other
+  app requests while they run.
+
+### Removed
+
+- The projects sidebar no longer lists earlier chats under each project; reopen them from a chat
+  pane's history button.
+- The leftover "Agent Planning" title-bar tab from the retired agent canvas.
+
+### Fixed
+
+- Chat: messages from earlier days show their date next to the time; an attached image too big for the
+  agent's 5 MB limit once encoded is sent as a file path instead of failing the turn, and previews of
+  images up to 15 MB load; unsent text and attachments stay with their conversation when a pane
+  switches to another one and come back when you return.
+- Chat: renaming a chat row in the projects sidebar now renames the conversation it shows; Shift+Tab
+  in the chat input only cycles the permission mode when the input is empty, so it can move focus back
+  again; streaming a very large file edit no longer slows the window; rewinding a Codex chat waits for
+  Codex to confirm and shows an error instead of leaving the history out of sync.
+- Chat: sending, stopping and reading images no longer block the window, and one chat that stops
+  reading its input no longer stalls the others; a chat that no pane shows and that sat idle for three
+  minutes stops its agent process (the next message resumes the session); errors such as a missing
+  folder, a stopped agent or an exit code show as translated messages instead of internal codes; a
+  chat that continued in a terminal no longer sends until you choose Continue here, so the two cannot
+  write to the same session at once.
+- Chat: changing a chat's effort or permission mode no longer leaves the new agent process running
+  unseen when the old one exits; Stop during a chat's first seconds really stops the turn; an
+  unreadable `chats.json` is set aside instead of being overwritten; approval cards no longer take
+  keyboard focus, so Enter cannot approve by accident, and show the arguments of MCP tools; pasting
+  from Office apps pastes the text instead of a picture; pasted files over 25 MB are refused with a
+  message; dictation no longer leaves the microphone on when the input moves; long replies are saved
+  while they stream.
+
 ## [1.7.7] — 2026-12-08
 
 ### Removed
