@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readScopedStorage, removeScopedStorage } from '../../../../lib/storageNamespace'
+import { readScopedStorage, removeScopedStorage, writeScopedStorage } from '../../../../lib/storageNamespace'
 import {
   orchestratorPlaybooks,
   orchestratorResetPlaybooks,
@@ -33,6 +33,7 @@ const PATH = 'C:/Users/me/AppData/Roaming/Alethe/alethe-playbooks.yaml'
 beforeEach(() => {
   vi.clearAllMocks()
   removeScopedStorage('playbooks.layout')
+  writeScopedStorage('playbooks.mode', 'advanced')
   useProjectsStore.setState({ ...structuredClone(EMPTY_PROJECTS_FILE), hydrated: true })
   vi.mocked(orchestratorPlaybooks).mockResolvedValue({ text: BUNDLED, path: PATH, custom: false })
   vi.mocked(orchestratorSavePlaybooks).mockImplementation(async (text) => ({
@@ -93,6 +94,27 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
     expect(saved).toContain('role: implementer')
     expect(saved).not.toMatch(/^routing:/m)
     await waitFor(() => expect(screen.getByText('The skill plans with your copy.')).toBeTruthy())
+  })
+
+  it('opens in simple mode with the same canvas and a short settings panel', async () => {
+    removeScopedStorage('playbooks.mode')
+    const { container } = render(<PlaybooksPage />)
+    await screen.findByText('Narrow task?')
+
+    expect(screen.getByRole('radio', { name: 'Simple' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByRole('button', { name: /Balanced/ })).toBeNull()
+    expect(screen.getByText('How much to spend')).toBeTruthy()
+
+    const build = container.querySelector('[data-node="phase:build"]') as Element
+    fireEvent.pointerDown(build, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerUp(build, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.click(await screen.findByRole('radio', { name: 'strong' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(orchestratorSavePlaybooks).toHaveBeenCalledTimes(1))
+    const saved = vi.mocked(orchestratorSavePlaybooks).mock.calls[0][0]
+    expect(saved).toMatch(/id: build\n\s+role: builder\n\s+tier: strong/)
+    expect(readScopedStorage('playbooks.mode')).toBeNull()
   })
 
   it('adds a block, refuses to save while it is loose, and deletes it', async () => {

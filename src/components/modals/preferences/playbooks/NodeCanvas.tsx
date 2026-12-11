@@ -43,13 +43,14 @@ import {
   type PlaybookWorkflow,
 } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
-import { Decision, End, ghostParts, Role } from './FlowCanvas'
+import { Decision, End, Role } from './FlowCanvas'
+import { ghostParts } from './ghostParts'
 import { type Block, Palette } from './Palette'
 import styles from './Playbooks.module.css'
 
 const PALETTE_WIDTH = 190
 
-export const edgeKey = (e: { from: string; port: DocPort; to: string }) =>
+const edgeKey = (e: { from: string; port: DocPort; to: string }) =>
   `edge:${e.from}|${e.port}|${e.to}`
 
 type Drag =
@@ -139,12 +140,14 @@ export function NodeCanvas({
   view: docView,
   pulse,
   reserved,
+  simple = false,
   onStructure,
 }: {
   wf: PlaybookWorkflow
   view: DocView
   pulse: number
   reserved: boolean
+  simple?: boolean
   onStructure: () => void
 }) {
   const { s, t, select, selectedId, redraw } = usePlaybooks()
@@ -167,7 +170,7 @@ export function NodeCanvas({
     const svg = svgRef.current
     if (!svg) return
     const rect = svg.getBoundingClientRect()
-    const left = paletteOpen ? PALETTE_WIDTH : 0
+    const left = paletteOpen && !simple ? PALETTE_WIDTH : 0
     const shapes = extentRef.current
     if (rect.width > left && rect.height && shapes.length) {
       const next = fitView(
@@ -178,7 +181,7 @@ export function NodeCanvas({
       )
       setView({ ...next, x: next.x + left })
     }
-  }, [reserved, paletteOpen])
+  }, [reserved, paletteOpen, simple])
 
   useLayoutEffect(() => {
     fit()
@@ -541,7 +544,9 @@ export function NodeCanvas({
           </g>
         ) : null}
       </svg>
-      <Palette open={paletteOpen} onToggle={() => setPaletteOpen(!paletteOpen)} onDrop={drop} />
+      {simple ? null : (
+        <Palette open={paletteOpen} onToggle={() => setPaletteOpen(!paletteOpen)} onDrop={drop} />
+      )}
       <div className={styles.zoom}>
         <button
           type="button"

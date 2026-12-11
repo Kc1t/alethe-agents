@@ -28,7 +28,6 @@ import {
   Facts,
   Field,
   Hint,
-  move,
   MoveButtons,
   NumberField,
   PanelHead,
@@ -37,9 +36,10 @@ import {
   Select,
   TextField,
 } from './fields'
+import { move } from './move'
 import styles from './Playbooks.module.css'
 
-export const runnerLabel = (t: ReturnType<typeof usePlaybooks>['t'], runner: string) =>
+const runnerLabel = (t: ReturnType<typeof usePlaybooks>['t'], runner: string) =>
   RUNNERS.includes(runner) ? t(`prefs.orchestrationSkillStrategy.${runner}` as MessageKey) : runner
 
 function useModelInput(apply: (model: string) => void) {

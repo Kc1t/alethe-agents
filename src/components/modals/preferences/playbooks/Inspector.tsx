@@ -28,38 +28,9 @@ import { usePlaybooks } from './context'
 import { DocNodePanel, EdgePanel, PlaybookManager, Problems } from './DocPanels'
 import { Hint, PanelHead, Section } from './fields'
 import { GlobalRulesEditor, ProviderPanel, RoutePanel, TiersTable } from './GlobalEditors'
+import { CHECK_KEYS, ROUTING_NAMES, routingName, taskLabel } from './inspectorLabels'
 import styles from './Playbooks.module.css'
 import { OpenOrchestration, RoutingRolePanel, RoutingRulesPanel } from './RoutingEditors'
-
-const ROUTING_NAMES: Record<string, [MessageKey, MessageKey]> = {
-  economy: ['prefs.routingPresetEconomy', 'prefs.routingPresetEconomyDesc'],
-  balanced: ['prefs.routingPresetBalanced', 'prefs.routingPresetBalancedDesc'],
-  performance: ['prefs.routingPresetPerformance', 'prefs.routingPresetPerformanceDesc'],
-  custom: ['prefs.routingPresetCustom', 'prefs.routingPresetCustomDesc'],
-}
-
-export function routingName(t: ReturnType<typeof usePlaybooks>['t'], key: string) {
-  return ROUTING_NAMES[key] ? t(ROUTING_NAMES[key][0]) : key
-}
-
-const TASK_KEYS: Record<string, MessageKey> = {
-  all: 'playbooks.task.all',
-  narrow: 'playbooks.task.narrow',
-  research: 'playbooks.task.research',
-  light: 'playbooks.task.light',
-  code: 'playbooks.task.code',
-  deep: 'playbooks.task.deep',
-  review: 'playbooks.task.review',
-}
-
-export const CHECK_KEYS: Record<string, MessageKey> = {
-  pass: 'playbooks.checks.pass',
-  fail: 'playbooks.checks.fail',
-  twice: 'playbooks.checks.twice',
-}
-
-export const taskLabel = (t: ReturnType<typeof usePlaybooks>['t'], task: string) =>
-  t(TASK_KEYS[task])
 
 const ALL_LOW_TRACE: Record<string, MessageKey> = {
   ask: 'playbooks.traceAllLow.ask',
