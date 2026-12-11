@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Linux WebKitGTK only; the Mac app has its own native terminal pipeline) · `platform` · fix(terminal): keep Linux terminals on the DOM renderer
+  - Files: `src/components/XTermView/terminalWebgl.ts`, `src/lib/platform.ts`
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
 - `pending` · `contract` · feat: `alethe_offer_chat` takes an optional `role` (≤40 chars) shown as "Start a <role> agent in another chat"; offer renders as a fork with a context-savings line

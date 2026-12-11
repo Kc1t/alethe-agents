@@ -178,6 +178,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
+  WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
 - Chat: the / and @ suggestion lists fit inside short panes instead of running off the top (which hid
   the best matches), and long entries are cut with an ellipsis instead of adding a sideways scroll.
 - Claude terminal and chat titles no longer show Claude Code's internal wrappers such as
