@@ -1637,11 +1637,11 @@ mod tests {
         checked_output(&root, &["init"]).unwrap();
         checked_output(&root, &["config", "user.name", "Alethe Test"]).unwrap();
         checked_output(&root, &["config", "user.email", "alethe@example.invalid"]).unwrap();
-        fs::write(root.join("bin.dat"), &0u8.to_le_bytes()).unwrap();
+        fs::write(root.join("bin.dat"), 0u8.to_le_bytes()).unwrap();
         checked_output(&root, &["add", "bin.dat"]).unwrap();
         checked_output(&root, &["commit", "-m", "initial"]).unwrap();
         // Modify binary content
-        fs::write(root.join("bin.dat"), &[0u8, 1, 2, 3]).unwrap();
+        fs::write(root.join("bin.dat"), [0u8, 1, 2, 3]).unwrap();
         checked_output(&root, &["add", "bin.dat"]).unwrap();
 
         let result = git_diff(root_string.clone(), "bin.dat".to_string(), true);

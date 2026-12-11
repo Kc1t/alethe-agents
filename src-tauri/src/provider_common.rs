@@ -103,7 +103,7 @@ pub(crate) fn normalize_cwd(cwd: &str) -> String {
 }
 
 pub(crate) fn normalize_cwd_for(cwd: &str, guest: bool) -> String {
-    let trimmed = cwd.trim().trim_end_matches(|c: char| c == '\\' || c == '/');
+    let trimmed = cwd.trim().trim_end_matches(['\\', '/']);
     if !guest && cfg!(windows) {
         trimmed.replace('/', "\\").to_ascii_lowercase()
     } else {

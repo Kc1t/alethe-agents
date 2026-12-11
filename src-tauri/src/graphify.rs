@@ -691,10 +691,8 @@ fn graphify_prune_snapshots_inner(
         let too_old = max_age_ms
             .map(|age| now.saturating_sub(snap.created_ms) > age)
             .unwrap_or(false);
-        if too_many || too_old {
-            if std::fs::remove_file(&snap.path).is_ok() {
-                removed += 1;
-            }
+        if (too_many || too_old) && std::fs::remove_file(&snap.path).is_ok() {
+            removed += 1;
         }
     }
 

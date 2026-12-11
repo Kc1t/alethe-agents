@@ -65,10 +65,7 @@ impl PressureState {
         if next == self.pressure {
             return None;
         }
-        let cooled_down = self
-            .cooldowns
-            .get(&next)
-            .map_or(true, |until| now >= *until);
+        let cooled_down = self.cooldowns.get(&next).is_none_or(|until| now >= *until);
         if !cooled_down {
             return None;
         }

@@ -58,15 +58,11 @@ pub struct Router9Status {
 /// Which install a start request should launch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum Router9Source {
+    #[default]
     Managed,
     External,
-}
-
-impl Default for Router9Source {
-    fn default() -> Self {
-        Self::Managed
-    }
 }
 
 fn external_install() -> Router9Install {

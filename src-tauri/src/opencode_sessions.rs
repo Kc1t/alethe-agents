@@ -41,9 +41,8 @@ fn opencode_binary(cwd: &str) -> Option<String> {
 
 #[cfg(windows)]
 fn run_in_distro(distro: &str, argv: &[String]) -> std::io::Result<OpencodeOutput> {
-    let output = crate::wsl::wsl_output(distro, argv, WSL_TIMEOUT).ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::Other, format!("wsl.exe -d {distro}"))
-    })?;
+    let output = crate::wsl::wsl_output(distro, argv, WSL_TIMEOUT)
+        .ok_or_else(|| std::io::Error::other(format!("wsl.exe -d {distro}")))?;
     Ok(OpencodeOutput {
         success: output.success,
         stdout: output.stdout,
@@ -135,9 +134,7 @@ pub(crate) fn opencode_command_plan(cwd: &str, binary: &str, args: &[&str]) -> O
 }
 
 fn normalize_path(path: &str) -> String {
-    let trimmed = path
-        .trim()
-        .trim_end_matches(|c: char| c == '\\' || c == '/');
+    let trimmed = path.trim().trim_end_matches(['\\', '/']);
     let unprefixed = trimmed
         .strip_prefix(r"\\?\UNC\")
         .map(|rest| format!(r"\\{rest}"))

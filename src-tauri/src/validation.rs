@@ -37,11 +37,11 @@ pub fn run_validation(cwd: String, commands: Vec<String>) -> Result<ValidationRe
 
         let mut command = if cfg!(windows) {
             let mut c = Command::new("cmd");
-            c.args(&["/C", trimmed]);
+            c.args(["/C", trimmed]);
             c
         } else {
             let mut c = Command::new("sh");
-            c.args(&["-c", trimmed]);
+            c.args(["-c", trimmed]);
             c
         };
 

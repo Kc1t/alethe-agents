@@ -53,7 +53,7 @@ fn dir_on_path(dir: &Path) -> bool {
 
     #[cfg(windows)]
     {
-        return windows_path::user_path_contains(dir);
+        windows_path::user_path_contains(dir)
     }
 
     #[cfg(not(windows))]
@@ -130,7 +130,7 @@ fn render_shim(binary: &Path) -> Result<String, String> {
     #[cfg(windows)]
     {
         let binary = binary.to_string_lossy().to_string();
-        return Ok(format!(
+        Ok(format!(
             r#"@echo off
 rem alethe - open a directory in Alethe from the terminal.
 rem
@@ -170,7 +170,7 @@ goto :eof
 "{binary}" %*
 exit /b %errorlevel%
 "#
-        ));
+        ))
     }
 
     #[cfg(not(any(unix, windows)))]

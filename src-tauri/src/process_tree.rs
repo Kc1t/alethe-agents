@@ -371,7 +371,7 @@ pub fn get_pty_tree(pty_id: &str) -> Option<PtyTreeInfo> {
     let parent_map = get_parent_map();
     let (live_descendants, alive) = if let Some(root) = root_pid {
         let desc = collect_descendants(root, &parent_map);
-        let root_alive = parent_map.contains_key(&root) || desc.iter().any(|&p| p == root);
+        let root_alive = parent_map.contains_key(&root) || desc.contains(&root);
         let alive = root_alive || !desc.is_empty();
         (desc, alive)
     } else {

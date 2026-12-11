@@ -163,7 +163,7 @@ pub fn record_app_event(kind: String, message: String) -> Result<(), String> {
         .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_'))
         .take(64)
         .collect();
-    let safe_message = message.replace('\r', " ").replace('\n', " ");
+    let safe_message = message.replace(['\r', '\n'], " ");
     append_log(
         &dir.join("app-events.log"),
         &format!(

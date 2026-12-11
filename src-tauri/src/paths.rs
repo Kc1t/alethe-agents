@@ -49,6 +49,18 @@ pub fn scrollback_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
     Ok(scrollback_dir(app)?.join(scrollback_file_name(id)))
 }
 
+pub fn projects_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(profile_data_dir(app)?.join("projects.json"))
+}
+
+pub fn activity_stats_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(profile_data_dir(app)?.join("activity-stats.json"))
+}
+
+pub fn spawn_log_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(profile_data_dir(app)?.join("spawn.log"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::scrollback_file_name;
@@ -72,16 +84,4 @@ mod tests {
             "PlNsE55eLe796edeEnjpg.bin"
         );
     }
-}
-
-pub fn projects_file_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_data_dir(app)?.join("projects.json"))
-}
-
-pub fn activity_stats_file_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_data_dir(app)?.join("activity-stats.json"))
-}
-
-pub fn spawn_log_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_data_dir(app)?.join("spawn.log"))
 }

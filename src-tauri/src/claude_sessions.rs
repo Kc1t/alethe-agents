@@ -28,7 +28,7 @@ pub struct ClaudeSessionSnapshot {
 
 /// Mirrors Claude's project directory name: every non-alphanumeric UTF-16 unit becomes a hyphen.
 fn encode_cwd_for_claude(cwd: &str) -> String {
-    let trimmed = cwd.trim_end_matches(|c: char| c == '\\' || c == '/');
+    let trimmed = cwd.trim_end_matches(['\\', '/']);
     let path = if trimmed.is_empty() || trimmed.ends_with(':') {
         cwd
     } else {

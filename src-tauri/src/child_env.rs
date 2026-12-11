@@ -74,7 +74,7 @@ fn compute_overrides(appdir: &str, vars: impl Iterator<Item = (String, String)>)
             overrides.push((key, None));
             continue;
         }
-        if !value.split(':').any(|entry| under_appdir(entry)) {
+        if !value.split(':').any(&under_appdir) {
             continue;
         }
         // Empty entries come from the launchers appending an unset original; in PATH or
