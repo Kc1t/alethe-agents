@@ -5,8 +5,10 @@ import {
   Clock,
   GripVertical,
   Maximize2,
+  MessagesSquare,
   Minimize2,
   Minus,
+  MoreHorizontal,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -19,6 +21,7 @@ import {
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import { startVisibleInterval } from '../../hooks/usePolling'
+import { plannerIdsOf, usePlannerJobs } from '../../hooks/usePlannerJobs'
 import { restartAgentTab } from '../../lib/agentTabRestart'
 import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
 import { useT } from '../../lib/i18n'
@@ -37,10 +40,13 @@ import {
   type Terminal as TerminalEntry,
   type Theme,
 } from '../../lib/types'
+import { openSessionInChat } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
+import { OrchestrationBadge } from '../OrchestrationBadge'
+import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { SubTabsLane } from '../SubTabsLane'
 import { XTermView } from '../XTermView'
 import styles from './TerminalPane.module.css'
@@ -363,6 +369,99 @@ export const TerminalPane = memo(function TerminalPane({
 
   const setSubTabName = useProjectsStore((s) => s.setSubTabName)
   const [isRenaming, setIsRenaming] = useState(false)
+  const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null)
+  const plannerIds = useMemo(() => plannerIdsOf(terminal), [terminal])
+  const plannerActivity = usePlannerJobs(plannerIds)
+  const openHandoff = () =>
+    openModal('handoff', {
+      projectId,
+      terminalId: terminal.id,
+      agent: activeTab?.type,
+      sourceSessionId: activeTab?.sessionId,
+    })
+  const moreItems = (): MenuItem[] => {
+    const items: MenuItem[] = []
+    if (activeTab && !isShellAgentType(activeTab.type))
+      items.push({
+        kind: 'item',
+        label: t('ui.terminal.recentChats'),
+        icon: <Clock size={13} />,
+        onClick: () =>
+          openModal('recentChats', {
+            projectId,
+            terminalId: terminal.id,
+            agent: activeTab.type,
+          }),
+      })
+    const sessionId = activeTab?.sessionId
+    if ((activeTab?.type === 'claude' || activeTab?.type === 'codex') && sessionId)
+      items.push({
+        kind: 'item',
+        label: t('chatMode.continueInChat'),
+        icon: <MessagesSquare size={13} />,
+        onClick: () =>
+          openSessionInChat({
+            agent: activeTab.type === 'codex' ? 'codex' : 'claude',
+            cwd: activeTab.cwd || terminal.cwd,
+            projectId,
+            sessionId,
+            title: terminal.name,
+          }),
+      })
+    if (canHandoff && !handoffSuggested)
+      items.push({
+        kind: 'item',
+        label: t('ui.terminal.handoff'),
+        icon: <ArrowRightLeft size={13} />,
+        onClick: openHandoff,
+      })
+    if (
+      activeTab?.type === 'claude' &&
+      activeTab.ptyId &&
+      !orchestrated &&
+      !terminal.gsdSyncViewer &&
+      !activeTab.handoff &&
+      !terminal.disabled &&
+      !orchestrationPending
+    )
+      items.push({
+        kind: 'item',
+        label: t('ui.terminal.openOrchestration'),
+        icon: <Network size={13} />,
+        onClick: () => void onOpenOrchestration(),
+      })
+    if (activeTab)
+      items.push({
+        kind: 'item',
+        label: t('ui.terminal.openInVscode'),
+        icon: <VSCodeIcon size={13} />,
+        onClick: () => void openVscode(),
+      })
+    if (activeTab?.ptyId && !terminal.disabled)
+      items.push({
+        kind: 'item',
+        label: ptyParked ? t('ui.terminal.resume') : t('ui.terminal.restart'),
+        icon: <RefreshCw size={13} />,
+        onClick: () => void onRestart(),
+      })
+    items.push(
+      { kind: 'separator' },
+      {
+        kind: 'item',
+        label: topbarPinned ? t('ui.terminal.unpinTopbar') : t('ui.terminal.pinTopbar'),
+        icon: topbarPinned ? <PinOff size={13} /> : <Pin size={13} />,
+        onClick: onToggleTopbarPinned,
+      },
+    )
+    if (terminal.tabs.length <= 1)
+      items.push({
+        kind: 'item',
+        label: effectiveLaneVisible ? t('ui.terminal.hideTabsLane') : t('ui.terminal.showTabsLane'),
+        icon: effectiveLaneVisible ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />,
+        onClick: onToggleLane,
+      })
+    return items
+  }
   const [renameDraft, setRenameDraft] = useState('')
   const renameInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -498,80 +597,22 @@ export const TerminalPane = memo(function TerminalPane({
                   <GripVertical size={12} />
                 </button>
               ) : null}
-              <button
-                type="button"
-                className={`${styles.action} ${topbarPinned ? styles.actionActive : ''}`}
-                onClick={onToggleTopbarPinned}
-                title={topbarPinned ? t('ui.terminal.unpinTopbar') : t('ui.terminal.pinTopbar')}
-                aria-label={
-                  topbarPinned ? t('ui.terminal.unpinTopbar') : t('ui.terminal.pinTopbar')
-                }
-                aria-pressed={topbarPinned}
-              >
-                {topbarPinned ? <PinOff size={12} /> : <Pin size={12} />}
-              </button>
-              <button
-                type="button"
-                className={styles.action}
-                onClick={onToggleLane}
-                title={
-                  effectiveLaneVisible
-                    ? t('ui.terminal.hideTabsLane')
-                    : t('ui.terminal.showTabsLane')
-                }
-                aria-label={t('ui.terminal.toggleLane')}
-                aria-pressed={effectiveLaneVisible}
-                disabled={terminal.tabs.length > 1}
-              >
-                {effectiveLaneVisible ? <PanelLeftClose size={12} /> : <PanelLeftOpen size={12} />}
-              </button>
-              {activeTab && !isShellAgentType(activeTab.type) ? (
+              <OrchestrationBadge
+                activity={plannerActivity}
+                plannerIds={plannerIds}
+                terminalId={terminal.id}
+              />
+              {handoffSuggested ? (
                 <button
                   type="button"
-                  className={styles.action}
-                  onClick={() =>
-                    openModal('recentChats', {
-                      projectId,
-                      terminalId: terminal.id,
-                      agent: activeTab.type,
-                    })
-                  }
-                  title={t('ui.terminal.recentChats')}
-                  aria-label={t('ui.terminal.recentChats')}
-                >
-                  <Clock size={12} />
-                </button>
-              ) : null}
-              {canHandoff ? (
-                <button
-                  type="button"
-                  className={`${styles.action} ${handoffSuggested ? styles.handoffSuggested : ''}`}
-                  onClick={() =>
-                    openModal('handoff', {
-                      projectId,
-                      terminalId: terminal.id,
-                      agent: activeTab?.type,
-                      sourceSessionId: activeTab?.sessionId,
-                    })
-                  }
-                  title={
-                    handoffSuggested ? t('ui.terminal.handoffSuggested') : t('ui.terminal.handoff')
-                  }
+                  className={`${styles.action} ${styles.handoffSuggested}`}
+                  onClick={openHandoff}
+                  title={t('ui.terminal.handoffSuggested')}
                   aria-label={t('ui.terminal.handoff')}
                 >
                   <ArrowRightLeft size={12} />
                 </button>
               ) : null}
-              <button
-                type="button"
-                className={styles.action}
-                onClick={() => void openVscode()}
-                title={t('ui.terminal.openInVscode')}
-                aria-label={t('ui.terminal.openInVscode')}
-                disabled={!activeTab}
-              >
-                <VSCodeIcon size={12} />
-              </button>
               <button
                 type="button"
                 className={styles.action}
@@ -587,35 +628,19 @@ export const TerminalPane = memo(function TerminalPane({
               >
                 {isFocusMode ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
               </button>
-              {/* A read-only viewer or a handoff tab is not a conversation to plan from. */}
-              {activeTab?.type === 'claude' &&
-              activeTab.ptyId &&
-              !orchestrated &&
-              !terminal.gsdSyncViewer &&
-              !activeTab.handoff ? (
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={() => void onOpenOrchestration()}
-                  title={t('ui.terminal.openOrchestration')}
-                  aria-label={t('ui.terminal.openOrchestration')}
-                  disabled={terminal.disabled || orchestrationPending}
-                >
-                  <Network size={12} />
-                </button>
-              ) : null}
-              {activeTab?.ptyId ? (
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={() => void onRestart()}
-                  title={ptyParked ? t('ui.terminal.resume') : t('ui.terminal.restart')}
-                  aria-label={ptyParked ? t('ui.terminal.resume') : t('ui.terminal.restart')}
-                  disabled={terminal.disabled}
-                >
-                  <RefreshCw size={12} />
-                </button>
-              ) : null}
+              <button
+                type="button"
+                className={`${styles.action} ${moreMenu ? styles.actionActive : ''}`}
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setMoreMenu({ x: rect.right - 200, y: rect.bottom + 4 })
+                }}
+                title={t('ui.sidebar.moreActions')}
+                aria-label={t('ui.sidebar.moreActions')}
+                aria-expanded={moreMenu !== null}
+              >
+                <MoreHorizontal size={12} />
+              </button>
               <button
                 type="button"
                 className={styles.action}
@@ -638,6 +663,14 @@ export const TerminalPane = memo(function TerminalPane({
           </div>
         ) : null}
       </header>
+      {moreMenu ? (
+        <ContextMenu
+          x={moreMenu.x}
+          y={moreMenu.y}
+          items={moreItems()}
+          onClose={() => setMoreMenu(null)}
+        />
+      ) : null}
 
       <div className={styles.body}>
         {effectiveLaneVisible && !preview ? (

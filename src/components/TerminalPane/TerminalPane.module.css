@@ -7,7 +7,7 @@
   min-width: 0;
   min-height: 0;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
   border-radius: 0;
   overflow: hidden;
   position: relative;
@@ -31,8 +31,6 @@
    default; it's only suppressed inside a rainbow container (see the rule
    right below), where the container's own ring already fills that role. */
 .pane:focus-within:not(.paneFocus) {
-  border-color: var(--focus-ring, #38bdf8);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring) 70%, transparent);
   z-index: 2;
 }
 
@@ -47,7 +45,7 @@
    for pane count. Resets the pane's border/box-shadow so it never competes
    with it, whether it has siblings or not. */
 :global(.rainbow-container-border) .pane:focus-within:not(.paneFocus) {
-  border-color: var(--border);
+  border-color: color-mix(in srgb, var(--border) 45%, transparent);
   box-shadow: none;
 }
 
@@ -185,7 +183,6 @@
   flex: 0 0 32px;
   padding: 0 8px;
   background: var(--shape-tabs-lane-bg);
-  border-bottom: 1px solid var(--shape-tabs-lane-border);
   opacity: 1;
   pointer-events: auto;
 }
@@ -234,7 +231,7 @@
   height: 26px;
   padding: 2px 6px;
   background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 4px;
   pointer-events: auto;
 }
@@ -252,7 +249,7 @@
   height: 26px;
   padding: 2px 3px;
   background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 4px;
   pointer-events: auto;
 }
@@ -300,7 +297,7 @@
   font: 500 10px var(--font-mono);
   color: var(--fg-faint);
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   padding: 1px 7px;
   border-radius: 999px;
   line-height: 16px;
