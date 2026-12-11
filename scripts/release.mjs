@@ -12,7 +12,11 @@
  *   npm run release 1.5.0      # explicit version
  *   npm run release -- --dry-run   # show what it would do, without writing or pushing
  *
- * Refuses to run when the in-app What's New panel has no notes for the new version.
+ * Refuses to run, before writing anything, when:
+ *   - the working tree is dirty;
+ *   - origin/<branch> has commits that HEAD does not (pull or rebase first);
+ *   - the in-app What's New panel has no notes for the new version.
+ * --dry-run still fetches from origin to run the remote check.
  *
  * Pushing the tag does NOT trigger a build (release.yml only runs through workflow_dispatch).
  * To publish the installers afterwards: npm run release:publish
@@ -46,14 +50,31 @@ function fail(msg) {
 const dirty = sh('git status --porcelain')
 if (dirty) fail(`Working tree is dirty. Commit or discard before releasing:\n${dirty}`)
 
-// 2) Current version (source: package.json).
+// 2) Up to date with the remote: a bump made on a stale HEAD collides with a release commit
+//    already pushed to origin/<branch>.
+const branch = sh('git rev-parse --abbrev-ref HEAD')
+if (branch === 'HEAD') fail('HEAD is detached. Check out the release branch first.')
+try {
+  sh(`git fetch origin ${branch}`)
+} catch (err) {
+  fail(`Could not fetch origin/${branch}:\n${err.stderr ?? err.message}`)
+}
+const behind = sh(`git rev-list HEAD..origin/${branch} --oneline`)
+if (behind) {
+  fail(
+    `origin/${branch} has commits that are not in HEAD:\n${behind}\n` +
+      `  Pull or rebase onto origin/${branch}, then run the release again.`,
+  )
+}
+
+// 3) Current version (source: package.json).
 const pkgRaw = readFileSync(PKG, 'utf8')
 const cur = pkgRaw.match(/"version":\s*"(\d+)\.(\d+)\.(\d+)"/)
 if (!cur) fail(`Version not found in ${PKG}`)
 const [major, minor, patch] = cur.slice(1).map(Number)
 const current = `${major}.${minor}.${patch}`
 
-// 3) Next version.
+// 4) Next version.
 let next
 if (/^\d+\.\d+\.\d+$/.test(bumpArg)) next = bumpArg
 else if (bumpArg === 'major') next = `${major + 1}.0.0`
@@ -64,7 +85,7 @@ else fail(`Invalid bump: "${bumpArg}". Use: patch | minor | major | X.Y.Z`)
 const tag = `v${next}`
 console.log(`\n  ${current}  →  ${next}   (tag ${tag})\n`)
 
-// 4) The What's New panel is curated by hand, so a version stamped without notes ships a panel
+// 5) The What's New panel is curated by hand, so a version stamped without notes ships a panel
 //    that stops at the previous release (1.6.0 and 1.7.0 both did). Checked before anything is
 //    written; the notes land in their own commit ahead of the bump.
 const whatsNew = readFileSync(WHATS_NEW, 'utf8')
@@ -78,7 +99,7 @@ if (!listed.includes(next)) {
   )
 }
 
-// 5) Rewrite the version (first occurrence) in each file.
+// 6) Rewrite the version (first occurrence) in each file.
 function bumpFile(path, regex, label = path) {
   const raw = readFileSync(path, 'utf8')
   const m = raw.match(regex)
@@ -98,8 +119,7 @@ if (existsSync(LOCK)) {
   toAdd.push(LOCK)
 }
 
-// 6) Commit + annotated tag + push (commit and tag), without triggering a release.
-const branch = sh('git rev-parse --abbrev-ref HEAD')
+// 7) Commit + annotated tag + push (commit and tag), without triggering a release.
 run(`git add ${toAdd.join(' ')}`)
 run(`git commit -m "chore(release): ${tag}"`)
 run(`git tag -a ${tag} -m "${tag}"`)

@@ -7,6 +7,9 @@ body:
       value: |
         Thanks for reporting. English or Portuguese are both fine.
 
+        This repository is the Windows and Linux app. Bugs in the macOS app go to
+        [Kc1t/alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac/issues).
+
   - type: textarea
     id: what-happened
     attributes:
@@ -41,7 +44,6 @@ body:
       label: Operating system
       options:
         - Windows
-        - macOS
         - Linux
     validations:
       required: true
@@ -50,7 +52,7 @@ body:
     id: os-details
     attributes:
       label: OS version / distro
-      placeholder: Windows 11 23H2 · macOS 15.2 · Ubuntu 24.04
+      placeholder: Windows 11 23H2 · Ubuntu 24.04
     validations:
       required: false
 

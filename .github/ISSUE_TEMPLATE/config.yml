@@ -6,3 +6,6 @@ contact_links:
   - name: Contributing guide
     url: https://github.com/Kc1t/alethe-agents/blob/main/CONTRIBUTING.md
     about: Setup, project layout, house rules, and how PRs get reviewed.
+  - name: Alethe for macOS
+    url: https://github.com/Kc1t/alethe-agents-mac/issues
+    about: The macOS app is a separate native codebase. Report Mac issues there.

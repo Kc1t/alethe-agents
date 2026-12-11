@@ -248,7 +248,7 @@ Run `npm run format` before pushing.
 
 ## What happens after you open a PR
 
-CI runs the frontend build and tests plus `cargo check`/`cargo test` on all three platforms. Get
+CI runs the frontend build and tests plus `cargo check`/`cargo test` on Windows and Linux. Get
 it green — a red PR usually just waits.
 
 Review is done by the maintainer ([@Kc1t](https://github.com/Kc1t)), who works on this alongside a
