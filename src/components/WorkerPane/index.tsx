@@ -40,8 +40,8 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
 import { ApprovalAsk } from '../OrchestratorPane'
+import { AgentGlyph } from '../OrchestratorPane/AgentGlyph'
 import {
-  AgentGlyph,
   contextShare,
   diffLineClass,
   formatElapsed,

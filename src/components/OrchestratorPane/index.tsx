@@ -105,14 +105,8 @@ import { Modal } from '../modals/Modal'
 import titleBarStyles from '../TitleBar/TitleBar.module.css'
 import { Collapse } from '../ui/Collapse'
 import { writePtyChunked } from '../XTermView/terminalWrite'
-import {
-  AgentGlyph,
-  contextShare,
-  formatElapsed,
-  formatTokens,
-  playbookChip,
-  statusTitle,
-} from './nodeFormat'
+import { AgentGlyph } from './AgentGlyph'
+import { contextShare, formatElapsed, formatTokens, playbookChip, statusTitle } from './nodeFormat'
 import { type InspectorTarget, OrchestratorInspector } from './OrchestratorInspector'
 import styles from './OrchestratorPane.module.css'
 import { ShellNode } from './ShellNode'

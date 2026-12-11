@@ -16,11 +16,8 @@ import type { MergeOutcome } from '../../lib/tauri'
 import type { Theme } from '../../lib/types'
 import type { MergePhase } from '../../stores/mergeStore'
 import { AgentIcon } from '../icons/AgentIcons'
-import {
-  deriveCardStatus,
-  type GateResult,
-  type PendingMergeCard,
-} from '../ProjectSidebar/SidebarMergePanel'
+import { deriveCardStatus, type GateResult } from '../ProjectSidebar/mergeCardStatus'
+import type { PendingMergeCard } from '../ProjectSidebar/SidebarMergePanel'
 import panelStyles from '../ProjectSidebar/SidebarMergePanel.module.css'
 import controls from './controls.module.css'
 import styles from './MergeCenterModal.module.css'

@@ -83,10 +83,16 @@ export function RowSelect({
     }
   }, [open, options.length])
 
+  const optionsRef = useRef(options)
+  useLayoutEffect(() => {
+    optionsRef.current = options
+  })
+
   useEffect(() => {
     if (!open) return
-    const selectedIndex = options.findIndex((option) => option.value === value)
-    setActiveIndex(selectedIndex >= 0 ? selectedIndex : options.length > 0 ? 0 : -1)
+    const currentOptions = optionsRef.current
+    const selectedIndex = currentOptions.findIndex((option) => option.value === value)
+    setActiveIndex(selectedIndex >= 0 ? selectedIndex : currentOptions.length > 0 ? 0 : -1)
   }, [open, optionsKey, value])
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import { getCachedActivity } from '../../lib/activityCache'
 import { intlLocale, useT } from '../../lib/i18n'
 import type { ActivityDay } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
+import { computeStreak } from './activityStreak'
 import styles from './HomeView.module.css'
 
 const DAYS_TOTAL = 91 // 13 weeks × 7 days
@@ -48,17 +49,6 @@ function totalAndDelta(days: ActivityDay[]): { total: number; deltaPct: number |
   const total = days.reduce((s, d) => s + d.count, 0)
   if (prev === 0) return { total, deltaPct: recent > 0 ? 100 : 0 }
   return { total, deltaPct: ((recent - prev) / prev) * 100 }
-}
-
-export function computeStreak(days: ActivityDay[]): number {
-  let i = days.length - 1
-  while (i >= 0 && days[i].count === 0) i--
-  let streak = 0
-  while (i >= 0 && days[i].count > 0) {
-    streak++
-    i--
-  }
-  return streak
 }
 
 export function ActivityGraph() {

@@ -34,7 +34,12 @@ export function MultiagentPage() {
   const pushToast = useUiStore((state) => state.pushToast)
   const projects = useProjectsStore((state) => state.projects)
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id ?? '')
-  const schedulerStore = useSchedulerStore()
+  const schedulerTasks = useSchedulerStore((s) => s.tasks)
+  const schedulerLoading = useSchedulerStore((s) => s.loading)
+  const initSchedulerListener = useSchedulerStore((s) => s.initListener)
+  const loadSchedulerTasks = useSchedulerStore((s) => s.loadTasks)
+  const tickScheduler = useSchedulerStore((s) => s.tick)
+  const cancelSchedulerTask = useSchedulerStore((s) => s.cancel)
 
   const storedShortcuts = useProjectsStore((state) => state.preferences.orchestratorShortcuts)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
@@ -144,23 +149,23 @@ export function MultiagentPage() {
   }, [loadAutocommitState])
 
   useEffect(() => {
-    return schedulerStore.initListener()
-  }, [])
+    return initSchedulerListener()
+  }, [initSchedulerListener])
 
   useEffect(() => {
     if (selectedProjectId) {
-      void schedulerStore.loadTasks(selectedProjectId)
+      void loadSchedulerTasks(selectedProjectId)
       if (repoPath) {
         void loadAuditHistory(repoPath)
       }
     } else {
       setAuditLogs([])
     }
-  }, [selectedProjectId, repoPath, loadAuditHistory])
+  }, [selectedProjectId, repoPath, loadAuditHistory, loadSchedulerTasks])
 
   const handleTick = () => {
     if (selectedProjectId && repoPath) {
-      void schedulerStore.tick(selectedProjectId, repoPath)
+      void tickScheduler(selectedProjectId, repoPath)
     }
   }
 
@@ -205,13 +210,13 @@ export function MultiagentPage() {
         </div>
 
         {selectedProjectId ? (
-          schedulerStore.loading ? (
+          schedulerLoading ? (
             <div className={multiagentStyles.mutedNote}>{t('prefs.multiagentLoadingQueue')}</div>
-          ) : schedulerStore.tasks.length === 0 ? (
+          ) : schedulerTasks.length === 0 ? (
             <div className={multiagentStyles.emptyNote}>{t('prefs.multiagentNoTasks')}</div>
           ) : (
             <div className={multiagentStyles.list}>
-              {schedulerStore.tasks.map((task) => (
+              {schedulerTasks.map((task) => (
                 <div key={task.id} className={multiagentStyles.taskRow}>
                   <div className={multiagentStyles.taskBody}>
                     <div className={multiagentStyles.taskTitleRow}>
@@ -237,7 +242,7 @@ export function MultiagentPage() {
                     <button
                       type="button"
                       className={multiagentStyles.cancelButton}
-                      onClick={() => schedulerStore.cancel(task.id)}
+                      onClick={() => cancelSchedulerTask(task.id)}
                     >
                       {t('prefs.multiagentCancel')}
                     </button>

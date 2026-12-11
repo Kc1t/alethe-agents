@@ -1,6 +1,6 @@
 import styles from './NormalProjectSidebar.module.css'
 
-export function initialsOf(name: string): string {
+function initialsOf(name: string): string {
   const parts = name
     .trim()
     .split(/[\s\-_./\\]+/)

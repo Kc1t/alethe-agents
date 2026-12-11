@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../lib/i18n'
 import type { GitCommitEntry } from '../../lib/tauri'
 import styles from './GitGraph.module.css'
+import { relativeTime } from './relativeTime'
 
 // More spaced out (GitLens/GitKraken style) than the original value — more
 // breathing room between lanes and between commit rows. `ROW_HEIGHT` has to
@@ -224,18 +225,6 @@ function buildGraphRows(commits: GitCommitEntry[]): GraphRow[] {
     })
   }
   return rows
-}
-
-export function relativeTime(timestampSeconds: number, t: ReturnType<typeof useT>): string {
-  const diffMs = Date.now() - timestampSeconds * 1000
-  const diffMin = Math.round(diffMs / 60000)
-  if (diffMin < 1) return t('git.graph.timeNow')
-  if (diffMin < 60) return t('git.graph.timeMinutes', { count: diffMin })
-  const diffHours = Math.round(diffMin / 60)
-  if (diffHours < 24) return t('git.graph.timeHours', { count: diffHours })
-  const diffDays = Math.round(diffHours / 24)
-  if (diffDays < 30) return t('git.graph.timeDays', { count: diffDays })
-  return new Date(timestampSeconds * 1000).toLocaleDateString()
 }
 
 /**

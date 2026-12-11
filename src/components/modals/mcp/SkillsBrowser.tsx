@@ -9,7 +9,7 @@ import {
   Lock,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel as agentTypeLabel } from '../../../lib/agentProviders'
 import { useT } from '../../../lib/i18n'
@@ -105,13 +105,20 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
     ? (catalog.find((skill) => skill.name === active.name) ?? null)
     : null
 
+  const activeRef = useRef(active)
+  useLayoutEffect(() => {
+    activeRef.current = active
+  })
+  const activeName = active?.name
+
   useEffect(() => {
-    if (!active) {
+    const current = activeRef.current
+    if (!current) {
       setDetail(null)
       return
     }
     // Read the definition from wherever it actually lives; every copy is the same folder.
-    const source = active.entries[0]
+    const source = current.entries[0]
     let cancelled = false
     void skillsDetail(source.agent, source.name)
       .then((next) => {
@@ -123,7 +130,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [active?.name, revision])
+  }, [activeName, revision])
 
   const confirmRemove = async () => {
     const target = removeTarget

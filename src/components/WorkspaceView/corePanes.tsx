@@ -1,9 +1,5 @@
-import { lazy } from 'react'
-
-import type { MessageKey } from '../../lib/i18n'
-import { useT } from '../../lib/i18n'
-import type { PaneProps } from '../../lib/plugins'
 import { paneContributions } from '../../lib/plugins'
+import { ChatGridPane } from '../ChatView/ChatGridPane'
 import { DiffPane } from '../DiffPane'
 import { ImagePane } from '../ImagePane'
 import { OrchestratorPane } from '../OrchestratorPane'
@@ -12,23 +8,7 @@ import { TerminalPane } from '../TerminalPane'
 import { VideoPane } from '../VideoPane'
 import { WebPane } from '../WebPane'
 import { WorkerPane } from '../WorkerPane'
-import styles from './WorkspaceView.module.css'
-
-const GraphifyView = lazy(() =>
-  import('../GraphifyView').then((m) => ({ default: m.GraphifyView })),
-)
-const MarkdownPane = lazy(() =>
-  import('../MarkdownPane').then((m) => ({ default: m.MarkdownPane })),
-)
-
-function PaneLoading({ messageKey }: { messageKey: MessageKey }) {
-  const t = useT()
-  return <div className={styles.paneLoading}>{t(messageKey)}</div>
-}
-
-function GraphifyPane({ projectId, terminal }: PaneProps) {
-  return <GraphifyView repo={terminal.cwd} projectId={projectId} terminalId={terminal.id} />
-}
+import { GraphifyPane, MarkdownPane, PaneLoading } from './corePaneViews'
 
 /** The default pane, used for any kind with no contribution of its own. */
 export const TERMINAL_PANE_ID = 'terminal'
@@ -38,6 +18,9 @@ export const TERMINAL_PANE_ID = 'terminal'
  * lookup path and a plugin cannot silently shadow a built-in kind.
  */
 export function registerCorePanes(): void {
+  if (!paneContributions.has('chat')) {
+    paneContributions.add('core', { id: 'chat', component: ChatGridPane })
+  }
   if (paneContributions.has(TERMINAL_PANE_ID)) return
 
   paneContributions.add('core', { id: TERMINAL_PANE_ID, component: TerminalPane })

@@ -148,16 +148,22 @@ export function Dropdown({
     }
   }, [open, optionCount, searchable])
 
+  const highlightSourceRef = useRef({ visibleOptions, findEnabledIndex })
+  useLayoutEffect(() => {
+    highlightSourceRef.current = { visibleOptions, findEnabledIndex }
+  })
+
   useEffect(() => {
     if (!open) return
-    const selectedIndex = visibleOptions.findIndex(
+    const source = highlightSourceRef.current
+    const selectedIndex = source.visibleOptions.findIndex(
       (option) => option.value === value && !option.disabled,
     )
     if (selectedIndex >= 0) {
       setActiveIndex(selectedIndex)
       return
     }
-    setActiveIndex(findEnabledIndex(0, 1))
+    setActiveIndex(source.findEnabledIndex(0, 1))
   }, [open, normalizedSearch, showCustomOption, value, visibleOptionsKey])
 
   useEffect(() => {

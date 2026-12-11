@@ -1,10 +1,5 @@
-import { Cpu } from 'lucide-react'
-
-import { parseAgentType } from '../../lib/agentProviders'
 import type { TFunction } from '../../lib/i18n'
 import type { OrchestratorJob, OrchestratorJobPlaybook } from '../../lib/tauri/orchestrator'
-import type { Theme } from '../../lib/types'
-import { AgentIcon } from '../icons/AgentIcons'
 
 /** Shared by the canvas nodes and the inspector panel, so both read a worker the same way. */
 export function formatElapsed(seconds: number | null): string | null {
@@ -76,22 +71,4 @@ export function diffLineClass(line: string, styles: DiffLineStyles): string | un
     return styles.diffHeaderLine
   }
   return undefined
-}
-
-export type AgentGlyphProps = {
-  agent: string | null
-  theme: Theme
-  size?: number
-  title?: string
-  /** The caller's own CSS module class for the glyph wrapper (`.glyph` in both consumers today). */
-  className: string
-}
-
-export function AgentGlyph({ agent, theme, size = 15, title, className }: AgentGlyphProps) {
-  const type = parseAgentType(agent)
-  return (
-    <span className={className} title={title} aria-hidden>
-      {type ? <AgentIcon type={type} size={size} theme={theme} /> : <Cpu size={size} />}
-    </span>
-  )
 }

@@ -9,7 +9,8 @@ import {
   gitShowCommitMessage,
 } from '../../lib/tauri'
 import styles from './GitGraph.module.css'
-import { RefBadges, relativeTime } from './GitGraphList'
+import { RefBadges } from './GitGraphList'
+import { relativeTime } from './relativeTime'
 
 export type GitGraphCommitDetailProps = {
   repoRoot: string

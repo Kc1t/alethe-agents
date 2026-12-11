@@ -47,16 +47,19 @@ vi.mock('../../../stores/uiStore', () => ({
     selector({ pushToast: vi.fn() }),
 }))
 
-vi.mock('../../../stores/schedulerStore', () => ({
-  useSchedulerStore: () => ({
+vi.mock('../../../stores/schedulerStore', () => {
+  const state = {
     tasks: [],
     loading: false,
     initListener: () => () => {},
     loadTasks: vi.fn(),
     tick: vi.fn(),
     cancel: vi.fn(),
-  }),
-}))
+  }
+  return {
+    useSchedulerStore: (selector: (s: typeof state) => unknown) => selector(state),
+  }
+})
 
 vi.mock('../../../lib/tauri', () => ({
   getPlanningAutocommit: vi.fn(async () => false),

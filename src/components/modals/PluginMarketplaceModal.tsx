@@ -31,7 +31,8 @@ import {
 import { useUiStore } from '../../stores/uiStore'
 import { Modal } from './Modal'
 import styles from './PluginMarketplaceModal.module.css'
-import { CAPABILITY_KEYS, CapabilityList } from './preferences/pluginCapabilities'
+import { CapabilityList } from './preferences/pluginCapabilities'
+import { CAPABILITY_KEYS } from './preferences/pluginCapabilityKeys'
 
 const ROW_HEIGHT = 68
 const SORTS: BrowseSort[] = ['updated', 'name']

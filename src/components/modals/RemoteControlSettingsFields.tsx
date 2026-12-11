@@ -7,9 +7,9 @@ import type { Preferences } from '../../lib/types'
 import { Dropdown } from '../ui/Dropdown'
 import styles from './RemoteControlSettingsFields.module.css'
 
-export const SESSION_OPTIONS = [900, 3600, 86400]
+const SESSION_OPTIONS = [900, 3600, 86400]
 
-export function sessionLabel(t: ReturnType<typeof useT>, value: number) {
+function sessionLabel(t: ReturnType<typeof useT>, value: number) {
   if (value === 900) return t('remote.session900')
   if (value === 86400) return t('remote.session86400')
   return t('remote.session3600')

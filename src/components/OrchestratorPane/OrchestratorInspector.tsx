@@ -25,8 +25,8 @@ import { useUiStore } from '../../stores/uiStore'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
 import { Modal } from '../modals/Modal'
 import { XTermView } from '../XTermView'
+import { AgentGlyph } from './AgentGlyph'
 import {
-  AgentGlyph,
   contextShare,
   diffLineClass,
   formatElapsed,
