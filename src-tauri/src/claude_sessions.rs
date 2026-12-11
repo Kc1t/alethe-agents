@@ -135,6 +135,54 @@ fn first_text_block(line: &str) -> Option<String> {
     }
 }
 
+const PROMPT_SCAN_LIMIT: usize = 20;
+
+fn tag_body<'a>(text: &'a str, tag: &str) -> Option<&'a str> {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let start = text.find(&open)? + open.len();
+    let end = text[start..].find(&close)? + start;
+    Some(text[start..end].trim())
+}
+
+fn strip_tag_blocks(text: &str, tag: &str) -> String {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let mut rest = text;
+    let mut out = String::with_capacity(text.len());
+    while let Some(start) = rest.find(&open) {
+        out.push_str(&rest[..start]);
+        match rest[start..].find(&close) {
+            Some(end) => rest = &rest[start + end + close.len()..],
+            None => {
+                rest = "";
+                break;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+// Claude Code records slash commands, their output and caveats as user turns wrapped in tags
+fn prompt_title(text: &str) -> Option<String> {
+    if let Some(command) = tag_body(text, "command-name").filter(|name| !name.is_empty()) {
+        let args = tag_body(text, "command-args").unwrap_or("");
+        let line = if args.is_empty() {
+            command.to_string()
+        } else {
+            format!("{command} {args}")
+        };
+        return Some(line);
+    }
+    let cleaned = strip_tag_blocks(text, "system-reminder");
+    let cleaned = cleaned.trim();
+    if cleaned.is_empty() || cleaned.starts_with('<') || cleaned.starts_with("Caveat:") {
+        return None;
+    }
+    Some(cleaned.to_string())
+}
+
 fn parse_session_file(
     id: String,
     path: PathBuf,
@@ -146,6 +194,7 @@ fn parse_session_file(
     let mut title: Option<String> = None;
     let mut first_user_prompt: Option<String> = None;
     let mut message_count: usize = 0;
+    let mut prompts_seen: usize = 0;
     let mut buf: Vec<u8> = Vec::with_capacity(8 * 1024);
 
     while read_capped_line(&mut reader, &mut buf).unwrap_or(false) {
@@ -171,9 +220,12 @@ fn parse_session_file(
                 message_count += 1;
                 // Only the first user record needs its payload, so this is the
                 // one line per file that still pays for a full value tree.
-                if first_user_prompt.is_none() {
-                    first_user_prompt =
-                        first_text_block(line).map(|s| truncate_chars(s.trim(), 240));
+                if first_user_prompt.is_none() && prompts_seen < PROMPT_SCAN_LIMIT {
+                    prompts_seen += 1;
+                    first_user_prompt = first_text_block(line)
+                        .as_deref()
+                        .and_then(prompt_title)
+                        .map(|s| truncate_chars(&s, 240));
                 }
             }
             "assistant" => {
@@ -870,5 +922,35 @@ mod encode_cwd_tests {
             encode_cwd_for_claude("/home/dev/my_app ção"),
             "-home-dev-my-app---o"
         );
+    }
+}
+
+#[cfg(test)]
+mod prompt_title_tests {
+    use super::prompt_title;
+
+    #[test]
+    fn skips_wrapped_command_noise_and_keeps_real_prompts() {
+        assert_eq!(
+            prompt_title("<local-command-caveat>Caveat: The command below was run directly</local-command-caveat>"),
+            None
+        );
+        assert_eq!(
+            prompt_title("<local-command-stdout>ok</local-command-stdout>"),
+            None
+        );
+        assert_eq!(
+            prompt_title("<command-name>/usage</command-name>\n<command-message>usage</command-message>\n<command-args></command-args>"),
+            Some("/usage".to_string())
+        );
+        assert_eq!(
+            prompt_title("<command-name>/review</command-name><command-args>PR 12</command-args>"),
+            Some("/review PR 12".to_string())
+        );
+        assert_eq!(
+            prompt_title("<system-reminder>ctx</system-reminder>\nFix the login form"),
+            Some("Fix the login form".to_string())
+        );
+        assert_eq!(prompt_title("  Fix it  "), Some("Fix it".to_string()));
     }
 }

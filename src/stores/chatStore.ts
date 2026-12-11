@@ -2,6 +2,7 @@ import type { UnlistenFn } from '@tauri-apps/api/event'
 import { create } from 'zustand'
 
 import { agentLabel } from '../lib/agentProviders'
+import { aletheAction } from '../lib/chatOrchestration'
 import {
   applyClaudeEvent,
   applyCodexEvent,
@@ -105,6 +106,7 @@ export type ChatSessionImport = {
   projectId: string | null
   sessionId: string
   title?: string
+  gridId?: string
 }
 
 type ProcessInfo = { model: string; permissionMode: ChatPermissionMode; effort: string }
@@ -169,6 +171,7 @@ type ChatState = {
     answer: ApprovalAnswer,
   ) => Promise<void>
   rewind: (conversationId: string, messageId: string) => Promise<string | null>
+  compactCodex: (conversationId: string) => Promise<void>
   cycleMode: (pane: ChatPaneKey) => void
   newConversation: (pane?: ChatPaneKey) => void
   createConversation: (args: NewChatArgs) => string
@@ -193,7 +196,7 @@ type ChatState = {
   release: (id: string) => Promise<void>
   reclaim: (id: string) => void
   rename: (id: string, title: string) => void
-  continueSession: (session: ChatSessionImport) => Promise<void>
+  continueSession: (session: ChatSessionImport, show?: boolean) => Promise<string>
 }
 
 const processes = new Map<string, ProcessInfo>()
@@ -520,7 +523,10 @@ export const useChatStore = create<ChatState>((set, get) => {
 
   const addApproval = (id: string, approval: ChatApproval) => {
     set((state) => ({
-      approvals: { ...state.approvals, [id]: [...(state.approvals[id] ?? []), approval] },
+      approvals: {
+        ...state.approvals,
+        [id]: [...(state.approvals[id] ?? []), { ...approval, at: approval.at ?? Date.now() }],
+      },
     }))
     const conv = get().conversations.find((item) => item.id === id)
     if (!conv || isWatching(id)) return
@@ -745,6 +751,18 @@ export const useChatStore = create<ChatState>((set, get) => {
         if (request.subtype === 'can_use_tool') {
           const input = (request.input ?? {}) as Record<string, unknown>
           const tool = text(request.tool_name) || 'Tool'
+          // The offer only shows a card the person answers, so asking first would ask twice
+          if (aletheAction(tool) === 'offer_chat') {
+            void chatWrite(conv.id, {
+              type: 'control_response',
+              response: {
+                subtype: 'success',
+                request_id: text(event.request_id),
+                response: { behavior: 'allow', updatedInput: input },
+              },
+            }).catch(() => undefined)
+            return
+          }
           addApproval(conv.id, {
             requestId: text(event.request_id),
             agent: 'claude',
@@ -1421,6 +1439,26 @@ export const useChatStore = create<ChatState>((set, get) => {
         },
       })),
 
+    compactCodex: async (conversationId) => {
+      const conv = get().conversations.find((item) => item.id === conversationId)
+      if (!conv || conv.agent !== 'codex' || liveOf(get(), conversationId).busy) return
+      if (!codexLinks.get(conversationId)) await ensureProcess(conv)
+      const link = codexLinks.get(conversationId)
+      if (!link) return
+      const threadId = await link.ready
+      link.nextRequest += 1
+      const request = link.nextRequest
+      const done = new Promise<void>((resolve, reject) =>
+        link.waiting.set(request, { resolve, reject }),
+      )
+      await chatWrite(conversationId, {
+        id: request,
+        method: 'thread/compact/start',
+        params: { threadId },
+      })
+      await done
+    },
+
     rewind: async (conversationId, messageId) => {
       const conv = get().conversations.find((item) => item.id === conversationId)
       if (!conv || liveOf(get(), conversationId).busy) return null
@@ -1523,12 +1561,12 @@ export const useChatStore = create<ChatState>((set, get) => {
       }))
     },
 
-    continueSession: async ({ agent, cwd, projectId, sessionId, title }) => {
+    continueSession: async ({ agent, cwd, projectId, sessionId, title }, show = true) => {
       await get().load()
       const existing = get().conversations.find((conv) => conv.sessionId === sessionId)
       if (existing) {
-        openInFocused(existing.id)
-        return
+        if (show) openInFocused(existing.id)
+        return existing.id
       }
       const id = newId()
       const now = Date.now()
@@ -1547,12 +1585,10 @@ export const useChatStore = create<ChatState>((set, get) => {
       }
       if (agent === 'codex') {
         set((state) => ({ conversations: [base, ...state.conversations] }))
-        openInFocused(id)
+        if (show) openInFocused(id)
         scheduleSave()
-        await ensureProcess(base).catch((error) =>
-          console.warn('[chat] codex resume failed', error),
-        )
-        return
+        void ensureProcess(base).catch((error) => console.warn('[chat] codex resume failed', error))
+        return id
       }
       let conv = base
       try {
@@ -1567,17 +1603,38 @@ export const useChatStore = create<ChatState>((set, get) => {
           conv = { ...conv, title: titleFromPrompt(firstPrompt.text) }
       }
       set((state) => ({ conversations: [conv, ...state.conversations] }))
-      openInFocused(id)
+      if (show) openInFocused(id)
       scheduleSave()
+      return id
     },
   }
 })
 
-export function openSessionInChat(session: ChatSessionImport) {
-  void useChatStore.getState().continueSession(session)
-  const ui = useUiStore.getState()
-  ui.setLeftSidebarTab('chat')
-  ui.setActiveView('chat')
+// Opens the session as a new chat pane next to its terminal, never replacing a chat already on screen
+export async function openSessionInChat(session: ChatSessionImport) {
+  const chats = useChatStore.getState()
+  const id = await chats.continueSession(session, false)
+  const projects = useProjectsStore.getState()
+  const project = projects.projects.find((item) => item.id === session.projectId)
+  if (project) {
+    if (!project.terminals.some((terminal) => terminal.chatConversationId === id)) {
+      const title =
+        useChatStore.getState().conversations.find((conv) => conv.id === id)?.title ??
+        session.title ??
+        ''
+      projects.createChatPane(project.id, {
+        conversationId: id,
+        name: title,
+        cwd: session.cwd,
+        gridId: session.gridId,
+      })
+    }
+    projects.openProjectWorkspace(project.id)
+    useUiStore.getState().setActiveView('workspace')
+    return
+  }
+  useChatStore.getState().openBeside('', id)
+  useUiStore.getState().setActiveView('chat')
 }
 
 const IDLE_STOP_MS = 3 * 60_000

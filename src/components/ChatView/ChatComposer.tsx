@@ -23,6 +23,7 @@ import { ChatImageThumb } from './ChatMedia'
 import styles from './ChatView.module.css'
 import { insertMention, mentionAt, rankFiles } from './fileMentions'
 import { formatTokens } from './format'
+import { findCommand, matchCommands, matchOptions } from './slashCommands'
 import { useDictation } from './useDictation'
 
 export type ChatFolderOption = { key: string; label: string; hint: string; select: () => void }
@@ -36,17 +37,10 @@ export type SlashCommand = {
   description: string
   hint?: string
   insert?: string
-  run?: () => void
-}
-
-function matchCommands(commands: SlashCommand[], query: string): SlashCommand[] {
-  const needle = query.toLowerCase()
-  const starts = commands.filter((command) => command.name.toLowerCase().startsWith(needle))
-  const contains = commands.filter(
-    (command) =>
-      !command.name.toLowerCase().startsWith(needle) && command.name.toLowerCase().includes(needle),
-  )
-  return [...starts, ...contains]
+  aliases?: string[]
+  // Choices offered after "/name ", like the model list for /model
+  options?: MenuOption[]
+  run?: (args: string) => void
 }
 
 export type ComposerMenu = {
@@ -317,6 +311,7 @@ export function ChatComposer({
   textRef.current = text
   const [slashIndex, setSlashIndex] = useState(0)
   const [slashDismissed, setSlashDismissed] = useState(false)
+  const [argDismissed, setArgDismissed] = useState<string | null>(null)
   const [caret, setCaret] = useState(0)
   const [mentionDismissedAt, setMentionDismissedAt] = useState<number | null>(null)
   const [browsing, setBrowsing] = useState<{ index: number; draft: string } | null>(null)
@@ -331,10 +326,21 @@ export function ChatComposer({
   const slashQuery = text.startsWith('/') && !/\s/.test(text) ? text.slice(1) : null
   const slashMatches = slashQuery === null ? [] : matchCommands(commands, slashQuery)
   const slashOpen = slashQuery !== null && !slashDismissed && commands.length > 0
-  const mention = slashOpen ? null : mentionAt(text, caret)
+  const argParts = slashQuery === null ? /^\/(\S+) ([^\n]*)$/.exec(text) : null
+  const argCommand = argParts ? findCommand(commands, argParts[1]) : undefined
+  const argOpen = Boolean(argCommand?.options?.length) && argDismissed !== text.split(' ')[0]
+  const argMatches =
+    argOpen && argCommand?.options ? matchOptions(argCommand.options, argParts?.[2] ?? '') : []
+  const mention = slashOpen || argOpen ? null : mentionAt(text, caret)
   const mentionMatches = mention && files ? rankFiles(files, mention.query) : []
   const mentionOpen = mention !== null && mentionDismissedAt !== mention.start
-  const popupCount = slashOpen ? slashMatches.length : mentionOpen ? mentionMatches.length : 0
+  const popupCount = slashOpen
+    ? slashMatches.length
+    : argOpen
+      ? argMatches.length
+      : mentionOpen
+        ? mentionMatches.length
+        : 0
 
   const mentionActive = mention !== null
   useEffect(() => {
@@ -358,13 +364,26 @@ export function ChatComposer({
 
   const pickActive = () => {
     if (slashOpen) pickCommand(slashMatches[slashIndex] ?? slashMatches[0])
+    else if (argOpen) pickArg(argMatches[slashIndex] ?? argMatches[0])
     else if (mentionOpen) pickFile(mentionMatches[slashIndex] ?? mentionMatches[0])
+  }
+
+  const pickArg = (option: MenuOption | undefined) => {
+    if (!option || !argCommand?.run) return
+    argCommand.run(option.value)
+    setText('')
+    inputRef.current?.focus()
   }
 
   useEffect(() => {
     setSlashIndex(0)
     if (slashQuery === null) setSlashDismissed(false)
   }, [slashQuery])
+
+  const argQuery = argParts?.[2] ?? null
+  useEffect(() => {
+    setSlashIndex(0)
+  }, [argQuery])
 
   useEffect(() => {
     slashRef.current
@@ -379,10 +398,11 @@ export function ChatComposer({
   }, [insertRequest])
 
   const pickCommand = (command: SlashCommand) => {
-    if (command.run) {
-      command.run()
+    if (command.run && !command.options?.length && !command.hint) {
+      command.run('')
       setText('')
     } else {
+      setArgDismissed(null)
       setText(command.insert ?? `/${command.name} `)
     }
     inputRef.current?.focus()
@@ -436,6 +456,14 @@ export function ChatComposer({
   const ready = canSend && (text.trim().length > 0 || attachments.length > 0)
 
   const submit = () => {
+    const local = /^\/(\S+)(?:\s+([\s\S]*))?$/.exec(text.trim())
+    const command = local ? findCommand(commands, local[1]) : undefined
+    if (command?.run) {
+      command.run(local?.[2]?.trim() ?? '')
+      setText('')
+      setBrowsing(null)
+      return
+    }
     if (!ready) return
     onSend(text.trim() || t('chatMode.attach.defaultPrompt'))
     setText('')
@@ -468,6 +496,30 @@ export function ChatComposer({
                   {command.hint ? <span className={styles.slashHint}> {command.hint}</span> : null}
                 </span>
                 <span className={styles.slashDesc}>{command.description}</span>
+              </button>
+            ))
+          )}
+        </div>
+      ) : argOpen && argCommand ? (
+        <div ref={slashRef} className={styles.slashPop} role="listbox">
+          {argMatches.length === 0 ? (
+            <div className={styles.slashEmpty}>{t('chatMode.slash.noOption')}</div>
+          ) : (
+            argMatches.map((option, index) => (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={index === slashIndex}
+                data-index={index}
+                data-active={index === slashIndex}
+                className={styles.slashOpt}
+                onMouseEnter={() => setSlashIndex(index)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pickArg(option)}
+              >
+                <span className={styles.slashName}>{option.label}</span>
+                <span className={styles.slashDesc}>{option.description}</span>
               </button>
             ))
           )}
@@ -629,6 +681,11 @@ export function ChatComposer({
           if (slashOpen && event.key === 'Escape') {
             event.preventDefault()
             setSlashDismissed(true)
+            return
+          }
+          if (argOpen && event.key === 'Escape') {
+            event.preventDefault()
+            setArgDismissed(text.split(' ')[0])
             return
           }
           if (event.key === 'Tab' && event.shiftKey && !text) {

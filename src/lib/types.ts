@@ -1349,6 +1349,7 @@ export type ChatApproval = {
   input: Record<string, unknown>
   suggestions?: unknown[]
   questions?: ChatQuestion[]
+  at?: number
 }
 export type ChatQuestion = {
   id: string

@@ -3607,7 +3607,8 @@ const PLANNER_SIDE_CHATS: &str = "
 Side chats
 - When the conversation drifts into a separate topic that needs its own long back-and-forth
   (a frontend detail while planning a backend, a long debugging detour), call alethe_offer_chat
-  with a self-contained brief instead of going deep here. The person picks yes or no in the chat.
+  with a self-contained brief and the role of the agent it needs (frontend, tests...) instead of
+  going deep here. The person picks yes or no in the chat.
 - Offer it once per topic, then carry on with what you were doing; never repeat the brief here.
 ";
 
@@ -3734,6 +3735,7 @@ fn offer_chat_tool() -> Value {
             "type": "object",
             "properties": {
                 "title": { "type": "string", "description": "A short name for the new chat, a few words." },
+                "role": { "type": "string", "description": "What kind of agent the new chat is, in one or two lowercase words in the person's language (frontend, database, tests). Shown as: start a <role> agent in another chat." },
                 "reason": { "type": "string", "description": "One sentence the person reads on why a separate chat is better." },
                 "brief": { "type": "string", "description": "The new chat's first message: self-contained, with the goal, the decisions made so far, the files involved and what is still open. The new chat sees nothing else." },
                 "agent": { "type": "string", "enum": ["claude", "codex"], "description": "The agent for the new chat. Defaults to this chat's agent." }
@@ -4733,6 +4735,13 @@ fn dispatch_tool(
             }
             let title = required_str(arguments, "title")?;
             let brief = required_str(arguments, "brief")?;
+            if arguments
+                .get("role")
+                .and_then(Value::as_str)
+                .is_some_and(|role| role.chars().count() > 40)
+            {
+                return Err("role must be one or two words".to_string());
+            }
             if title.trim().is_empty() || brief.trim().is_empty() {
                 return Err("title and brief must not be empty".to_string());
             }
@@ -6209,10 +6218,18 @@ mod lifecycle_tests {
         assert!(!planner_instructions(&core, None).contains("alethe_offer_chat"));
 
         let offer = |planner, arguments: Value| {
-            dispatch_tool(&core, "alethe_offer_chat", arguments.as_object().unwrap(), planner)
+            dispatch_tool(
+                &core,
+                "alethe_offer_chat",
+                arguments.as_object().unwrap(),
+                planner,
+            )
         };
         let good = json!({ "title": "Login form", "brief": "Build the login form" });
-        assert_eq!(offer(Some("chat-abc"), good.clone()).unwrap()["offered"], json!(true));
+        assert_eq!(
+            offer(Some("chat-abc"), good.clone()).unwrap()["offered"],
+            json!(true)
+        );
         assert!(offer(Some("pty-1"), good).is_err());
         assert!(offer(Some("chat-abc"), json!({ "title": "x", "brief": "  " })).is_err());
         assert!(offer(

@@ -1,4 +1,4 @@
-import { MessageSquarePlus } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -7,6 +7,8 @@ import { useChatStore } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import styles from './ChatOfferCard.module.css'
+import { agentName } from './chatOptions'
+import { formatTokens } from './format'
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
@@ -37,13 +39,13 @@ function showBeside(source: ChatConversation, id: string, title: string) {
 
 export function ChatOfferCard({ tool, conv }: { tool: ChatToolBlock; conv: ChatConversation }) {
   const t = useT()
-  const [briefOpen, setBriefOpen] = useState(false)
+  const [open, setOpen] = useState(false)
   const title = text(tool.input.title)
   const brief = text(tool.input.brief)
   const reason = text(tool.input.reason)
+  const role = text(tool.input.role)
   const requested = text(tool.input.agent)
-  const agent: ChatAgent =
-    requested === 'claude' || requested === 'codex' ? requested : conv.agent
+  const agent: ChatAgent = requested === 'claude' || requested === 'codex' ? requested : conv.agent
   const answer = conv.offers?.[tool.id]
   const opened = useChatStore((s) =>
     answer ? s.conversations.find((item) => item.id === answer) : undefined,
@@ -63,29 +65,77 @@ export function ChatOfferCard({ tool, conv }: { tool: ChatToolBlock; conv: ChatC
     if (!shown && gridProjectOf(opened.id) === null) showBeside(conv, opened.id, opened.title)
   }
 
-  return (
-    <div className={styles.card}>
-      <div className={styles.head}>
-        <MessageSquarePlus size={14} />
-        <span className={styles.label}>{t('chatMode.offer.title')}</span>
-        {title ? <span className={styles.name}>{title}</span> : null}
+  if (answer !== undefined) {
+    return (
+      <div className={styles.fork}>
+        <div className={styles.line}>
+          {answer === null ? (
+            <span>{t('chatMode.offer.kept')}</span>
+          ) : (
+            <>
+              <span>{t('chatMode.offer.forked')}</span>
+              {opened ? (
+                <button type="button" className={styles.link} onClick={reveal}>
+                  <ChatAgentIcon agent={opened.agent} size={11} />
+                  {opened.title}
+                  <ArrowUpRight size={11} />
+                </button>
+              ) : null}
+            </>
+          )}
+        </div>
       </div>
-      {reason ? <p className={styles.reason}>{reason}</p> : null}
-      <button
-        type="button"
-        className={styles.briefToggle}
-        aria-expanded={briefOpen}
-        onClick={() => setBriefOpen((value) => !value)}
-      >
-        {t(briefOpen ? 'chatMode.offer.hideBrief' : 'chatMode.offer.showBrief')}
-      </button>
-      {briefOpen ? <pre className={styles.brief}>{brief}</pre> : null}
-      {answer === undefined ? (
-        <div className={styles.actions}>
-          <button type="button" className={styles.accept} onClick={accept}>
-            <ChatAgentIcon agent={agent} size={13} />
-            {t('chatMode.offer.accept')}
-          </button>
+    )
+  }
+
+  const briefTokens = Math.max(1, Math.round(brief.length / 4))
+  const used = conv.context?.used
+
+  return (
+    <div className={styles.fork}>
+      <div className={styles.line}>
+        <span>{t('chatMode.offer.fork')}</span>
+      </div>
+      <div className={styles.suggestion}>
+        <ChatAgentIcon agent={conv.agent} size={14} />
+        <div className={styles.suggestionText}>
+          <p>
+            <b>{t('chatMode.offer.suggestion', { agent: agentName(t, conv.agent) })}</b>
+            {reason ? <span> · {reason}</span> : null}
+          </p>
+          <p className={styles.saves}>
+            {used
+              ? t('chatMode.offer.saves', {
+                  used: formatTokens(used),
+                  brief: formatTokens(briefTokens),
+                })
+              : t('chatMode.offer.savesBrief', { brief: formatTokens(briefTokens) })}
+          </p>
+        </div>
+      </div>
+      <div className={styles.box}>
+        <span className={styles.agent}>
+          <ChatAgentIcon agent={agent} size={18} />
+        </span>
+        <span className={styles.txt}>
+          <span className={styles.headline}>
+            {role
+              ? t('chatMode.offer.startRole', { role })
+              : t('chatMode.offer.start', { agent: agentName(t, agent) })}
+          </span>
+          <span className={styles.sub}>
+            {title ? <span className={styles.title}>{title}</span> : null}
+            <button
+              type="button"
+              className={styles.briefToggle}
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+            >
+              {t(open ? 'chatMode.offer.hideBrief' : 'chatMode.offer.showBrief')}
+            </button>
+          </span>
+        </span>
+        <span className={styles.actions}>
           <button
             type="button"
             className={styles.dismiss}
@@ -93,19 +143,12 @@ export function ChatOfferCard({ tool, conv }: { tool: ChatToolBlock; conv: ChatC
           >
             {t('chatMode.offer.dismiss')}
           </button>
-        </div>
-      ) : answer === null ? (
-        <div className={styles.outcome}>{t('chatMode.offer.dismissed')}</div>
-      ) : (
-        <div className={styles.outcome}>
-          <span>{t('chatMode.offer.opened')}</span>
-          {opened ? (
-            <button type="button" className={styles.link} onClick={reveal}>
-              {opened.title}
-            </button>
-          ) : null}
-        </div>
-      )}
+          <button type="button" className={styles.accept} onClick={accept}>
+            {t('chatMode.offer.accept')}
+          </button>
+        </span>
+      </div>
+      {open ? <pre className={styles.brief}>{brief}</pre> : null}
     </div>
   )
 }

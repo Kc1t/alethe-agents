@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import { FileText, MessageSquare, MoreHorizontal } from 'lucide-react'
+import { FileText, MoreHorizontal } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { plannerIdsOf, usePlannerJobs } from '../../hooks/usePlannerJobs'
@@ -14,6 +14,7 @@ import { Favicon } from '../Favicon'
 import { AgentIcon } from '../icons/AgentIcons'
 import { OrchestrationBadge } from '../OrchestrationBadge'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { ChatSessionIcon } from './ChatSessionIcon'
 import styles from './ProjectSidebar.module.css'
 import { useSessionsLayout, useSessionSubline } from './sessionLine'
 
@@ -93,11 +94,8 @@ export function TerminalNode({
             <Favicon url={terminal.url ?? ''} size={14} />
           </span>
         ) : terminal.kind === 'chat' ? (
-          <span
-            className={styles.agentIcon}
-            style={{ color: `var(--agent-${chatPane.agent ?? 'claude'})` }}
-          >
-            <MessageSquare size={14} />
+          <span className={styles.agentIcon}>
+            <ChatSessionIcon agent={chatPane.agent ?? 'claude'} />
           </span>
         ) : terminal.kind && terminal.kind !== 'terminal' ? (
           <span className={styles.agentIcon}>

@@ -11,10 +11,12 @@ import viewStyles from './ChatView.module.css'
 const HISTORY_LIMIT = 40
 
 export function ChatHistoryMenu({
+  openRequest = 0,
   pane,
   conversationId,
   projectId,
 }: {
+  openRequest?: number
   pane: string
   conversationId: string | null
   projectId: string | null
@@ -31,6 +33,10 @@ export function ChatHistoryMenu({
       newConversation: s.newConversation,
     })),
   )
+
+  useEffect(() => {
+    if (openRequest > 0) setOpen(true)
+  }, [openRequest])
 
   useEffect(() => {
     if (!open) return

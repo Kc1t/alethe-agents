@@ -405,6 +405,11 @@ function AssistantMessage({
   const fold = foldOrchestration(
     message.blocks.filter((block): block is ChatToolBlock => block.kind === 'tool'),
   )
+  const offers = message.blocks.filter(
+    (block): block is ChatToolBlock =>
+      block.kind === 'tool' && aletheAction(block.name) === 'offer_chat' && !block.isError,
+  )
+  const offerIds = new Set(offers.map((block) => block.id))
   const thinking = streaming && live.thinkingSince !== null
   const waiting =
     streaming &&
@@ -436,15 +441,15 @@ function AssistantMessage({
             </span>
           </div>
         ) : part.blocks.every(
-            (block) => block.kind === 'tool' && fold.hidden.has(block.id),
+            (block) =>
+              block.kind === 'tool' && (fold.hidden.has(block.id) || offerIds.has(block.id)),
           ) ? null : (
           <div key={index} className={styles.steps}>
             {part.blocks.map((block) =>
               block.kind === 'tool' ? (
-                fold.hidden.has(block.id) ? null : aletheAction(block.name) === 'offer_chat' &&
-                  !block.isError ? (
-                  <ChatOfferCard key={block.id} tool={block} conv={conv} />
-                ) : aletheAction(block.name) === 'delegate' ? (
+                fold.hidden.has(block.id) || offerIds.has(block.id) ? null : aletheAction(
+                    block.name,
+                  ) === 'delegate' ? (
                   <OrchestrationStep
                     key={block.id}
                     tool={block}
@@ -464,22 +469,21 @@ function AssistantMessage({
         ),
       )}
       {thinking ? (
-        <div className={styles.steps}>
+        <div className={styles.thinkingWrap}>
           <button
             type="button"
-            className={styles.step}
+            className={styles.thinkingLine}
             onClick={() => live.thinking && setThoughtsOpen((value) => !value)}
             aria-expanded={live.thinking ? thoughtsOpen : undefined}
           >
-            <Brain size={14} />
-            <span className={styles.stepKey}>{t('chatMode.thinking')}</span>
-            <span className={styles.stepRight}>
+            <span className={styles.spin} />
+            <span>{t('chatMode.thinking')}</span>
+            <span className={styles.thinkingTime}>
               {formatSeconds(now - (live.thinkingSince ?? now))}
-              <span className={styles.spin} />
             </span>
           </button>
           {thoughtsOpen && live.thinking ? (
-            <div className={`${styles.stepOut} ${styles.stepProse}`}>{live.thinking}</div>
+            <div className={styles.thinkingText}>{live.thinking}</div>
           ) : null}
         </div>
       ) : null}
@@ -493,6 +497,9 @@ function AssistantMessage({
         </div>
       ) : null}
       {waiting ? <span className={styles.caret} aria-label={t('chatMode.responding')} /> : null}
+      {!streaming
+        ? offers.map((block) => <ChatOfferCard key={block.id} tool={block} conv={conv} />)
+        : null}
       {errorText ? (
         <div className={styles.turnError}>
           <span>{errorText}</span>

@@ -634,13 +634,26 @@ button.step[aria-expanded] {
 
 .note {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
+  gap: 6px 10px;
+  padding: 6px 6px 6px 12px;
   border-radius: var(--radius-md);
   background: var(--accent-soft);
   font-size: 12px;
+  line-height: 1.45;
   color: var(--fg-muted);
+}
+
+.note > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.note > button {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .recent {
@@ -1238,6 +1251,16 @@ button.step[aria-expanded] {
   flex-wrap: wrap;
 }
 
+.limitBanner > span:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.limitBanner > button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .bannerBtn {
   height: 28px;
   display: inline-flex;
@@ -1286,8 +1309,10 @@ button.step[aria-expanded] {
   bottom: calc(100% + 8px);
   left: 0;
   right: 0;
-  max-height: 300px;
+  max-height: clamp(120px, calc(100cqh - 190px), 300px);
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface-modal);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
@@ -1316,9 +1341,11 @@ button.step[aria-expanded] {
 }
 
 .slashName {
+  overflow: hidden;
   font-family: var(--font-mono);
   font-size: 12px;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .slashHint {
@@ -1528,9 +1555,9 @@ button.ctx:hover {
   gap: 8px;
   margin-bottom: 10px;
   padding: 12px;
-  border: 1px solid var(--status-waiting);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
-  background: var(--status-waiting-soft);
+  background: var(--bg-elevated);
 }
 
 .approvalHead {
@@ -1584,30 +1611,25 @@ button.ctx:hover {
 }
 
 .approvalAllow {
-  border: 0;
-  background: var(--accent);
-  color: var(--accent-on);
+  border: 1px solid var(--fg);
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .approvalSession,
 .approvalDeny {
   border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
+  background: none;
   color: var(--fg);
 }
 
 .approvalSession:hover,
 .approvalDeny:hover {
-  background: var(--accent-soft);
-}
-
-.approvalAsk {
-  border-color: var(--accent);
-  background: var(--bg-elevated);
+  background: var(--panel-hover);
 }
 
 .approvalAsk .approvalHead svg {
-  color: var(--accent);
+  color: var(--fg-muted);
 }
 
 .approvalAllow:disabled {
@@ -1644,73 +1666,6 @@ button.ctx:hover {
 
 .approvalNote:focus {
   border-color: var(--accent);
-}
-
-.question {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.question legend {
-  margin-bottom: 8px;
-  padding: 0;
-  color: var(--fg);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.questionTag {
-  margin-right: 8px;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.questionOptions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.questionOption {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 10px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  color: var(--fg);
-  font: 12.5px var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-
-.questionOption b {
-  font-weight: 500;
-}
-
-.questionOption span {
-  color: var(--fg-muted);
-  font-size: 11.5px;
-}
-
-.questionOption:hover {
-  border-color: var(--border-strong);
-}
-
-.questionOptionOn,
-.questionOptionOn:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .planBody {
@@ -1807,4 +1762,44 @@ button.ctx:hover {
   height: 100%;
   max-height: none;
   object-fit: cover;
+}
+
+.thinkingWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.thinkingLine {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.thinkingLine:hover {
+  color: var(--fg);
+}
+
+.thinkingTime {
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
+.thinkingText {
+  max-height: 220px;
+  overflow: auto;
+  padding-left: 12px;
+  border-left: 2px solid var(--border-soft);
+  color: var(--fg-faint);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
 }

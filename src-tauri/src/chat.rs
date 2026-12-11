@@ -165,7 +165,10 @@ pub fn chat_start(
         return Err(format!("mcp config not found: {missing}"));
     }
     let settings_path = settings_path.filter(|path| !path.is_empty());
-    if let Some(path) = settings_path.as_deref().filter(|path| !Path::new(path).is_file()) {
+    if let Some(path) = settings_path
+        .as_deref()
+        .filter(|path| !Path::new(path).is_file())
+    {
         return Err(format!("settings file not found: {path}"));
     }
     valid_id(&id)?;
@@ -569,7 +572,10 @@ fn git_files(root: &Path) -> Option<Vec<String>> {
         .stdin(Stdio::null())
         .stderr(Stdio::null());
     crate::git_control::hide_console(&mut command);
-    let output = command.output().ok().filter(|output| output.status.success())?;
+    let output = command
+        .output()
+        .ok()
+        .filter(|output| output.status.success())?;
     Some(
         output
             .stdout
@@ -585,14 +591,18 @@ fn walk_files(root: &Path, dir: &Path, depth: usize, files: &mut Vec<String>) {
     if depth > 12 || files.len() >= FILE_LIST_LIMIT {
         return;
     }
-    let Ok(entries) = fs::read_dir(dir) else { return };
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         if files.len() >= FILE_LIST_LIMIT {
             return;
         }
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
-        let Ok(kind) = entry.file_type() else { continue };
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
         if kind.is_dir() {
             if !SKIPPED_DIRS.contains(&name.as_str()) {
                 walk_files(root, &path, depth + 1, files);

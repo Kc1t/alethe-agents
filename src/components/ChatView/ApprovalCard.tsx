@@ -1,13 +1,14 @@
-import { ClipboardList, MessageCircleQuestion, ShieldQuestion } from 'lucide-react'
+import { ClipboardList, ShieldQuestion } from 'lucide-react'
 import { useState } from 'react'
 
 import { inputDiffs } from '../../lib/chatDiff'
 import { useT } from '../../lib/i18n'
-import type { ChatApproval, ChatQuestion } from '../../lib/types'
+import type { ChatApproval } from '../../lib/types'
 import type { ApprovalAnswer } from '../../stores/chatStore'
 import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { agentName } from './chatOptions'
+import { ChatQuestionCard } from './ChatQuestionCard'
 import styles from './ChatView.module.css'
 
 type Props = {
@@ -46,104 +47,6 @@ function DenyNote({ onDeny }: { onDeny: (message: string) => void }) {
         if (event.key === 'Escape') setNote(null)
       }}
     />
-  )
-}
-
-function QuestionForm({ approval, waiting, onAnswer }: Omit<Props, 'cwd'>) {
-  const t = useT()
-  const questions: ChatQuestion[] = approval.questions ?? []
-  const [picked, setPicked] = useState<Record<string, string[]>>({})
-  const [other, setOther] = useState<Record<string, string>>({})
-
-  const answers = Object.fromEntries(
-    questions.map((question) => {
-      const typed = other[question.id]?.trim()
-      return [question.id, [...(picked[question.id] ?? []), ...(typed ? [typed] : [])]]
-    }),
-  )
-  const complete = questions.every((question) => answers[question.id].length > 0)
-
-  const toggle = (question: ChatQuestion, label: string) =>
-    setPicked((current) => {
-      const chosen = current[question.id] ?? []
-      if (!question.multiSelect) return { ...current, [question.id]: [label] }
-      return {
-        ...current,
-        [question.id]: chosen.includes(label)
-          ? chosen.filter((item) => item !== label)
-          : [...chosen, label],
-      }
-    })
-
-  return (
-    <div className={`${styles.approval} ${styles.approvalAsk}`} role="dialog">
-      <div className={styles.approvalHead}>
-        <MessageCircleQuestion size={15} />
-        <span>{t('chatMode.question.title', { agent: agentName(t, approval.agent) })}</span>
-        <Waiting count={waiting} />
-      </div>
-      {questions.map((question) => (
-        <fieldset key={question.id} className={styles.question}>
-          <legend>
-            {question.header ? <span className={styles.questionTag}>{question.header}</span> : null}
-            {question.question}
-          </legend>
-          <div className={styles.questionOptions}>
-            {question.options.map((option) => {
-              const on = picked[question.id]?.includes(option.label) ?? false
-              return (
-                <button
-                  key={option.label}
-                  type="button"
-                  role={question.multiSelect ? 'checkbox' : 'radio'}
-                  aria-checked={on}
-                  className={`${styles.questionOption} ${on ? styles.questionOptionOn : ''}`}
-                  onClick={() => toggle(question, option.label)}
-                >
-                  <b>{option.label}</b>
-                  {option.description ? <span>{option.description}</span> : null}
-                </button>
-              )
-            })}
-          </div>
-          {question.allowOther ? (
-            <input
-              className={styles.approvalNote}
-              value={other[question.id] ?? ''}
-              placeholder={t('chatMode.question.other')}
-              onChange={(event) => {
-                const value = event.target.value
-                setOther((current) => ({ ...current, [question.id]: value }))
-                if (!question.multiSelect && value.trim()) {
-                  setPicked((current) => ({ ...current, [question.id]: [] }))
-                }
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && complete) onAnswer({ decision: 'allow', answers })
-              }}
-            />
-          ) : null}
-        </fieldset>
-      ))}
-      <div className={styles.approvalActions}>
-        <button
-          type="button"
-          className={styles.approvalDeny}
-          onClick={() => onAnswer({ decision: 'deny', message: 'The user skipped the question.' })}
-        >
-          {t('chatMode.question.skip')}
-        </button>
-        <span className={styles.spacer} />
-        <button
-          type="button"
-          className={styles.approvalAllow}
-          disabled={!complete}
-          onClick={() => onAnswer({ decision: 'allow', answers })}
-        >
-          {t('chatMode.question.send')}
-        </button>
-      </div>
-    </div>
   )
 }
 
@@ -197,7 +100,7 @@ function PlanForm({ approval, waiting, onAnswer }: Omit<Props, 'cwd'>) {
 export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
   const t = useT()
   if (approval.questions) {
-    return <QuestionForm approval={approval} waiting={waiting} onAnswer={onAnswer} />
+    return <ChatQuestionCard approval={approval} waiting={waiting} onAnswer={onAnswer} />
   }
   if (approval.tool === 'ExitPlanMode') {
     return <PlanForm approval={approval} waiting={waiting} onAnswer={onAnswer} />

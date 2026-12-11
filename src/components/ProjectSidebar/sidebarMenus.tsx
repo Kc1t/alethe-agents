@@ -560,6 +560,7 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
                   projectId,
                   sessionId: activeTab.sessionId as string,
                   title: term.name,
+                  gridId: term.gridId,
                 }),
             },
           ]

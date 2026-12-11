@@ -29,7 +29,13 @@ import {
   openInVscode,
   writeTextFile,
 } from '../../lib/tauri'
-import type { ChatAgent, ChatApproval, ChatAttachment, Project } from '../../lib/types'
+import type {
+  ChatAgent,
+  ChatApproval,
+  ChatAttachment,
+  ChatPermissionMode,
+  Project,
+} from '../../lib/types'
 import {
   type ChatDraftTarget,
   type ChatPaneKey,
@@ -51,7 +57,12 @@ import {
   mergeAttachments,
 } from './attachments'
 import { ChatAgentIcon } from './ChatAgentIcon'
-import { ChatComposer, type ChatFolderOption, type SlashCommand } from './ChatComposer'
+import {
+  ChatComposer,
+  type ChatFolderOption,
+  type MenuOption,
+  type SlashCommand,
+} from './ChatComposer'
 import { chatErrorText } from './chatErrors'
 import { ChatFind } from './ChatFind'
 import { ChatHistoryMenu } from './ChatHistoryMenu'
@@ -70,11 +81,38 @@ import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
 import styles from './ChatView.module.css'
 import { formatClock, shortPath } from './format'
+import { matchOptions } from './slashCommands'
 
 const MAX_PANES = 3
 const NO_QUEUE: QueuedMessage[] = []
 const NO_APPROVALS: ChatApproval[] = []
-const TERMINAL_ONLY_COMMANDS = new Set(['doctor', 'color', 'focus', 'reload-plugins', 'exit'])
+// Claude Code answers these with "isn't available in this environment" when run headless
+const TERMINAL_ONLY_COMMANDS = new Set([
+  'doctor',
+  'color',
+  'focus',
+  'reload-plugins',
+  'exit',
+  'status',
+  'logout',
+  'memory',
+  'hooks',
+  'theme',
+  'terminal-setup',
+  'ide',
+  'release-notes',
+  'privacy-settings',
+  'diff',
+  'copy',
+  'branch',
+  'btw',
+  'plugin',
+  'tasks',
+  'bashes',
+  'feedback',
+  'statusline',
+  'vim',
+])
 const NO_HISTORY: string[] = []
 const RECENT_SESSIONS = 4
 const LIMIT_WARN_AT = 90
@@ -192,6 +230,7 @@ export function ChatPane({
       release: s.release,
       reclaim: s.reclaim,
       rename: s.rename,
+      compactCodex: s.compactCodex,
       continueSession: s.continueSession,
       continueElsewhere: s.continueElsewhere,
       select: s.select,
@@ -207,6 +246,7 @@ export function ChatPane({
   )
   const rootRef = useRef<HTMLDivElement | null>(null)
   const threadRef = useRef<HTMLElement | null>(null)
+  const [historyRequest, setHistoryRequest] = useState(0)
   const [findOpen, setFindOpen] = useState(false)
   const sidebarVisible = useProjectsStore((s) => s.preferences.rightSidebarVisible)
   const sidebarMode = useUiStore((s) => s.rightSidebarMode)
@@ -438,6 +478,43 @@ export function ChatPane({
     )
   }
 
+  const openTools = () => {
+    useUiStore.getState().setRightSidebarMode('chat')
+    useProjectsStore.getState().setPreferences({ rightSidebarVisible: true })
+  }
+
+  const runOption = (
+    command: string,
+    options: MenuOption[],
+    value: string,
+    apply: (v: string) => void,
+  ) => {
+    const needle = value.trim().toLowerCase()
+    if (!needle) return
+    const exact = options.find(
+      (option) => option.value.toLowerCase() === needle || option.label.toLowerCase() === needle,
+    )
+    const matches = matchOptions(options, value)
+    const picked = exact ?? (matches.length === 1 ? matches[0] : undefined)
+    if (picked) apply(picked.value)
+    else
+      pushToast({ title: t('chatMode.slash.noMatch', { command, value: value.trim() }), body: '' })
+  }
+
+  const compactCodex = () => {
+    if (!conv) return
+    void actions.compactCodex(conv.id).catch((error) =>
+      pushToast({
+        title: t('chatMode.slash.compact'),
+        body: chatErrorText(t, String(error?.message ?? error), conv.agent),
+      }),
+    )
+  }
+
+  const lastUserMessage = [...(conv?.messages ?? [])]
+    .reverse()
+    .find((message) => message.role === 'user')
+
   const toggleTools = () => {
     const ui = useUiStore.getState()
     const { setPreferences } = useProjectsStore.getState()
@@ -453,6 +530,14 @@ export function ChatPane({
     if (workCwd) void opener(workCwd).catch((error) => console.warn('[chat] open failed', error))
   }
 
+  const levels = effortLevels(
+    agent,
+    currentModel,
+    catalog && typeof catalog === 'object' ? catalog : null,
+    state.codexModels,
+  )
+  const modes = modeOptions(t, agent)
+  const effortChoices = effortOptions(t, levels)
   const localCommands: SlashCommand[] = [
     {
       name: 'new',
@@ -461,9 +546,105 @@ export function ChatPane({
     },
     {
       name: 'clear',
+      aliases: ['reset'],
       description: t('chatMode.slash.clear'),
       run: () => actions.newConversation(pane),
     },
+    {
+      name: 'model',
+      description: t('chatMode.slash.model'),
+      options: models,
+      run: (value) => runOption('model', models, value, pickModel),
+    },
+    ...(effortChoices.length > 0
+      ? [
+          {
+            name: 'effort',
+            description: t('chatMode.slash.effort'),
+            options: effortChoices,
+            run: (value: string) =>
+              runOption('effort', effortChoices, value, (level) => actions.setEffort(pane, level)),
+          },
+        ]
+      : []),
+    {
+      name: 'permissions',
+      aliases: agent === 'codex' ? ['approvals', 'mode'] : ['mode'],
+      description: t('chatMode.slash.permissions'),
+      options: modes,
+      run: (value) =>
+        runOption('permissions', modes, value, (mode) =>
+          actions.setPermissionMode(pane, mode as ChatPermissionMode),
+        ),
+    },
+    {
+      name: 'plan',
+      description: t('chatMode.slash.plan'),
+      run: () => actions.setPermissionMode(pane, 'plan'),
+    },
+    {
+      name: 'mcp',
+      aliases: ['agents', 'skills', 'help'],
+      description: t('chatMode.slash.tools'),
+      run: () => openTools(),
+    },
+    ...(typeof pane === 'string'
+      ? [
+          {
+            name: 'resume',
+            description: t('chatMode.slash.resume'),
+            run: () => setHistoryRequest((value) => value + 1),
+          },
+        ]
+      : []),
+    ...(conv
+      ? [
+          {
+            name: 'rename',
+            description: t('chatMode.slash.rename'),
+            hint: t('chatMode.slash.renameHint'),
+            run: (value: string) => {
+              if (value.trim()) actions.rename(conv.id, value)
+            },
+          },
+        ]
+      : []),
+    ...(conv && conv.messages.length > 0
+      ? [
+          {
+            name: 'export',
+            description: t('chatMode.slash.export'),
+            run: () => void exportMarkdown(),
+          },
+        ]
+      : []),
+    ...(lastUserMessage && !live.busy
+      ? [
+          {
+            name: 'rewind',
+            description: t('chatMode.slash.rewind'),
+            run: () => void rewindTo(lastUserMessage.id),
+          },
+        ]
+      : []),
+    ...(conv && agent === 'codex' && conv.sessionId
+      ? [
+          {
+            name: 'compact',
+            description: t('chatMode.slash.compact'),
+            run: () => compactCodex(),
+          },
+        ]
+      : []),
+    ...((conv?.projectId ?? useProjectsStore.getState().activeProjectId)
+      ? [
+          {
+            name: 'login',
+            description: t('chatMode.slash.login', { agent: agentName(t, agent) }),
+            run: () => signIn(),
+          },
+        ]
+      : []),
     ...(workCwd
       ? [
           {
@@ -488,7 +669,9 @@ export function ChatPane({
         ]
       : []),
   ]
-  const localNames = new Set(localCommands.map((command) => command.name))
+  const localNames = new Set(
+    localCommands.flatMap((command) => [command.name, ...(command.aliases ?? [])]),
+  )
   const agentCommands: SlashCommand[] =
     catalog && typeof catalog === 'object'
       ? catalog.commands
@@ -513,18 +696,13 @@ export function ChatPane({
         }))
       : []
   const commands = [...localCommands, ...agentCommands, ...codexCommands]
-  const levels = effortLevels(
-    agent,
-    currentModel,
-    catalog && typeof catalog === 'object' ? catalog : null,
-    state.codexModels,
-  )
   const currentEffort = conv ? (conv.effort ?? '') : state.draftEffort
 
   const headActions = (
     <span className={styles.headActions}>
       {typeof pane === 'string' ? (
         <ChatHistoryMenu
+          openRequest={historyRequest}
           pane={pane}
           conversationId={conv?.id ?? null}
           projectId={conv?.projectId ?? null}
@@ -658,8 +836,10 @@ export function ChatPane({
       queued={conv ? (state.queued[conv.id] ?? NO_QUEUE) : NO_QUEUE}
       context={conv?.context ?? null}
       onCompact={
-        conv && conv.agent === 'claude' && conv.sessionId
-          ? () => void actions.send(pane, '/compact')
+        conv && conv.sessionId
+          ? conv.agent === 'claude'
+            ? () => void actions.send(pane, '/compact')
+            : compactCodex
           : null
       }
       onUnqueue={(queuedId) => {
@@ -687,7 +867,7 @@ export function ChatPane({
         onSelect: pickModel,
       }}
       permissionMode={conv?.permissionMode ?? state.draftPermissionMode}
-      modes={modeOptions(t, agent)}
+      modes={modes}
       folder={
         conv
           ? { key: conv.cwd, label: shortPath(conv.cwd) }

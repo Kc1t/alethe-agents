@@ -20,8 +20,8 @@ import {
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
-import { startVisibleInterval } from '../../hooks/usePolling'
 import { plannerIdsOf, usePlannerJobs } from '../../hooks/usePlannerJobs'
+import { startVisibleInterval } from '../../hooks/usePolling'
 import { restartAgentTab } from '../../lib/agentTabRestart'
 import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
 import { useT } from '../../lib/i18n'
@@ -406,6 +406,7 @@ export const TerminalPane = memo(function TerminalPane({
             projectId,
             sessionId,
             title: terminal.name,
+            gridId: terminal.gridId,
           }),
       })
     if (canHandoff && !handoffSuggested)
