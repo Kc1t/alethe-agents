@@ -783,7 +783,7 @@ button.select.scenarioSelect {
   right: 0;
   bottom: 0;
   z-index: 5;
-  width: 320px;
+  width: clamp(320px, 22%, 420px);
   max-width: 100%;
   overflow: auto;
   background: var(--bg);

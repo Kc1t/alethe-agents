@@ -613,6 +613,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.settingsLabel': 'Configurações',
   'prefs.searchPlaceholder': 'Buscar configurações',
   'prefs.clearSearch': 'Limpar busca',
+  'prefs.maximizeWindow': 'Maximizar janela',
+  'prefs.restoreWindowSize': 'Restaurar tamanho da janela',
   'prefs.noSearchResults': 'Nenhuma configuração encontrada.',
   'prefs.editProfile': 'Editar perfil',
   'prefs.profile': 'Perfil',

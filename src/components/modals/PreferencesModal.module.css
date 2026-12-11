@@ -256,6 +256,24 @@
   color: var(--fg);
   background: var(--panel-hover);
 }
+.headerActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+.close.sizeToggle {
+  display: none;
+}
+
+@media (min-width: 1441px), (min-height: 901px) {
+  .dialog.dialogExpanded {
+    width: min(max(1180px, 92vw), calc(100vw - 48px), 2400px);
+    height: min(max(780px, 90vh), calc(100vh - 48px), 1500px);
+  }
+  .close.sizeToggle {
+    display: grid;
+  }
+}
 
 .content {
   min-height: 0;

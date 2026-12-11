@@ -129,6 +129,48 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
   })
 })
 
+describe('PreferencesModal window size', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  const sizeToggle = () =>
+    screen.getByRole('button', { name: /Maximize window|Restore window size/ })
+
+  it('keeps the size when moving from another page to Playbooks', async () => {
+    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
+    render(<PreferencesModal />)
+    expect(sizeToggle()).toHaveAccessibleName('Maximize window')
+
+    fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
+
+    await screen.findByRole('application', { name: 'Flow of the selected playbook' })
+    expect(sizeToggle()).toHaveAccessibleName('Maximize window')
+  })
+
+  it('keeps a maximized window large on every page and on the next opening', () => {
+    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
+    const { unmount } = render(<PreferencesModal />)
+    fireEvent.click(sizeToggle())
+    fireEvent.click(screen.getByRole('button', { name: /^Playbooks/ }))
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+    fireEvent.click(screen.getByText('Appearance'))
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+
+    unmount()
+    useUiStore.getState().closeModal()
+    useUiStore.getState().openModal_('preferences', { category: 'appearance' })
+    render(<PreferencesModal />)
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+  })
+
+  it('opens large on Playbooks when no size was chosen', () => {
+    useUiStore.getState().openModal_('preferences', { category: 'playbooks' })
+    render(<PreferencesModal />)
+    expect(sizeToggle()).toHaveAccessibleName('Restore window size')
+  })
+})
+
 describe('contributed Voice preferences', () => {
   it('renders Voice settings below core content, keeps default settings in Integrations, and searches the correct category', () => {
     const voice = settingsContributions.add('test', {

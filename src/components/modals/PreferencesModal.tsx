@@ -7,7 +7,9 @@ import {
   ChevronRight,
   Info,
   type LucideIcon,
+  Maximize2,
   Mic,
+  Minimize2,
   MonitorPlay,
   Palette,
   Plug,
@@ -20,12 +22,13 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { settingsContributions, useContributions } from '../../lib/plugins'
 import { getProfileImageUrl, getProfileInitial } from '../../lib/profile'
 import { setSectionCollapsed } from '../../lib/settingsSections'
+import { readScopedStorage, writeScopedStorage } from '../../lib/storageNamespace'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
@@ -82,6 +85,21 @@ type SearchItem = {
   keywords: string
 }
 
+const ROOMY_PAGES: ReadonlySet<CategoryId> = new Set<CategoryId>(['playbooks'])
+
+const WINDOW_SIZE_KEY = 'preferences.windowSize'
+
+function readSavedExpanded(): boolean | null {
+  try {
+    const raw = readScopedStorage(WINDOW_SIZE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { expanded?: unknown } | null
+    return typeof parsed?.expanded === 'boolean' ? parsed.expanded : null
+  } catch {
+    return null
+  }
+}
+
 export function PreferencesModal() {
   const t = useT()
   const open = useUiStore((state) => state.openModal === 'preferences')
@@ -93,6 +111,7 @@ export function PreferencesModal() {
   const [query, setQuery] = useState('')
   const [resultCursor, setResultCursor] = useState(0)
   const [pendingTarget, setPendingTarget] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
   const contributedSettings = useContributions(settingsContributions)
   const contentRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -574,6 +593,24 @@ export function PreferencesModal() {
     return () => window.cancelAnimationFrame(frame)
   }, [category, pendingTarget])
 
+  useLayoutEffect(() => {
+    if (!open) return
+    const initial = (modalContext?.category as CategoryId) ?? 'account'
+    setExpanded(readSavedExpanded() ?? ROOMY_PAGES.has(initial))
+  }, [open, modalContext])
+
+  const sizeToggleLabel = t(expanded ? 'prefs.restoreWindowSize' : 'prefs.maximizeWindow')
+
+  const toggleExpanded = () => {
+    const next = !expanded
+    setExpanded(next)
+    try {
+      writeScopedStorage(WINDOW_SIZE_KEY, JSON.stringify({ expanded: next }))
+    } catch {
+      // Blocked storage still resizes the window for this session.
+    }
+  }
+
   const openSearchResult = (item: SearchItem) =>
     leave(() => {
       setCategory(item.category)
@@ -609,7 +646,7 @@ export function PreferencesModal() {
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           ref={dialogRef}
-          className={styles.dialog}
+          className={expanded ? `${styles.dialog} ${styles.dialogExpanded}` : styles.dialog}
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => {
             if (document.querySelector('[data-alethe-dropdown-menu]')) {
@@ -721,11 +758,22 @@ export function PreferencesModal() {
                 <h1>{activeCategory.label}</h1>
                 <p>{activeCategory.description}</p>
               </div>
-              <Dialog.Close asChild>
-                <button type="button" className={styles.close} aria-label={t('common.close')}>
-                  <X size={18} />
+              <div className={styles.headerActions}>
+                <button
+                  type="button"
+                  className={`${styles.close} ${styles.sizeToggle}`}
+                  aria-label={sizeToggleLabel}
+                  title={sizeToggleLabel}
+                  onClick={toggleExpanded}
+                >
+                  {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                 </button>
-              </Dialog.Close>
+                <Dialog.Close asChild>
+                  <button type="button" className={styles.close} aria-label={t('common.close')}>
+                    <X size={18} />
+                  </button>
+                </Dialog.Close>
+              </div>
             </header>
 
             <div
