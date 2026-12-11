@@ -10,24 +10,13 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import {
-  Files,
-  Folder,
-  FolderPlus,
-  Home,
-  MoreHorizontal,
-  Plus,
-  RefreshCw,
-  Search,
-  Settings,
-  SquareTerminal,
-  Users,
-} from 'lucide-react'
+import { Folder, FolderPlus, MoreHorizontal, RefreshCw, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
-import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
+import { sidebarTabPanelLabel } from '../../lib/plugins'
+import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
 import {
   projectDropGroupId,
   sidebarDragKind,
@@ -51,6 +40,7 @@ import { ProjectNode } from './ProjectNode'
 import styles from './ProjectSidebar.module.css'
 import { createSidebarMenus } from './sidebarMenus'
 import { SidebarMergePanel } from './SidebarMergePanel'
+import { SidebarToolbar } from './SidebarToolbar'
 import { SidebarUpdate } from './SidebarUpdate'
 
 type ContextMenuState = { x: number; y: number; items: MenuItem[] } | null
@@ -60,7 +50,7 @@ const sidebarCollisionDetection: CollisionDetection = (args) => {
   const candidates = pointerWithin(args).filter(({ id }) => {
     const target = String(id)
     if (target === String(args.active.id)) return false
-    if (kind === 'terminal') return target.startsWith('proj:')
+    if (kind === 'terminal') return target.startsWith('proj:') || target.startsWith('pgrid:')
     if (kind === 'project') {
       return target.startsWith('proj:') || projectDropGroupId(target) !== undefined
     }
@@ -114,6 +104,12 @@ function dropIndicatorForEvent(event: DragMoveEvent | DragEndEvent): SidebarDrop
 
 export function ProjectSidebar() {
   const visualStyle = useProjectsStore((state) => state.preferences.visualStyle ?? 'normal')
+  const sidebarTab = useUiStore((state) => state.leftSidebarTab)
+  const activeView = useUiStore((state) => state.activeView)
+  useEffect(() => {
+    if (sidebarTab === 'chat') useUiStore.getState().setLeftSidebarTab('projects')
+    if (activeView === 'chat') useUiStore.getState().setActiveView('workspace')
+  }, [sidebarTab, activeView])
   return visualStyle === 'clean' ? <CleanProjectSidebar /> : <NormalProjectSidebar />
 }
 
@@ -279,10 +275,19 @@ function CleanProjectSidebar() {
     const target = String(over.id)
     if (dragged === target) return
 
+    if (dragged.startsWith('term:') && target.startsWith('pgrid:')) {
+      const [, fromProject, terminalId] = dragged.split(':')
+      const [, toProject, gridId] = target.split(':')
+      if (fromProject !== toProject) actions.moveTerminal(fromProject, terminalId, toProject)
+      useProjectsStore.getState().moveTerminalToGrid(toProject, terminalId, gridId)
+      return
+    }
+
     if (dragged.startsWith('term:') && target.startsWith('proj:')) {
       const [, fromProject, terminalId] = dragged.split(':')
       const [, toProject] = target.split(':')
       if (fromProject !== toProject) actions.moveTerminal(fromProject, terminalId, toProject)
+      else useProjectsStore.getState().moveTerminalToGrid(toProject, terminalId, DEFAULT_GRID_ID)
       return
     }
 
@@ -491,109 +496,7 @@ function CleanProjectSidebar() {
 
   return (
     <aside className={styles.sidebar}>
-      <div className={styles.sidebarToolbar} aria-label={t('ui.sidebar.navigation')}>
-        <button
-          type="button"
-          className={`${styles.toolbarButton} ${activeView === 'home' ? styles.toolbarButtonActive : ''}`}
-          onClick={() => {
-            if (activeView !== 'home') {
-              setActiveView('home')
-            }
-          }}
-          title={t('ui.sidebar.homeTitle', { shortcut: 'Ctrl+Shift+H' })}
-          aria-label={t('ui.sidebar.home')}
-        >
-          <Home size={14} />
-        </button>
-        <span className={styles.toolbarDivider} />
-        <button
-          type="button"
-          aria-label={t('ui.sidebar.projects')}
-          title={t('ui.sidebar.projects')}
-          className={`${styles.toolbarButton} ${activeView !== 'home' && sidebarTab === 'projects' ? styles.toolbarButtonActive : ''}`}
-          onClick={() => {
-            setSidebarTab('projects')
-            setActiveView('workspace')
-          }}
-        >
-          <Folder size={14} />
-        </button>
-        <button
-          type="button"
-          aria-label={t('ui.sidebar.files')}
-          title={t('ui.sidebar.files')}
-          className={`${styles.toolbarButton} ${activeView !== 'home' && sidebarTab === 'files' ? styles.toolbarButtonActive : ''}`}
-          onClick={() => {
-            setSidebarTab('files')
-            setActiveView('workspace')
-          }}
-        >
-          <Files size={14} />
-        </button>
-        {contributedTabs.map((tab) => {
-          const TabIcon = tab.icon
-          const label = sidebarTabLabel(t, tab)
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-label={label}
-              title={label}
-              className={`${styles.toolbarButton} ${activeView !== 'home' && sidebarTab === tab.id ? styles.toolbarButtonActive : ''}`}
-              onClick={() => {
-                setSidebarTab(tab.id)
-                setActiveView('workspace')
-              }}
-            >
-              <TabIcon size={14} />
-            </button>
-          )
-        })}
-        <span className={styles.toolbarSpacer} />
-        <button
-          type="button"
-          className={styles.toolbarButton}
-          onClick={() => openModal('findJump')}
-          title={t('ui.sidebar.search')}
-          aria-label={t('ui.sidebar.search')}
-        >
-          <Search size={14} />
-        </button>
-        <button
-          type="button"
-          className={`${styles.toolbarButton} ${styles.toolbarCreateButton}`}
-          onClick={() => openModal('newProject')}
-          title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Shift+P' })}
-          aria-label={t('ui.sidebar.newProject')}
-        >
-          <Plus size={15} />
-        </button>
-        <button
-          type="button"
-          className={styles.toolbarButton}
-          onClick={() => openModal('preferences')}
-          title={t('profile.preferences')}
-          aria-label={t('profile.preferences')}
-        >
-          <Settings size={14} />
-        </button>
-      </div>
-      <button
-        type="button"
-        className={styles.newAgentButton}
-        onClick={() => {
-          if (activeProject) {
-            openModal('newTerminal', { projectId: activeProject.id })
-          } else {
-            openModal('newProject')
-          }
-        }}
-        title={`${t('ui.sidebar.newAgent')}  Ctrl+T`}
-      >
-        <SquareTerminal size={14} className={styles.newAgentIcon} />
-        <span>{t('ui.sidebar.newAgent')}</span>
-        <kbd>Ctrl+T</kbd>
-      </button>
+      <SidebarToolbar activeProjectId={activeProject?.id ?? null} />
 
       {sidebarTab === 'files' ? (
         <section className={styles.explorerPanel}>

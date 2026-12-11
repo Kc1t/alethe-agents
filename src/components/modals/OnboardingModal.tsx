@@ -7,6 +7,7 @@ import { latestVersionFor } from '../../lib/agentVersions'
 import { FEATURES } from '../../lib/features'
 import { LOCALES, useT } from '../../lib/i18n'
 import { defaultProfileImageUrl, getProfileInitial } from '../../lib/profile'
+import { openChatPane } from '../../lib/quickSessions'
 import { syncNow } from '../../lib/sync'
 import { notifyCloudStatusChanged } from '../../lib/sync/events'
 import {
@@ -32,10 +33,12 @@ import { ImageInput } from './ImageInput'
 import { AgentsStep } from './onboarding/AgentsStep'
 import { FeaturesStep } from './onboarding/FeaturesStep'
 import { UsageAccessStep } from './onboarding/UsageAccessStep'
+import { type WorkMode, WorkModeStep } from './onboarding/WorkModeStep'
 import styles from './OnboardingModal.module.css'
 
-const STEP_COUNT = 4
-const USAGE_STEP = 2
+const STEP_COUNT = 5
+const WORK_MODE_STEP = 2
+const USAGE_STEP = 3
 const LAST_STEP = STEP_COUNT - 1
 
 const CLI_DETECTION_TIMEOUT_MS = 4000
@@ -72,6 +75,7 @@ export function OnboardingModal() {
   const setAgentEnabled = useProjectsStore((s) => s.setAgentEnabled)
 
   const [step, setStep] = useState(0)
+  const [workMode, setWorkMode] = useState<WorkMode>('terminals')
   const [name, setName] = useState(preferences.displayName)
   const [photoUrl, setPhotoUrl] = useState(preferences.profileImageUrl)
   const [showPhoto, setShowPhoto] = useState(false)
@@ -193,7 +197,14 @@ export function OnboardingModal() {
       displayName: trimmedName,
       profileImageUrl: trimmedPhotoUrl,
     })
-    useUiStore.getState().setActiveView('home')
+    const ui = useUiStore.getState()
+    const projectId = useProjectsStore.getState().activeProjectId
+    if (workMode === 'chat' && projectId) {
+      ui.setLeftSidebarTab('projects')
+      openChatPane(projectId)
+    } else {
+      ui.setActiveView('home')
+    }
     if (cloudLogin) void syncNow().catch(() => undefined)
   }
 
@@ -455,6 +466,16 @@ export function OnboardingModal() {
               />
             ) : null}
 
+            {step === WORK_MODE_STEP ? (
+              <>
+                <div className={styles.stepIntro}>
+                  <h2 className={styles.stepTitle}>{t('onboarding.workMode.title')}</h2>
+                  <p className={styles.stepSubtitle}>{t('onboarding.workMode.subtitle')}</p>
+                </div>
+                <WorkModeStep value={workMode} onChange={setWorkMode} />
+              </>
+            ) : null}
+
             {step === USAGE_STEP ? (
               <>
                 <div className={styles.stepIntro}>
@@ -485,7 +506,9 @@ export function OnboardingModal() {
                   })
                 : step === USAGE_STEP
                   ? t('onboarding.usageFooter')
-                  : t('onboarding.footerNote')}
+                  : step === WORK_MODE_STEP
+                    ? t('onboarding.workModeFooter')
+                    : t('onboarding.footerNote')}
             </div>
             {step > 0 ? (
               <button

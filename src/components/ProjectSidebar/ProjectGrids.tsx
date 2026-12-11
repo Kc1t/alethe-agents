@@ -1,4 +1,5 @@
-import { ChevronDown, Grid2X2, MoreHorizontal, Plus } from 'lucide-react'
+import { useDroppable } from '@dnd-kit/core'
+import { ChevronDown, Folder, FolderOpen, MoreHorizontal, Plus } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -102,7 +103,7 @@ export function ProjectGrids({
             setMenu({ x: event.clientX, y: event.clientY, items })
           }
           return (
-            <div key={grid.id}>
+            <GridDropZone key={grid.id} id={`pgrid:${project.id}:${grid.id}`}>
               <div
                 className={`${styles.row} ${isActive && activeProjectGrid(project).id === grid.id ? styles.active : ''}`}
                 onContextMenu={showMenu}
@@ -122,7 +123,7 @@ export function ProjectGrids({
                   onClick={() => activate(grid.id)}
                   title={name}
                 >
-                  <Grid2X2 size={12} />
+                  {grid.collapsed ? <Folder size={12} /> : <FolderOpen size={12} />}
                   <span>{name}</span>
                   <span className={styles.count}>{terminals.length}</span>
                 </button>
@@ -146,10 +147,19 @@ export function ProjectGrids({
               <Collapse open={!grid.collapsed}>
                 <div className={styles.terminals}>{terminals.map(children)}</div>
               </Collapse>
-            </div>
+            </GridDropZone>
           )
         })}
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
+    </div>
+  )
+}
+
+function GridDropZone({ id, children }: { id: string; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  return (
+    <div ref={setNodeRef} className={isOver ? styles.dropTarget : undefined}>
+      {children}
     </div>
   )
 }

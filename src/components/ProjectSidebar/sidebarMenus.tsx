@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Globe2,
   Layout,
+  MessagesSquare,
   Minus,
   MoveRight,
   PanelTopOpen,
@@ -33,10 +34,11 @@ import {
   writeTextFile,
 } from '../../lib/tauri'
 import type { Group, Project, Terminal } from '../../lib/types'
+import { openSessionInChat, useChatStore } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { type MenuItem } from './ContextMenu'
-import { collectDescendants } from './GroupNode'
+import { collectDescendants } from './groupTree'
 
 type ProjectsState = ReturnType<typeof useProjectsStore.getState>
 type UiState = ReturnType<typeof useUiStore.getState>
@@ -543,6 +545,25 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
           setActiveView('workspace')
         },
       },
+      ...(isTerminalPane &&
+      activeTab?.sessionId &&
+      (activeTab.type === 'claude' || activeTab.type === 'codex')
+        ? [
+            {
+              kind: 'item' as const,
+              label: t('chatMode.continueInChat'),
+              icon: <MessagesSquare size={14} />,
+              onClick: () =>
+                openSessionInChat({
+                  agent: activeTab.type === 'codex' ? 'codex' : 'claude',
+                  cwd: activeTab.cwd || term.cwd,
+                  projectId,
+                  sessionId: activeTab.sessionId as string,
+                  title: term.name,
+                }),
+            },
+          ]
+        : []),
       ...(activeTab?.ptyId && isTerminalPane && !term.disabled
         ? [
             {
@@ -615,8 +636,16 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
         label: t('ui.sidebar.rename'),
         icon: <Pencil size={14} />,
         onClick: () => {
-          const name = window.prompt(t('ui.sidebar.newNamePrompt'), term.name)?.trim()
-          if (name) actions.renameTerminal(projectId, term.id, name)
+          const chat = term.kind === 'chat' ? term.chatConversationId : undefined
+          const chats = useChatStore.getState()
+          const current = chat
+            ? (chats.conversations.find((conv) => conv.id === chat)?.title ?? term.name)
+            : term.name
+          const name = window.prompt(t('ui.sidebar.newNamePrompt'), current)?.trim()
+          if (!name) return
+          // The sidebar row shows the conversation title, so a chat renames the conversation too
+          if (chat) chats.rename(chat, name)
+          actions.renameTerminal(projectId, term.id, name)
         },
       },
       {

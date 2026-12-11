@@ -65,3 +65,9 @@
 .terminals {
   padding-left: 12px;
 }
+
+.dropTarget {
+  border-radius: var(--radius-sm);
+  background: var(--panel-hover);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}

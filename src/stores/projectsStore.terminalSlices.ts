@@ -40,6 +40,8 @@ type TerminalsSlice = Pick<
   | 'createOrchestratorPane'
   | 'createWorkerPane'
   | 'createPluginPane'
+  | 'createChatPane'
+  | 'setChatPaneConversation'
   | 'renameTerminal'
   | 'setBrowserEngine'
   | 'markGsdSyncViewer'
@@ -442,6 +444,55 @@ export function createTerminalsSlice({
       })
       return pane
     },
+
+    createChatPane: (projectId, args) => {
+      const pane: Terminal = {
+        id: `chat-${nanoid()}`,
+        name: args.name,
+        cwd: args.cwd,
+        tabs: [],
+        activeTabId: '',
+        disabled: false,
+        laneVisible: true,
+        lastUsedAt: Date.now(),
+        kind: 'chat',
+        chatConversationId: args.conversationId,
+        ...(args.gridId ? { gridId: args.gridId } : {}),
+      }
+      update((state) => {
+        if (!state.projects.some((p) => p.id === projectId)) return
+        const projects = state.projects.map((p) =>
+          p.id === projectId ? { ...p, terminals: [...p.terminals, pane] } : p,
+        )
+        const layout = projects.find((p) => p.id === projectId)?.layoutMode ?? 'auto'
+        const container = state.workspace.containers.find((c) => c.projectId === projectId)
+        const containers = container
+          ? state.workspace.containers.map((c) =>
+              c.projectId === projectId
+                ? { ...c, paneIds: [...c.paneIds, pane.id], lastUsedAt: Date.now() }
+                : c,
+            )
+          : [...state.workspace.containers, newContainer(projectId, [pane.id], layout)]
+        return {
+          projects,
+          workspace: {
+            ...state.workspace,
+            containers,
+            recentProjectIds: rememberProjectTab(state.workspace.recentProjectIds, projectId),
+            recentTabs: rememberWorkspaceTab(state.workspace.recentTabs, {
+              kind: 'project',
+              id: projectId,
+            }),
+          },
+        }
+      })
+      return pane
+    },
+
+    setChatPaneConversation: (projectId, terminalId, conversationId) =>
+      updateTerminal(projectId, terminalId, (t) =>
+        t.chatConversationId === conversationId ? t : { ...t, chatConversationId: conversationId },
+      ),
 
     renameTerminal: (projectId, terminalId, name) => {
       // `customName` lets the sidebar rows prefer this over their own live auto-title (Claude's

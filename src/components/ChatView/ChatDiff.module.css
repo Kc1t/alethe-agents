@@ -1,0 +1,111 @@
+.diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file {
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.fileHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font: 11.5px/1.5 var(--font-mono);
+}
+
+.file:has(.body) .fileHead {
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.path:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.plus {
+  color: var(--status-working);
+}
+
+.minus {
+  color: var(--status-offline);
+}
+
+.body {
+  max-height: 320px;
+  overflow: auto;
+  font: 11.5px/1.55 var(--font-mono);
+  user-select: text;
+}
+
+.hunk + .hunk {
+  border-top: 1px dashed var(--border);
+}
+
+.line {
+  display: flex;
+  min-width: fit-content;
+  white-space: pre;
+  tab-size: 4;
+}
+
+.num {
+  flex: none;
+  width: 42px;
+  padding-right: 8px;
+  color: var(--fg-faint);
+  text-align: right;
+  user-select: none;
+}
+
+.sign {
+  flex: none;
+  width: 14px;
+  user-select: none;
+}
+
+.code {
+  padding-right: 12px;
+}
+
+.context {
+  color: var(--fg-muted);
+}
+
+.added {
+  background: var(--status-working-soft);
+  color: var(--fg);
+}
+
+.added .sign {
+  color: var(--status-working);
+}
+
+.removed {
+  background: var(--status-offline-soft);
+  color: var(--fg);
+}
+
+.removed .sign {
+  color: var(--status-offline);
+}

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { APP_SHELL_ID } from '../lib/appShell'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
+import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
 import {
   MAX_RECENT_PROJECT_TABS,
   selectActiveContainer,
@@ -90,7 +91,31 @@ export function useKeybindings() {
         e.preventDefault()
         const project = selectActiveProject(useProjectsStore.getState())
         if (!project) return
-        useUiStore.getState().openModal_('newTerminal', { projectId: project.id })
+        useUiStore
+          .getState()
+          .openModal_('newTerminal', { projectId: project.id, gridId: visibleGridId(project) })
+        return
+      }
+
+      // In the chat view Ctrl+N belongs to its own conversation list.
+      if (
+        ctrl &&
+        !e.shiftKey &&
+        !e.altKey &&
+        (e.key === 'n' || e.key === 'N') &&
+        useUiStore.getState().activeView !== 'chat'
+      ) {
+        e.preventDefault()
+        const project = selectActiveProject(useProjectsStore.getState())
+        if (project) openChatPane(project.id)
+        return
+      }
+
+      if (ctrl && e.shiftKey && !e.altKey && (e.key === 'D' || e.key === 'd')) {
+        const focused = useUiStore.getState().activeTerminal
+        if (!focused) return
+        e.preventDefault()
+        duplicateTerminal(focused.projectId, focused.terminalId)
         return
       }
 

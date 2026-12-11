@@ -10,8 +10,8 @@ const REFRESH_INTERVAL_MS = 30_000
 const VIEW_LABELS = {
   home: 'Viewing the dashboard',
   workspace: 'Managing terminals',
-  agentCanvas: 'Orchestrating AI agents',
   agentSandbox: 'Testing agent orchestration',
+  chat: 'Chatting with an agent',
 } as const
 
 export function useDiscordPresence() {

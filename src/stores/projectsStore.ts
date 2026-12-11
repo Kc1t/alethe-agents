@@ -260,6 +260,11 @@ export type ProjectsState = ProjectsFile & {
     options?: { plannerTerminalId?: string; gridId?: string },
   ) => Terminal
   createPluginPane: (projectId: string, pluginId: string, name: string) => Terminal
+  createChatPane: (
+    projectId: string,
+    args: { conversationId: string; name: string; cwd: string; gridId?: string },
+  ) => Terminal
+  setChatPaneConversation: (projectId: string, terminalId: string, conversationId: string) => void
   renameTerminal: (projectId: string, terminalId: string, name: string) => void
   setBrowserEngine: (projectId: string, terminalId: string, engine: BrowserEngine) => void
 

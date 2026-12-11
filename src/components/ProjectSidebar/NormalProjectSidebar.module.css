@@ -16,7 +16,7 @@
   gap: 4px;
   min-height: 34px;
   padding: 4px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .sidebarTab {
@@ -61,7 +61,7 @@
   justify-content: space-between;
   min-height: 34px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   gap: 8px;
   min-width: 0;
 }
@@ -94,7 +94,7 @@
   gap: 8px;
   min-height: 34px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .explorerLabel {
@@ -605,7 +605,6 @@
 }
 
 .layoutFooter {
-  border-top: 1px solid var(--border);
   padding: 8px 12px 10px;
   display: flex;
   align-items: center;
@@ -622,7 +621,6 @@
   gap: 8px;
   min-height: 34px;
   padding: 5px 12px;
-  border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
 
@@ -647,7 +645,7 @@
   place-items: center;
   color: var(--fg-muted);
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
 }
 
@@ -669,7 +667,7 @@
   display: flex;
   flex-shrink: 0;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 2px;
   gap: 2px;
@@ -733,7 +731,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .quickNavItem {
@@ -772,4 +770,34 @@
 
 .rosterLoading {
   color: var(--status-working);
+}
+
+.chatWaiting {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-waiting);
+}
+
+.terminalRow.terminalRowRich {
+  height: auto;
+  min-height: 38px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.terminalText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.terminalSub {
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

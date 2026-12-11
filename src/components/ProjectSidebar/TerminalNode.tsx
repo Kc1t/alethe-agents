@@ -1,16 +1,21 @@
 import { useDraggable } from '@dnd-kit/core'
-import { FileText, MoreHorizontal } from 'lucide-react'
+import { FileText, MessageSquare, MoreHorizontal } from 'lucide-react'
+import { useMemo } from 'react'
 
+import { plannerIdsOf, usePlannerJobs } from '../../hooks/usePlannerJobs'
 import { useSidebarChatTitle } from '../../hooks/useSidebarChatTitle'
 import { useT } from '../../lib/i18n'
 import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
 import { type AgentType, type Project, type Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
+import { useChatPaneStatus } from '../ChatView/useChatPaneStatus'
 import { Favicon } from '../Favicon'
 import { AgentIcon } from '../icons/AgentIcons'
+import { OrchestrationBadge } from '../OrchestrationBadge'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './ProjectSidebar.module.css'
+import { useSessionsLayout, useSessionSubline } from './sessionLine'
 
 export type TerminalNodeProps = {
   project: Project
@@ -41,16 +46,26 @@ export function TerminalNode({
 
   const activeTab = terminal.tabs.find((tab) => tab.id === terminal.activeTabId) ?? terminal.tabs[0]
   const chatTitle = useSidebarChatTitle(activeTab)
-  const displayName = sidebarTerminalDisplayName(terminal, chatTitle)
+  const chatPane = useChatPaneStatus(terminal)
+  const displayName = chatPane.title ?? sidebarTerminalDisplayName(terminal, chatTitle)
   const uniqueTypes = Array.from(new Set(terminal.tabs.map((tab) => tab.type))) as AgentType[]
   const orderedTypes =
     activeTab && uniqueTypes.length > 1
       ? [activeTab.type, ...uniqueTypes.filter((type) => type !== activeTab.type)]
       : uniqueTypes
   const hasUnreadCompletion = terminal.tabs.some((tab) => tab.completionUnread)
-  const isWorking = useTerminalsStore((state) =>
+  const ptyWorking = useTerminalsStore((state) =>
     terminal.tabs.some((tab) => tab.ptyId && state.byPtyId[tab.ptyId]?.status === 'working'),
   )
+  const isWorking = ptyWorking || (chatPane.busy && !chatPane.waiting)
+  const rich = useSessionsLayout()
+  const plannerIds = useMemo(() => plannerIdsOf(terminal), [terminal])
+  const plannerActivity = usePlannerJobs(plannerIds)
+  const subline = useSessionSubline(terminal, {
+    working: isWorking,
+    waiting: chatPane.waiting,
+    unread: hasUnreadCompletion,
+  })
 
   return (
     <div
@@ -59,7 +74,7 @@ export function TerminalNode({
       {...listeners}
       className={`${styles.terminalRow} ${focused ? styles.terminalFocused : ''} ${
         !selected ? styles.terminalHidden : ''
-      } ${terminal.disabled ? styles.terminalDisabled : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
+      } ${terminal.disabled ? styles.terminalDisabled : ''} ${rich ? styles.terminalRowRich : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
       onClick={() => onClick()}
       onDoubleClick={(event) => {
         event.stopPropagation()
@@ -77,6 +92,13 @@ export function TerminalNode({
           <span className={styles.agentIcon}>
             <Favicon url={terminal.url ?? ''} size={14} />
           </span>
+        ) : terminal.kind === 'chat' ? (
+          <span
+            className={styles.agentIcon}
+            style={{ color: `var(--agent-${chatPane.agent ?? 'claude'})` }}
+          >
+            <MessageSquare size={14} />
+          </span>
         ) : terminal.kind && terminal.kind !== 'terminal' ? (
           <span className={styles.agentIcon}>
             <FileText size={14} />
@@ -93,12 +115,25 @@ export function TerminalNode({
           ))
         )}
       </span>
-      <span className={styles.terminalName}>{displayName}</span>
+      {rich ? (
+        <span className={styles.terminalText}>
+          <span className={styles.terminalName}>{displayName}</span>
+          <span className={styles.terminalSub}>{subline}</span>
+        </span>
+      ) : (
+        <span className={styles.terminalName}>{displayName}</span>
+      )}
+      <OrchestrationBadge
+        activity={plannerActivity}
+        plannerIds={plannerIds}
+        terminalId={terminal.id}
+        variant="mini"
+      />
       {terminal.tabs.length > 1 ? (
         <span className={styles.tabCount}>{terminal.tabs.length}</span>
       ) : null}
       <span
-        className={`${styles.rowEndSlot} ${isWorking || hasUnreadCompletion ? styles.rowEndSlotActive : ''}`}
+        className={`${styles.rowEndSlot} ${isWorking || hasUnreadCompletion || chatPane.waiting ? styles.rowEndSlotActive : ''}`}
       >
         {isWorking ? (
           <DotmCircular2
@@ -109,6 +144,12 @@ export function TerminalNode({
             bloom
             ariaLabel={t('ui.terminal.working')}
             className={`${styles.terminalLoading} ${styles.rowStatusIndicator}`}
+          />
+        ) : chatPane.waiting ? (
+          <span
+            className={`${styles.chatWaiting} ${styles.rowStatusIndicator}`}
+            title={t('chatMode.waitingApproval')}
+            aria-label={t('chatMode.waitingApproval')}
           />
         ) : hasUnreadCompletion ? (
           <span

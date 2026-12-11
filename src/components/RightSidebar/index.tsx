@@ -7,6 +7,7 @@ import {
   FileText,
   GitPullRequest,
   Maximize2,
+  MessagesSquare,
   PanelRightClose,
   Plug,
   RefreshCw,
@@ -33,7 +34,7 @@ import { hasFileDragPayload, readFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
 import { isMarkdownPath } from '../../lib/markdownSidebarHistory'
 import { basename } from '../../lib/paths'
-import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
+import { sidebarTabLabel } from '../../lib/plugins'
 import {
   listProjectPlans,
   type PlanningStatus,
@@ -48,6 +49,7 @@ import { useUiStore } from '../../stores/uiStore'
 const MarkdownRenderer = lazy(() =>
   import('../MarkdownPane/MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer })),
 )
+import { ChatToolsPanel } from '../ChatView/ChatToolsPanel'
 import { ContributedView } from '../ContributedView'
 import { McpPanel } from '../McpPanel'
 import { PluginsSidebar } from '../PluginsSidebar'
@@ -68,6 +70,7 @@ export function RightSidebar() {
   const showPrs = useUiStore((state) => state.showPrsSidebar)
   const showAgents = useUiStore((state) => state.showAgentsSidebar)
   const openModal = useUiStore((state) => state.openModal_)
+  const chatViewActive = useUiStore((state) => state.activeView === 'chat')
   const preferences = useProjectsStore((state) => state.preferences)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
   const activeProjectId = useProjectsStore((state) => state.activeProjectId)
@@ -98,6 +101,7 @@ export function RightSidebar() {
       (mode === 'prs' && prsEnabled) ||
       (mode === 'agents' && agentsPanelEnabled) ||
       mode === 'plugins' ||
+      (mode === 'chat' && chatViewActive) ||
       contributedTabs.some((tab) => tab.id === mode)
     if (modeStillEnabled) return
     openMarkdown()
@@ -107,6 +111,7 @@ export function RightSidebar() {
     mcpEnabled,
     prsEnabled,
     agentsPanelEnabled,
+    chatViewActive,
     mode,
     openMarkdown,
   ])
@@ -114,6 +119,19 @@ export function RightSidebar() {
   return (
     <aside className={styles.sidebar} aria-label={t('rightSidebar.navigation')}>
       <div className={styles.sidebarTabs} role="tablist" aria-label={t('rightSidebar.navigation')}>
+        {chatViewActive ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'chat'}
+            className={`${styles.sidebarTab} ${mode === 'chat' ? styles.sidebarTabActive : ''}`}
+            onClick={() => setRightSidebarMode('chat')}
+            title={t('chatMode.tools.title')}
+          >
+            <MessagesSquare size={14} />
+            <span>{t('chatMode.tools.tab')}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           role="tab"
@@ -231,6 +249,7 @@ export function RightSidebar() {
       </div>
       <div className={styles.tabContent}>
         {mode === 'markdown' ? <MarkdownSidebarViewer /> : null}
+        {mode === 'chat' && chatViewActive ? <ChatToolsPanel /> : null}
         {mode === 'gsdSync' && gsdSyncAvailable ? <GsdSyncSidebarContent /> : null}
         {mode === 'mcp' && mcpEnabled ? <McpPanel /> : null}
         {mode === 'prs' && prsEnabled ? <PullRequestsSidebar /> : null}
@@ -238,10 +257,6 @@ export function RightSidebar() {
         {mode === 'plugins' ? <PluginsSidebar /> : null}
         {contributedTab ? (
           <section className={styles.contributedPanel}>
-            <header className={styles.panelHeader}>
-              <contributedTab.icon size={15} />
-              <span>{sidebarTabPanelLabel(t, contributedTab)}</span>
-            </header>
             <ContributedView
               view={contributedTab}
               projectId={activeProject?.id ?? null}

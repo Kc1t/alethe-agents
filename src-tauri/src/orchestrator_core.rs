@@ -2460,7 +2460,8 @@ impl Core {
                 },
                 job.timeout_ms,
             );
-            let started = (
+
+            (
                 job.agent.clone(),
                 job.cwd.clone(),
                 first_turn,
@@ -2470,8 +2471,7 @@ impl Core {
                 job.web_search,
                 job.model.clone(),
                 job.effort.clone(),
-            );
-            started
+            )
         };
 
         let Some(launcher) = guard(&self.launchers).get(&agent).cloned() else {
@@ -3603,6 +3603,14 @@ Shells - plain terminals
 - Pass the project's folder as cwd; without it the shell starts in your terminal's folder.
 ";
 
+const PLANNER_SIDE_CHATS: &str = "
+Side chats
+- When the conversation drifts into a separate topic that needs its own long back-and-forth
+  (a frontend detail while planning a backend, a long debugging detour), call alethe_offer_chat
+  with a self-contained brief instead of going deep here. The person picks yes or no in the chat.
+- Offer it once per topic, then carry on with what you were doing; never repeat the brief here.
+";
+
 const PLANNER_PLAYBOOKS: &str = "
 Playbooks
 - When the person names a playbook or asks for one, call alethe_playbooks, pick one by its
@@ -3629,7 +3637,7 @@ Helping with Alethe itself
 /// What a planner reads before its first turn. A tool description only reaches it after it has
 /// already chosen what to use, so this is the one place guidance arrives in time. Built from the
 /// live state, so it never names a worker that cannot start.
-fn planner_instructions(core: &Core) -> String {
+fn planner_instructions(core: &Core, planner: Option<&str>) -> String {
     let mut workers: Vec<String> = guard(&core.launchers).keys().cloned().collect();
     workers.sort();
     let limit = guard(&core.inner).max_concurrent;
@@ -3686,22 +3694,53 @@ fn planner_instructions(core: &Core) -> String {
              yourself.\n"
         )
     };
+    let side_chats = if is_chat_planner(planner) {
+        PLANNER_SIDE_CHATS
+    } else {
+        ""
+    };
     format!(
         "{PLANNER_OPENING}\nThis session is a planner: besides your own tools, {reach}\n\
-         {PLANNER_WORKERS}{available}{shells_section}{rules}{PLANNER_PLAYBOOKS}{PLANNER_WORKING}"
+         {PLANNER_WORKERS}{available}{shells_section}{rules}{side_chats}{PLANNER_PLAYBOOKS}\
+         {PLANNER_WORKING}"
     )
 }
 
 /// The shell tools exist only where something can run them: the desktop app registers a host,
 /// the standalone binary does not.
-fn tools_for(core: &Core) -> Value {
+fn tools_for(core: &Core, planner: Option<&str>) -> Value {
     let mut list = tools();
-    if core.has_shell_host() {
-        if let Some(array) = list.as_array_mut() {
+    if let Some(array) = list.as_array_mut() {
+        if core.has_shell_host() {
             array.extend(shell_tools());
+        }
+        if is_chat_planner(planner) {
+            array.push(offer_chat_tool());
         }
     }
     list
+}
+
+// Only Alethe's chat view can show the offer, so terminal planners never see the tool
+fn is_chat_planner(planner: Option<&str>) -> bool {
+    planner.is_some_and(|planner| planner.starts_with("chat-"))
+}
+
+fn offer_chat_tool() -> Value {
+    json!({
+        "name": "alethe_offer_chat",
+        "description": "Offer the person to continue a side topic in a new chat next to this one, so it does not fill this conversation's context. Alethe shows the offer in the chat with yes and no; on yes it opens a new chat in the same folder and sends your brief as its first message. Returns at once: carry on with your own work and do not wait for the answer.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": { "type": "string", "description": "A short name for the new chat, a few words." },
+                "reason": { "type": "string", "description": "One sentence the person reads on why a separate chat is better." },
+                "brief": { "type": "string", "description": "The new chat's first message: self-contained, with the goal, the decisions made so far, the files involved and what is still open. The new chat sees nothing else." },
+                "agent": { "type": "string", "enum": ["claude", "codex"], "description": "The agent for the new chat. Defaults to this chat's agent." }
+            },
+            "required": ["title", "brief"]
+        }
+    })
 }
 
 fn shell_tools() -> Vec<Value> {
@@ -4497,9 +4536,7 @@ fn dispatch_tool(
             let mut created = Vec::new();
             {
                 let mut inner = guard(&core.inner);
-                for ((spec, id), (job_cwd, worktree)) in
-                    tasks.into_iter().zip(ids).zip(prepared.into_iter())
-                {
+                for ((spec, id), (job_cwd, worktree)) in tasks.into_iter().zip(ids).zip(prepared) {
                     // The same planner sending the same task again replaces the worker that ended
                     // without finishing it. A finished worker stays: its result is still the answer.
                     for earlier in inner.jobs.values_mut() {
@@ -4690,6 +4727,25 @@ fn dispatch_tool(
             core.shell_output(&shell_id, lines)
         }
 
+        "alethe_offer_chat" => {
+            if !is_chat_planner(planner) {
+                return Err("only a chat in Alethe can offer a new chat".to_string());
+            }
+            let title = required_str(arguments, "title")?;
+            let brief = required_str(arguments, "brief")?;
+            if title.trim().is_empty() || brief.trim().is_empty() {
+                return Err("title and brief must not be empty".to_string());
+            }
+            if let Some(agent) = arguments.get("agent").and_then(Value::as_str) {
+                if agent != "claude" && agent != "codex" {
+                    return Err(format!("unknown agent {agent}: use claude or codex"));
+                }
+            }
+            Ok(json!({
+                "offered": true,
+                "note": "The person sees the offer in this chat and decides. Carry on; do not repeat the brief."
+            }))
+        }
         "alethe_guide" => Ok(Value::String(PLANNER_GUIDE.to_string())),
         "alethe_rules" => {
             let sets = core.rule_sets();
@@ -4983,11 +5039,11 @@ pub fn handle_mcp_body(core: &Core, body: &str, planner: Option<&str>) -> Option
                     .unwrap_or("2025-06-18"),
                 "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": { "name": "alethe", "title": "Alethe", "version": "1" },
-                "instructions": planner_instructions(core)
+                "instructions": planner_instructions(core, planner)
             }
         }),
         "tools/list" => {
-            json!({ "jsonrpc": "2.0", "id": id, "result": { "tools": tools_for(core) } })
+            json!({ "jsonrpc": "2.0", "id": id, "result": { "tools": tools_for(core, planner) } })
         }
         "tools/call" => {
             let name = params
@@ -6134,8 +6190,36 @@ mod lifecycle_tests {
         second.restore();
         second.set_launcher(Launcher::codex_app_server(PathBuf::from("codex")));
         assert_eq!(second.snapshot()["concurrencyLimit"], json!(2));
-        assert!(planner_instructions(&second).contains("Up to 2 run at once"));
+        assert!(planner_instructions(&second, None).contains("Up to 2 run at once"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_a_chat_planner_can_offer_a_new_chat() {
+        let core = Core::default();
+        let named = |list: Value| {
+            list.as_array()
+                .unwrap()
+                .iter()
+                .any(|tool| tool["name"] == "alethe_offer_chat")
+        };
+        assert!(named(tools_for(&core, Some("chat-abc"))));
+        assert!(!named(tools_for(&core, Some("pty-1"))));
+        assert!(planner_instructions(&core, Some("chat-abc")).contains("alethe_offer_chat"));
+        assert!(!planner_instructions(&core, None).contains("alethe_offer_chat"));
+
+        let offer = |planner, arguments: Value| {
+            dispatch_tool(&core, "alethe_offer_chat", arguments.as_object().unwrap(), planner)
+        };
+        let good = json!({ "title": "Login form", "brief": "Build the login form" });
+        assert_eq!(offer(Some("chat-abc"), good.clone()).unwrap()["offered"], json!(true));
+        assert!(offer(Some("pty-1"), good).is_err());
+        assert!(offer(Some("chat-abc"), json!({ "title": "x", "brief": "  " })).is_err());
+        assert!(offer(
+            Some("chat-abc"),
+            json!({ "title": "x", "brief": "y", "agent": "gemini" })
+        )
+        .is_err());
     }
 
     #[test]

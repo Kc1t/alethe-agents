@@ -253,6 +253,55 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
       </SettingsSection>
 
       <SettingsSection
+        id="new-sessions"
+        title={t('prefs.newSessions')}
+        description={t('prefs.newSessionsDesc')}
+      >
+        <label className={styles.checkboxCard}>
+          <input
+            type="checkbox"
+            checked={preferences.alwaysStartUnrestricted}
+            onChange={(e) => setPreferences({ alwaysStartUnrestricted: e.target.checked })}
+          />
+          <span>{t('term.alwaysUnrestricted')}</span>
+        </label>
+        {preferences.router9?.enabled ? (
+          <label className={styles.checkboxCard}>
+            <input
+              type="checkbox"
+              checked={preferences.router9.defaultForNewAgents}
+              onChange={(e) =>
+                preferences.router9 &&
+                setPreferences({
+                  router9: { ...preferences.router9, defaultForNewAgents: e.target.checked },
+                })
+              }
+            />
+            <span>{t('router9.alwaysRoute')}</span>
+          </label>
+        ) : null}
+        <div className={controls.field}>
+          <span className={controls.label}>{t('term.runtimeProfile')}</span>
+          <div className={controls.pillRow}>
+            {(['full', 'lean', 'diagnostic'] as const).map((profile) => (
+              <button
+                key={profile}
+                type="button"
+                className={`${controls.pill} ${(preferences.defaultRuntimeProfile ?? 'lean') === profile ? controls.pillActive : ''}`}
+                onClick={() => setPreferences({ defaultRuntimeProfile: profile })}
+                title={t(`term.runtimeProfile.${profile}.desc`)}
+              >
+                {t(`term.runtimeProfile.${profile}`)}
+              </button>
+            ))}
+          </div>
+          <span className={controls.hint}>
+            {t(`term.runtimeProfile.${preferences.defaultRuntimeProfile ?? 'lean'}.desc`)}
+          </span>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
         id="claude-fullscreen"
         title={t('prefs.claudeFullscreen')}
         description={t('prefs.claudeFullscreenDesc')}

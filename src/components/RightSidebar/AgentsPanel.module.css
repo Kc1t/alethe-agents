@@ -13,7 +13,7 @@
   gap: 7px;
   padding: 0 8px 0 12px;
   color: var(--fg);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   font-size: 12px;
   font-weight: 650;
   flex: 0 0 auto;
@@ -33,7 +33,7 @@
   flex: none;
   display: flex;
   padding: 1px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
 }
 
@@ -62,7 +62,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   color: var(--fg-muted);
   font-size: 10px;
   font-weight: 600;
@@ -120,7 +120,7 @@
 }
 
 .project + .project {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .projectHeader {
@@ -290,7 +290,7 @@
   gap: 2px;
   margin-left: 31px;
   padding-left: 6px;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-soft);
 }
 
 .job {
@@ -490,7 +490,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   padding: 3px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   color: var(--fg);
   background: var(--bg-sunken);
@@ -509,7 +509,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   color: var(--fg);
   background: var(--bg-elevated);

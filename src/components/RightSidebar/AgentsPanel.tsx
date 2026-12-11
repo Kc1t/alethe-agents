@@ -48,7 +48,8 @@ import {
 } from '../../stores/orchestratorFeedStore'
 import { selectActiveProject, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { AgentGlyph, formatElapsed } from '../OrchestratorPane/nodeFormat'
+import { AgentGlyph } from '../OrchestratorPane/AgentGlyph'
+import { formatElapsed } from '../OrchestratorPane/nodeFormat'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { Monogram } from '../ProjectSidebar/normalSidebarPrimitives'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
@@ -98,8 +99,15 @@ function useOpenBoard() {
 export function AgentsPanel() {
   const t = useT()
   const snapshot = useOrchestratorFeedStore((s) => s.snapshot)
-  const plannerPtyId = useFocusedPlannerPtyId()
+  const focusedPlannerPtyId = useFocusedPlannerPtyId()
+  const agentsScope = useUiStore((s) => s.agentsScope)
+  const scopeIds = useMemo(
+    () => (focusedPlannerPtyId ? [focusedPlannerPtyId] : agentsScope),
+    [focusedPlannerPtyId, agentsScope],
+  )
+  const plannerPtyId = scopeIds ? scopeIds[0] : null
   const [showAll, setShowAll] = useState(false)
+  useEffect(() => setShowAll(false), [agentsScope])
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const subagentNodes = useAgentCanvasStore((s) => s.nodes)
   const nodeCosts = useNodeCostStore((s) => s.byNodeId)
@@ -123,8 +131,10 @@ export function AgentsPanel() {
     const native = nativeSubagentJobs(subagentNodes, nodeCosts)
     const all = native.length > 0 ? [...(snapshot?.jobs ?? []), ...native] : (snapshot?.jobs ?? [])
     const visible = all.filter((job) => !job.supersededBy)
-    return scoped ? visible.filter((job) => job.plannerId === plannerPtyId) : visible
-  }, [snapshot, subagentNodes, nodeCosts, plannerPtyId, scoped])
+    return scoped && scopeIds
+      ? visible.filter((job) => job.plannerId !== null && scopeIds.includes(job.plannerId))
+      : visible
+  }, [snapshot, subagentNodes, nodeCosts, scopeIds, scoped])
 
   const groups = useMemo(
     () => groupAgentJobs(jobs, projects, snapshot?.planners ?? [], activeProject?.id ?? null),

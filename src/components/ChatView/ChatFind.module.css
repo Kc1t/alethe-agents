@@ -1,0 +1,67 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-elevated);
+}
+
+.bar input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+}
+
+.bar input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.count {
+  flex: none;
+  min-width: 52px;
+  color: var(--fg-faint);
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.bar button:hover:not(:disabled) {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+::highlight(chat-find) {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+::highlight(chat-find-current) {
+  background-color: var(--accent);
+  color: var(--bg);
+}

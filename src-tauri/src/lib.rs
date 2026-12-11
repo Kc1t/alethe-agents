@@ -12,6 +12,7 @@ mod backup;
 mod browser_pane;
 mod browser_session;
 mod cdp;
+mod chat;
 mod child_env;
 mod claude_sessions;
 mod claude_usage;
@@ -229,6 +230,7 @@ pub fn run() {
         .manage(browser_session_state)
         .manage(browser_pane_state)
         .manage(codex_app_server_state)
+        .manage(chat::ChatState::default())
         .manage(remote::hub())
         .manage(resource_supervisor)
         .manage(filesystem::FileWatchers::default())
@@ -393,6 +395,21 @@ pub fn run() {
             codex_app_server::codex_app_server_start,
             codex_app_server::codex_app_server_send,
             codex_app_server::codex_app_server_stop,
+            chat::chat_start,
+            chat::chat_send,
+            chat::chat_write,
+            chat::chat_attachment_info,
+            chat::chat_read_image,
+            chat::chat_save_attachment,
+            chat::chat_claude_models,
+            chat::chat_claude_catalog,
+            chat::chat_list_files,
+            chat::chat_interrupt,
+            chat::chat_stop,
+            chat::chat_scratch_dir,
+            chat::chat_store_load,
+            chat::chat_store_save,
+            chat::chat_session_history,
             activity_stats::record_activity_samples,
             activity_stats::get_activity_summary,
             activity_stats::clear_activity_stats,
@@ -744,6 +761,7 @@ pub fn run() {
                 agent_events::release_all_permissions(_app_handle);
                 agent_events::cleanup_settings_files();
                 pty::kill_all_sessions_background(&sessions_for_exit);
+                chat::stop_all(&_app_handle.state::<chat::ChatState>());
                 browser_session::kill_running_session(
                     &_app_handle.state::<browser_session::BrowserSessionState>(),
                 );

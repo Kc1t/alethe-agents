@@ -80,6 +80,59 @@ export function AppearancePage() {
         </div>
       </SettingsSection>
 
+      <SettingsSection
+        id="sidebar-layout"
+        title={t('prefs.sidebarLayout')}
+        description={t('prefs.sidebarLayoutDesc')}
+      >
+        <div className={styles.visualStyleGrid}>
+          {(['sessions', 'minimal'] as const).map((sidebarLayout) => {
+            const active = (preferences.sidebarLayout ?? 'sessions') === sidebarLayout
+            const sessions = sidebarLayout === 'sessions'
+            return (
+              <button
+                key={sidebarLayout}
+                type="button"
+                className={`${styles.visualStyleOption} ${active ? styles.visualStyleActive : ''}`}
+                onClick={() => setPreferences({ sidebarLayout })}
+                aria-pressed={active}
+              >
+                <span
+                  className={`${styles.visualStylePreview} ${styles.visualStylePreviewNormal}`}
+                  aria-hidden
+                >
+                  <span className={styles.previewToolbar} />
+                  <span
+                    className={`${styles.previewSidebar} ${sessions ? styles.previewSidebarRich : ''}`}
+                  >
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  <span className={styles.previewWorkspace}>
+                    <span />
+                    <span />
+                  </span>
+                </span>
+                <span className={styles.visualStyleCopy}>
+                  <strong>
+                    {t(sessions ? 'prefs.sidebarLayoutSessions' : 'prefs.sidebarLayoutMinimal')}
+                  </strong>
+                  <small>
+                    {t(
+                      sessions
+                        ? 'prefs.sidebarLayoutSessionsDesc'
+                        : 'prefs.sidebarLayoutMinimalDesc',
+                    )}
+                  </small>
+                </span>
+                {active ? <Check size={15} /> : null}
+              </button>
+            )
+          })}
+        </div>
+      </SettingsSection>
+
       <SettingsSection id="motion" title={t('prefs.motion')} description={t('prefs.motionDesc')}>
         <div className={styles.visualStyleGrid}>
           {(['animated', 'reduced'] as MotionPreference[]).map((motionPreference) => {

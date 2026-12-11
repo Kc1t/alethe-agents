@@ -72,7 +72,7 @@ fn prepare(app: &AppHandle, state: &OrchestratorState) {
     }
     let core = state.core.clone();
     if let Some(program) = cli_resolver::find_windows_cli_launcher("codex") {
-        let mut launcher = Launcher::codex_app_server(PathBuf::from(program));
+        let mut launcher = Launcher::codex_app_server(program);
         #[cfg(windows)]
         launcher.env.push((
             "Path".to_string(),
@@ -81,7 +81,7 @@ fn prepare(app: &AppHandle, state: &OrchestratorState) {
         core.set_launcher(launcher);
     }
     if let Some(program) = cli_resolver::find_windows_cli_launcher("claude") {
-        core.set_launcher(Launcher::claude_headless(PathBuf::from(program)));
+        core.set_launcher(Launcher::claude_headless(program));
     }
     core.set_shell_host(Arc::new(crate::orchestrator_shell_host::PtyShellHost::new(
         app.clone(),

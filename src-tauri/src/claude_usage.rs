@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-fn http_client() -> &'static reqwest::Client {
+pub(crate) fn http_client() -> &'static reqwest::Client {
     static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
     CLIENT.get_or_init(reqwest::Client::new)
 }
@@ -52,7 +52,7 @@ fn read_credentials_file_with_retry(path: &std::path::Path) -> Option<String> {
 }
 
 /// Try to find the Claude OAuth token.
-fn discover_token() -> Option<String> {
+pub(crate) fn discover_token() -> Option<String> {
     // 1. Env var
     if let Ok(tok) = std::env::var("CLAUDE_OAUTH_TOKEN") {
         if !tok.is_empty() {

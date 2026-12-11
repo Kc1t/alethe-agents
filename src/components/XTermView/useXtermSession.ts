@@ -802,6 +802,8 @@ export function useXtermSession(params: {
 
       // Ctrl+B toggles the left sidebar; the shell must not also receive it.
       if (key === 'b' && !event.shiftKey) return false
+      if (key === 'n' && !event.shiftKey) return false
+      if (key === 'd' && event.shiftKey) return false
 
       if (!readOnly && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
         navigateHistory(event.key === 'ArrowUp' ? 'up' : 'down')

@@ -2,7 +2,7 @@ import {
   Folder,
   FolderSearch,
   Grid2X2,
-  ListChecks,
+  MessageSquare,
   ShieldCheck,
   SquareTerminal,
   Waypoints,
@@ -24,9 +24,11 @@ import { enableOrchestratorFeature } from '../../lib/orchestratorUsageAccess'
 import { basename, pathSegments } from '../../lib/paths'
 import { isWindows } from '../../lib/platform'
 import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
+import { visibleGridId } from '../../lib/quickSessions'
 import { router9RoutingReady } from '../../lib/router9'
-import { type AgentRuntimeProfile, type AgentType, isShellAgentType } from '../../lib/types'
+import type { AgentType } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
+import { useChatStore } from '../../stores/chatStore'
 import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
@@ -37,11 +39,12 @@ import { RowSelect, type RowSelectOption } from './RowSelect'
 import { WslPathPicker } from './WslPathPicker'
 
 const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
+const CHAT_AGENTS: AgentType[] = ['claude', 'codex']
 
 const BROWSE_OPTION = '__browse__'
 const UNGROUPED_GRID = '__ungrouped__'
 
-type SessionMode = 'terminal' | 'orchestration'
+type SessionMode = 'chat' | 'terminal' | 'orchestration'
 
 function shortenPath(path: string): string {
   const segments = pathSegments(path)
@@ -65,7 +68,13 @@ export function NewTerminalModal() {
   const createAgentTerminal = useProjectsStore((s) => s.createAgentTerminal)
   const createOrchestratorPane = useProjectsStore((s) => s.createOrchestratorPane)
   const groupPanes = useProjectsStore((s) => s.groupPanes)
+  const createChatPane = useProjectsStore((s) => s.createChatPane)
+  const createConversation = useChatStore((s) => s.createConversation)
   const alwaysStartUnrestricted = useProjectsStore((s) => s.preferences.alwaysStartUnrestricted)
+  const defaultRuntimeProfile = useProjectsStore(
+    (s) => s.preferences.defaultRuntimeProfile ?? 'lean',
+  )
+  const lastMode = useProjectsStore((s) => s.preferences.lastSessionMode)
   const setPreferences = useProjectsStore((s) => s.setPreferences)
   const workersOnScreen = useProjectsStore((s) => s.preferences.workersOnScreen)
   const project = useProjectsStore((s) =>
@@ -82,9 +91,7 @@ export function NewTerminalModal() {
   const [useRouter9, setUseRouter9] = useState(false)
   const [mode, setMode] = useState<SessionMode>('terminal')
   const [type, setType] = useState<AgentType>('claude')
-  const [goal, setGoal] = useState('')
   const [createMore, setCreateMore] = useState(false)
-  const [runtimeProfile, setRuntimeProfile] = useState<AgentRuntimeProfile>('lean')
   const [cwd, setCwd] = useState('')
   const [unrestricted, setUnrestricted] = useState<Partial<Record<AgentType, boolean>>>({})
   const [runAsAdmin, setRunAsAdmin] = useState(false)
@@ -97,9 +104,12 @@ export function NewTerminalModal() {
     (agent) => isAgentEnabled(enabled, agent.type) && (!only || only.includes(agent.type)),
   )
   const plannerAgents = visibleAgents.filter((a) => PLANNER_AGENTS.includes(a.type))
+  const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.includes(a.type))
   const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
+  const canChat = !isPlannerContext && !only && chatAgents.length > 0
   const orchestrating = canOrchestrate && mode === 'orchestration'
-  const modeAgents = orchestrating ? plannerAgents : visibleAgents
+  const chatting = canChat && mode === 'chat'
+  const modeAgents = orchestrating ? plannerAgents : chatting ? chatAgents : visibleAgents
   const defaultType =
     visibleAgents.find((agent) => agent.type === 'claude')?.type ??
     visibleAgents[0]?.type ??
@@ -126,12 +136,23 @@ export function NewTerminalModal() {
     return [...folders.values()].sort((a, b) => b.lastUsedAt - a.lastUsedAt).slice(0, 4)
   }, [projects])
 
+  const startMode: SessionMode = lastMode === 'chat' && canChat ? 'chat' : 'terminal'
+  const startPreferred =
+    startMode === 'chat'
+      ? useChatStore.getState().draftAgent
+      : useProjectsStore.getState().preferences.lastTerminalCreation?.firstTab.type
+  const startType =
+    (startMode === 'chat' ? chatAgents : visibleAgents).find(
+      (agent) => agent.type === startPreferred,
+    )?.type ?? defaultType
+
+  const visibleGrid = project ? visibleGridId(project) : undefined
+
   useEffect(() => {
     if (!open) return
     setCwd(inheritedCwd)
-    setType(defaultType)
-    setMode('terminal')
-    setGoal('')
+    setType(startType)
+    setMode(startMode)
     setCreateMore(false)
     setRunAsAdmin(false)
     setUseRouter9(router9.config.defaultForNewAgents)
@@ -149,13 +170,15 @@ export function NewTerminalModal() {
       grok: alwaysStartUnrestricted,
       codewhale: alwaysStartUnrestricted,
     })
-    setSelectedGridId(context?.gridId ?? UNGROUPED_GRID)
+    setSelectedGridId(context?.gridId ?? visibleGrid ?? UNGROUPED_GRID)
   }, [
     open,
     context?.projectId,
     context?.gridId,
+    visibleGrid,
     inheritedCwd,
-    defaultType,
+    startType,
+    startMode,
     alwaysStartUnrestricted,
     router9.config.defaultForNewAgents,
   ])
@@ -163,9 +186,7 @@ export function NewTerminalModal() {
   const reset = () => {
     setType(defaultType)
     setMode('terminal')
-    setGoal('')
     setCreateMore(false)
-    setRuntimeProfile('lean')
     setUseRouter9(false)
     setCwd('')
     setUnrestricted({
@@ -199,9 +220,31 @@ export function NewTerminalModal() {
     if (!context?.projectId) return
     const finalName = selectedAgent.label
     const finalCwd = cwd.trim() || inheritedCwd
+    const gridId = selectedGridId === UNGROUPED_GRID ? undefined : selectedGridId
+    setPreferences({ lastSessionMode: chatting ? 'chat' : 'terminal' })
+    if (chatting) {
+      const chatAgent = type === 'codex' ? 'codex' : 'claude'
+      if (useChatStore.getState().draftAgent !== chatAgent) {
+        useChatStore.getState().setDraftAgent(chatAgent)
+      }
+      const conversationId = createConversation({
+        agent: chatAgent,
+        cwd: finalCwd,
+        projectId: context.projectId,
+      })
+      createChatPane(context.projectId, {
+        conversationId,
+        name: t('chatMode.new'),
+        cwd: finalCwd,
+        gridId,
+      })
+      if (createMore) return
+      reset()
+      closeModal()
+      return
+    }
     const flag = resolveUnrestrictedFlag(type)
     const extraArgs = unrestricted[type] && flag ? [flag] : undefined
-    const trimmedGoal = goal.trim()
     const creation = {
       name: finalName,
       cwd: finalCwd,
@@ -210,19 +253,15 @@ export function NewTerminalModal() {
         cwd: finalCwd,
         extraArgs,
         runAsAdmin: type === 'shell' && !orchestrating && runAsAdmin,
-        runtimeProfile,
+        runtimeProfile: defaultRuntimeProfile,
         useRouter9: routingAvailable && useRouter9,
-        initialInput: orchestrating && trimmedGoal ? trimmedGoal : undefined,
       },
     }
     // The planner must receive the orchestration MCP config on its first mount. Update the feature
     // before adding the terminal so no restart is needed.
     if (orchestrating) enableOrchestratorFeature()
     setPreferences({ lastTerminalCreation: creation })
-    const terminal = await createAgentTerminal(context.projectId, {
-      ...creation,
-      gridId: selectedGridId === UNGROUPED_GRID ? undefined : selectedGridId,
-    })
+    const terminal = await createAgentTerminal(context.projectId, { ...creation, gridId })
     if (orchestrating && !workersOnScreen) {
       const canvas = createOrchestratorPane(context.projectId, finalCwd)
       groupPanes(context.projectId, [terminal.id, canvas.id], { kind: 'orchestration' })
@@ -241,11 +280,29 @@ export function NewTerminalModal() {
 
   const chooseMode = (next: SessionMode) => {
     setMode(next)
-    const allowed = next === 'orchestration' ? plannerAgents : visibleAgents
+    const allowed =
+      next === 'orchestration' ? plannerAgents : next === 'chat' ? chatAgents : visibleAgents
     if (!allowed.some((agent) => agent.type === type)) setType(allowed[0]?.type ?? defaultType)
   }
 
+  const gridOptions: RowSelectOption[] = [
+    { value: UNGROUPED_GRID, title: t('term.gridUngrouped'), icon: <SquareTerminal size={15} /> },
+    ...(project?.grids ?? [])
+      .filter((grid) => grid.id !== DEFAULT_GRID_ID)
+      .map((grid) => ({ value: grid.id, title: grid.name, icon: <Grid2X2 size={15} /> })),
+  ]
+
   const modeOptions: RowSelectOption[] = [
+    ...(canChat
+      ? [
+          {
+            value: 'chat',
+            title: t('term.openAsChat'),
+            description: t('term.openAsChatDesc'),
+            icon: <MessageSquare size={15} />,
+          },
+        ]
+      : []),
     {
       value: 'terminal',
       title: t('term.openAsTerminal'),
@@ -258,7 +315,38 @@ export function NewTerminalModal() {
       description: t('term.openAsOrchestrationDesc'),
       icon: <Workflow size={15} />,
     },
-  ]
+  ].filter((option) => option.value !== 'orchestration' || canOrchestrate)
+  const modeMeta = {
+    chat: {
+      icon: <MessageSquare size={15} />,
+      title: 'term.openAsChat',
+      side: 'term.openAsChatSide',
+    },
+    terminal: {
+      icon: <SquareTerminal size={15} />,
+      title: 'term.openAsTerminal',
+      side: 'term.openAsTerminalSide',
+    },
+    orchestration: {
+      icon: <Workflow size={15} />,
+      title: 'term.openAsOrchestration',
+      side: 'term.openAsOrchestrationSide',
+    },
+  } as const
+  const currentMode = modeMeta[chatting ? 'chat' : orchestrating ? 'orchestration' : 'terminal']
+  const unrestrictedFlag = chatting ? null : resolveUnrestrictedFlag(type)
+  const showAdmin = isWindows() && type === 'shell' && !orchestrating && !chatting
+  const showRouting = routingAvailable && !chatting
+  const showGrid = Boolean(project) && gridOptions.length > 1
+  const gridTitle =
+    gridOptions.find((option) => option.value === selectedGridId)?.title ?? t('term.gridUngrouped')
+  const advancedOn = [
+    showGrid && selectedGridId !== UNGROUPED_GRID ? gridTitle : null,
+    unrestrictedFlag && unrestricted[type] ? t('term.unrestricted') : null,
+    showAdmin && runAsAdmin ? t('term.runAsAdmin') : null,
+    showRouting && useRouter9 ? t('router9.routeToggle') : null,
+  ].filter(Boolean)
+  const showAdvanced = showGrid || Boolean(unrestrictedFlag) || showAdmin || showRouting
 
   const agentOptions: RowSelectOption[] = modeAgents.map((agent) => ({
     value: agent.type,
@@ -283,12 +371,6 @@ export function NewTerminalModal() {
       title: t('term.chooseFolder'),
       icon: <FolderSearch size={15} />,
     },
-  ]
-  const gridOptions: RowSelectOption[] = [
-    { value: UNGROUPED_GRID, title: t('term.gridUngrouped'), icon: <SquareTerminal size={15} /> },
-    ...(project?.grids ?? [])
-      .filter((grid) => grid.id !== DEFAULT_GRID_ID)
-      .map((grid) => ({ value: grid.id, title: grid.name, icon: <Grid2X2 size={15} /> })),
   ]
 
   const handleShortcut = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -350,7 +432,9 @@ export function NewTerminalModal() {
           >
             {orchestrating
               ? t('term.createOrchestration')
-              : t('term.openAgent', { agent: selectedAgent.label })}
+              : chatting
+                ? t('term.openChat')
+                : t('term.openAgent', { agent: selectedAgent.label })}
             <span className={styles.shortcut}>Ctrl+↵</span>
           </button>
         </>
@@ -367,7 +451,7 @@ export function NewTerminalModal() {
             </div>
           ) : null}
 
-          {canOrchestrate ? (
+          {modeOptions.length > 1 ? (
             <div className={styles.field}>
               <span className={styles.fieldLabel}>
                 <span className={styles.fieldLabelText}>{t('term.openAs')}</span>
@@ -379,11 +463,9 @@ export function NewTerminalModal() {
                 value={mode}
                 options={modeOptions}
                 onChange={(value) => chooseMode(value as SessionMode)}
-                icon={orchestrating ? <Workflow size={15} /> : <SquareTerminal size={15} />}
-                title={orchestrating ? t('term.openAsOrchestration') : t('term.openAsTerminal')}
-                side={
-                  orchestrating ? t('term.openAsOrchestrationSide') : t('term.openAsTerminalSide')
-                }
+                icon={currentMode.icon}
+                title={t(currentMode.title)}
+                side={t(currentMode.side)}
               />
             </div>
           ) : null}
@@ -396,7 +478,7 @@ export function NewTerminalModal() {
             </span>
             <RowSelect
               field="agent"
-              autoFocus={!canOrchestrate}
+              autoFocus={modeOptions.length <= 1}
               ariaLabel={orchestrating ? t('term.plannerLabel') : t('term.agentLabel')}
               value={type}
               options={agentOptions}
@@ -406,28 +488,6 @@ export function NewTerminalModal() {
               side={orchestrating ? t('term.plannerSide') : undefined}
             />
           </div>
-
-          {isWindows() && type === 'shell' && !orchestrating ? (
-            <button
-              type="button"
-              className={`${styles.permissionToggle} ${runAsAdmin ? styles.permissionToggleActive : ''}`}
-              onClick={() => setRunAsAdmin((value) => !value)}
-              aria-pressed={runAsAdmin}
-            >
-              <span className={styles.permissionToggleIcon}>
-                <ShieldCheck size={16} />
-              </span>
-              <span className={styles.permissionToggleCopy}>
-                <span className={styles.permissionToggleTitle}>{t('term.runAsAdmin')}</span>
-                <span className={styles.permissionToggleDescription}>
-                  {t('term.runAsAdminDescription')}
-                </span>
-              </span>
-              <span className={styles.permissionToggleState}>
-                {runAsAdmin ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}
-              </span>
-            </button>
-          ) : null}
 
           <div className={styles.field}>
             <span className={styles.fieldLabel}>
@@ -458,61 +518,40 @@ export function NewTerminalModal() {
               </span>
             ) : null}
           </div>
-
-          {orchestrating ? (
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="new-terminal-goal">
-                <span className={styles.fieldLabelText}>{t('term.goalLabel')}</span>
-                <span className={styles.fieldNote}>{t('term.optional')}</span>
-              </label>
-              <div className={styles.goalRow}>
-                <ListChecks size={15} className={styles.goalIcon} />
-                <textarea
-                  id="new-terminal-goal"
-                  className={styles.goalInput}
-                  rows={2}
-                  value={goal}
-                  onChange={(event) => setGoal(event.target.value)}
-                  placeholder={t('term.goalPlaceholder')}
-                />
-              </div>
-            </div>
-          ) : null}
         </div>
 
-        <details className={styles.advanced}>
-          <summary>
-            {t('term.advancedOptions')}
-            <span className={styles.advancedHint}>{t('term.advancedHint')}</span>
-          </summary>
-          <div className={styles.advancedBody}>
-            {project && gridOptions.length > 1 ? (
-              <div className={styles.field}>
-                <span className={styles.fieldLabel}>
-                  <span className={styles.fieldLabelText}>{t('term.gridLabel')}</span>
-                </span>
-                <RowSelect
-                  field="grid"
-                  ariaLabel={t('term.gridLabel')}
-                  value={selectedGridId}
-                  options={gridOptions}
-                  onChange={setSelectedGridId}
-                  icon={
-                    selectedGridId === UNGROUPED_GRID ? (
-                      <SquareTerminal size={15} />
-                    ) : (
-                      <Grid2X2 size={15} />
-                    )
-                  }
-                  title={
-                    gridOptions.find((option) => option.value === selectedGridId)?.title ??
-                    t('term.gridUngrouped')
-                  }
-                />
-              </div>
-            ) : null}
-            {resolveUnrestrictedFlag(type) ? (
-              <>
+        {showAdvanced ? (
+          <details className={styles.advanced}>
+            <summary>
+              {t('term.advancedOptions')}
+              <span className={styles.advancedHint}>
+                {advancedOn.length > 0 ? advancedOn.join(' · ') : t('term.advancedOff')}
+              </span>
+            </summary>
+            <div className={styles.advancedBody}>
+              {showGrid ? (
+                <div className={styles.field}>
+                  <span className={styles.fieldLabel}>
+                    <span className={styles.fieldLabelText}>{t('term.gridLabel')}</span>
+                  </span>
+                  <RowSelect
+                    field="grid"
+                    ariaLabel={t('term.gridLabel')}
+                    value={selectedGridId}
+                    options={gridOptions}
+                    onChange={setSelectedGridId}
+                    icon={
+                      selectedGridId === UNGROUPED_GRID ? (
+                        <SquareTerminal size={15} />
+                      ) : (
+                        <Grid2X2 size={15} />
+                      )
+                    }
+                    title={gridTitle}
+                  />
+                </div>
+              ) : null}
+              {unrestrictedFlag ? (
                 <button
                   type="button"
                   className={`${styles.permissionToggle} ${unrestricted[type] ? styles.permissionToggleActive : ''}`}
@@ -532,105 +571,69 @@ export function NewTerminalModal() {
                     {unrestricted[type] ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}
                   </span>
                 </button>
-                <label className={styles.checkboxLine}>
-                  <input
-                    type="checkbox"
-                    checked={alwaysStartUnrestricted}
-                    onChange={(event) =>
-                      setPreferences({ alwaysStartUnrestricted: event.target.checked })
-                    }
-                  />
-                  <span>{t('term.alwaysUnrestricted')}</span>
-                </label>
-              </>
-            ) : null}
-
-            {routingAvailable ? (
-              <>
+              ) : null}
+              {showAdmin ? (
                 <button
                   type="button"
-                  className={`${styles.permissionToggle} ${useRouter9 ? styles.permissionToggleActive : ''}`}
-                  onClick={() => setUseRouter9((value) => !value)}
-                  aria-pressed={useRouter9}
+                  className={`${styles.permissionToggle} ${runAsAdmin ? styles.permissionToggleActive : ''}`}
+                  onClick={() => setRunAsAdmin((value) => !value)}
+                  aria-pressed={runAsAdmin}
                 >
                   <span className={styles.permissionToggleIcon}>
-                    <Waypoints size={16} />
+                    <ShieldCheck size={16} />
                   </span>
                   <span className={styles.permissionToggleCopy}>
-                    <span className={styles.permissionToggleTitle}>{t('router9.routeToggle')}</span>
+                    <span className={styles.permissionToggleTitle}>{t('term.runAsAdmin')}</span>
                     <span className={styles.permissionToggleDescription}>
-                      {routingRemote
-                        ? t('router9.routeToggleDescRemote', { url: router9.config.remoteUrl })
-                        : t('router9.routeToggleDesc')}
+                      {t('term.runAsAdminDescription')}
                     </span>
                   </span>
                   <span className={styles.permissionToggleState}>
-                    {useRouter9 ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}
+                    {runAsAdmin ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}
                   </span>
                 </button>
+              ) : null}
 
-                {useRouter9 && !routingRemote && !router9.status?.running ? (
+              {showRouting ? (
+                <>
                   <button
                     type="button"
-                    className={styles.router9Start}
-                    disabled={router9.busy}
-                    onClick={() => void router9.start().catch(() => undefined)}
+                    className={`${styles.permissionToggle} ${useRouter9 ? styles.permissionToggleActive : ''}`}
+                    onClick={() => setUseRouter9((value) => !value)}
+                    aria-pressed={useRouter9}
                   >
-                    {router9.busy ? t('router9.starting') : t('router9.stoppedStart')}
+                    <span className={styles.permissionToggleIcon}>
+                      <Waypoints size={16} />
+                    </span>
+                    <span className={styles.permissionToggleCopy}>
+                      <span className={styles.permissionToggleTitle}>
+                        {t('router9.routeToggle')}
+                      </span>
+                      <span className={styles.permissionToggleDescription}>
+                        {routingRemote
+                          ? t('router9.routeToggleDescRemote', { url: router9.config.remoteUrl })
+                          : t('router9.routeToggleDesc')}
+                      </span>
+                    </span>
+                    <span className={styles.permissionToggleState}>
+                      {useRouter9 ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}
+                    </span>
                   </button>
-                ) : null}
-
-                <label className={styles.checkboxLine}>
-                  <input
-                    type="checkbox"
-                    checked={router9.config.defaultForNewAgents}
-                    onChange={(event) =>
-                      setPreferences({
-                        router9: { ...router9.config, defaultForNewAgents: event.target.checked },
-                      })
-                    }
-                  />
-                  <span>{t('router9.alwaysRoute')}</span>
-                </label>
-              </>
-            ) : null}
-
-            {!isShellAgentType(type) ? (
-              <div className={controls.field}>
-                <span className={controls.label}>{t('term.runtimeProfile')}</span>
-                <div className={controls.pillRow}>
-                  {(['full', 'lean', 'diagnostic'] as const).map((profile) => (
+                  {useRouter9 && !routingRemote && !router9.status?.running ? (
                     <button
-                      key={profile}
                       type="button"
-                      className={`${controls.pill} ${runtimeProfile === profile ? controls.pillActive : ''}`}
-                      onClick={() => setRuntimeProfile(profile)}
-                      title={t(`term.runtimeProfile.${profile}.desc`)}
+                      className={styles.router9Start}
+                      disabled={router9.busy}
+                      onClick={() => void router9.start().catch(() => undefined)}
                     >
-                      {t(`term.runtimeProfile.${profile}`)}
+                      {router9.busy ? t('router9.starting') : t('router9.stoppedStart')}
                     </button>
-                  ))}
-                </div>
-                <span className={controls.hint}>
-                  {t(`term.runtimeProfile.${runtimeProfile}.desc`)}
-                </span>
-              </div>
-            ) : null}
-
-            <div className={controls.field}>
-              <label className={controls.label} htmlFor="new-terminal-path">
-                {t('term.folderCwd')}
-              </label>
-              <input
-                id="new-terminal-path"
-                className={styles.pathInput}
-                value={cwd}
-                onChange={(event) => setCwd(event.target.value)}
-                placeholder={inheritedCwd || t('term.shellDefaultPlaceholder')}
-              />
+                  ) : null}
+                </>
+              ) : null}
             </div>
-          </div>
-        </details>
+          </details>
+        ) : null}
       </div>
     </Modal>
   )

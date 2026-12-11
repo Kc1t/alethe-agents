@@ -81,6 +81,9 @@ import { useSidebarViews } from './lib/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
+const ChatView = lazy(() =>
+  import('./components/ChatView').then((module) => ({ default: module.ChatView })),
+)
 const HomeView = lazy(() =>
   import('./components/HomeView').then((module) => ({ default: module.HomeView })),
 )
@@ -203,7 +206,8 @@ export default function App() {
   const mcpEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.mcp)
   const agentsPanelEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.agentsPanel)
   const rightSidebarTabs = useSidebarViews('right')
-  const rightPanelEnabled = mcpEnabled || agentsPanelEnabled || rightSidebarTabs.length > 0
+  const rightPanelEnabled =
+    mcpEnabled || agentsPanelEnabled || rightSidebarTabs.length > 0 || activeView === 'chat'
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
   const setPreferences = useProjectsStore((s) => s.setPreferences)
   // Keep panel defaults stable while dragging. Updating defaultSize on every
@@ -608,6 +612,8 @@ export default function App() {
                     <HomeView />
                   ) : activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED ? (
                     <AgentSandbox />
+                  ) : activeView === 'chat' ? (
+                    <ChatView />
                   ) : (
                     <WorkspaceView />
                   )}

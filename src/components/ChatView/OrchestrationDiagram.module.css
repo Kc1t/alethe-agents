@@ -1,0 +1,182 @@
+.sketch {
+  display: block;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 12px 14px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--border-soft);
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  color: var(--fg-muted);
+}
+
+.line,
+.lineGhost {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lineGhost {
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+.dashed .line {
+  stroke-dasharray: 9 7;
+}
+
+.hatch {
+  stroke: currentColor;
+  stroke-width: 1.3;
+  opacity: 0.5;
+}
+
+.tone_claude {
+  color: var(--agent-claude);
+}
+
+.tone_codex {
+  color: var(--agent-codex);
+}
+
+.tone_other {
+  color: var(--fg-faint);
+}
+
+.tone_report {
+  color: var(--fg-muted);
+}
+
+.tone_done {
+  color: var(--status-active);
+}
+
+.arrow,
+.arrowActive {
+  color: var(--fg-faint);
+}
+
+.arrowActive {
+  color: var(--status-working);
+}
+
+.arrowActive .line {
+  stroke-dasharray: 6 6;
+  animation: flow 0.9s linear infinite;
+}
+
+.head {
+  fill: none;
+  stroke: var(--fg-faint);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.title {
+  fill: var(--fg);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.label {
+  fill: var(--fg-muted);
+  font-size: 13px;
+}
+
+.note {
+  fill: var(--fg-faint);
+  font-size: 12px;
+}
+
+.quote {
+  fill: var(--fg-muted);
+  font-size: 15px;
+}
+
+.mono {
+  fill: var(--fg);
+  font: 14px var(--font-mono);
+}
+
+.iconTile {
+  fill: var(--bg-sunken);
+  stroke: var(--border);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--fg);
+}
+
+.stackFace {
+  fill: var(--bg-sunken);
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node:hover .line {
+  stroke-width: 2.2;
+}
+
+.status {
+  stroke: none;
+  fill: var(--status-idle);
+}
+
+.status_running {
+  fill: var(--status-working);
+}
+
+.status_blocked {
+  fill: var(--status-waiting);
+}
+
+.status_done {
+  fill: var(--status-active);
+}
+
+.status_stopped {
+  fill: var(--status-stopped);
+}
+
+.status_failed {
+  fill: var(--status-offline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrowActive .line {
+    animation: none;
+  }
+}
+
+.clean {
+  font-family: var(--font-sans);
+}
+
+.clean .line {
+  stroke-width: 1.2;
+}
+
+.solid {
+  fill: var(--bg-elevated);
+  stroke: none;
+}
+
+.clean .stackFace {
+  fill: var(--bg-elevated);
+}
