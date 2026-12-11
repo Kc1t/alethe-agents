@@ -564,7 +564,9 @@ pub async fn cloud_sync_export_account(app: AppHandle, target_path: String) -> R
     let resp = send(&mut session, request).await?;
     let body = into_json(resp).await?;
     let raw = serde_json::to_string_pretty(&body).map_err(|e| e.to_string())?;
-    fs::write(target_path, raw).map_err(|e| e.to_string())
+    tokio::fs::write(target_path, raw)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

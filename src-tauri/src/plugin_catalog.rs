@@ -296,24 +296,28 @@ pub async fn plugin_install_from_catalog(
     let bytes = crate::plugin_package::download(&package.url).await?;
     crate::plugin_package::verify_sha256(&bytes, &package.sha256)?;
 
-    let staging = std::env::temp_dir().join(format!("alethe-plugin-install-{}", entry.id));
-    let _ = fs::remove_dir_all(&staging);
-    let result = (|| {
-        crate::plugin_package::extract_zip(&bytes, &staging)?;
-        let root = crate::plugin_package::find_manifest_root(&staging)?;
-        // The archive declares its own id. Without this it could claim any id and
-        // replace an installed plugin the user already trusted.
-        let raw = fs::read_to_string(root.join("plugin.json"))
-            .map_err(|_| "manifest_missing".to_string())?;
-        let declared: serde_json::Value =
-            serde_json::from_str(&raw).map_err(|e| format!("invalid_manifest:{e}"))?;
-        if declared.get("id").and_then(|v| v.as_str()) != Some(entry.id.as_str()) {
-            return Err("manifest_id_mismatch".to_string());
-        }
-        crate::plugins::import_dir(&app, &root)
-    })();
-    let _ = fs::remove_dir_all(&staging);
-    result
+    let id = entry.id.clone();
+    crate::provider_common::run_blocking("plugin_install_from_catalog", move || {
+        let staging = std::env::temp_dir().join(format!("alethe-plugin-install-{id}"));
+        let _ = fs::remove_dir_all(&staging);
+        let result = (|| {
+            crate::plugin_package::extract_zip(&bytes, &staging)?;
+            let root = crate::plugin_package::find_manifest_root(&staging)?;
+            // The archive declares its own id. Without this it could claim any id and
+            // replace an installed plugin the user already trusted.
+            let raw = fs::read_to_string(root.join("plugin.json"))
+                .map_err(|_| "manifest_missing".to_string())?;
+            let declared: serde_json::Value =
+                serde_json::from_str(&raw).map_err(|e| format!("invalid_manifest:{e}"))?;
+            if declared.get("id").and_then(|v| v.as_str()) != Some(id.as_str()) {
+                return Err("manifest_id_mismatch".to_string());
+            }
+            crate::plugins::import_dir(&app, &root)
+        })();
+        let _ = fs::remove_dir_all(&staging);
+        result
+    })
+    .await
 }
 
 #[cfg(test)]

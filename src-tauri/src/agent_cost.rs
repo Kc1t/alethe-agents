@@ -1,9 +1,11 @@
 // Session cost per agent, polled by the frontend Token HUD through get_session_cost.
 
 use serde::Serialize;
+use std::collections::HashMap;
 use std::fs;
-use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
+use std::io::{BufRead, BufReader, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 /// Anthropic pricing, checked against the current claude-api model table.
 struct Pricing {
@@ -126,110 +128,184 @@ impl ModelCost {
     }
 }
 
-fn parse_claude_cost(path: &PathBuf) -> std::collections::HashMap<String, ModelCost> {
-    let mut by_model: std::collections::HashMap<String, ModelCost> =
-        std::collections::HashMap::new();
-    let Ok(file) = fs::File::open(path) else {
-        return by_model;
-    };
-    for line in BufReader::new(file).lines().map_while(Result::ok) {
-        if line.is_empty() {
-            continue;
-        }
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) else {
-            continue;
-        };
-        let Some(message) = value.get("message") else {
-            continue;
-        };
-        let Some(usage) = message.get("usage") else {
-            continue;
-        };
-        let model = message
-            .get("model")
-            .and_then(|v| v.as_str())
-            .unwrap_or("unknown")
-            .to_string();
-        let entry = by_model.entry(model.clone()).or_insert_with(|| ModelCost {
-            model,
-            ..Default::default()
-        });
-        let u = |k: &str| usage.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
-        entry.input += u("input_tokens");
-        entry.output += u("output_tokens");
-        entry.cache_read += u("cache_read_input_tokens");
-        // The 5m/1h breakdown comes in cache_creation; fall back to cache_creation_input_tokens as 5m.
-        let cc = usage.get("cache_creation");
-        let cc5 = cc
-            .and_then(|c| c.get("ephemeral_5m_input_tokens"))
-            .and_then(|v| v.as_u64());
-        let cc1 = cc
-            .and_then(|c| c.get("ephemeral_1h_input_tokens"))
-            .and_then(|v| v.as_u64());
-        match (cc5, cc1) {
-            (Some(a), Some(b)) => {
-                entry.cache_write_5m += a;
-                entry.cache_write_1h += b;
-            }
-            _ => {
-                entry.cache_write_5m += u("cache_creation_input_tokens");
-            }
-        }
-    }
-    by_model
+const MAX_TRACKED_TRANSCRIPTS: usize = 256;
+
+#[derive(Default)]
+struct TranscriptTally<T> {
+    offset: u64,
+    totals: T,
 }
 
-fn parse_codex_cost(path: &PathBuf) -> ModelCost {
-    let mut cost = ModelCost {
-        model: "codex".to_string(),
-        ..Default::default()
-    };
-    let Ok(file) = fs::File::open(path) else {
-        return cost;
-    };
-    for line in BufReader::new(file).lines().map_while(Result::ok) {
-        if line.is_empty() {
-            continue;
-        }
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) else {
-            continue;
-        };
-        let payload = value.get("payload");
-        let is_token_count =
-            payload.and_then(|p| p.get("type")).and_then(|v| v.as_str()) == Some("token_count");
-        if !is_token_count {
-            continue;
-        }
-        let Some(total) = payload
-            .and_then(|p| p.get("info"))
-            .and_then(|i| i.get("total_token_usage"))
-        else {
-            continue;
-        };
-        let u = |k: &str| total.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
+type ClaudeTotals = HashMap<String, ModelCost>;
 
-        cost.input = u("input_tokens");
-        cost.output = u("output_tokens");
-        cost.cache_read = u("cached_input_tokens");
+static CLAUDE_TALLIES: LazyLock<Mutex<HashMap<PathBuf, TranscriptTally<ClaudeTotals>>>> =
+    LazyLock::new(Mutex::default);
+static CODEX_TALLIES: LazyLock<Mutex<HashMap<PathBuf, TranscriptTally<ModelCost>>>> =
+    LazyLock::new(Mutex::default);
+
+// Transcripts are append-only JSONL, so each poll only parses the lines written since the last one.
+fn tally_transcript<T: Default + Clone>(
+    tallies: &Mutex<HashMap<PathBuf, TranscriptTally<T>>>,
+    path: &Path,
+    apply: impl FnMut(&mut T, &str),
+) -> T {
+    let mut tally = tallies
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(path)
+        .unwrap_or_default();
+    read_appended_lines(path, &mut tally, apply);
+    let totals = tally.totals.clone();
+    let mut tallies = tallies.lock().unwrap_or_else(PoisonError::into_inner);
+    if tallies.len() >= MAX_TRACKED_TRANSCRIPTS {
+        tallies.clear();
     }
+    tallies.insert(path.to_path_buf(), tally);
+    totals
+}
+
+fn read_appended_lines<T: Default>(
+    path: &Path,
+    tally: &mut TranscriptTally<T>,
+    mut apply: impl FnMut(&mut T, &str),
+) {
+    let Ok(mut file) = fs::File::open(path) else {
+        *tally = TranscriptTally::default();
+        return;
+    };
+    let len = file.metadata().map(|meta| meta.len()).unwrap_or(0);
+    if len < tally.offset {
+        *tally = TranscriptTally::default();
+    }
+    if file.seek(SeekFrom::Start(tally.offset)).is_err() {
+        return;
+    }
+    let mut reader = BufReader::new(file);
+    let mut line = String::new();
+    loop {
+        line.clear();
+        let Ok(read) = reader.read_line(&mut line) else {
+            return;
+        };
+        if read == 0 || !line.ends_with('\n') {
+            return;
+        }
+        tally.offset += read as u64;
+        let trimmed = line.trim_end();
+        if !trimmed.is_empty() {
+            apply(&mut tally.totals, trimmed);
+        }
+    }
+}
+
+fn parse_claude_cost(path: &Path) -> ClaudeTotals {
+    tally_transcript(&CLAUDE_TALLIES, path, add_claude_line)
+}
+
+fn add_claude_line(by_model: &mut ClaudeTotals, line: &str) {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+        return;
+    };
+    let Some(message) = value.get("message") else {
+        return;
+    };
+    let Some(usage) = message.get("usage") else {
+        return;
+    };
+    let model = message
+        .get("model")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown")
+        .to_string();
+    let entry = by_model.entry(model.clone()).or_insert_with(|| ModelCost {
+        model,
+        ..Default::default()
+    });
+    let u = |k: &str| usage.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
+    entry.input += u("input_tokens");
+    entry.output += u("output_tokens");
+    entry.cache_read += u("cache_read_input_tokens");
+    // The 5m/1h breakdown comes in cache_creation; fall back to cache_creation_input_tokens as 5m.
+    let cc = usage.get("cache_creation");
+    let cc5 = cc
+        .and_then(|c| c.get("ephemeral_5m_input_tokens"))
+        .and_then(|v| v.as_u64());
+    let cc1 = cc
+        .and_then(|c| c.get("ephemeral_1h_input_tokens"))
+        .and_then(|v| v.as_u64());
+    match (cc5, cc1) {
+        (Some(a), Some(b)) => {
+            entry.cache_write_5m += a;
+            entry.cache_write_1h += b;
+        }
+        _ => {
+            entry.cache_write_5m += u("cache_creation_input_tokens");
+        }
+    }
+}
+
+fn parse_codex_cost(path: &Path) -> ModelCost {
+    let mut cost = tally_transcript(&CODEX_TALLIES, path, add_codex_line);
+    cost.model = "codex".to_string();
     cost
 }
 
+fn add_codex_line(cost: &mut ModelCost, line: &str) {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+        return;
+    };
+    let payload = value.get("payload");
+    let is_token_count =
+        payload.and_then(|p| p.get("type")).and_then(|v| v.as_str()) == Some("token_count");
+    if !is_token_count {
+        return;
+    }
+    let Some(total) = payload
+        .and_then(|p| p.get("info"))
+        .and_then(|i| i.get("total_token_usage"))
+    else {
+        return;
+    };
+    let u = |k: &str| total.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
+
+    cost.input = u("input_tokens");
+    cost.output = u("output_tokens");
+    cost.cache_read = u("cached_input_tokens");
+}
+
+static CODEX_SESSION_PATHS: LazyLock<Mutex<HashMap<String, PathBuf>>> =
+    LazyLock::new(Mutex::default);
+
 fn find_codex_session_path(session_id: &str) -> Option<PathBuf> {
+    let known = CODEX_SESSION_PATHS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(session_id)
+        .cloned();
+    if let Some(path) = known.filter(|path| path.is_file()) {
+        return Some(path);
+    }
+    let path = scan_codex_session_path(session_id)?;
+    let mut paths = CODEX_SESSION_PATHS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if paths.len() >= MAX_TRACKED_TRANSCRIPTS {
+        paths.clear();
+    }
+    paths.insert(session_id.to_string(), path.clone());
+    Some(path)
+}
+
+fn scan_codex_session_path(session_id: &str) -> Option<PathBuf> {
     let root = crate::codex_sessions::codex_sessions_dir()?;
     if !root.is_dir() {
         return None;
     }
     let mut files = Vec::new();
     crate::codex_sessions::collect_jsonl_files(&root, &mut files);
-    for path in files {
-        if let Some(id) = crate::codex_sessions::session_meta_id(&path) {
-            if id == session_id {
-                return Some(path);
-            }
-        }
-    }
-    None
+    files.into_iter().find(|path| {
+        crate::codex_sessions::session_meta_id(path).is_some_and(|id| id == session_id)
+    })
 }
 
 #[tauri::command]
@@ -536,6 +612,93 @@ fn get_opencode_usage_summary_inner(hours: u32) -> Result<OpenCodeUsageSummary, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn temp_transcript(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("alethe-cost-{name}-{}.jsonl", nanoid::nanoid!(8)))
+    }
+
+    fn claude_usage_line(model: &str, input: u64, output: u64) -> String {
+        format!(
+            "{{\"message\":{{\"model\":\"{model}\",\"usage\":{{\"input_tokens\":{input},\"output_tokens\":{output}}}}}}}\n"
+        )
+    }
+
+    #[test]
+    fn claude_cost_counts_appended_lines_once_across_polls() {
+        let path = temp_transcript("claude-append");
+        fs::write(&path, claude_usage_line("claude-opus-4-8", 10, 5)).unwrap();
+        assert_eq!(parse_claude_cost(&path)["claude-opus-4-8"].input, 10);
+
+        let mut file = fs::OpenOptions::new().append(true).open(&path).unwrap();
+        std::io::Write::write_all(
+            &mut file,
+            claude_usage_line("claude-opus-4-8", 7, 3).as_bytes(),
+        )
+        .unwrap();
+        drop(file);
+        let first = parse_claude_cost(&path);
+        let second = parse_claude_cost(&path);
+        fs::remove_file(&path).unwrap();
+
+        assert_eq!(first["claude-opus-4-8"].input, 17);
+        assert_eq!(second["claude-opus-4-8"].input, 17);
+        assert_eq!(second["claude-opus-4-8"].output, 8);
+    }
+
+    #[test]
+    fn claude_cost_waits_for_a_partial_line_to_finish() {
+        let path = temp_transcript("claude-partial");
+        let line = claude_usage_line("claude-sonnet-4-6", 4, 2);
+        let (head, tail) = line.split_at(20);
+        fs::write(&path, head).unwrap();
+        assert!(parse_claude_cost(&path).is_empty());
+
+        fs::write(&path, format!("{head}{tail}")).unwrap();
+        let totals = parse_claude_cost(&path);
+        fs::remove_file(&path).unwrap();
+
+        assert_eq!(totals["claude-sonnet-4-6"].input, 4);
+    }
+
+    #[test]
+    fn claude_cost_restarts_when_the_transcript_shrinks() {
+        let path = temp_transcript("claude-shrink");
+        let two = format!(
+            "{}{}",
+            claude_usage_line("claude-opus-4-8", 10, 1),
+            claude_usage_line("claude-opus-4-8", 10, 1)
+        );
+        fs::write(&path, two).unwrap();
+        assert_eq!(parse_claude_cost(&path)["claude-opus-4-8"].input, 20);
+
+        fs::write(&path, claude_usage_line("claude-opus-4-8", 3, 1)).unwrap();
+        let totals = parse_claude_cost(&path);
+        fs::remove_file(&path).unwrap();
+
+        assert_eq!(totals["claude-opus-4-8"].input, 3);
+    }
+
+    #[test]
+    fn codex_cost_keeps_the_latest_total_and_labels_missing_files() {
+        let path = temp_transcript("codex");
+        let token_count = |input: u64| {
+            format!(
+                "{{\"payload\":{{\"type\":\"token_count\",\"info\":{{\"total_token_usage\":{{\"input_tokens\":{input},\"output_tokens\":1}}}}}}}}\n"
+            )
+        };
+        fs::write(&path, token_count(5)).unwrap();
+        assert_eq!(parse_codex_cost(&path).input, 5);
+        let mut file = fs::OpenOptions::new().append(true).open(&path).unwrap();
+        std::io::Write::write_all(&mut file, token_count(9).as_bytes()).unwrap();
+        drop(file);
+        let cost = parse_codex_cost(&path);
+        fs::remove_file(&path).unwrap();
+
+        assert_eq!(cost.input, 9);
+        assert_eq!(cost.model, "codex");
+        assert_eq!(parse_codex_cost(&path).model, "codex");
+        assert_eq!(parse_codex_cost(&path).input, 0);
+    }
 
     #[test]
     fn pricing_for_still_resolves_claude_families_after_opencode_table_removal() {

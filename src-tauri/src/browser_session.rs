@@ -191,7 +191,12 @@ pub async fn browser_session_start(
     let binary = resolve_browser(executable)?;
     let profile_dir = crate::paths::profile_data_dir(&app)?.join(PROFILE_SUBDIR);
     std::fs::create_dir_all(&profile_dir).map_err(|error| format!("profile_dir:{error}"))?;
-    kill_stale_sessions(&profile_dir);
+    let stale_profile_dir = profile_dir.clone();
+    crate::provider_common::run_blocking("browser_session_start", move || {
+        kill_stale_sessions(&stale_profile_dir);
+        Ok(())
+    })
+    .await?;
     let port = free_port()?;
 
     let mut command = Command::new(&binary);

@@ -576,12 +576,7 @@ pub fn parse_counts(stdout: &str) -> Counts {
         let Some((label, rest)) = line.trim().split_once(':') else {
             continue;
         };
-        let Some(value) = rest
-            .trim()
-            .split_whitespace()
-            .next()
-            .and_then(|v| v.parse().ok())
-        else {
+        let Some(value) = rest.split_whitespace().next().and_then(|v| v.parse().ok()) else {
             continue;
         };
         match label.trim() {
@@ -784,13 +779,18 @@ pub async fn ai_memory_install(app: AppHandle) -> Result<String, String> {
     verify_sha256(&bytes, &expected)?;
 
     let dir = install_dir(&app)?;
-    let _ = std::fs::remove_dir_all(&dir);
-    let extraction = if asset.file.ends_with(".zip") {
-        extract_zip_bounded(&bytes, &dir, MAX_ENTRIES, MAX_UNPACKED_BYTES)
-    } else {
-        extract_tar_gz(&bytes, &dir)
-    };
-    cleanup_on_extract_failure(&dir, extraction)?;
+    let extract_dir = dir.clone();
+    let is_zip = asset.file.ends_with(".zip");
+    crate::provider_common::run_blocking("ai_memory_install", move || {
+        let _ = std::fs::remove_dir_all(&extract_dir);
+        let extraction = if is_zip {
+            extract_zip_bounded(&bytes, &extract_dir, MAX_ENTRIES, MAX_UNPACKED_BYTES)
+        } else {
+            extract_tar_gz(&bytes, &extract_dir)
+        };
+        cleanup_on_extract_failure(&extract_dir, extraction)
+    })
+    .await?;
 
     let binary = dir.join(binary_name());
     if !binary.is_file() {
@@ -1357,7 +1357,7 @@ mod tests {
             // Calculate checksum (sum of all bytes, treating checksum field as spaces)
             let mut checksum = 0u32;
             for (i, &byte) in header.iter().enumerate() {
-                if i >= 148 && i < 156 {
+                if (148..156).contains(&i) {
                     checksum += b' ' as u32;
                 } else {
                     checksum += byte as u32;
