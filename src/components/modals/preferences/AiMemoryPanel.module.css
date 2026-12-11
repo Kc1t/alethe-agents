@@ -1,7 +1,5 @@
 .panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  composes: stack from './settingsLayout.module.css';
 }
 .captures {
   max-width: 68ch;
@@ -15,6 +13,7 @@
   color: var(--fg-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .warning {
   max-width: 68ch;
@@ -24,10 +23,9 @@
   line-height: 1.5;
 }
 .actions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
 }
 .link {
   color: var(--fg-muted);
@@ -35,4 +33,9 @@
 }
 .link:hover {
   color: var(--accent);
+}
+
+.captures,
+.warning {
+  max-width: 100%;
 }

@@ -28,6 +28,7 @@ import controls from '../controls.module.css'
 import styles from './OrchestrationPage.module.css'
 import { SettingsSection } from './primitives'
 import { RoutingSection } from './RoutingSection'
+import layout from './settingsLayout.module.css'
 import { StrategyArchitecture } from './StrategyArchitecture'
 
 const AGENTS: OrchestrationRole['agent'][] = ['codex', 'claude']
@@ -59,7 +60,7 @@ function nextRoleName(roles: OrchestrationRole[]): string {
   return `role-${n}`
 }
 
-/** A whole number of seconds from an input, or null when it is left empty. */
+// A whole number of seconds from an input, or null when it is left empty.
 function secondsFrom(raw: string): number | null | undefined {
   if (raw.trim() === '') return null
   const value = Number(raw)
@@ -182,7 +183,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
         title={t('prefs.orchestrationScreen')}
         description={t('prefs.orchestrationScreenDesc')}
       >
-        <div className={controls.field}>
+        <div className={layout.field}>
           <span className={controls.label}>{t('prefs.orchestrationWorkersOnScreen')}</span>
           <button
             type="button"
@@ -202,7 +203,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
         description={t('prefs.orchestrationSkillDesc')}
       >
         <div className={styles.limits}>
-          <label className={controls.field}>
+          <label className={layout.field}>
             <span className={controls.label}>{t('prefs.orchestrationSkillBackend')}</span>
             <Dropdown
               value={settings.skill.backend}
@@ -216,7 +217,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
               }
             />
           </label>
-          <label className={controls.field}>
+          <label className={layout.field}>
             <span className={controls.label}>{t('prefs.orchestrationSkillStrategy')}</span>
             <Dropdown
               value={settings.skill.defaultStrategy}
@@ -242,7 +243,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
               }
             />
           </label>
-          <label className={controls.field}>
+          <label className={layout.field}>
             <span className={controls.label}>{t('prefs.orchestrationSkillConserve')}</span>
             <Dropdown
               value={settings.skill.conserveProvider ?? ''}
@@ -262,7 +263,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
               }
             />
           </label>
-          <label className={controls.field}>
+          <label className={layout.field}>
             <span className={controls.label}>{t('prefs.orchestrationSkillSwitch')}</span>
             <Dropdown
               value={settings.skill.providerSwitch}
@@ -278,7 +279,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
               }
             />
           </label>
-          <label className={controls.field}>
+          <label className={layout.field}>
             <span className={controls.label}>{t('prefs.orchestrationSkillPreferred')}</span>
             <Dropdown
               value={settings.skill.preferredProvider ?? ''}
@@ -327,7 +328,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
       >
         <div className={styles.limits}>
           <div
-            className={controls.field}
+            className={layout.field}
             role="group"
             aria-labelledby="orchestration-concurrency-label"
           >
@@ -356,7 +357,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
               </button>
             </div>
           </div>
-          <label className={controls.field}>
+          <label className={layout.field}>
             <span className={controls.label}>{t('prefs.orchestrationDefaultTimeout')}</span>
             <input
               className={controls.input}
@@ -372,7 +373,7 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
             />
             <span className={controls.hint}>{t('prefs.orchestrationTimeoutHint')}</span>
           </label>
-          <label className={`${controls.field} ${styles.pluginList}`}>
+          <label className={`${layout.field} ${styles.pluginList}`}>
             <span className={controls.label}>{t('prefs.orchestrationWorkerPlugins')}</span>
             <textarea
               className={controls.input}
@@ -408,17 +409,6 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
           <p className={controls.hint}>{t('prefs.orchestrationRolesEmpty')}</p>
         ) : (
           <div className={styles.roles}>
-            <div className={styles.roleHeader} aria-hidden>
-              <span>{t('prefs.orchestrationRoleName')}</span>
-              <span>{t('prefs.orchestrationOrchestrator')}</span>
-              <span>{t('prefs.orchestrationAgent')}</span>
-              <span>{t('prefs.orchestrationModel')}</span>
-              <span>{t('prefs.orchestrationEffort')}</span>
-              <span>{t('prefs.orchestrationReadOnly')}</span>
-              <span>{t('prefs.orchestrationBudget')}</span>
-              <span>{t('prefs.orchestrationFallback')}</span>
-              <span />
-            </div>
             {settings.roles.map((role, index) => {
               const name = role.name || String(index + 1)
               // Rows for different orchestrators can share a name, so the label tells them apart.
@@ -437,108 +427,132 @@ export function OrchestrationPage({ onOpenPlaybooks }: { onOpenPlaybooks?: () =>
               return (
                 <div key={index} className={styles.role}>
                   <div className={styles.roleRow}>
-                    <input
-                      className={controls.input}
-                      value={draft ?? role.name}
-                      aria-label={t('prefs.orchestrationRoleNameFor', { name: label })}
-                      aria-invalid={nameInvalid}
-                      onChange={(event) => renameRole(index, role, event.target.value)}
-                    />
-                    <Dropdown
-                      value={role.orchestrator ?? ''}
-                      ariaLabel={t('prefs.orchestrationOrchestratorFor', { name: label })}
-                      options={[
-                        { value: '', label: t('prefs.orchestrationOrchestratorAny') },
-                        ...ORCHESTRATORS.map((agent) => ({
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationRoleName')}</span>
+                      <input
+                        className={controls.input}
+                        value={draft ?? role.name}
+                        aria-label={t('prefs.orchestrationRoleNameFor', { name: label })}
+                        aria-invalid={nameInvalid}
+                        onChange={(event) => renameRole(index, role, event.target.value)}
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationOrchestrator')}</span>
+                      <Dropdown
+                        value={role.orchestrator ?? ''}
+                        ariaLabel={t('prefs.orchestrationOrchestratorFor', { name: label })}
+                        options={[
+                          { value: '', label: t('prefs.orchestrationOrchestratorAny') },
+                          ...ORCHESTRATORS.map((agent) => ({
+                            value: agent,
+                            label: agentOptionLabel(agent, agentLabel(agent), uiTheme),
+                          })),
+                        ].map((option) => ({
+                          ...option,
+                          // One row per name and orchestrator.
+                          disabled: settings.roles.some(
+                            (other, i) =>
+                              i !== index &&
+                              other.name === role.name &&
+                              (other.orchestrator ?? '') === option.value,
+                          ),
+                        }))}
+                        onChange={(value) =>
+                          saveRole(index, {
+                            orchestrator: (value || undefined) as OrchestrationRole['orchestrator'],
+                          })
+                        }
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationAgent')}</span>
+                      <Dropdown
+                        value={role.agent}
+                        ariaLabel={t('prefs.orchestrationAgentFor', { name: label })}
+                        options={AGENTS.map((agent) => ({
                           value: agent,
                           label: agentOptionLabel(agent, agentLabel(agent), uiTheme),
-                        })),
-                      ].map((option) => ({
-                        ...option,
-                        // One row per name and orchestrator.
-                        disabled: settings.roles.some(
-                          (other, i) =>
-                            i !== index &&
-                            other.name === role.name &&
-                            (other.orchestrator ?? '') === option.value,
-                        ),
-                      }))}
-                      onChange={(value) =>
-                        saveRole(index, {
-                          orchestrator: (value || undefined) as OrchestrationRole['orchestrator'],
-                        })
-                      }
-                    />
-                    <Dropdown
-                      value={role.agent}
-                      ariaLabel={t('prefs.orchestrationAgentFor', { name: label })}
-                      options={AGENTS.map((agent) => ({
-                        value: agent,
-                        label: agentOptionLabel(agent, agentLabel(agent), uiTheme),
-                      }))}
-                      onChange={(value) => {
-                        if (value !== role.agent)
-                          setAgent(index, value as OrchestrationRole['agent'])
-                      }}
-                    />
-                    <Dropdown
-                      value={role.model ?? ''}
-                      ariaLabel={t('prefs.orchestrationModelFor', { name: label })}
-                      options={modelOptions(role)}
-                      searchable
-                      allowCustomValue
-                      customOptionLabel={(value) =>
-                        t('prefs.orchestrationCustomModel', { value: value.trim() })
-                      }
-                      onChange={(value) => setModel(index, role, value.trim())}
-                    />
-                    <Dropdown
-                      value={role.effort ?? ''}
-                      ariaLabel={t('prefs.orchestrationEffortFor', { name: label })}
-                      options={[
-                        { value: '', label: t('prefs.orchestrationModelDefault') },
-                        ...(codex ? effortsOf(role.model) : CLAUDE_EFFORTS).map((effort) => ({
-                          value: effort,
-                          label: effort,
-                        })),
-                      ]}
-                      onChange={(value) => saveRole(index, { effort: value || null })}
-                    />
-                    <button
-                      type="button"
-                      role="switch"
-                      className={styles.switch}
-                      aria-checked={role.readOnly}
-                      aria-label={t('prefs.orchestrationReadOnlyFor', { name: label })}
-                      disabled={!codex}
-                      title={codex ? undefined : t('prefs.orchestrationCodexOnly')}
-                      onClick={() => saveRole(index, { readOnly: !role.readOnly })}
-                    />
-                    <input
-                      className={controls.input}
-                      type="number"
-                      min={0}
-                      max={MAX_TIMEOUT_SECONDS}
-                      step={1}
-                      placeholder={t('prefs.orchestrationBudgetDefault')}
-                      value={role.timeoutSeconds ?? ''}
-                      aria-label={t('prefs.orchestrationTimeoutFor', { name: label })}
-                      onChange={(event) => {
-                        const seconds = secondsFrom(event.target.value)
-                        if (seconds !== undefined) saveRole(index, { timeoutSeconds: seconds })
-                      }}
-                    />
-                    <Dropdown
-                      value={role.fallback ?? ''}
-                      ariaLabel={t('prefs.orchestrationFallbackFor', { name: label })}
-                      options={[
-                        { value: '', label: t('prefs.orchestrationFallbackNone') },
-                        ...[...new Set(settings.roles.map((other) => other.name))]
-                          .filter((other) => canFallBackToName(role, other, settings.roles))
-                          .map((other) => ({ value: other, label: other })),
-                      ]}
-                      onChange={(value) => saveRole(index, { fallback: value || null })}
-                    />
+                        }))}
+                        onChange={(value) => {
+                          if (value !== role.agent)
+                            setAgent(index, value as OrchestrationRole['agent'])
+                        }}
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationModel')}</span>
+                      <Dropdown
+                        value={role.model ?? ''}
+                        ariaLabel={t('prefs.orchestrationModelFor', { name: label })}
+                        options={modelOptions(role)}
+                        searchable
+                        allowCustomValue
+                        customOptionLabel={(value) =>
+                          t('prefs.orchestrationCustomModel', { value: value.trim() })
+                        }
+                        onChange={(value) => setModel(index, role, value.trim())}
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationEffort')}</span>
+                      <Dropdown
+                        value={role.effort ?? ''}
+                        ariaLabel={t('prefs.orchestrationEffortFor', { name: label })}
+                        options={[
+                          { value: '', label: t('prefs.orchestrationModelDefault') },
+                          ...(codex ? effortsOf(role.model) : CLAUDE_EFFORTS).map((effort) => ({
+                            value: effort,
+                            label: effort,
+                          })),
+                        ]}
+                        onChange={(value) => saveRole(index, { effort: value || null })}
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationReadOnly')}</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        className={styles.switch}
+                        aria-checked={role.readOnly}
+                        aria-label={t('prefs.orchestrationReadOnlyFor', { name: label })}
+                        disabled={!codex}
+                        title={codex ? undefined : t('prefs.orchestrationCodexOnly')}
+                        onClick={() => saveRole(index, { readOnly: !role.readOnly })}
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationBudget')}</span>
+                      <input
+                        className={controls.input}
+                        type="number"
+                        min={0}
+                        max={MAX_TIMEOUT_SECONDS}
+                        step={1}
+                        placeholder={t('prefs.orchestrationBudgetDefault')}
+                        value={role.timeoutSeconds ?? ''}
+                        aria-label={t('prefs.orchestrationTimeoutFor', { name: label })}
+                        onChange={(event) => {
+                          const seconds = secondsFrom(event.target.value)
+                          if (seconds !== undefined) saveRole(index, { timeoutSeconds: seconds })
+                        }}
+                      />
+                    </div>
+                    <div className={layout.field}>
+                      <span className={controls.label}>{t('prefs.orchestrationFallback')}</span>
+                      <Dropdown
+                        value={role.fallback ?? ''}
+                        ariaLabel={t('prefs.orchestrationFallbackFor', { name: label })}
+                        options={[
+                          { value: '', label: t('prefs.orchestrationFallbackNone') },
+                          ...[...new Set(settings.roles.map((other) => other.name))]
+                            .filter((other) => canFallBackToName(role, other, settings.roles))
+                            .map((other) => ({ value: other, label: other })),
+                        ]}
+                        onChange={(value) => saveRole(index, { fallback: value || null })}
+                      />
+                    </div>
                     <button
                       type="button"
                       className={controls.iconBtnSm}

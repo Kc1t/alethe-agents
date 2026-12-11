@@ -1,7 +1,5 @@
 .limits {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  composes: grid from './settingsLayout.module.css';
 }
 
 .stepper {
@@ -27,33 +25,16 @@
 }
 
 .roles {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-  /* A row needs about 830px; a narrower window scrolls the table instead of spilling past it. */
-  overflow-x: auto;
+  composes: list from './settingsLayout.module.css';
 }
 
-.roleHeader,
 .roleRow {
-  display: grid;
-  grid-template-columns:
-    minmax(96px, 1.1fr) minmax(88px, 0.9fr) minmax(104px, 1fr) minmax(120px, 1.4fr)
-    minmax(96px, 1fr) 40px 88px minmax(104px, 1fr) 28px;
-  gap: 8px;
-  align-items: center;
-}
-
-.roleHeader {
-  font-size: 11px;
-  color: var(--fg-faint);
+  composes: grid from './settingsLayout.module.css';
+  align-items: start;
 }
 
 .role {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  composes: card from './settingsLayout.module.css';
 }
 
 .error {
@@ -112,6 +93,6 @@
 
 .playbooksLink {
   grid-column: 1 / -1;
-  justify-self: start;
-  width: fit-content;
+  justify-self: end;
+  max-width: 100%;
 }

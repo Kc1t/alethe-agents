@@ -20,6 +20,9 @@ import { RemotePairingQr } from '../RemotePairingQr'
 import { SettingsSection } from './primitives'
 import styles from './RemoteControlPage.module.css'
 
+const REACH_PARTS: Array<'reach' | 'security'> = ['reach']
+const SECURITY_PARTS: Array<'reach' | 'security'> = ['security']
+
 export function RemoteControlPage() {
   const t = useT()
   const preferences = useProjectsStore((state) => state.preferences)
@@ -138,7 +141,7 @@ export function RemoteControlPage() {
           info={info}
           tailscale={tailscale}
           busy={busy}
-          parts={['reach']}
+          parts={REACH_PARTS}
         />
       </SettingsSection>
 
@@ -197,7 +200,7 @@ export function RemoteControlPage() {
           info={info}
           tailscale={tailscale}
           busy={busy}
-          parts={['security']}
+          parts={SECURITY_PARTS}
         />
       </SettingsSection>
 

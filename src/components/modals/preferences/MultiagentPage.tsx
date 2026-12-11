@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
 import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestratorShortcuts'
@@ -34,6 +34,18 @@ export function MultiagentPage() {
   const pushToast = useUiStore((state) => state.pushToast)
   const projects = useProjectsStore((state) => state.projects)
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id ?? '')
+  const projectOptions = useMemo(
+    () => projects.map((p) => ({ value: p.id, label: p.name })),
+    [projects],
+  )
+  const shortcutRuleOptions = useMemo(
+    () => [
+      { value: 'any', label: t('prefs.shortcutRuleAny') },
+      { value: 'finished', label: t('prefs.shortcutRuleFinished') },
+      { value: 'finishedIsolated', label: t('prefs.shortcutRuleIsolated') },
+    ],
+    [t],
+  )
   const schedulerTasks = useSchedulerStore((s) => s.tasks)
   const schedulerLoading = useSchedulerStore((s) => s.loading)
   const initSchedulerListener = useSchedulerStore((s) => s.initListener)
@@ -43,8 +55,8 @@ export function MultiagentPage() {
 
   const storedShortcuts = useProjectsStore((state) => state.preferences.orchestratorShortcuts)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
-  const shortcuts = resolveShortcuts(storedShortcuts, t)
-  const builtins = builtinShortcuts(t)
+  const shortcuts = useMemo(() => resolveShortcuts(storedShortcuts, t), [storedShortcuts, t])
+  const builtins = useMemo(() => builtinShortcuts(t), [t])
   const saveShortcuts = (next: OrchestratorShortcut[]) =>
     setPreferences({ orchestratorShortcuts: next })
   const updateShortcut = (index: number, patch: Partial<OrchestratorShortcut>) =>
@@ -81,7 +93,10 @@ export function MultiagentPage() {
     void loadDefaultRuleSets()
   }, [loadDefaultRuleSets])
 
-  const ruleSets = resolveRuleSets(storedRuleSets, defaultRuleSets)
+  const ruleSets = useMemo(
+    () => resolveRuleSets(storedRuleSets, defaultRuleSets),
+    [storedRuleSets, defaultRuleSets],
+  )
   const ruleEditorState = ruleSetsEditorState(storedRuleSets, defaultRuleSetsStatus)
   // Without ours and without a list of the person's own, no list can be built: one that left out
   // General would silently drop it from every worker and from the lead agent's briefing.
@@ -195,7 +210,7 @@ export function MultiagentPage() {
             disabled={projects.length === 0}
             searchable={projects.length > 8}
             searchPlaceholder={t('prefs.multiagentSelectProjectOption')}
-            options={projects.map((p) => ({ value: p.id, label: p.name }))}
+            options={projectOptions}
           />
 
           {selectedProjectId && repoPath ? (
@@ -402,11 +417,7 @@ export function MultiagentPage() {
                     value={shortcut.rule}
                     ariaLabel={t('prefs.shortcutRule')}
                     onChange={(value) => updateShortcut(index, { rule: value as ShortcutRule })}
-                    options={[
-                      { value: 'any', label: t('prefs.shortcutRuleAny') },
-                      { value: 'finished', label: t('prefs.shortcutRuleFinished') },
-                      { value: 'finishedIsolated', label: t('prefs.shortcutRuleIsolated') },
-                    ]}
+                    options={shortcutRuleOptions}
                   />
                   <textarea
                     className={multiagentStyles.shortcutText}

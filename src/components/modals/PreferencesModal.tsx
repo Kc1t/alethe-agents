@@ -20,7 +20,7 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { settingsContributions, useContributions, usePlugins } from '../../lib/plugins'
@@ -30,25 +30,40 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
 import controls from './controls.module.css'
-import { AboutPage } from './preferences/AboutPage'
 import { AccountPage } from './preferences/AccountPage'
 import { AiMemoryPage } from './preferences/AiMemoryPage'
 import { AppearancePage } from './preferences/AppearancePage'
 import { ContributedSettings } from './preferences/ContributedSettings'
 import { FeaturesPage } from './preferences/FeaturesPage'
 import { IntegrationsPage } from './preferences/IntegrationsPage'
-import { MultiagentPage } from './preferences/MultiagentPage'
-import { OrchestrationPage } from './preferences/OrchestrationPage'
 import { OrganizationPage } from './preferences/OrganizationPage'
 import type { PlaybooksGuard } from './preferences/playbooks/context'
-import { PlaybooksPage } from './preferences/playbooks/PlaybooksPage'
-import { PluginsPage } from './preferences/PluginsPage'
 import { Avatar } from './preferences/primitives'
 import { RemoteControlPage } from './preferences/RemoteControlPage'
 import { TerminalPage } from './preferences/TerminalPage'
 import { TutorialsPage } from './preferences/TutorialsPage'
 import { VoicePage } from './preferences/voice/VoicePage'
 import styles from './PreferencesModal.module.css'
+
+const AboutPage = lazy(() =>
+  import('./preferences/AboutPage').then((module) => ({ default: module.AboutPage })),
+)
+const MultiagentPage = lazy(() =>
+  import('./preferences/MultiagentPage').then((module) => ({ default: module.MultiagentPage })),
+)
+const OrchestrationPage = lazy(() =>
+  import('./preferences/OrchestrationPage').then((module) => ({
+    default: module.OrchestrationPage,
+  })),
+)
+const PlaybooksPage = lazy(() =>
+  import('./preferences/playbooks/PlaybooksPage').then((module) => ({
+    default: module.PlaybooksPage,
+  })),
+)
+const PluginsPage = lazy(() =>
+  import('./preferences/PluginsPage').then((module) => ({ default: module.PluginsPage })),
+)
 
 type CategoryId =
   | 'account'
@@ -83,13 +98,24 @@ type SearchItem = {
 }
 
 export function PreferencesModal() {
-  const t = useT()
   const open = useUiStore((state) => state.openModal === 'preferences')
+  return open ? <OpenPreferencesModal /> : null
+}
+
+function OpenPreferencesModal() {
+  const t = useT()
   const closeModal = useUiStore((state) => state.closeModal)
   const openModal = useUiStore((state) => state.openModal_)
   const modalContext = useUiStore((state) => state.modalContext)
-  const preferences = useProjectsStore((state) => state.preferences)
-  const [category, setCategory] = useState<CategoryId>('account')
+  const language = useProjectsStore((state) => state.preferences.language)
+  const avatarUrl = useProjectsStore((state) => getProfileImageUrl(state.preferences))
+  const profileName = useProjectsStore((state) => state.preferences.displayName)
+  const enabledCount = useProjectsStore(
+    (state) => Object.values(state.preferences.enabledAgents).filter(Boolean).length,
+  )
+  const [category, setCategory] = useState<CategoryId>(
+    () => (modalContext?.category as CategoryId) ?? 'account',
+  )
   const [query, setQuery] = useState('')
   const [resultCursor, setResultCursor] = useState(0)
   const [pendingTarget, setPendingTarget] = useState<string | null>(null)
@@ -100,19 +126,25 @@ export function PreferencesModal() {
   const [leaving, setLeaving] = useState<{ go: () => void; canSave: boolean } | null>(null)
   const [leaveSaving, setLeaveSaving] = useState(false)
 
-  const leave = (go: () => void) => {
+  const leave = useCallback((go: () => void) => {
     const guard = playbooksGuard.current
     if (guard?.dirty()) setLeaving({ go, canSave: guard.canSave() })
     else go()
-  }
+  }, [])
 
-  const switchCategory = (next: CategoryId) => {
-    if (next === category) return
-    leave(() => {
-      setCategory(next)
-      contentRef.current?.scrollTo({ top: 0 })
-    })
-  }
+  const switchCategory = useCallback(
+    (next: CategoryId) => {
+      if (next === category) return
+      leave(() => {
+        setPendingTarget(null)
+        setCategory(next)
+        contentRef.current?.scrollTo({ top: 0 })
+      })
+    },
+    [category, leave],
+  )
+
+  const onManageAccounts = useCallback(() => openModal('profiles'), [openModal])
 
   const finishLeaving = async (save: boolean) => {
     if (!leaving) return
@@ -533,60 +565,64 @@ export function PreferencesModal() {
     [contributedSettings, t],
   )
 
-  useEffect(() => {
-    if (!open || modalContext?.category !== 'remoteControl') return
-    setCategory('remoteControl')
-  }, [open, modalContext])
-
   const searchItems = useMemo(
     () =>
-      hasVoicePlugin ? allSearchItems : allSearchItems.filter((item) => item.category !== 'voice'),
-    [allSearchItems, hasVoicePlugin],
+      allSearchItems
+        .filter((item) => hasVoicePlugin || item.category !== 'voice')
+        .map((item) => ({
+          ...item,
+          searchText: (item.label + ' ' + item.description + ' ' + item.keywords).toLocaleLowerCase(
+            language,
+          ),
+        })),
+    [allSearchItems, hasVoicePlugin, language],
   )
 
   const results = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase(preferences.language)
+    const normalized = query.trim().toLocaleLowerCase(language)
     if (!normalized) return []
-    return searchItems.filter((item) =>
-      `${item.label} ${item.description} ${item.keywords}`
-        .toLocaleLowerCase(preferences.language)
-        .includes(normalized),
-    )
-  }, [preferences.language, query, searchItems])
+    return searchItems.filter((item) => item.searchText.includes(normalized))
+  }, [language, query, searchItems])
 
   const activeCategory = categories.find((item) => item.id === category) ?? categories[0]
-  const avatarUrl = getProfileImageUrl(preferences)
-  const displayName = preferences.displayName || t('profile.fallbackName')
+  const displayName = profileName || t('profile.fallbackName')
   const initial = getProfileInitial(displayName)
-  const enabledCount = Object.values(preferences.enabledAgents).filter(Boolean).length
 
   useEffect(() => {
-    if (!open) return
     const initial = (modalContext?.category as CategoryId) ?? 'account'
     setCategory(initial)
     setQuery('')
     setResultCursor(0)
     // A caller can open the modal on one specific setting, the same way a search result does.
     setPendingTarget(typeof modalContext?.target === 'string' ? modalContext.target : null)
-  }, [open, modalContext])
+  }, [modalContext])
 
   useEffect(() => {
-    setResultCursor(0)
-  }, [query])
-
-  useEffect(() => {
-    if (!pendingTarget) return
-    // Jumping to a folded section would land on a closed heading, so open it before scrolling.
+    if (!pendingTarget || !contentRef.current) return
+    // Lazy pages and their data can commit after the navigation frame.
+    const content = contentRef.current
     setSectionCollapsed(pendingTarget, false)
-    const frame = window.requestAnimationFrame(() => {
-      const target = contentRef.current?.querySelector<HTMLElement>(
-        `[data-setting-id="${pendingTarget}"]`,
+    const focusTarget = () => {
+      const target = Array.from(content.querySelectorAll<HTMLElement>('[data-setting-id]')).find(
+        (element) => element.dataset.settingId === pendingTarget,
       )
-      target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-      target?.focus({ preventScroll: true })
+      if (!target) return false
+      target.scrollIntoView({ block: 'start', behavior: 'auto' })
+      target.focus({ preventScroll: true })
       setPendingTarget(null)
+      return true
+    }
+    const observer = new MutationObserver(() => {
+      if (focusTarget()) observer.disconnect()
     })
-    return () => window.cancelAnimationFrame(frame)
+    observer.observe(content, { childList: true, subtree: true })
+    const frame = window.requestAnimationFrame(() => {
+      if (focusTarget()) observer.disconnect()
+    })
+    return () => {
+      observer.disconnect()
+      window.cancelAnimationFrame(frame)
+    }
   }, [category, pendingTarget])
 
   const openSearchResult = (item: SearchItem) =>
@@ -613,11 +649,69 @@ export function PreferencesModal() {
     }
   }
 
+  const pageContent = useMemo(
+    () => (
+      <ErrorBoundary key={category} label="preferences-page">
+        <Suspense
+          fallback={
+            <div className={styles.emptyState} role="status">
+              {t('ui.markdown.loading')}
+            </div>
+          }
+        >
+          {category === 'account' ? (
+            <AccountPage
+              avatarUrl={avatarUrl}
+              initial={initial}
+              onManageAccounts={onManageAccounts}
+            />
+          ) : null}
+          {category === 'appearance' ? <AppearancePage /> : null}
+          {category === 'features' ? <FeaturesPage /> : null}
+          {category === 'aiMemory' ? <AiMemoryPage /> : null}
+          {category === 'plugins' ? <PluginsPage /> : null}
+          {category === 'voice' && hasVoicePlugin ? (
+            <>
+              <VoicePage />
+              <ContributedSettings category="voice" />
+            </>
+          ) : null}
+          {category === 'terminal' ? <TerminalPage enabledCount={enabledCount} /> : null}
+          {category === 'integrations' ? <IntegrationsPage /> : null}
+          {category === 'multiagent' ? <MultiagentPage /> : null}
+          {category === 'orchestration' ? (
+            <OrchestrationPage onOpenPlaybooks={() => switchCategory('playbooks')} />
+          ) : null}
+          {category === 'playbooks' ? (
+            <PlaybooksPage
+              guard={playbooksGuard}
+              onOpenOrchestration={() => switchCategory('orchestration')}
+            />
+          ) : null}
+          {category === 'organization' ? <OrganizationPage /> : null}
+          {category === 'tutorials' ? <TutorialsPage /> : null}
+          {category === 'about' ? <AboutPage /> : null}
+          {category === 'remoteControl' ? <RemoteControlPage /> : null}
+        </Suspense>
+      </ErrorBoundary>
+    ),
+    [
+      category,
+      avatarUrl,
+      initial,
+      onManageAccounts,
+      hasVoicePlugin,
+      enabledCount,
+      switchCategory,
+      t,
+    ],
+  )
+
   return (
     <Dialog.Root
-      open={open}
+      open
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && open && !leaving) leave(closeModal)
+        if (!nextOpen && !leaving) leave(closeModal)
       }}
     >
       <Dialog.Portal>
@@ -670,7 +764,10 @@ export function PreferencesModal() {
               <input
                 data-settings-search
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setResultCursor(0)
+                }}
                 onKeyDown={onSearchKeyDown}
                 placeholder={t('prefs.searchPlaceholder')}
                 aria-label={t('prefs.searchPlaceholder')}
@@ -711,7 +808,7 @@ export function PreferencesModal() {
             ) : (
               <nav className={styles.nav} aria-label={t('prefs.title')}>
                 <span className={styles.navLabel}>{t('prefs.settingsLabel')}</span>
-                {categories.map(({ id, label, description, Icon }) => (
+                {categories.map(({ id, label, Icon }) => (
                   <button
                     key={id}
                     type="button"
@@ -720,10 +817,7 @@ export function PreferencesModal() {
                     onClick={() => switchCategory(id)}
                   >
                     <Icon size={16} />
-                    <span className={styles.navCopy}>
-                      <strong>{label}</strong>
-                      <small>{description}</small>
-                    </span>
+                    <span className={styles.navLabelText}>{label}</span>
                   </button>
                 ))}
               </nav>
@@ -732,15 +826,17 @@ export function PreferencesModal() {
 
           <main className={styles.main}>
             <header className={styles.header}>
-              <div>
-                <h1>{activeCategory.label}</h1>
-                <p>{activeCategory.description}</p>
+              <div className={styles.headerInner}>
+                <div>
+                  <h1>{activeCategory.label}</h1>
+                  <p>{activeCategory.description}</p>
+                </div>
+                <Dialog.Close asChild>
+                  <button type="button" className={styles.close} aria-label={t('common.close')}>
+                    <X size={18} />
+                  </button>
+                </Dialog.Close>
               </div>
-              <Dialog.Close asChild>
-                <button type="button" className={styles.close} aria-label={t('common.close')}>
-                  <X size={18} />
-                </button>
-              </Dialog.Close>
             </header>
 
             <div
@@ -750,41 +846,7 @@ export function PreferencesModal() {
               <div
                 className={category === 'playbooks' ? styles.contentFillInner : styles.contentInner}
               >
-                <ErrorBoundary label="preferences-page">
-                  {category === 'account' ? (
-                    <AccountPage
-                      avatarUrl={avatarUrl}
-                      initial={initial}
-                      onManageAccounts={() => openModal('profiles')}
-                    />
-                  ) : null}
-                  {category === 'appearance' ? <AppearancePage /> : null}
-                  {category === 'features' ? <FeaturesPage /> : null}
-                  {category === 'aiMemory' ? <AiMemoryPage /> : null}
-                  {category === 'plugins' ? <PluginsPage /> : null}
-                  {category === 'voice' && hasVoicePlugin ? (
-                    <>
-                      <VoicePage />
-                      <ContributedSettings category="voice" />
-                    </>
-                  ) : null}
-                  {category === 'terminal' ? <TerminalPage enabledCount={enabledCount} /> : null}
-                  {category === 'integrations' ? <IntegrationsPage /> : null}
-                  {category === 'multiagent' ? <MultiagentPage /> : null}
-                  {category === 'orchestration' ? (
-                    <OrchestrationPage onOpenPlaybooks={() => switchCategory('playbooks')} />
-                  ) : null}
-                  {category === 'playbooks' ? (
-                    <PlaybooksPage
-                      guard={playbooksGuard}
-                      onOpenOrchestration={() => switchCategory('orchestration')}
-                    />
-                  ) : null}
-                  {category === 'organization' ? <OrganizationPage /> : null}
-                  {category === 'tutorials' ? <TutorialsPage /> : null}
-                  {category === 'about' ? <AboutPage /> : null}
-                  {category === 'remoteControl' ? <RemoteControlPage /> : null}
-                </ErrorBoundary>
+                {pageContent}
               </div>
             </div>
           </main>

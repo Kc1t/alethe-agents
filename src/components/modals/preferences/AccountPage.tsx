@@ -18,7 +18,9 @@ export function AccountPage({
   onManageAccounts: () => void
 }) {
   const t = useT()
-  const preferences = useProjectsStore((state) => state.preferences)
+  const displayName = useProjectsStore((state) => state.preferences.displayName)
+  const profileImageUrl = useProjectsStore((state) => state.preferences.profileImageUrl)
+  const language = useProjectsStore((state) => state.preferences.language)
   const setLanguage = useProjectsStore((state) => state.setLanguage)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
   const openModal = useUiStore((state) => state.openModal_)
@@ -33,7 +35,7 @@ export function AccountPage({
               <span>{t('prefs.displayName')}</span>
               <input
                 className={controls.input}
-                value={preferences.displayName}
+                value={displayName}
                 onChange={(event) => setPreferences({ displayName: event.target.value })}
                 placeholder={t('prefs.namePlaceholder')}
                 maxLength={60}
@@ -41,7 +43,7 @@ export function AccountPage({
             </label>
             <ImageInput
               label={t('prefs.profilePhoto')}
-              value={preferences.profileImageUrl}
+              value={profileImageUrl}
               onChange={(profileImageUrl) => setPreferences({ profileImageUrl })}
               placeholder={t('prefs.photoPlaceholder')}
               hint={t('image.urlOrUpload')}
@@ -60,11 +62,11 @@ export function AccountPage({
             <button
               key={locale.id}
               type="button"
-              className={preferences.language === locale.id ? styles.choiceActive : undefined}
+              className={language === locale.id ? styles.choiceActive : undefined}
               onClick={() => setLanguage(locale.id)}
             >
               <span>{locale.nativeName}</span>
-              {preferences.language === locale.id ? <Check size={16} /> : null}
+              {language === locale.id ? <Check size={16} /> : null}
             </button>
           ))}
         </div>

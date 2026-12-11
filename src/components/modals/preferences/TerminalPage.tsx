@@ -1,5 +1,5 @@
 import { Activity, Minus, Plus, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { cliPathMatchesAgent } from '../../../lib/agentCliPath'
 import { agentLabel, resolveAgentCliCommand } from '../../../lib/agentProviders'
@@ -32,7 +32,23 @@ const AGENTS: { id: AgentType; label: string }[] = [
 export function TerminalPage({ enabledCount }: { enabledCount: number }) {
   const t = useT()
   const tDynamic = useTDynamic()
-  const preferences = useProjectsStore((state) => state.preferences)
+  const terminalFontFamily = useProjectsStore((state) => state.preferences.terminalFontFamily)
+  const spawnConcurrency = useProjectsStore((state) => state.preferences.spawnConcurrency)
+  const enabledAgents = useProjectsStore((state) => state.preferences.enabledAgents)
+  const terminalTheme = useProjectsStore((state) => state.preferences.terminalTheme)
+  const uiTheme = useProjectsStore((state) => state.preferences.uiTheme)
+  const shellPath = useProjectsStore((state) => state.preferences.shellPath)
+  const alwaysStartUnrestricted = useProjectsStore(
+    (state) => state.preferences.alwaysStartUnrestricted,
+  )
+  const router9 = useProjectsStore((state) => state.preferences.router9)
+  const defaultRuntimeProfile = useProjectsStore((state) => state.preferences.defaultRuntimeProfile)
+  const claudeFullscreen = useProjectsStore((state) => state.preferences.claudeFullscreen)
+  const customAgents = useProjectsStore((state) => state.preferences.customAgents)
+  const notifyOnLimitReset = useProjectsStore((state) => state.preferences.notifyOnLimitReset)
+  const experimentalAgentPermissionMode = useProjectsStore(
+    (state) => state.preferences.experimentalAgentPermissionMode,
+  )
   const setAgentEnabled = useProjectsStore((state) => state.setAgentEnabled)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
   const cliPaths = useProjectsStore((state) => state.cliPaths)
@@ -40,8 +56,18 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
   const pushToast = useUiStore((state) => state.pushToast)
   const openModal = useUiStore((state) => state.openModal_)
   const [resetting, setResetting] = useState(false)
-  const [fontDraft, setFontDraft] = useState(preferences.terminalFontFamily)
-  const concurrency = preferences.spawnConcurrency
+  const [fontDraft, setFontDraft] = useState(terminalFontFamily)
+  const cliAgents = useMemo(
+    () => [
+      ...AGENTS.filter((agent) => !isShellAgentType(agent.id)),
+      ...customAgents.map((custom) => ({
+        id: custom.id as AgentType,
+        label: custom.label || agentLabel(custom.id),
+      })),
+    ],
+    [customAgents],
+  )
+  const concurrency = spawnConcurrency
   const setConcurrency = (n: number) =>
     setPreferences({
       spawnConcurrency: Math.min(
@@ -75,7 +101,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
   const commitFont = () => {
     const next = fontDraft.trim() || DEFAULT_TERMINAL_FONT_FAMILY
     setFontDraft(next)
-    if (next === preferences.terminalFontFamily) return
+    if (next === terminalFontFamily) return
     setPreferences({ terminalFontFamily: next })
     // Mounted terminals reread the font and refit, the way they follow `alethe:zoom-changed`.
     window.dispatchEvent(new CustomEvent('alethe:terminal-font-changed'))
@@ -183,16 +209,12 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
       >
         <div className={styles.agentList}>
           {AGENTS.map((agent) => {
-            const checked = preferences.enabledAgents[agent.id]
+            const checked = enabledAgents[agent.id]
             const disabled = checked && enabledCount === 1
             return (
               <label key={agent.id} className={disabled ? styles.agentDisabled : undefined}>
                 <span className={styles.agentIcon}>
-                  <AgentIcon
-                    type={agent.id}
-                    size={20}
-                    theme={preferences.terminalTheme ?? preferences.uiTheme}
-                  />
+                  <AgentIcon type={agent.id} size={20} theme={terminalTheme ?? uiTheme} />
                 </span>
                 <span className={styles.agentCopy}>
                   <strong>{agent.label}</strong>
@@ -212,14 +234,14 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
 
       <SettingsSection id="shell-path" title={t('prefs.shell')} description={t('prefs.shellDesc')}>
         <div className={styles.shellPathRow}>
-          <span className={styles.cliPathValue} title={preferences.shellPath ?? undefined}>
-            {preferences.shellPath ?? t('prefs.cliPathAuto')}
+          <span className={styles.cliPathValue} title={shellPath ?? undefined}>
+            {shellPath ?? t('prefs.cliPathAuto')}
           </span>
           <span className={styles.cliPathActions}>
             <button type="button" onClick={() => void onPickShellPath()}>
               {t('prefs.cliPathSet')}
             </button>
-            {preferences.shellPath ? (
+            {shellPath ? (
               <button type="button" onClick={() => setPreferences({ shellPath: null })}>
                 {t('prefs.cliPathReset')}
               </button>
@@ -260,20 +282,20 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         <label className={styles.checkboxCard}>
           <input
             type="checkbox"
-            checked={preferences.alwaysStartUnrestricted}
+            checked={alwaysStartUnrestricted}
             onChange={(e) => setPreferences({ alwaysStartUnrestricted: e.target.checked })}
           />
           <span>{t('term.alwaysUnrestricted')}</span>
         </label>
-        {preferences.router9?.enabled ? (
+        {router9?.enabled ? (
           <label className={styles.checkboxCard}>
             <input
               type="checkbox"
-              checked={preferences.router9.defaultForNewAgents}
+              checked={router9.defaultForNewAgents}
               onChange={(e) =>
-                preferences.router9 &&
+                router9 &&
                 setPreferences({
-                  router9: { ...preferences.router9, defaultForNewAgents: e.target.checked },
+                  router9: { ...router9, defaultForNewAgents: e.target.checked },
                 })
               }
             />
@@ -287,7 +309,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
               <button
                 key={profile}
                 type="button"
-                className={`${controls.pill} ${(preferences.defaultRuntimeProfile ?? 'lean') === profile ? controls.pillActive : ''}`}
+                className={`${controls.pill} ${(defaultRuntimeProfile ?? 'lean') === profile ? controls.pillActive : ''}`}
                 onClick={() => setPreferences({ defaultRuntimeProfile: profile })}
                 title={t(`term.runtimeProfile.${profile}.desc`)}
               >
@@ -296,7 +318,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
             ))}
           </div>
           <span className={controls.hint}>
-            {t(`term.runtimeProfile.${preferences.defaultRuntimeProfile ?? 'lean'}.desc`)}
+            {t(`term.runtimeProfile.${defaultRuntimeProfile ?? 'lean'}.desc`)}
           </span>
         </div>
       </SettingsSection>
@@ -309,7 +331,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         <label className={styles.checkboxCard}>
           <input
             type="checkbox"
-            checked={preferences.claudeFullscreen ?? false}
+            checked={claudeFullscreen ?? false}
             onChange={(e) => setPreferences({ claudeFullscreen: e.target.checked })}
           />
           <span>{t('prefs.claudeFullscreenEnable')}</span>
@@ -330,23 +352,13 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         description={t('prefs.cliPathsDesc')}
       >
         <div className={styles.agentList}>
-          {[
-            ...AGENTS.filter((agent) => !isShellAgentType(agent.id)),
-            ...preferences.customAgents.map((custom) => ({
-              id: custom.id as AgentType,
-              label: custom.label || agentLabel(custom.id),
-            })),
-          ].map((agent) => {
+          {cliAgents.map((agent) => {
             const override = cliPaths[agent.id]
             const mismatch = override ? !cliPathMatchesAgent(agent.id, override) : false
             return (
               <div key={agent.id} className={styles.cliPathRow}>
                 <span className={styles.agentIcon}>
-                  <AgentIcon
-                    type={agent.id}
-                    size={20}
-                    theme={preferences.terminalTheme ?? preferences.uiTheme}
-                  />
+                  <AgentIcon type={agent.id} size={20} theme={terminalTheme ?? uiTheme} />
                 </span>
                 <span className={styles.agentCopy}>
                   <strong>{agent.label}</strong>
@@ -381,14 +393,14 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         <div className={styles.segmented}>
           <button
             type="button"
-            className={preferences.notifyOnLimitReset ? styles.segmentActive : undefined}
+            className={notifyOnLimitReset ? styles.segmentActive : undefined}
             onClick={() => setPreferences({ notifyOnLimitReset: true })}
           >
             {t('prefs.limitResetNotifyOn')}
           </button>
           <button
             type="button"
-            className={!preferences.notifyOnLimitReset ? styles.segmentActive : undefined}
+            className={!notifyOnLimitReset ? styles.segmentActive : undefined}
             onClick={() => setPreferences({ notifyOnLimitReset: false })}
           >
             {t('prefs.limitResetNotifyOff')}
@@ -404,12 +416,8 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         <div className={styles.segmented}>
           <button
             type="button"
-            className={
-              preferences.experimentalAgentPermissionMode === 'ask'
-                ? styles.segmentActive
-                : undefined
-            }
-            aria-pressed={preferences.experimentalAgentPermissionMode === 'ask'}
+            className={experimentalAgentPermissionMode === 'ask' ? styles.segmentActive : undefined}
+            aria-pressed={experimentalAgentPermissionMode === 'ask'}
             onClick={() => setPreferences({ experimentalAgentPermissionMode: 'ask' })}
           >
             {t('prefs.experimentalPermissionsAsk')}
@@ -417,18 +425,16 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
           <button
             type="button"
             className={
-              preferences.experimentalAgentPermissionMode === 'bypass'
-                ? styles.segmentActive
-                : undefined
+              experimentalAgentPermissionMode === 'bypass' ? styles.segmentActive : undefined
             }
-            aria-pressed={preferences.experimentalAgentPermissionMode === 'bypass'}
+            aria-pressed={experimentalAgentPermissionMode === 'bypass'}
             onClick={() => setPreferences({ experimentalAgentPermissionMode: 'bypass' })}
           >
             {t('prefs.experimentalPermissionsBypass')}
           </button>
         </div>
         <p className={styles.resourceHint}>
-          {preferences.experimentalAgentPermissionMode === 'bypass'
+          {experimentalAgentPermissionMode === 'bypass'
             ? t('prefs.experimentalPermissionsBypassHint')
             : t('prefs.experimentalPermissionsAskHint')}
         </p>

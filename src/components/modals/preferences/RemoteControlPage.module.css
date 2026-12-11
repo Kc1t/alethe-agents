@@ -20,7 +20,7 @@
   flex: 0 0 30px;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   color: var(--accent);
   background: var(--accent-faint);
 }
@@ -63,7 +63,7 @@
 .deviceList {
   display: grid;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 .deviceCopy {
   min-width: 0;
@@ -83,10 +83,11 @@
   color: var(--fg-muted);
   font-size: 11px;
   line-height: 1.45;
+  margin-top: 0;
 }
 .pairingCredentials {
-  max-width: 280px;
-  margin-top: 10px;
+  max-width: 100%;
+  margin-top: 0;
 }
 .tutorialList {
   margin: 0;
@@ -115,4 +116,16 @@
   .device button {
     margin-left: 40px;
   }
+}
+
+.statusCard,
+.device {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.statusCard > button,
+.device > button {
+  margin-inline-start: auto;
+  max-width: 100%;
 }

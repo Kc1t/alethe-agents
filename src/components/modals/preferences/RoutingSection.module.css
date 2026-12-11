@@ -1,14 +1,13 @@
 .presets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px;
   margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin: 0;
 }
 
 .globals {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
+  composes: grid from './settingsLayout.module.css';
 }
 
 .advancedToggle {
@@ -29,26 +28,18 @@
 }
 
 .rules {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
+  composes: stack from './settingsLayout.module.css';
 }
 
 .rule {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
+  composes: card from './settingsLayout.module.css';
 }
 
 .ruleHeader {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .ruleHeaderSpacer {
@@ -56,15 +47,14 @@
 }
 
 .ruleGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  composes: field from './settingsLayout.module.css';
 }
 
 .chipRow {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: flex-start;
 }
 
 .chip {
@@ -94,15 +84,16 @@
 
 .gate {
   display: grid;
-  grid-template-columns: minmax(96px, 1fr) minmax(96px, 1fr) 80px 28px;
   gap: 8px;
   align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .warning {
   margin: 0;
   font-size: 11px;
   color: var(--status-waiting);
+  overflow-wrap: anywhere;
 }
 
 .switch {
@@ -156,4 +147,12 @@
 :global([data-visual-style='clean']) .chipActive {
   border-color: var(--border-strong);
   background: var(--clean-active-bg);
+}
+.gate > button {
+  justify-self: end;
+}
+.ruleHeader > div {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
 }

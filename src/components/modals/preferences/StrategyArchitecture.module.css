@@ -2,8 +2,11 @@
   grid-column: 1 / -1;
   padding: 16px;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-elevated);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .heading {
@@ -24,22 +27,25 @@
 
 .diagram {
   display: flex;
-  align-items: center;
   gap: 8px;
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding: 18px 0 8px;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .node {
   display: flex;
-  flex: 0 0 126px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
   min-height: 54px;
   flex-direction: column;
   justify-content: center;
   gap: 5px;
   padding: 9px 11px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px 10px 7px 9px;
+  border-radius: var(--radius-md);
   background: var(--bg);
   color: var(--fg);
   font-size: 12px;
@@ -84,23 +90,26 @@
   align-items: center;
   color: var(--fg-muted);
   font-size: 10px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  flex-basis: auto;
 }
 
 .arrow svg {
-  width: 72px;
+  width: 28px;
   height: 28px;
   stroke: var(--fg-muted);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transform: rotate(90deg);
 }
 
 .route {
   display: flex;
   align-items: center;
   gap: 8px;
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding-top: 10px;
   border-top: 1px solid var(--border-soft);
   font-size: 11px;
@@ -114,4 +123,20 @@
 .note {
   margin: 12px 0 0;
   font-size: 11px;
+}
+.heading,
+.workerName,
+.route {
+  flex-wrap: wrap;
+}
+.workers,
+.sequentialWorkers,
+.workerStep {
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+}
+.route .arrow svg {
+  width: 72px;
+  transform: none;
 }

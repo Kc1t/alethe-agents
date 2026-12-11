@@ -1,7 +1,5 @@
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  composes: stack from './settingsLayout.module.css';
 }
 
 .empty {
@@ -12,13 +10,13 @@
 
 .row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
   background: var(--bg-sunken);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .row:hover {
@@ -31,7 +29,7 @@
   display: grid;
   place-items: center;
   background: var(--panel);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 
 .copy {
@@ -55,9 +53,10 @@
 }
 
 .actions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   align-items: center;
-  gap: 8px;
+  grid-column: 1 / -1;
 }
 
 .actions input {
@@ -66,35 +65,12 @@
   accent-color: var(--accent);
 }
 
-.actions button {
-  height: 28px;
-  padding: 0 10px;
-  color: var(--fg-muted);
-  background: var(--panel);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  font-size: 11px;
-}
-
-.actions button:hover {
-  color: var(--fg);
-  border-color: var(--border-strong);
-}
-
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  composes: card from './settingsLayout.module.css';
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  composes: field from './settingsLayout.module.css';
 }
 
 .field > span {
@@ -103,27 +79,12 @@
 }
 
 .field input {
-  height: 32px;
-  padding: 0 10px;
-  color: var(--fg);
-  background: var(--panel);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  font-size: 12px;
-}
-
-.field input:focus {
-  border-color: var(--accent);
-  outline: none;
+  width: 100%;
+  min-width: 0;
 }
 
 .field input:disabled {
   opacity: 0.6;
-}
-
-.form .selectTrigger {
-  background: var(--panel);
-  font-size: 12px;
 }
 
 .accentSwatch {
@@ -148,59 +109,29 @@
 }
 
 .formActions {
-  display: flex;
-  gap: 8px;
-}
-
-.formActions button {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  font-size: 12px;
+  composes: actions from './settingsLayout.module.css';
 }
 
 .primary {
-  color: var(--accent-on);
-  background: var(--accent);
-  border: 1px solid var(--accent);
-}
-
-.primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  composes: btn btnPrimary from '../controls.module.css';
+  align-self: flex-end;
+  max-width: 100%;
 }
 
 .ghost {
-  color: var(--fg-muted);
-  background: transparent;
-  border: 1px solid var(--border-soft);
-}
-
-.ghost:hover {
-  color: var(--fg);
-  border-color: var(--border-strong);
+  composes: btn from '../controls.module.css';
+  align-self: flex-end;
+  max-width: 100%;
 }
 
 .grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  composes: grid from './settingsLayout.module.css';
 }
 
 .addButton {
-  align-self: flex-start;
-  height: 32px;
-  padding: 0 14px;
-  color: var(--fg-muted);
-  background: var(--panel);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  font-size: 12px;
-}
-
-.addButton:hover {
-  color: var(--fg);
-  border-color: var(--border-strong);
+  composes: btn from '../controls.module.css';
+  align-self: flex-end;
+  max-width: 100%;
 }
 
 .iconModes {
@@ -241,7 +172,7 @@
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--border-soft);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 
 .previewBox img {
@@ -251,17 +182,13 @@
 }
 
 .pickButton {
-  align-self: flex-start;
-  height: 32px;
-  padding: 0 14px;
-  color: var(--fg-muted);
-  background: var(--panel);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  font-size: 12px;
+  composes: btn from '../controls.module.css';
+  align-self: flex-end;
+  max-width: 100%;
 }
 
-.pickButton:hover {
-  color: var(--fg);
-  border-color: var(--border-strong);
+.copy strong,
+.hint,
+.error {
+  overflow-wrap: anywhere;
 }

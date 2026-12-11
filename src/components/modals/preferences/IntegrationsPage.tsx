@@ -103,7 +103,11 @@ function TerminalCommandSection() {
 
 export function IntegrationsPage() {
   const t = useT()
-  const preferences = useProjectsStore((state) => state.preferences)
+  const spotifyClientId = useProjectsStore((state) => state.preferences.spotifyClientId)
+  const spotifyClientSecret = useProjectsStore((state) => state.preferences.spotifyClientSecret)
+  const discordRichPresenceEnabled = useProjectsStore(
+    (state) => state.preferences.discordRichPresenceEnabled,
+  )
   const setPreferences = useProjectsStore((state) => state.setPreferences)
   return (
     <>
@@ -125,7 +129,7 @@ export function IntegrationsPage() {
             <span>{t('prefs.spotifyClientId')}</span>
             <input
               className={controls.input}
-              value={preferences.spotifyClientId}
+              value={spotifyClientId}
               onChange={(event) => setPreferences({ spotifyClientId: event.target.value })}
               spellCheck={false}
             />
@@ -135,7 +139,7 @@ export function IntegrationsPage() {
             <input
               className={controls.input}
               type="password"
-              value={preferences.spotifyClientSecret}
+              value={spotifyClientSecret}
               onChange={(event) => setPreferences({ spotifyClientSecret: event.target.value })}
               spellCheck={false}
             />
@@ -158,14 +162,14 @@ export function IntegrationsPage() {
         <div className={styles.segmented}>
           <button
             type="button"
-            className={preferences.discordRichPresenceEnabled ? styles.segmentActive : undefined}
+            className={discordRichPresenceEnabled ? styles.segmentActive : undefined}
             onClick={() => setPreferences({ discordRichPresenceEnabled: true })}
           >
             {t('prefs.discordPresenceEnabled')}
           </button>
           <button
             type="button"
-            className={!preferences.discordRichPresenceEnabled ? styles.segmentActive : undefined}
+            className={!discordRichPresenceEnabled ? styles.segmentActive : undefined}
             onClick={() => setPreferences({ discordRichPresenceEnabled: false })}
           >
             {t('prefs.discordPresenceDisabled')}

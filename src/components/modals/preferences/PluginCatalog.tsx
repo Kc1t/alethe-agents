@@ -38,6 +38,10 @@ export function PluginCatalog() {
   const [source, setSource] = useState<PluginMarketSource>('all')
   const [sort, setSort] = useState<PluginMarketSort>('relevance')
   const [selected, setSelected] = useState<CatalogPlugin | null>(null)
+  const installedById = useMemo(
+    () => new Map(installed.map((entry) => [entry.manifest.id, entry])),
+    [installed],
+  )
   const filtered = useMemo(() => {
     const catalogIds = new Set((entries ?? []).map((entry) => entry.id))
     const rows = mergePluginMarket(installed, entries ?? []).filter((row) => catalogIds.has(row.id))
@@ -136,7 +140,7 @@ export function PluginCatalog() {
       ) : (
         <div className={styles.list}>
           {filtered.map((plugin) => {
-            const local = installed.find((entry) => entry.manifest.id === plugin.id)
+            const local = installedById.get(plugin.id)
             const alreadyInstalled = local !== undefined
             const outdated =
               local !== undefined &&

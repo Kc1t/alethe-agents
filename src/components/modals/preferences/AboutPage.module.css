@@ -1,7 +1,5 @@
 .stack {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  composes: stack from './settingsLayout.module.css';
 }
 
 .identity {
@@ -21,13 +19,7 @@
 }
 
 .creatorCard {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  composes: row from './settingsLayout.module.css';
 }
 
 .creatorPhoto {
@@ -63,9 +55,9 @@
 }
 
 .linkRow {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
-  gap: 8px;
 }
 
 .linkRow svg {
@@ -96,11 +88,7 @@
 }
 
 .releaseRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
+  composes: row from './settingsLayout.module.css';
 }
 
 .releaseMeta {
@@ -108,6 +96,7 @@
   align-items: baseline;
   gap: 10px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
 .releaseVersion {
@@ -150,10 +139,10 @@
 }
 
 .confirmActions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
 }
 
 .infoList {
@@ -164,12 +153,8 @@
 }
 
 .infoRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  background: var(--bg-sunken);
+  composes: row from './settingsLayout.module.css';
+
   font-size: 12px;
 }
 
@@ -184,4 +169,16 @@
 .infoRow dd {
   margin: 0;
   min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.creatorCopy,
+.releaseMeta {
+  overflow-wrap: anywhere;
+}
+.infoRow button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: end;
 }

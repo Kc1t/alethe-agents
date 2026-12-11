@@ -20,6 +20,13 @@ type Props = {
   lightTheme: boolean
 }
 
+const PROVIDER_NAMES: Record<OrchestrationSkillProvider, string> = {
+  codex: 'Codex',
+  claude: 'Claude Code',
+  agy: 'Agy / Antigravity',
+  kimi: 'Kimi Code',
+}
+
 const WORKERS: Record<OrchestrationStrategy, number> = {
   auto: 1,
   economy: 1,
@@ -75,12 +82,7 @@ export function StrategyArchitecture({
   lightTheme,
 }: Props) {
   const t = useT()
-  const names: Record<OrchestrationSkillProvider, string> = {
-    codex: 'Codex',
-    claude: 'Claude Code',
-    agy: 'Agy / Antigravity',
-    kimi: 'Kimi Code',
-  }
+
   const workerCount = WORKERS[strategy]
 
   return (
@@ -105,7 +107,7 @@ export function StrategyArchitecture({
                 <span className={styles.workerName}>
                   <ProviderMark provider={provider} lightTheme={lightTheme} />
                   <strong>
-                    {provider ? names[provider] : t('prefs.strategyDiagramAutomaticCli')}
+                    {provider ? PROVIDER_NAMES[provider] : t('prefs.strategyDiagramAutomaticCli')}
                   </strong>
                 </span>
                 <small>

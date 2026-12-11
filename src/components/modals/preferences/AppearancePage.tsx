@@ -1,4 +1,5 @@
 import { Check, Minus, Pause, Plus, RotateCcw, Waves } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { useT } from '../../../lib/i18n'
 import { sidebarTabContributions, sidebarTabLabel, useContributions } from '../../../lib/plugins'
@@ -10,16 +11,59 @@ import { Dropdown } from '../../ui/Dropdown'
 import controls from '../controls.module.css'
 import styles from '../PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
+import layout from './settingsLayout.module.css'
 
 export function AppearancePage() {
   const t = useT()
   const themeOptions = useThemeOptions()
   const contributedViews = useContributions(sidebarTabContributions)
-  const preferences = useProjectsStore((state) => state.preferences)
+  const currentVisualStyle = useProjectsStore((state) => state.preferences.visualStyle)
+  const currentSidebarLayout = useProjectsStore((state) => state.preferences.sidebarLayout)
+  const currentMotionPreference = useProjectsStore((state) => state.preferences.motionPreference)
+  const uiTheme = useProjectsStore((state) => state.preferences.uiTheme)
+  const appIconTheme = useProjectsStore((state) => state.preferences.appIconTheme)
+  const terminalTheme = useProjectsStore((state) => state.preferences.terminalTheme)
+  const uiZoom = useProjectsStore((state) => state.preferences.uiZoom)
+  const topbarStyle = useProjectsStore((state) => state.preferences.topbarStyle)
+  const viewPlacements = useProjectsStore((state) => state.preferences.viewPlacements)
+  const windowOpacity = useProjectsStore((state) => state.preferences.windowOpacity)
   const setUiTheme = useProjectsStore((state) => state.setUiTheme)
   const setTerminalTheme = useProjectsStore((state) => state.setTerminalTheme)
   const setUiZoom = useProjectsStore((state) => state.setUiZoom)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
+  const terminalThemeOptions = useMemo(
+    () => [
+      { value: '', label: t('common.followUi') },
+      ...themeOptions.map((theme) => ({
+        value: theme.id,
+        label: (
+          <span className={controls.iconLabel}>
+            <span className={styles.selectSwatches} aria-hidden>
+              {theme.colors.map((color) => (
+                <span key={color} style={{ background: color }} />
+              ))}
+            </span>
+            {themeLabel(t, theme.id)}
+          </span>
+        ),
+      })),
+    ],
+    [t, themeOptions],
+  )
+  const topbarOptions = useMemo(
+    () => [
+      { value: 'classic', label: t('prefs.topbarStyleClassic') },
+      { value: 'three-areas', label: t('prefs.topbarStyleThreeAreas') },
+    ],
+    [t],
+  )
+  const placementOptions = useMemo(
+    () => [
+      { value: 'left', label: t('prefs.viewPlacementLeft') },
+      { value: 'right', label: t('prefs.viewPlacementRight') },
+    ],
+    [t],
+  )
   return (
     <>
       <SettingsSection
@@ -29,7 +73,7 @@ export function AppearancePage() {
       >
         <div className={styles.visualStyleGrid}>
           {(['normal', 'clean'] as VisualStyle[]).map((visualStyle) => {
-            const active = (preferences.visualStyle ?? 'normal') === visualStyle
+            const active = (currentVisualStyle ?? 'normal') === visualStyle
             return (
               <button
                 key={visualStyle}
@@ -87,7 +131,7 @@ export function AppearancePage() {
       >
         <div className={styles.visualStyleGrid}>
           {(['sessions', 'minimal'] as const).map((sidebarLayout) => {
-            const active = (preferences.sidebarLayout ?? 'sessions') === sidebarLayout
+            const active = (currentSidebarLayout ?? 'sessions') === sidebarLayout
             const sessions = sidebarLayout === 'sessions'
             return (
               <button
@@ -136,7 +180,7 @@ export function AppearancePage() {
       <SettingsSection id="motion" title={t('prefs.motion')} description={t('prefs.motionDesc')}>
         <div className={styles.visualStyleGrid}>
           {(['animated', 'reduced'] as MotionPreference[]).map((motionPreference) => {
-            const active = preferences.motionPreference === motionPreference
+            const active = currentMotionPreference === motionPreference
             return (
               <button
                 key={motionPreference}
@@ -190,7 +234,7 @@ export function AppearancePage() {
       >
         <div className={styles.themeGrid}>
           {themeOptions.map((theme) => {
-            const active = preferences.uiTheme === theme.id
+            const active = uiTheme === theme.id
             return (
               <button
                 key={theme.id}
@@ -221,7 +265,7 @@ export function AppearancePage() {
       >
         <div className={styles.appIconGrid}>
           {APP_ICON_OPTIONS.map((icon) => {
-            const active = preferences.appIconTheme === icon.id
+            const active = appIconTheme === icon.id
             return (
               <button
                 key={icon.id}
@@ -252,28 +296,11 @@ export function AppearancePage() {
         description={t('prefs.terminalThemeDesc')}
       >
         <Dropdown
-          rootClassName={styles.select}
-          value={preferences.terminalTheme ?? ''}
-          onChange={(value) =>
-            setTerminalTheme(value ? (value as typeof preferences.uiTheme) : null)
-          }
+          rootClassName={layout.control}
+          value={terminalTheme ?? ''}
+          onChange={(value) => setTerminalTheme(value ? (value as typeof uiTheme) : null)}
           ariaLabel={t('prefs.terminalTheme')}
-          options={[
-            { value: '', label: t('common.followUi') },
-            ...themeOptions.map((theme) => ({
-              value: theme.id,
-              label: (
-                <span className={controls.iconLabel}>
-                  <span className={styles.selectSwatches} aria-hidden>
-                    {theme.colors.map((color) => (
-                      <span key={color} style={{ background: color }} />
-                    ))}
-                  </span>
-                  {themeLabel(t, theme.id)}
-                </span>
-              ),
-            })),
-          ]}
+          options={terminalThemeOptions}
         />
       </SettingsSection>
 
@@ -281,17 +308,17 @@ export function AppearancePage() {
         <div className={styles.zoomControl}>
           <button
             type="button"
-            onClick={() => setUiZoom(preferences.uiZoom - UI_ZOOM_LIMITS.step)}
-            disabled={preferences.uiZoom <= UI_ZOOM_LIMITS.min}
+            onClick={() => setUiZoom(uiZoom - UI_ZOOM_LIMITS.step)}
+            disabled={uiZoom <= UI_ZOOM_LIMITS.min}
             aria-label={t('prefs.zoomDecrease')}
           >
             <Minus size={15} />
           </button>
-          <strong>{Math.round(preferences.uiZoom * 100)}%</strong>
+          <strong>{Math.round(uiZoom * 100)}%</strong>
           <button
             type="button"
-            onClick={() => setUiZoom(preferences.uiZoom + UI_ZOOM_LIMITS.step)}
-            disabled={preferences.uiZoom >= UI_ZOOM_LIMITS.max}
+            onClick={() => setUiZoom(uiZoom + UI_ZOOM_LIMITS.step)}
+            disabled={uiZoom >= UI_ZOOM_LIMITS.max}
             aria-label={t('prefs.zoomIncrease')}
           >
             <Plus size={15} />
@@ -299,7 +326,7 @@ export function AppearancePage() {
           <button
             type="button"
             onClick={() => setUiZoom(1)}
-            disabled={preferences.uiZoom === 1}
+            disabled={uiZoom === 1}
             aria-label={t('prefs.zoomReset')}
           >
             <RotateCcw size={15} />
@@ -313,14 +340,11 @@ export function AppearancePage() {
         description={t('prefs.topbarStyleDesc')}
       >
         <Dropdown
-          rootClassName={styles.select}
-          value={preferences.topbarStyle}
+          rootClassName={layout.control}
+          value={topbarStyle}
           onChange={(value) => setPreferences({ topbarStyle: value as 'classic' | 'three-areas' })}
           ariaLabel={t('prefs.topbarStyle')}
-          options={[
-            { value: 'classic', label: t('prefs.topbarStyleClassic') },
-            { value: 'three-areas', label: t('prefs.topbarStyleThreeAreas') },
-          ]}
+          options={topbarOptions}
         />
       </SettingsSection>
 
@@ -338,21 +362,18 @@ export function AppearancePage() {
               <div key={view.id} className={styles.viewPlacementRow}>
                 <span>{label}</span>
                 <Dropdown
-                  rootClassName={styles.selectInline}
-                  value={preferences.viewPlacements[view.id] ?? view.side}
+                  rootClassName={layout.control}
+                  value={viewPlacements[view.id] ?? view.side}
                   onChange={(value) =>
                     setPreferences({
                       viewPlacements: {
-                        ...preferences.viewPlacements,
+                        ...viewPlacements,
                         [view.id]: value as 'left' | 'right',
                       },
                     })
                   }
                   ariaLabel={label}
-                  options={[
-                    { value: 'left', label: t('prefs.viewPlacementLeft') },
-                    { value: 'right', label: t('prefs.viewPlacementRight') },
-                  ]}
+                  options={placementOptions}
                 />
               </div>
             )
@@ -371,17 +392,17 @@ export function AppearancePage() {
             min="60"
             max="100"
             step="5"
-            value={Math.round(preferences.windowOpacity * 100)}
+            value={Math.round(windowOpacity * 100)}
             onChange={(event) =>
               setPreferences({ windowOpacity: Number(event.target.value) / 100 })
             }
             aria-label={t('prefs.windowOpacity')}
           />
-          <strong>{Math.round(preferences.windowOpacity * 100)}%</strong>
+          <strong>{Math.round(windowOpacity * 100)}%</strong>
           <button
             type="button"
             onClick={() => setPreferences({ windowOpacity: 1 })}
-            disabled={preferences.windowOpacity === 1}
+            disabled={windowOpacity === 1}
             aria-label={t('prefs.opacityReset')}
           >
             <RotateCcw size={15} />

@@ -5,10 +5,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { settingsContributions } from '../../lib/plugins'
+import { writeScopedStorage } from '../../lib/storageNamespace'
 import { orchestratorPlaybooks, orchestratorSavePlaybooks } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
 import { PreferencesModal } from './PreferencesModal'
-import { writeScopedStorage } from '../../lib/storageNamespace'
 
 vi.mock('../../lib/tauri', async (original) => ({
   ...(await original<typeof import('../../lib/tauri')>()),
@@ -68,7 +68,11 @@ const openPlaybooks = async () => {
   useUiStore.getState().openModal_('preferences')
   render(<PreferencesModal />)
   fireEvent.click(screen.getByText('Playbooks'))
-  return screen.findByRole('application', { name: 'Flow of the selected playbook' })
+  return screen.findByRole(
+    'application',
+    { name: 'Flow of the selected playbook' },
+    { timeout: 10_000 },
+  )
 }
 
 vi.mock('./preferences/voice/VoicePage', () => ({
@@ -80,10 +84,7 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
     useUiStore.getState().openModal_('preferences', { category: 'voice' })
     render(<PreferencesModal />)
     expect(screen.getByTestId('voice-page')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Voice Manage cloud/ })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    expect(screen.getByRole('button', { name: /^Voice$/ })).toHaveAttribute('aria-current', 'page')
   })
 
   it('hides Voice when no installed plugin uses voice', () => {
@@ -91,7 +92,7 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
     useUiStore.getState().openModal_('preferences', { category: 'voice' })
     render(<PreferencesModal />)
     expect(screen.queryByTestId('voice-page')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Voice Manage cloud/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Voice$/ })).not.toBeInTheDocument()
   })
 
   it('finds Voice resource settings through Preferences search', () => {
@@ -183,7 +184,7 @@ describe('contributed Voice preferences', () => {
           .compareDocumentPosition(screen.getByText('Voice plugin settings')) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
-      fireEvent.click(screen.getByText('Integrations', { selector: 'strong' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Integrations', exact: true }))
       expect(screen.getByText('Integration plugin settings')).toBeInTheDocument()
       expect(screen.queryByText('Voice plugin settings')).not.toBeInTheDocument()
       fireEvent.change(screen.getByPlaceholderText('Search settings'), {

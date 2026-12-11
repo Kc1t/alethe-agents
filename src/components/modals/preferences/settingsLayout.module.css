@@ -1,0 +1,67 @@
+.stack {
+  composes: optionList from '../PreferencesModal.module.css';
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  composes: optionList from '../PreferencesModal.module.css';
+  min-width: 0;
+  max-width: 100%;
+}
+
+.row {
+  composes: optionRow from '../PreferencesModal.module.css';
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.card {
+  composes: row;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.actions {
+  composes: cliActions from '../PreferencesModal.module.css';
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.field {
+  composes: field from '../controls.module.css';
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.field > input,
+.field > textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.grid {
+  composes: optionList from '../PreferencesModal.module.css';
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  min-width: 0;
+}
+
+.control {
+  composes: select from '../PreferencesModal.module.css';
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.copy {
+  composes: optionCopy from '../PreferencesModal.module.css';
+  overflow-wrap: anywhere;
+}

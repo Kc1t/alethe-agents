@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { nanoid } from 'nanoid'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { agentLabel } from '../../../lib/agentProviders'
 import { useT } from '../../../lib/i18n'
@@ -26,6 +26,7 @@ import { Dropdown } from '../../ui/Dropdown'
 import controls from '../controls.module.css'
 import { SettingsSection } from './primitives'
 import styles from './RoutingSection.module.css'
+import layout from './settingsLayout.module.css'
 
 const PRESET_LABEL: Record<Exclude<RoutingPresetId, 'custom'>, MessageKey> = {
   economy: 'prefs.routingPresetEconomy',
@@ -93,7 +94,7 @@ function roleOption(name: string, roles: readonly OrchestrationRole[]) {
   )
 }
 
-/** A whole percent within [min, max], or undefined when the input is empty or out of range. */
+// A whole percent within [min, max], or undefined when the input is empty or out of range.
 function percentFrom(raw: string, min: number, max: number): number | undefined {
   if (raw.trim() === '') return undefined
   const value = Number(raw)
@@ -111,7 +112,10 @@ export function RoutingSection() {
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const routing = settings.routing
-  const roleNames = [...new Set(settings.roles.map((role) => role.name))]
+  const roleNames = useMemo(
+    () => [...new Set(settings.roles.map((role) => role.name))],
+    [settings.roles],
+  )
 
   const saveRouting = (patch: Partial<RoutingSettings>) =>
     setPreferences({ orchestration: { ...settings, routing: { ...routing, ...patch } } })
@@ -195,7 +199,7 @@ export function RoutingSection() {
       </div>
 
       <div className={styles.globals}>
-        <label className={controls.field}>
+        <label className={layout.field}>
           <span className={controls.label}>{t('prefs.routingCriticalThreshold')}</span>
           <input
             className={controls.input}
@@ -211,7 +215,7 @@ export function RoutingSection() {
           />
           <span className={controls.hint}>{t('prefs.routingCriticalThresholdHint')}</span>
         </label>
-        <div className={controls.field}>
+        <div className={layout.field}>
           <span className={controls.label}>{t('prefs.routingAllowOpusOnDeep')}</span>
           <button
             type="button"
@@ -223,7 +227,7 @@ export function RoutingSection() {
           />
           <span className={controls.hint}>{t('prefs.routingAllowOpusOnDeepHint')}</span>
         </div>
-        <div className={controls.field}>
+        <div className={layout.field}>
           <span className={controls.label}>{t('prefs.routingOnBothCritical')}</span>
           <Dropdown
             value={routing.onBothCritical}

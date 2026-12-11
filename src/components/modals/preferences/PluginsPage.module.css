@@ -1,14 +1,9 @@
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  composes: list from './settingsLayout.module.css';
 }
 
 .row {
-  padding: 12px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
+  composes: card from './settingsLayout.module.css';
 }
 
 .rowHead {
@@ -68,6 +63,8 @@
   font-size: 11px;
   line-height: 1.5;
   color: var(--fg-muted);
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
 }
 
 .error {
@@ -219,15 +216,7 @@
 }
 
 .folderRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
+  composes: row from './settingsLayout.module.css';
 }
 
 .folderCopy {
@@ -251,13 +240,12 @@
 }
 
 .installForm {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  composes: stack from './settingsLayout.module.css';
 }
 
 .installActions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   justify-content: flex-end;
 }
 
@@ -274,6 +262,8 @@
   line-height: 1.5;
   outline: none;
   resize: vertical;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .manifestInput:focus {
@@ -314,18 +304,19 @@
 }
 
 .folderActions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   align-items: center;
-  gap: 8px;
+
   flex-shrink: 0;
 }
 
 .importRow {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   align-items: center;
-  gap: 12px;
+
   flex-wrap: wrap;
-  margin-bottom: 12px;
 }
 
 .importHint {
@@ -346,10 +337,9 @@
 }
 
 .catalogHead {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
 }
 
 .profileLink {
@@ -408,4 +398,24 @@
 
 .catalogSource:hover {
   color: var(--fg);
+}
+
+.rowHead,
+.folderRow {
+  flex-wrap: wrap;
+}
+.identity,
+.folderCopy {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.controls,
+.catalogActions,
+.folderActions {
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+.profileLink,
+.capabilityRaw {
+  overflow-wrap: anywhere;
 }

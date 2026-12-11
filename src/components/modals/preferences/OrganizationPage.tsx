@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import styles from '../PreferencesModal.module.css'
+import { SettingsSection } from './primitives'
 
 export function OrganizationPage() {
   const t = useT()
@@ -19,78 +20,84 @@ export function OrganizationPage() {
   )
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionHeading}>
-        <h2>{t('prefs.archivedGroupsTitle')}</h2>
-        <p>{t('prefs.archivedGroupsDesc')}</p>
-      </div>
-      {groups.length === 0 ? (
-        <div className={styles.emptyState}>{t('prefs.archivedGroupsEmpty')}</div>
-      ) : (
-        <div className={styles.optionList}>
-          {groups.map((group) => (
-            <div key={group.id} className={styles.optionRow}>
-              <div className={styles.optionCopy}>
-                <strong>{group.name}</strong>
-                <span>{t('prefs.archivedGroupProjects', { count: group.projectIds.length })}</span>
+    <>
+      <SettingsSection
+        id="archived-groups"
+        title={t('prefs.archivedGroupsTitle')}
+        description={t('prefs.archivedGroupsDesc')}
+      >
+        {groups.length === 0 ? (
+          <div className={styles.emptyState}>{t('prefs.archivedGroupsEmpty')}</div>
+        ) : (
+          <div className={styles.optionList}>
+            {groups.map((group) => (
+              <div key={group.id} className={styles.optionRow}>
+                <div className={styles.optionCopy}>
+                  <strong>{group.name}</strong>
+                  <span>
+                    {t('prefs.archivedGroupProjects', { count: group.projectIds.length })}
+                  </span>
+                </div>
+                <div className={styles.rowActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => unarchiveGroup(group.id)}
+                  >
+                    <ArchiveRestore size={14} />
+                    {t('prefs.restoreGroup')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconActionDanger}
+                    title={t('prefs.deleteArchivedGroup')}
+                    aria-label={t('prefs.deleteArchivedGroup')}
+                    onClick={() => {
+                      if (
+                        window.confirm(t('prefs.deleteArchivedGroupConfirm', { name: group.name }))
+                      ) {
+                        deleteGroup(group.id, 'unassign')
+                      }
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
-              <div className={styles.rowActions}>
+            ))}
+          </div>
+        )}
+      </SettingsSection>
+      <SettingsSection
+        id="archived-projects"
+        title={t('prefs.archivedProjectsTitle')}
+        description={t('prefs.archivedProjectsDesc')}
+      >
+        {archivedProjects.length === 0 ? (
+          <div className={styles.emptyState}>{t('prefs.archivedProjectsEmpty')}</div>
+        ) : (
+          <div className={styles.optionList}>
+            {archivedProjects.map((project) => (
+              <div key={project.id} className={styles.optionRow}>
+                <div className={styles.optionCopy}>
+                  <strong>{project.name}</strong>
+                  <span>
+                    {t('prefs.archivedProjectTerminals', { count: project.terminals.length })}
+                  </span>
+                </div>
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  onClick={() => unarchiveGroup(group.id)}
+                  onClick={() => unarchiveProject(project.id)}
                 >
-                  <ArchiveRestore size={14} />
-                  {t('prefs.restoreGroup')}
-                </button>
-                <button
-                  type="button"
-                  className={styles.iconActionDanger}
-                  title={t('prefs.deleteArchivedGroup')}
-                  aria-label={t('prefs.deleteArchivedGroup')}
-                  onClick={() => {
-                    if (
-                      window.confirm(t('prefs.deleteArchivedGroupConfirm', { name: group.name }))
-                    ) {
-                      deleteGroup(group.id, 'unassign')
-                    }
-                  }}
-                >
-                  <Trash2 size={14} />
+                  <FolderArchive size={14} />
+                  {t('prefs.restoreProject')}
                 </button>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className={styles.sectionHeading}>
-        <h2>{t('prefs.archivedProjectsTitle')}</h2>
-        <p>{t('prefs.archivedProjectsDesc')}</p>
-      </div>
-      {archivedProjects.length === 0 ? (
-        <div className={styles.emptyState}>{t('prefs.archivedProjectsEmpty')}</div>
-      ) : (
-        <div className={styles.optionList}>
-          {archivedProjects.map((project) => (
-            <div key={project.id} className={styles.optionRow}>
-              <div className={styles.optionCopy}>
-                <strong>{project.name}</strong>
-                <span>
-                  {t('prefs.archivedProjectTerminals', { count: project.terminals.length })}
-                </span>
-              </div>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() => unarchiveProject(project.id)}
-              >
-                <FolderArchive size={14} />
-                {t('prefs.restoreProject')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+            ))}
+          </div>
+        )}
+      </SettingsSection>
+    </>
   )
 }

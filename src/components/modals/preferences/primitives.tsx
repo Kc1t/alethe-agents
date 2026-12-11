@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 import {
   collapsedSections,
@@ -19,16 +19,15 @@ export function SettingsSection({
   id: string
   title: string
   description: string
-  /** Ships folded: for the tall, read-only sections that make a page look like one long block. */
+  // Tall, read-only sections can start folded.
   defaultCollapsed?: boolean
   children: ReactNode
 }) {
-  const stored = useSyncExternalStore(
-    subscribeCollapsedSections,
-    collapsedSections,
-    collapsedSections,
+  const getCollapsed = useCallback(
+    () => isSectionCollapsed(collapsedSections(), id, defaultCollapsed),
+    [id, defaultCollapsed],
   )
-  const collapsed = isSectionCollapsed(stored, id, defaultCollapsed)
+  const collapsed = useSyncExternalStore(subscribeCollapsedSections, getCollapsed, getCollapsed)
   const bodyId = `${id}-body`
   return (
     <section

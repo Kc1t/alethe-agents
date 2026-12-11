@@ -1,7 +1,5 @@
 .toolbar {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 12px;
+  composes: actions from './settingsLayout.module.css';
 }
 
 .runTickButton {
@@ -27,9 +25,8 @@
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  composes: list from './settingsLayout.module.css';
+
   max-height: 220px;
   overflow-y: auto;
 }
@@ -47,13 +44,8 @@
 }
 
 .taskRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-sunken);
+  composes: row from './settingsLayout.module.css';
+
   font-size: 11px;
 }
 
@@ -73,7 +65,7 @@
   font-size: 9px;
   font-weight: 700;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--border);
   color: var(--fg-muted);
 }
@@ -127,8 +119,8 @@
 
 .metricGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
 
 .metricCard {
@@ -248,24 +240,23 @@
 }
 
 .shortcutList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 10px;
+  composes: list from './settingsLayout.module.css';
 }
 
 .shortcut {
   display: grid;
-  grid-template-columns: 1fr auto;
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  min-width: 0;
 }
 
 .shortcutRule {
-  width: 260px;
+  width: 100%;
+  min-width: 0;
 }
 
 .shortcutText {
@@ -288,9 +279,9 @@
 }
 
 .shortcutActions {
+  composes: actions from './settingsLayout.module.css';
   grid-column: 1 / -1;
-  display: flex;
-  gap: 6px;
+
   justify-content: flex-end;
 }
 
@@ -301,19 +292,11 @@
 }
 
 .ruleList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  composes: list from './settingsLayout.module.css';
 }
 
 .ruleSet {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  background: var(--bg-elevated);
+  composes: card from './settingsLayout.module.css';
 }
 
 .ruleText {
@@ -335,9 +318,9 @@
 }
 
 .ruleFoot {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   align-items: center;
-  gap: 6px;
 }
 
 .ruleCount {
@@ -352,8 +335,7 @@
 }
 
 .ruleActions {
-  display: flex;
-  gap: 6px;
+  composes: actions from './settingsLayout.module.css';
 }
 
 .ruleUnavailable {
@@ -362,4 +344,26 @@
   gap: 8px;
   flex-wrap: wrap;
   margin: 4px 0 12px;
+}
+.shortcutText,
+.ruleText {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.metricLabel,
+.taskTitleRow,
+.auditRow,
+.ruleWarn {
+  overflow-wrap: anywhere;
+}
+.taskTitleRow,
+.traceRow,
+.auditRow {
+  flex-wrap: wrap;
+}
+.taskBody,
+.traceBody,
+.auditRow > div {
+  min-width: 0;
 }

@@ -2,9 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.66);
-  backdrop-filter: blur(3px);
-  animation: fadeIn 120ms ease-out;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
 }
 
 .dialog {
@@ -21,17 +19,20 @@
   color: var(--fg);
   background: var(--bg-elevated);
   border: 1px solid var(--border-soft);
-  border-radius: 14px;
-  box-shadow: var(--shadow-lg);
-  animation: pop 140ms ease-out;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: none;
 }
 
 .sidebar {
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 18px 14px;
   background: color-mix(in srgb, var(--bg-sunken) 78%, var(--bg-elevated));
   border-right: 1px solid var(--border-soft);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .profileButton {
@@ -92,6 +93,7 @@
 
 .searchWrap {
   height: 38px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -124,6 +126,13 @@
   color: var(--fg-muted);
 }
 
+.nav,
+.searchResults {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .nav {
   display: flex;
   flex-direction: column;
@@ -139,15 +148,17 @@
 }
 .nav button {
   width: 100%;
-  min-height: 48px;
+  min-height: 32px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   color: var(--fg-muted);
   border-radius: var(--radius-md);
   font-size: 12px;
   text-align: left;
+  flex-shrink: 0;
+  transition: none;
 }
 .nav button:hover {
   color: var(--fg);
@@ -158,29 +169,13 @@
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
-.navCopy {
+.navLabelText {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.navCopy strong {
   overflow: hidden;
   font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.navCopy small {
-  overflow: hidden;
-  color: var(--fg-faint);
-  font-size: 9px;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.nav button.navActive .navCopy small {
-  color: var(--fg-muted);
 }
 
 .searchResults {
@@ -222,14 +217,16 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 .header {
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-soft);
+}
+.headerInner {
   min-height: 80px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  padding: 20px 24px 16px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-soft);
+  padding-block: calc(var(--radius-md) * 2);
 }
 .header h1 {
   margin: 0;
@@ -259,16 +256,27 @@
 
 .content {
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
-  scroll-behavior: smooth;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
 }
-.contentInner {
+.headerInner,
+.contentInner,
+.contentFillInner {
+  box-sizing: border-box;
   width: 100%;
-  max-width: none;
+  min-width: 0;
+  max-width: 960px;
   margin: 0;
-  padding: 28px 34px 52px;
+  padding-inline: calc(var(--radius-md) * 3);
+}
+.contentInner,
+.contentFillInner {
+  padding-block: calc(var(--radius-md) * 2) calc(var(--radius-md) * 3);
 }
 .contentFill {
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -276,16 +284,15 @@
   height: 100%;
 }
 .section {
-  padding: 0 0 24px;
+  min-width: 0;
+  padding: 0;
   outline: none;
   scroll-margin-top: 24px;
 }
 .section + .section {
-  padding: 24px 0;
+  margin-top: calc(var(--radius-md) * 3);
+  padding-top: calc(var(--radius-md) * 3);
   border-top: 1px solid var(--border-soft);
-}
-.section:last-child {
-  padding-bottom: 24px;
 }
 .section:focus .sectionHeading h2 {
   color: var(--accent);
@@ -326,7 +333,7 @@
   transform: rotate(-45deg);
 }
 .sectionHeading {
-  margin-bottom: 18px;
+  margin-bottom: calc(var(--radius-md) * 2);
 }
 .section[data-collapsed] .sectionHeading {
   margin-bottom: 0;
@@ -344,7 +351,9 @@
   line-height: 1.5;
 }
 .sectionBody {
+  min-width: 0;
   width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .profileEditor {
@@ -434,7 +443,9 @@
 }
 
 .optionRow {
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -446,6 +457,7 @@
 
 .optionCopy {
   min-width: 0;
+  flex: 1 1 50%;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -685,7 +697,7 @@
 .swatches span {
   width: 25px;
   height: 17px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--border-soft);
   border-radius: 4px;
 }
 .themeName {
@@ -727,7 +739,7 @@
 .opacityControl {
   width: min(420px, 100%);
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) 56px 40px;
+  grid-template-columns: minmax(0, 1fr) 56px 40px;
   align-items: center;
   gap: 10px;
 }
@@ -857,7 +869,7 @@
 }
 
 .selectInline {
-  width: 200px;
+  width: min(200px, 100%);
   flex-shrink: 0;
 }
 
@@ -875,6 +887,8 @@
 
 .segmented {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   padding: 3px;
   background: var(--bg-sunken);
   border: 1px solid var(--border-soft);
@@ -894,7 +908,7 @@
 .segmented button.segmentActive {
   color: var(--fg);
   background: var(--panel);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-sm);
 }
 
 .resourceControls {
@@ -933,10 +947,6 @@
   .themeGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .contentInner {
-    width: 100%;
-    padding-inline: 24px;
-  }
   .profileButton {
     grid-template-columns: 34px minmax(0, 1fr);
   }
@@ -949,22 +959,22 @@
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
+@media (max-width: 640px) {
+  .dialog {
+    width: calc(100vw - var(--radius-md) * 2);
+    height: calc(100vh - var(--radius-md) * 2);
+    grid-template-columns: 160px minmax(0, 1fr);
   }
-  to {
-    opacity: 1;
+  .headerInner,
+  .contentInner,
+  .contentFillInner {
+    padding-inline: var(--radius-md);
   }
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -48%) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+  .choiceGrid,
+  .themeGrid,
+  .visualStyleGrid,
+  .profileEditor {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1155,7 +1165,7 @@
 .updateProgressBar {
   height: 100%;
   background: var(--accent);
-  transition: width 0.2s ease;
+  transition: none;
 }
 .updateCheckedNote {
   color: var(--fg-muted);

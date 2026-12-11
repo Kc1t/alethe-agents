@@ -1,17 +1,16 @@
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  composes: list from './settingsLayout.module.css';
 }
 
 .card {
   display: grid;
-  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   gap: 14px;
   padding: 12px;
   background: var(--bg-sunken);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  min-width: 0;
 }
 
 .card:has(iframe) {
@@ -81,6 +80,7 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .copy strong {
@@ -102,20 +102,20 @@
 }
 
 .actions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
+
   padding-top: 10px;
 }
 
 .footer {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
+
   color: var(--fg-faint);
   font-size: 11px;
 }
