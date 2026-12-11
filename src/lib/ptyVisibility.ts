@@ -46,12 +46,6 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
     }
   }
 
-  const canvasId = ui.agentCanvasSession?.ptyId
-  if (canvasId && ui.activeView === 'agentCanvas') {
-    visible.add(canvasId)
-    focused.add(canvasId)
-  }
-
   // The orchestration board's inspector shows a shell's terminal in an overlay, which is no pane of
   // any workspace tab. Without this the loop above never sees it: its PTY would be reported hidden,
   // so it would get no scrollback replay and its output stream would be switched off while the

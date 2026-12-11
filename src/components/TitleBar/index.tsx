@@ -35,7 +35,7 @@ import { useT } from '../../lib/i18n'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { observeClaudeReset, observeCodexReset } from '../../lib/limitResetWatch'
 import { formatUsd, openRouterAlertLevel } from '../../lib/openrouterAlerts'
-import { codexHeadlineWindow, hasCodexWindow, killPty, remoteControlInfo } from '../../lib/tauri'
+import { codexHeadlineWindow, hasCodexWindow, remoteControlInfo } from '../../lib/tauri'
 import { useSidebarViews } from '../../lib/viewPlacement'
 import { usePomodoroStore } from '../../stores/pomodoroStore'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -264,9 +264,6 @@ function PomodoroTitleBarPill() {
 export function TitleBar() {
   const t = useT()
   const toggleMainMenu = useUiStore((s) => s.toggleMainMenu)
-  const activeView = useUiStore((s) => s.activeView)
-  const agentCanvasSession = useUiStore((s) => s.agentCanvasSession)
-  const setAgentCanvasSession = useUiStore((s) => s.setAgentCanvasSession)
   const setActiveView = useUiStore((s) => s.setActiveView)
   const ramMb = useUiStore((s) => s.ramMb)
   const claudeUsage = useUiStore((s) => s.claudeUsage)
@@ -321,16 +318,6 @@ export function TitleBar() {
           { count: remoteConnectedDevices },
         )
       : t('remote.topbarEnabledIdle')
-
-  const closeAgentPlanning = () => {
-    if (!agentCanvasSession) return
-    if (activeView === 'agentCanvas') {
-      window.dispatchEvent(new CustomEvent('alethe:agent-canvas-exit'))
-      return
-    }
-    void killPty(agentCanvasSession.ptyId).catch(() => {})
-    setAgentCanvasSession(null)
-  }
 
   const activeRef = useRef(true)
 
@@ -499,7 +486,7 @@ export function TitleBar() {
           </button>
         ) : null}
       </div>
-      {workspaceTabs.length > 0 || agentCanvasSession ? (
+      {workspaceTabs.length > 0 ? (
         <div
           className={styles.groupTabs}
           role="tablist"
@@ -627,36 +614,6 @@ export function TitleBar() {
               </div>
             )
           })}
-          {agentCanvasSession ? (
-            <div
-              className={`${styles.groupTab} ${activeView === 'agentCanvas' ? styles.groupTabActive : ''}`}
-              title={agentCanvasSession.folder}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'agentCanvas'}
-                className={styles.groupTabMain}
-                onClick={() => setActiveView('agentCanvas')}
-                title={agentCanvasSession.folder}
-              >
-                <Workflow size={14} className={styles.groupTabIconSvg} />
-                <span className={styles.groupTabName}>{t('ui.titlebar.agentPlanning')}</span>
-              </button>
-              <button
-                type="button"
-                className={styles.groupTabClose}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  closeAgentPlanning()
-                }}
-                title={t('ui.titlebar.closeAgentPlanning')}
-                aria-label={t('ui.titlebar.closeAgentPlanning')}
-              >
-                <X size={11} />
-              </button>
-            </div>
-          ) : null}
         </div>
       ) : null}
       <div className={styles.spacer} data-tauri-drag-region />
