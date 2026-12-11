@@ -23,7 +23,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { settingsContributions, useContributions } from '../../lib/plugins'
+import { settingsContributions, useContributions, usePlugins } from '../../lib/plugins'
 import { getProfileImageUrl, getProfileInitial } from '../../lib/profile'
 import { setSectionCollapsed } from '../../lib/settingsSections'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -127,7 +127,11 @@ export function PreferencesModal() {
     go()
   }
 
-  const categories = useMemo<Category[]>(
+  const plugins = usePlugins()
+  const hasVoicePlugin = plugins.some(
+    (entry) => entry.enabled && entry.manifest.capabilities.some((cap) => cap.startsWith('voice')),
+  )
+  const allCategories = useMemo<Category[]>(
     () => [
       {
         id: 'account',
@@ -223,7 +227,12 @@ export function PreferencesModal() {
     [t],
   )
 
-  const searchItems = useMemo<SearchItem[]>(
+  const categories = useMemo(
+    () => (hasVoicePlugin ? allCategories : allCategories.filter((item) => item.id !== 'voice')),
+    [allCategories, hasVoicePlugin],
+  )
+
+  const allSearchItems = useMemo<SearchItem[]>(
     () => [
       {
         category: 'account',
@@ -529,6 +538,12 @@ export function PreferencesModal() {
     setCategory('remoteControl')
   }, [open, modalContext])
 
+  const searchItems = useMemo(
+    () =>
+      hasVoicePlugin ? allSearchItems : allSearchItems.filter((item) => item.category !== 'voice'),
+    [allSearchItems, hasVoicePlugin],
+  )
+
   const results = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase(preferences.language)
     if (!normalized) return []
@@ -747,7 +762,7 @@ export function PreferencesModal() {
                   {category === 'features' ? <FeaturesPage /> : null}
                   {category === 'aiMemory' ? <AiMemoryPage /> : null}
                   {category === 'plugins' ? <PluginsPage /> : null}
-                  {category === 'voice' ? (
+                  {category === 'voice' && hasVoicePlugin ? (
                     <>
                       <VoicePage />
                       <ContributedSettings category="voice" />

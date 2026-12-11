@@ -8,6 +8,7 @@ import { settingsContributions } from '../../lib/plugins'
 import { orchestratorPlaybooks, orchestratorSavePlaybooks } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
 import { PreferencesModal } from './PreferencesModal'
+import { writeScopedStorage } from '../../lib/storageNamespace'
 
 vi.mock('../../lib/tauri', async (original) => ({
   ...(await original<typeof import('../../lib/tauri')>()),
@@ -16,6 +17,24 @@ vi.mock('../../lib/tauri', async (original) => ({
   getClaudeUsage: vi.fn(async () => {
     throw new Error('off')
   }),
+}))
+
+const voicePlugin = vi.hoisted(() => ({ installed: true }))
+
+vi.mock('../../lib/plugins', async (original) => ({
+  ...(await original<typeof import('../../lib/plugins')>()),
+  usePlugins: () =>
+    voicePlugin.installed
+      ? [
+          {
+            manifest: { id: 'test.voice', capabilities: ['voice.speak'] },
+            source: 'local',
+            enabled: true,
+            active: true,
+            error: null,
+          },
+        ]
+      : [],
 }))
 
 const BUNDLED = readFileSync(
@@ -30,6 +49,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  writeScopedStorage('playbooks.mode', 'advanced')
   vi.mocked(orchestratorPlaybooks).mockResolvedValue({ text: BUNDLED, path: PATH, custom: false })
   vi.mocked(orchestratorSavePlaybooks).mockImplementation(async (text) => ({
     text,
@@ -41,6 +61,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   useUiStore.getState().closeModal()
+  voicePlugin.installed = true
 })
 
 const openPlaybooks = async () => {
@@ -63,6 +84,14 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
       'aria-current',
       'page',
     )
+  })
+
+  it('hides Voice when no installed plugin uses voice', () => {
+    voicePlugin.installed = false
+    useUiStore.getState().openModal_('preferences', { category: 'voice' })
+    render(<PreferencesModal />)
+    expect(screen.queryByTestId('voice-page')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Voice Manage cloud/ })).not.toBeInTheDocument()
   })
 
   it('finds Voice resource settings through Preferences search', () => {
