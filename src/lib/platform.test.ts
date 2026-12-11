@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { isWindows, normalizeCwd } from './platform'
+import { isLinux, isWindows, normalizeCwd } from './platform'
 
 function setUserAgent(ua: string) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
@@ -17,6 +17,20 @@ describe('isWindows', () => {
   it('is false on Linux', () => {
     setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36')
     expect(isWindows()).toBe(false)
+  })
+})
+
+describe('isLinux', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('detects Linux from the user agent', () => {
+    setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15')
+    expect(isLinux()).toBe(true)
+  })
+
+  it('is false on Windows', () => {
+    setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+    expect(isLinux()).toBe(false)
   })
 })
 

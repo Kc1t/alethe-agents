@@ -22,6 +22,9 @@ vi.mock('@xterm/addon-webgl', () => ({
   },
 }))
 
+const platform = vi.hoisted(() => ({ linux: false }))
+vi.mock('../../lib/platform', () => ({ isLinux: () => platform.linux }))
+
 import {
   activeWebglTerminalCount,
   createTerminalWebglRenderer,
@@ -42,6 +45,16 @@ describe('terminal WebGL renderer', () => {
   afterEach(() => {
     renderers.splice(0).forEach((renderer) => renderer.dispose())
     addons.length = 0
+    platform.linux = false
+  })
+
+  it('keeps Linux terminals on the DOM renderer', () => {
+    platform.linux = true
+    const terminal = terminalLoading()
+    track(createTerminalWebglRenderer(terminal)).setActive(true)
+
+    expect(terminal.loadAddon).not.toHaveBeenCalled()
+    expect(activeWebglTerminalCount()).toBe(0)
   })
 
   it('attaches WebGL while visible and releases it when hidden', () => {

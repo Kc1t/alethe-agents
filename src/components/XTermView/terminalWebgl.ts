@@ -1,6 +1,8 @@
 import { WebglAddon } from '@xterm/addon-webgl'
 import type { Terminal } from '@xterm/xterm'
 
+import { isLinux } from '../../lib/platform'
+
 export const MAX_WEBGL_TERMINALS = 8
 
 let activeWebglTerminals = 0
@@ -28,6 +30,7 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
 
   const attach = () => {
     if (addon || disposed || activeWebglTerminals >= MAX_WEBGL_TERMINALS) return
+    if (isLinux()) return
     const candidate = new WebglAddon()
     try {
       terminal.loadAddon(candidate)
