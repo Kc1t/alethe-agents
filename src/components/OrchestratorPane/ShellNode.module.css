@@ -13,7 +13,7 @@
   text-align: left;
   color: inherit;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -92,7 +92,7 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 8px;
   background: var(--bg-elevated);
   opacity: 0;
@@ -112,7 +112,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 6px;
   background: transparent;
   color: var(--fg-muted);

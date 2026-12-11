@@ -129,7 +129,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .paneGroupAction {
@@ -194,11 +194,11 @@
   transition: background 0.12s ease;
 }
 .sepH {
-  width: 10px;
+  width: 5px;
   cursor: col-resize;
 }
 .sepV {
-  height: 10px;
+  height: 5px;
   cursor: row-resize;
 }
 
@@ -206,9 +206,9 @@
 .sepV::before {
   content: '';
   position: absolute;
-  background: var(--border-strong);
+  background: color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: 2px;
-  opacity: 0.7;
+  opacity: 0;
   transition:
     opacity 0.12s ease,
     background 0.12s ease;
@@ -304,7 +304,7 @@
   gap: 12px;
   justify-items: center;
   padding: 22px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -355,7 +355,7 @@
   gap: 6px;
   min-height: 32px;
   color: var(--fg-muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   font-size: 11px;
@@ -387,7 +387,7 @@
 .emptyFolderAction,
 .emptySecondaryAction {
   min-height: 34px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   color: var(--fg);
   background: var(--bg-elevated);

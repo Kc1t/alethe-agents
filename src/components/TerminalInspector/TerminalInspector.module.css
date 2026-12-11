@@ -1,7 +1,7 @@
 .inspector {
   flex: 0 0 auto;
   padding: 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   background: color-mix(in srgb, var(--bg-sunken) 88%, var(--panel));
 }
 
@@ -20,7 +20,7 @@
   place-items: center;
   color: var(--fg);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
 }
 
@@ -82,7 +82,7 @@
   overflow: hidden;
   color: var(--fg-muted);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   font: 10px/1.35 var(--font-mono);
   text-overflow: ellipsis;
@@ -107,7 +107,7 @@
   overflow: hidden;
   color: var(--fg-muted);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   font-size: 11px;
   text-align: left;

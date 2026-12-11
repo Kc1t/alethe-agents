@@ -47,7 +47,7 @@
   width: 1px;
   flex: 0 0 1px;
   cursor: ew-resize;
-  background: var(--border);
+  background: color-mix(in srgb, var(--border) 70%, transparent);
   transition:
     background-color 120ms ease,
     opacity 160ms ease,
@@ -148,7 +148,7 @@
   z-index: 1;
   min-width: min(320px, calc(100% - 40px));
   padding: 22px 26px 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   background: var(--surface-modal);
   box-shadow: var(--shadow-lg);

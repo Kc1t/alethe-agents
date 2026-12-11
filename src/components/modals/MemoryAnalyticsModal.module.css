@@ -17,7 +17,7 @@
   grid-template-rows: auto auto;
   gap: 2px 8px;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -57,7 +57,7 @@
 .panel {
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg);
 }
@@ -141,7 +141,7 @@
   position: relative;
   height: 150px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background:
     linear-gradient(to bottom, transparent 24%, var(--border) 25%, transparent 26%),
@@ -251,7 +251,7 @@
 
 .diagnosticItem {
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   color: var(--fg);
@@ -290,7 +290,7 @@
   overflow: hidden;
   border-radius: 4px;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
 }
 
 .barFill {
@@ -301,7 +301,7 @@
 
 .pressureBadge {
   padding: 4px 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 999px;
   background: var(--bg-sunken);
   text-transform: uppercase;
@@ -322,7 +322,7 @@
 }
 .runtimeRow {
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
 }
@@ -361,7 +361,7 @@
   white-space: nowrap;
 }
 .processList {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 .processHead,
 .processRow {
@@ -380,7 +380,7 @@
   font-weight: 650;
 }
 .processRow + .processRow {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 .processRow span:nth-child(2) {
   overflow: hidden;
@@ -390,7 +390,7 @@
 
 .table {
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
 }
 
@@ -400,7 +400,7 @@
   gap: 8px;
   align-items: center;
   padding: 7px 9px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
   color: var(--fg-muted);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -455,7 +455,7 @@
   gap: 10px;
   align-items: center;
   padding: 9px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   color: var(--fg-muted);

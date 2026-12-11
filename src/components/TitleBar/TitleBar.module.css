@@ -4,8 +4,8 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   user-select: none;
   flex-shrink: 0;
   padding: 0 6px;
@@ -172,15 +172,10 @@
 .groupTab:hover {
   background: var(--panel-hover);
   color: var(--fg);
-  transform: translateY(-1px);
 }
 .groupTabActive {
-  background: var(--bg-sunken);
+  background: var(--bg-elevated);
   color: var(--fg);
-  box-shadow:
-    inset 0 0 0 1px var(--border-strong),
-    0 2px 8px rgba(0, 0, 0, 0.25);
-  transform: translateY(-1px);
 }
 
 .groupTabMain {
@@ -313,7 +308,6 @@
 
 .statusGroup {
   padding-left: 8px;
-  border-left: 1px solid var(--border);
 }
 
 .remoteDevicePill {
@@ -356,7 +350,7 @@
   align-items: center;
   height: 22px;
   padding: 2px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 999px;
   background: var(--bg-sunken);
   pointer-events: auto;
@@ -621,7 +615,7 @@
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--fg-muted);
-  background: var(--bg-sunken);
+  background: transparent;
   min-height: 22px;
   padding: 2px 8px;
   border-radius: 8px;
@@ -632,7 +626,7 @@
 }
 .profilePill:hover {
   color: var(--fg);
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 
 .profilePillLabel {
@@ -644,32 +638,32 @@
 .ramPill {
   font-size: 11px;
   font-family: var(--font-mono);
-  color: var(--fg-muted);
-  background: var(--bg-sunken);
+  color: var(--fg-faint);
+  background: transparent;
   min-height: 22px;
   padding: 2px 8px;
   border-radius: 8px;
   margin-right: 0;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: border-color 0.15s ease;
+  transition: color 0.15s ease;
 }
 .ramPill:hover {
   color: var(--fg);
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 .ramPressureLow {
-  border-color: var(--status-waiting);
+  color: var(--status-waiting);
 }
 .ramPressureMedium {
-  border-color: var(--status-working);
+  color: var(--status-working);
 }
 .ramPressureHigh {
-  border-color: var(--status-offline);
+  color: var(--status-offline);
   animation: ramPillPulse 1.5s infinite;
 }
 .ramPressureCritical {
-  border-color: var(--status-offline);
+  color: var(--status-offline);
   background: var(--status-offline-soft);
   animation: ramPillPulse 0.8s infinite;
 }
@@ -690,7 +684,7 @@
   width: 26px;
   height: 22px;
   color: var(--fg-muted);
-  background: var(--bg-sunken);
+  background: transparent;
   border-radius: 8px;
   margin-right: 0;
   cursor: pointer;
@@ -699,7 +693,7 @@
 }
 .syncPill:hover {
   color: var(--fg);
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 
 .windowBtn {
@@ -715,7 +709,6 @@
 .barEnd > .widgets + .windowBtn,
 .barEnd > .rightSidebarBtn + .windowBtn {
   margin-left: 4px;
-  border-left: 1px solid var(--border);
   padding-left: 6px;
   width: 34px;
 }
@@ -756,7 +749,6 @@
   min-width: 0;
   justify-content: flex-end;
   padding: 0 8px;
-  border-left: 1px solid var(--border);
   overflow: hidden;
 }
 

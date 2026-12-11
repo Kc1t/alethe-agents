@@ -31,7 +31,7 @@
 .field textarea {
   width: 100%;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 7px 10px;
   color: var(--fg);
@@ -76,7 +76,7 @@
   display: flex;
   align-self: flex-start;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 3px;
   gap: 2px;
@@ -154,7 +154,7 @@
   flex-direction: column;
   gap: 5px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -199,7 +199,7 @@
 .registryInstall {
   max-width: 100%;
   padding: 4px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--fg-muted);
@@ -221,7 +221,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -273,7 +273,7 @@
   align-items: flex-start;
   gap: 7px;
   padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
   color: var(--fg-muted);
   font-size: 11.5px;
   line-height: 1.45;
@@ -286,7 +286,7 @@
 }
 
 .targetsBlock {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   padding: 10px 12px;
@@ -308,7 +308,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 20px;
   background: var(--bg-sunken);
   font-size: 12px;

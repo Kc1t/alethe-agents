@@ -47,7 +47,7 @@
   padding: 10px;
   color: var(--fg);
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   cursor: pointer;
 }

@@ -22,7 +22,7 @@
   flex: 0 0 58px;
   box-sizing: border-box;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   background: var(--panel);
 }
 
@@ -265,7 +265,7 @@
   box-sizing: border-box;
   padding: 0 8px;
   overflow: hidden;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   background: var(--bg-elevated);
   color: var(--fg-faint);
   font: 8px var(--font-mono);

@@ -21,7 +21,7 @@
   --clean-popover-animation: cleanPopoverIn var(--clean-popover-duration) var(--clean-popover-ease)
     both;
   --clean-modal-radius: 4px;
-  --clean-border: 1px solid var(--border);
+  --clean-border: 1px solid var(--border-soft);
   --clean-hover-bg: var(--panel-hover);
   --clean-active-bg: var(--panel-hover);
   --clean-focus-border: var(--border-strong);

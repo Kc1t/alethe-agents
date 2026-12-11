@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }

@@ -35,7 +35,7 @@
 .search input {
   width: 100%;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 6px 10px 6px 29px;
   color: var(--fg);
@@ -168,7 +168,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 9px 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   font-size: 12px;
@@ -198,7 +198,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   min-width: 0;
@@ -222,7 +222,7 @@
   line-height: 1;
   padding: 3px 6px;
   border-radius: 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   color: var(--fg-faint);
   white-space: nowrap;
 }
@@ -258,7 +258,7 @@
 .envTable {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   overflow: hidden;
 }

@@ -3,14 +3,14 @@
   align-items: center;
   gap: 0.75rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 .heroIcon {
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 12px;
   color: var(--fg-muted);
   background: var(--surface-raised);
@@ -65,7 +65,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.75rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 14px;
   background: var(--surface-raised);
 }
@@ -87,7 +87,7 @@
   align-items: baseline;
   column-gap: 0.5rem;
   padding: 0.8rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 12px;
   background: var(--surface-raised);
 }
@@ -139,7 +139,7 @@
 .step {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 .stepEyebrow {
   display: block;

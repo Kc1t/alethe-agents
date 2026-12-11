@@ -163,7 +163,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg-faint);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 3px;
 }
 
@@ -187,7 +187,7 @@
   min-width: 0;
   overflow: hidden;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 4px;
 }
 
@@ -264,7 +264,7 @@
   overflow-wrap: anywhere;
   color: var(--fg-muted);
   background: var(--bg-sunken);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .spin {

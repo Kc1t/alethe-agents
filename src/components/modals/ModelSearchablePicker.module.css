@@ -10,7 +10,7 @@
   justify-content: space-between;
   gap: 8px;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 8px 12px;
   font-size: 12px;
@@ -60,7 +60,7 @@
   align-items: center;
   gap: 6px;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   padding: 6px 8px;
 }

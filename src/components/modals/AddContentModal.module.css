@@ -19,7 +19,7 @@
   padding: 14px;
   color: var(--fg);
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   text-align: left;
   cursor: pointer;

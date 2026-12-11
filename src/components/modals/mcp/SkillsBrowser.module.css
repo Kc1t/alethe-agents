@@ -41,7 +41,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   min-width: 0;
@@ -124,7 +124,7 @@
   font-size: 10.5px;
   padding: 3px 8px;
   border-radius: 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   color: var(--fg-faint);
 }
 
@@ -160,7 +160,7 @@
 .fields {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -195,7 +195,7 @@
 .tree {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 6px 0;
   max-height: 210px;
@@ -225,7 +225,7 @@ button.treeRow:hover {
 }
 
 .body {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   max-height: 320px;

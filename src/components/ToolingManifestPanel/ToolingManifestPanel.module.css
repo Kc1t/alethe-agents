@@ -28,12 +28,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
 .row + .row {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 .rowMain {
   display: grid;

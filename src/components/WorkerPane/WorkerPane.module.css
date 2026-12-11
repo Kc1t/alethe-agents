@@ -9,7 +9,7 @@
   min-height: 0;
   overflow: auto;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
 }
 
 .head {
@@ -201,7 +201,7 @@
   align-items: center;
   gap: 4px 6px;
   padding: 6px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .jobId {
@@ -225,7 +225,7 @@
   text-overflow: ellipsis;
   color: var(--fg-muted);
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 3px;
 }
 
@@ -294,7 +294,7 @@
   color: inherit;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   cursor: pointer;
 }
 
@@ -325,7 +325,7 @@
   max-height: 36%;
   min-height: 27px;
   overflow: hidden;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .planHead {
@@ -498,7 +498,7 @@
   max-height: 60%;
   min-height: 34px;
   min-width: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .foot[data-expand='true'] {
@@ -592,7 +592,7 @@
   font-size: 11px;
   color: var(--fg-muted);
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 5px;
   cursor: pointer;
   transition:

@@ -1170,3 +1170,7 @@
   --shadow-md: 0 4px 12px rgba(59, 42, 34, 0.14);
   --shadow-lg: 0 12px 32px rgba(59, 42, 34, 0.18);
 }
+
+:root {
+  --border-soft: color-mix(in srgb, var(--border) 60%, transparent);
+}

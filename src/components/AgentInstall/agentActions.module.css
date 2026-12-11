@@ -21,7 +21,7 @@
   min-width: 96px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   background: var(--bg);
   color: var(--fg-muted);
   font-family: inherit;
@@ -91,7 +91,7 @@
   font-size: 11px;
   color: var(--fg-muted);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   padding: 4px 8px;
   overflow-x: auto;
@@ -103,7 +103,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg);
 }
@@ -115,7 +115,7 @@
   line-height: 1.45;
   color: var(--fg);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   padding: 6px 8px;
   max-height: 160px;
@@ -136,7 +136,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 9px 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--bg);
   cursor: pointer;

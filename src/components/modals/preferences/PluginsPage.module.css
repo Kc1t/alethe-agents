@@ -6,7 +6,7 @@
 
 .row {
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -43,7 +43,7 @@
 
 .badge {
   padding: 1px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 999px;
   font-size: 9px;
   font-weight: 600;
@@ -153,7 +153,7 @@
 
 .capabilities {
   margin-top: 10px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
   padding-top: 8px;
 }
 
@@ -225,7 +225,7 @@
   gap: 12px;
   padding: 10px 12px;
   margin-bottom: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -267,7 +267,7 @@
   padding: 10px 12px;
   color: var(--fg);
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   font-family: var(--font-mono);
   font-size: 11px;

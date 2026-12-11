@@ -26,7 +26,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -57,7 +57,7 @@
 .badge {
   flex: none;
   padding: 2px 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 20px;
   color: var(--fg-faint);
   font-size: 10.5px;

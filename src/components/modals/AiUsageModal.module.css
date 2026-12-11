@@ -33,7 +33,7 @@
   padding: 8px;
   display: grid;
   gap: 2px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--panel);
 }

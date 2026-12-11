@@ -114,7 +114,7 @@
   width: 12px;
   height: 12px;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 50%;
   color: var(--fg-muted);
   display: grid;

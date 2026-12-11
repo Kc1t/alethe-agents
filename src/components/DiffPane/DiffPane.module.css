@@ -14,7 +14,7 @@
   justify-content: space-between;
   padding: 8px 12px;
   background-color: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   flex-shrink: 0;
   height: 36px;
 }

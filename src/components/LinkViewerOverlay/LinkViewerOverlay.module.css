@@ -16,7 +16,7 @@
   width: min(1200px, 88vw);
   height: min(820px, 86vh);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg, 12px);
   overflow: hidden;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
@@ -27,7 +27,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   background: var(--bg-sunken, var(--bg));
 }
 
@@ -91,7 +91,7 @@
   padding: 5px 10px;
   font-size: 11px;
   color: var(--fg-muted, var(--fg));
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
   background: var(--bg-sunken, var(--bg));
 }
 

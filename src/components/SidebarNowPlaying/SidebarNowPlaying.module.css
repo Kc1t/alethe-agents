@@ -2,9 +2,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
-  border-top: 1px solid var(--border);
-  height: 40px;
+  padding: 0 14px;
+  height: 32px;
   flex-shrink: 0;
   background: transparent;
   color: var(--fg-muted);

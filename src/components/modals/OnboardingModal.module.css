@@ -17,7 +17,7 @@
   max-height: calc(100vh - 48px);
   background: var(--surface-modal);
   color: var(--fg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   z-index: 101;
@@ -30,7 +30,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 18px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   background: var(--bg-sunken);
 }
 
@@ -202,7 +202,7 @@
 .nameInput {
   width: 100%;
   max-width: 290px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg);
   color: var(--fg);
@@ -260,7 +260,7 @@
   width: 100%;
   max-width: 290px;
   padding: 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--surface-card-default);
   color: var(--fg);
@@ -285,7 +285,7 @@
   flex: 1;
   min-width: 0;
   padding: 9px 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg);
   color: var(--fg);
@@ -300,7 +300,7 @@
 
 .githubApply {
   padding: 9px 13px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--surface-card-default);
   color: var(--fg);
@@ -326,7 +326,7 @@
   width: 100%;
   max-width: 290px;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg);
 }
@@ -384,7 +384,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 18px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
   background: var(--bg-sunken);
 }
 
@@ -400,7 +400,7 @@
   gap: 7px;
   height: 30px;
   padding: 0 13px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--surface-card-default);
   color: var(--fg);

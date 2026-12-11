@@ -16,7 +16,7 @@
 .input {
   width: 100%;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   min-height: 32px;
   height: 32px;
@@ -52,7 +52,7 @@ select.input {
   align-items: center;
   gap: 8px;
   padding-left: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   color: var(--fg-muted);
   background: var(--bg-sunken);
@@ -108,7 +108,7 @@ select.input {
   gap: 9px;
   min-width: 0;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   color: var(--fg-muted);
   background: var(--bg-sunken);
@@ -166,7 +166,7 @@ select.input {
 
 .btn {
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   color: var(--fg);
   padding: 7px 14px;
   border-radius: var(--radius-md);
@@ -274,7 +274,7 @@ select.input {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   color: var(--fg);
@@ -306,7 +306,7 @@ select.input {
   align-items: center;
   justify-content: center;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   color: var(--fg);
   cursor: pointer;
@@ -329,7 +329,7 @@ select.input {
   align-items: center;
   justify-content: center;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   color: var(--fg);
   font-family: var(--font-mono);
@@ -347,7 +347,7 @@ select.input {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   color: var(--fg);
@@ -394,7 +394,7 @@ select.input {
 .tabRow {
   display: flex;
   gap: 6px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   margin-bottom: 16px;
   padding-bottom: 8px;
   overflow-x: auto;
@@ -468,7 +468,7 @@ select.input {
   gap: 8px;
   padding: 10px 12px;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   color: var(--fg);
   cursor: pointer;
