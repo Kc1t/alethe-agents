@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view CSS only; nothing to port) · `ui` · perf(orchestration): pan and zoom the board without a transform transition
+  - Files: `src/components/OrchestratorPane/OrchestratorPane.module.css`
 - `skip` (React render batching; the Mac app draws its chat natively) · `ui` · perf(chat): apply streamed tokens once per frame and redraw only the pane that changed
   - Files: `src/stores/chatStore.streamQueue.ts`, `src/stores/chatStore.records.ts`, `src/components/ChatView/ChatPane.tsx`, `src/components/ChatView/ChatThread.tsx`
 - `pending` · `backend` · perf(chat): read a conversation's messages only when it is opened

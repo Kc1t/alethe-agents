@@ -374,9 +374,9 @@
 
 .world {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0 auto auto 0;
   transform-origin: 0 0;
+  transition: none; /* pan and zoom set the transform every frame; easing it only lags */
 }
 
 .edges {
