@@ -74,6 +74,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- The folder browser and the pull request review dialog take their colours from your theme instead
+  of fixed dark ones (and an indigo accent), so they read correctly in the light theme.
 - Errors that used to fail silently now say so: a failed "Open in VS Code" shows a notice with the
   reason; when your projects cannot be saved, one notice says why and that Alethe keeps retrying
   (with a Retry now button), and another confirms once a save works again; the New terminal dialog

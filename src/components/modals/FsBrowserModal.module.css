@@ -60,18 +60,18 @@
   font-weight: 500;
   padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: var(--bg-surface-2, rgba(255, 255, 255, 0.04));
-  color: var(--fg-primary, #e0e0e0);
+  border: 1px solid var(--border-subtle);
+  background: var(--accent-faint);
+  color: var(--fg);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .quickBtn:hover {
-  background: var(--bg-surface-3, rgba(255, 255, 255, 0.1));
-  border-color: var(--accent-primary, #6366f1);
-  color: #ffffff;
+  background: var(--panel-hover);
+  border-color: var(--accent);
+  color: var(--fg);
   transform: translateY(-1px);
 }
 
@@ -80,10 +80,10 @@
 }
 
 .activeQuickBtn {
-  background: var(--accent-primary, #6366f1) !important;
-  color: #ffffff !important;
-  border-color: var(--accent-primary, #6366f1) !important;
-  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+  background: var(--accent) !important;
+  color: var(--accent-on) !important;
+  border-color: var(--accent) !important;
+  box-shadow: var(--shadow-sm);
 }
 
 /* Path Bar & Breadcrumbs */
@@ -91,8 +91,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--bg-surface-2, rgba(0, 0, 0, 0.3));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 6px 10px;
   overflow: hidden;
@@ -100,13 +100,13 @@
 }
 
 .pathBar:focus-within {
-  border-color: var(--accent-primary, #6366f1);
+  border-color: var(--accent);
 }
 
 .upBtn {
   background: none;
   border: none;
-  color: var(--fg-muted, #aaaaaa);
+  color: var(--fg-muted);
   cursor: pointer;
   padding: 5px;
   border-radius: 6px;
@@ -117,8 +117,8 @@
 }
 
 .upBtn:hover:not(:disabled) {
-  background: var(--bg-surface-3, rgba(255, 255, 255, 0.12));
-  color: #ffffff;
+  background: var(--panel-hover);
+  color: var(--fg);
   transform: translateY(-1px);
 }
 
@@ -144,7 +144,7 @@
 .crumb {
   font-size: 12.5px;
   font-family: var(--font-mono, monospace);
-  color: var(--fg-muted, #cccccc);
+  color: var(--fg-muted);
   background: none;
   border: none;
   cursor: pointer;
@@ -155,12 +155,12 @@
 }
 
 .crumb:hover {
-  background: var(--bg-surface-3, rgba(255, 255, 255, 0.12));
-  color: #ffffff;
+  background: var(--panel-hover);
+  color: var(--fg);
 }
 
 .separator {
-  color: var(--fg-dim, #555555);
+  color: var(--text-quaternary);
   flex-shrink: 0;
 }
 
@@ -168,7 +168,7 @@
   flex: 1;
   background: none;
   border: none;
-  color: #ffffff;
+  color: var(--fg);
   font-family: var(--font-mono, monospace);
   font-size: 12.5px;
   outline: none;
@@ -185,7 +185,7 @@
 .searchIcon {
   position: absolute;
   left: 12px;
-  color: var(--fg-muted, #888888);
+  color: var(--fg-faint);
   pointer-events: none;
   transition: color 0.15s ease;
 }
@@ -193,23 +193,23 @@
 .searchInput {
   width: 100%;
   padding: 8px 90px 8px 34px;
-  background: var(--bg-surface-2, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   font-size: 13px;
-  color: #ffffff;
+  color: var(--fg);
   outline: none;
   transition: all 0.15s ease;
 }
 
 .searchInput:focus {
-  border-color: var(--accent-primary, #6366f1);
-  background: var(--bg-surface-2, rgba(0, 0, 0, 0.4));
-  box-shadow: 0 0 16px rgba(99, 102, 241, 0.2);
+  border-color: var(--accent);
+  background: var(--bg-sunken);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .searchInput:focus + .searchIcon {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent);
 }
 
 .searchResultBadge {
@@ -219,9 +219,9 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgba(99, 102, 241, 0.18);
-  color: #a5b4fc;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
   pointer-events: none;
   animation: listFadeIn 0.2s ease forwards;
 }
@@ -231,7 +231,7 @@
   right: 8px;
   background: none;
   border: none;
-  color: var(--fg-muted, #888888);
+  color: var(--fg-faint);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
@@ -242,18 +242,18 @@
 }
 
 .clearSearchBtn:hover {
-  background: var(--bg-surface-3, rgba(255, 255, 255, 0.12));
-  color: #ffffff;
+  background: var(--panel-hover);
+  color: var(--fg);
   transform: scale(1.1);
 }
 
 .searchHighlight {
-  background: rgba(99, 102, 241, 0.32);
-  color: #c7d2fe;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent-strong);
   border-radius: 3px;
   padding: 0 3px;
   font-weight: 600;
-  box-shadow: 0 0 8px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 0 0 1px var(--accent-border);
 }
 
 /* List Container & Animated Entry Rows */
@@ -265,14 +265,14 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   contain: content;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  background: var(--bg-surface-1, rgba(0, 0, 0, 0.2));
+  background: var(--bg-sunken);
   display: flex;
   flex-direction: column;
   outline: none;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .listContainer::-webkit-scrollbar {
@@ -284,12 +284,12 @@
 }
 
 .listContainer::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
 .listContainer::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--fg-faint);
 }
 
 .listContentAnimated {
@@ -309,9 +309,9 @@
   border-radius: 6px;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 0%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(255, 255, 255, 0.03) 100%
+    color-mix(in srgb, var(--fg) 3%, transparent) 0%,
+    color-mix(in srgb, var(--fg) 8%, transparent) 50%,
+    color-mix(in srgb, var(--fg) 3%, transparent) 100%
   );
   background-size: 400px 100%;
   animation: shimmer 1.4s infinite linear;
@@ -324,7 +324,7 @@
   justify-content: center;
   gap: 8px;
   padding: 40px;
-  color: var(--fg-dim, #777777);
+  color: var(--fg-faint);
   font-size: 13px;
 }
 
@@ -333,7 +333,7 @@
   align-items: center;
   gap: 12px;
   padding: 9px 14px;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.03));
+  border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
   user-select: none;
   transition:
@@ -353,25 +353,25 @@
 }
 
 .entryRow:hover {
-  background: var(--bg-surface-2, rgba(255, 255, 255, 0.08));
+  background: var(--accent-faint);
 }
 
 .entryRow:hover .folderIcon {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent);
   transform: scale(1.1);
 }
 
 .selectedRow {
-  background: var(--bg-surface-3, rgba(99, 102, 241, 0.2)) !important;
-  border-left: 3px solid var(--accent-primary, #6366f1);
+  background: var(--surface-card-selected) !important;
+  border-left: 3px solid var(--accent);
 }
 
 .selectedRow .folderIcon {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent);
 }
 
 .entryIcon {
-  color: var(--fg-muted, #aaaaaa);
+  color: var(--fg-muted);
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -381,17 +381,17 @@
 }
 
 .folderIcon {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent);
 }
 
 .fileIcon {
-  color: var(--fg-muted, #888888);
+  color: var(--fg-faint);
 }
 
 .entryName {
   font-size: 13px;
   font-weight: 450;
-  color: var(--fg-primary, #ffffff);
+  color: var(--fg);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -401,13 +401,13 @@
 .entrySize {
   font-size: 11px;
   font-family: var(--font-mono, monospace);
-  color: var(--fg-dim, #777777);
+  color: var(--fg-faint);
   flex-shrink: 0;
 }
 
 .navHint {
   font-size: 11px;
-  color: var(--fg-dim, #666666);
+  color: var(--text-quaternary);
   opacity: 0;
   transition: opacity 0.15s ease;
   display: flex;
@@ -431,7 +431,7 @@
 .selectedPathText {
   font-size: 12px;
   font-family: var(--font-mono, monospace);
-  color: var(--fg-muted, #aaaaaa);
+  color: var(--fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -448,9 +448,9 @@
 .cancelBtn {
   padding: 8px 16px;
   border-radius: 6px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--border);
   background: transparent;
-  color: var(--fg-primary, #ffffff);
+  color: var(--fg);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
@@ -458,7 +458,7 @@
 }
 
 .cancelBtn:hover {
-  background: var(--bg-surface-2, rgba(255, 255, 255, 0.08));
+  background: var(--accent-faint);
 }
 
 .confirmBtn {
@@ -468,19 +468,19 @@
   padding: 8px 18px;
   border-radius: 6px;
   border: none;
-  background: var(--accent-primary, #6366f1);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-on);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .confirmBtn:hover:not(:disabled) {
   opacity: 0.92;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  box-shadow: var(--shadow-md);
 }
 
 .confirmBtn:active:not(:disabled) {
