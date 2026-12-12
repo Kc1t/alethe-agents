@@ -151,6 +151,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   terminal, where each write scanned every process on the system.
 - Lower CPU use from the memory sampler on Windows and Linux: each process behind a terminal is
   measured once per five-second sample instead of twice.
+- The window stays responsive while the memory sample is read, most noticeably right after launch:
+  reading it no longer runs on the window's main thread on Windows and Linux, and a terminal's
+  visibility change is logged without holding up keystrokes in other terminals.
 - Terminals feel quicker to type in: a keystroke echo or a short reply now shows at once instead of
   after a fixed 16 ms wait, while busy output is still batched.
 - Lower CPU use with many terminals streaming: each terminal works out where its scrollback file

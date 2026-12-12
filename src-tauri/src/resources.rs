@@ -563,7 +563,7 @@ pub fn start(
     });
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_resource_policy(
     supervisor: State<'_, std::sync::Arc<ResourceSupervisor>>,
     policy: ResourcePolicy,
@@ -572,6 +572,8 @@ pub fn set_resource_policy(
     state.policy = policy.normalized();
 }
 
+// Stays on the main thread on purpose: it reconciles each pane's visibility, and running it
+// beside `set_pty_visible` (also main thread) could let an older report undo a newer show.
 #[tauri::command]
 pub fn update_pty_runtime_meta(
     sessions: State<'_, PtySessions>,
@@ -582,23 +584,27 @@ pub fn update_pty_runtime_meta(
     // That call is a no-op when it lands while the session is still spawning or restarting, and
     // an output stream left switched off stays off — the pane accepts keystrokes and renders
     // nothing until it is restarted. Re-asserting the flag every tick heals that within a sample.
+    let mut flipped = Vec::new();
     if let Ok(sessions) = sessions.lock() {
         for meta in &metas {
             if let Some(session) = sessions.get(&meta.id) {
-                // A silenced pane is indistinguishable from a frozen one, so every flip is
-                // recorded: it is the only trace left when a terminal stops showing output.
-                let was = session.set_visible(meta.visible);
-                if was != meta.visible {
-                    let _ = crate::logging::record_app_event(
-                        "pty.visibility".to_string(),
-                        format!(
-                            "id={} visible={} focused={} status={}",
-                            meta.id, meta.visible, meta.focused, meta.status
-                        ),
-                    );
+                if session.set_visible(meta.visible) != meta.visible {
+                    flipped.push(meta);
                 }
             }
         }
+    }
+    // A silenced pane is indistinguishable from a frozen one, so every flip is recorded: it is the
+    // only trace left when a terminal stops showing output. Written after the session lock is
+    // released, since every keystroke takes that lock and the log write is file I/O.
+    for meta in flipped {
+        let _ = crate::logging::record_app_event(
+            "pty.visibility".to_string(),
+            format!(
+                "id={} visible={} focused={} status={}",
+                meta.id, meta.visible, meta.focused, meta.status
+            ),
+        );
     }
 
     let mut state = supervisor.state.lock().unwrap_or_else(|p| p.into_inner());
@@ -612,7 +618,7 @@ pub fn update_pty_runtime_meta(
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_runtime_snapshot(
     sessions: State<'_, PtySessions>,
     supervisor: State<'_, std::sync::Arc<ResourceSupervisor>>,
