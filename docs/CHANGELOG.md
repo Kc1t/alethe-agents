@@ -149,6 +149,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- The activity heatmap opens faster after a long working day: a Claude conversation that grew since
+  the last look is read from where that look stopped instead of from its first line.
 - The token cost shown for Claude and Codex sessions takes less work to keep current: transcript
   lines that cannot hold token counts are skipped without being parsed, opening many old transcripts
   no longer makes the live sessions' costs be recounted from the start, and the OpenCode database

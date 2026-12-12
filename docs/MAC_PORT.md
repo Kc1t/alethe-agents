@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(sessions): count heatmap messages only in what a transcript appended
+  - Files: `src-tauri/src/claude_sessions/daily_counts.rs`, `src-tauri/src/claude_sessions/mod.rs`
 - `pending` · `backend` · perf(agent-cost): skip lines without usage, evict by LRU and keep the OpenCode db path
   - Files: `src-tauri/src/agent_cost/mod.rs`, `src-tauri/src/agent_cost/tally.rs`, `src-tauri/src/agent_cost/transcript_lines.rs`
 - `pending` · `backend` · perf(agent-events): cut oversized hook tool responses and keep the event log open
