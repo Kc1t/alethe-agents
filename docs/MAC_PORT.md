@@ -76,6 +76,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/terminals/terminalUsage.ts`, `src/stores/projectsStore.terminalSlices.ts`
 - `skip` (React-only subscription plumbing) · `ui` · perf(terminals): share one visibility subscription across every pane
   - Files: `src/lib/ptyVisibility.ts`
+- `skip` (React-only event plumbing) · `ui` · perf(events): share one drag-drop and one agent-hook listener across panes
+  - Files: `src/lib/events/sharedListener.ts`, `src/lib/events/webviewDragDrop.ts`, `src/lib/events/agentHookEvents.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

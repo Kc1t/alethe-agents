@@ -214,6 +214,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - Lower CPU use with many terminals open: panes share one watch on which terminals are on screen,
   and it only re-checks when the workspace view, the panes shown or the focused pane change, instead
   of on any change to app state.
+- Dragging files over the window and agent hook events cost less with many panes open: chat panes,
+  the side panel and the agents board share one listener for each, and the element under the
+  pointer is looked up once per drag event instead of once per pane.
 
 ### Removed
 

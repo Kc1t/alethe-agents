@@ -1,4 +1,3 @@
-import { getCurrentWebview } from '@tauri-apps/api/webview'
 import {
   ArrowLeft,
   Blocks,
@@ -30,6 +29,8 @@ import {
   useGsdSyncAvailable,
   useGsdSyncSessions,
 } from '../../hooks/useGsdSyncSessions'
+import { useWebviewDragDrop } from '../../hooks/useWebviewDragDrop'
+import { isDragOver } from '../../lib/events/webviewDragDrop'
 import { hasFileDragPayload, readFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
 import { isMarkdownPath } from '../../lib/markdownSidebarHistory'
@@ -484,42 +485,23 @@ function MarkdownSidebarViewer() {
     [openMarkdownSidebar],
   )
 
-  useEffect(() => {
-    let disposed = false
-    let unlisten: (() => void) | undefined
-    const isOverViewer = (position: { x: number; y: number }) => {
-      const dpr = window.devicePixelRatio || 1
-      const element = document.elementFromPoint(position.x / dpr, position.y / dpr)
-      return Boolean(element && panelRef.current?.contains(element))
+  useWebviewDragDrop((event) => {
+    const payload = event.payload
+    if (payload.type === 'enter') {
+      nativeDragHasMarkdownRef.current = payload.paths.some(isMarkdownPath)
+      setDropActive(nativeDragHasMarkdownRef.current && isDragOver(event, panelRef.current))
+    } else if (payload.type === 'over') {
+      setDropActive(nativeDragHasMarkdownRef.current && isDragOver(event, panelRef.current))
+    } else if (payload.type === 'leave') {
+      nativeDragHasMarkdownRef.current = false
+      setDropActive(false)
+    } else {
+      const overViewer = isDragOver(event, panelRef.current)
+      nativeDragHasMarkdownRef.current = false
+      setDropActive(false)
+      if (overViewer) openDroppedMarkdownPaths(payload.paths)
     }
-    void getCurrentWebview()
-      .onDragDropEvent((event) => {
-        const payload = event.payload
-        if (payload.type === 'enter') {
-          nativeDragHasMarkdownRef.current = payload.paths.some(isMarkdownPath)
-          setDropActive(nativeDragHasMarkdownRef.current && isOverViewer(payload.position))
-        } else if (payload.type === 'over') {
-          setDropActive(nativeDragHasMarkdownRef.current && isOverViewer(payload.position))
-        } else if (payload.type === 'leave') {
-          nativeDragHasMarkdownRef.current = false
-          setDropActive(false)
-        } else {
-          const overViewer = isOverViewer(payload.position)
-          nativeDragHasMarkdownRef.current = false
-          setDropActive(false)
-          if (overViewer) openDroppedMarkdownPaths(payload.paths)
-        }
-      })
-      .then((dispose) => {
-        if (disposed) dispose()
-        else unlisten = dispose
-      })
-      .catch(() => undefined)
-    return () => {
-      disposed = true
-      unlisten?.()
-    }
-  }, [openDroppedMarkdownPaths])
+  })
 
   const onInternalDragOver = (event: DragEvent<HTMLElement>) => {
     if (!hasFileDragPayload(event.dataTransfer)) return

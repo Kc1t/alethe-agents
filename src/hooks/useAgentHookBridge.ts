@@ -1,8 +1,8 @@
-import { listen } from '@tauri-apps/api/event'
 import { useEffect } from 'react'
 
 import { trackClaudeSessionHook } from '../lib/claudeSessionTracking'
-import { type AgentHookPayload, useAgentCanvasStore } from '../stores/agentCanvasStore'
+import { onAgentHook } from '../lib/events/agentHookEvents'
+import { useAgentCanvasStore } from '../stores/agentCanvasStore'
 
 /**
  * Feeds `agentCanvasStore` from the app's own subagent hooks (SubagentStart/Stop, PreToolUse,
@@ -13,10 +13,10 @@ export function useAgentHookBridge(): void {
   useEffect(() => {
     let unlisten: (() => void) | undefined
     let cancelled = false
-    void listen<AgentHookPayload>('agent-hook', (event) => {
+    void onAgentHook((payload) => {
       if (cancelled) return
-      trackClaudeSessionHook(event.payload)
-      useAgentCanvasStore.getState().ingest(event.payload)
+      trackClaudeSessionHook(payload)
+      useAgentCanvasStore.getState().ingest(payload)
     }).then((off) => {
       if (cancelled) off()
       else unlisten = off
