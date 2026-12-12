@@ -1,9 +1,12 @@
+import { setWindowBackground } from './tauri'
+
 /**
  * Remembers the last applied theme and visual style so the startup screen,
  * which renders before `projects.json` hydrates, paints with the user's
  * appearance instead of the default dark theme.
  */
 const BOOT_APPEARANCE_KEY = 'alethe:boot-appearance'
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 interface BootAppearance {
   theme: string
@@ -28,7 +31,19 @@ export function applyBootAppearance(root: HTMLElement = document.documentElement
   }
 }
 
+/**
+ * Gives the native window the theme's background, so a resize or a reload shows that colour
+ * instead of the black set in tauri.conf.json. Themes whose background is not a plain hex colour
+ * keep the default.
+ */
+export function syncWindowBackground(root: HTMLElement = document.documentElement): void {
+  const background = getComputedStyle(root).getPropertyValue('--bg').trim()
+  if (!HEX_COLOR.test(background)) return
+  setWindowBackground(background).catch(() => undefined)
+}
+
 export function rememberBootAppearance(appearance: BootAppearance): void {
+  syncWindowBackground()
   try {
     localStorage.setItem(BOOT_APPEARANCE_KEY, JSON.stringify(appearance))
   } catch {

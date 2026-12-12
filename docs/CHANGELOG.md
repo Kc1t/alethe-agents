@@ -34,6 +34,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   them the first time no longer waits for their code. Switching to a view that is still loading leaves
   the main area blank for that moment instead of showing the full-screen startup animation, and a
   window set to start on Home no longer shows the workspace for a frame first.
+- The window opens black instead of white while the interface loads, and after loading it takes your
+  theme's background, so resizing no longer flashes white at the edges.
 
 ## [1.7.8] — 2026-12-12
 

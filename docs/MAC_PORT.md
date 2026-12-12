@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Tauri window background; the Mac app draws its own window) · `ui` · fix(window): paint the window with the theme background instead of white
+  - Files: `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json`, `src/lib/bootAppearance.ts`, `src/lib/tauri/window.ts`
 - `skip` (web bundle prefetch and React view switch; nothing to port) · `ui` · perf(startup): fetch views and panes ahead while idle and open on the right view
   - Files: `src/lib/startup/idlePrefetch.ts`, `src/lib/startup/startView.ts`, `src/hooks/usePrefetchWhenIdle.ts`, `src/App.tsx`, `src/main.tsx`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(startup): load the heavier panes and the board window on first use
