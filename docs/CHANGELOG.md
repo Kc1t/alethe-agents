@@ -211,6 +211,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - Clicking inside a pane you are already working in no longer rewrites the project list and
   schedules a save each time: a pane is marked as used again only after 30 seconds, or when another
   pane was used in between.
+- Lower CPU use with many terminals open: panes share one watch on which terminals are on screen,
+  and it only re-checks when the workspace view, the panes shown or the focused pane change, instead
+  of on any change to app state.
 
 ### Removed
 

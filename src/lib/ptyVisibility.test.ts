@@ -1,8 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
-import { computeVisibleFocusedPtyIds } from './ptyVisibility'
+import {
+  computeVisibleFocusedPtyIds,
+  usePtyPanelOnScreen,
+  usePtyPanelVisible,
+} from './ptyVisibility'
 
 const initialProjects = useProjectsStore.getState()
 
@@ -52,5 +57,73 @@ describe('computeVisibleFocusedPtyIds', () => {
     expect([...visible].sort()).toEqual(['kept-pty', 'shown-pty'])
     // A WebGL slot spent on a pane nobody can see is one an on-screen pane goes without.
     expect([...onScreen]).toEqual(['shown-pty'])
+  })
+})
+
+describe('usePtyPanelVisible', () => {
+  const showPanes = () => {
+    useProjectsStore.setState({
+      projects: [{ id: 'p1', terminals: [terminal('shown'), terminal('kept')] }],
+      workspace: { containers: [{ projectId: 'p1', paneIds: ['shown'], collapsed: false }] },
+      preferences: { ...initialProjects.preferences, isolatedPaneId: null },
+    } as unknown as Partial<ReturnType<typeof useProjectsStore.getState>>)
+    useUiStore.setState({ activeView: 'workspace', keptAlivePaneIds: [] })
+  }
+
+  it('follows the workspace view and kept-alive panes', () => {
+    showPanes()
+    const shown = renderHook(() => usePtyPanelVisible('shown-pty'))
+    const kept = renderHook(() => usePtyPanelVisible('kept-pty'))
+    const keptOnScreen = renderHook(() => usePtyPanelOnScreen('kept-pty'))
+    expect(shown.result.current).toBe(true)
+    expect(kept.result.current).toBe(false)
+
+    act(() => useUiStore.setState({ keptAlivePaneIds: ['kept'] }))
+    expect(kept.result.current).toBe(true)
+    expect(keptOnScreen.result.current).toBe(false)
+
+    act(() => useUiStore.setState({ activeView: 'home' }))
+    expect(shown.result.current).toBe(false)
+    expect(kept.result.current).toBe(false)
+
+    shown.unmount()
+    kept.unmount()
+    keptOnScreen.unmount()
+  })
+
+  it('does not re-render panes for store changes that leave visibility as it was', () => {
+    showPanes()
+    let renders = 0
+    const hook = renderHook(() => {
+      renders += 1
+      return usePtyPanelVisible('shown-pty')
+    })
+    const before = renders
+
+    act(() => useUiStore.setState({ focusedTerminalId: 'kept' }))
+    act(() => useUiStore.setState({ inspectorPtyId: null }))
+    act(() =>
+      useProjectsStore.setState({ preferences: { ...useProjectsStore.getState().preferences } }),
+    )
+
+    expect(renders).toBe(before)
+    expect(hook.result.current).toBe(true)
+    hook.unmount()
+  })
+
+  it('shares one subscription per store across every pane', () => {
+    showPanes()
+    const uiSubscribe = vi.spyOn(useUiStore, 'subscribe')
+    const projectsSubscribe = vi.spyOn(useProjectsStore, 'subscribe')
+    const hooks = ['shown-pty', 'kept-pty', 'other-pty'].map((id) =>
+      renderHook(() => usePtyPanelVisible(id)),
+    )
+
+    expect(uiSubscribe).toHaveBeenCalledTimes(1)
+    expect(projectsSubscribe).toHaveBeenCalledTimes(1)
+
+    for (const hook of hooks) hook.unmount()
+    uiSubscribe.mockRestore()
+    projectsSubscribe.mockRestore()
   })
 })

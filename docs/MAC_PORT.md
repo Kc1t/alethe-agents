@@ -74,6 +74,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/pty.rs`
 - `pending` · `ui` · perf(workspace): skip re-marking a pane as used on every click
   - Files: `src/lib/terminals/terminalUsage.ts`, `src/stores/projectsStore.terminalSlices.ts`
+- `skip` (React-only subscription plumbing) · `ui` · perf(terminals): share one visibility subscription across every pane
+  - Files: `src/lib/ptyVisibility.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
