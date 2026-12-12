@@ -40,6 +40,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/responsiveness/uiStallMonitor.ts`, `src/hooks/useUiStall.ts`, `src/components/TitleBar/UiStallPill.tsx`, `src/components/TitleBar/index.tsx`
 - `pending` · `ui` · perf(terminals): share one output budget across terminals and yield to input
   - Files: `src/components/XTermView/terminalOutputScheduler.ts`, `src/components/XTermView/useXtermSession.ts`, `src/components/XTermView/terminalWrite.ts`
+- `pending` · `ui` · perf(gsd-sync): read each worktree's child state in one call
+  - Files: `src/hooks/useGsdSyncSessions.ts`
 - `pending` · `backend` · perf(ipc): run validation, merge analysis, planning git reads and the 9router probe off the main thread
   - Files: `src-tauri/src/validation.rs`, `src-tauri/src/merge_analyzer.rs`, `src-tauri/src/planning.rs`, `src-tauri/src/planning_gate.rs`, `src-tauri/src/router9.rs`, `src-tauri/src/conflict_resolution.rs`
 - `skip` (Linux only; the Mac app ends its own process trees) · `platform` · perf(process-tree): end processes with kill(2) on Linux instead of spawning kill
