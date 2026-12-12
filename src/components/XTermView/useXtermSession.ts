@@ -35,7 +35,6 @@ import { preparePtyRuntimeLaunch } from '../../lib/agentRuntimeAdapter'
 import {
   type ClaudeLaunchExtras,
   claudeLaunchExtras,
-  plannerLabelFor,
   recordClaudeLaunch,
 } from '../../lib/claudeMcpConfigs'
 import { claudeSessionFromHook, shortSessionId } from '../../lib/claudeSessionTracking'
@@ -73,20 +72,13 @@ import {
 } from '../../lib/sessionResume'
 import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/spawnQueue'
 import {
-  aiMemoryCodexConfigWrite,
-  aiMemoryDetect,
-  aiMemoryOpenCodeConfigWrite,
   attachPty,
+  cachedCliLauncher,
   claudeSessionExists,
   clearPtyScrollback,
-  codexHooksConfigWrite,
-  codexMcpConfigWrite,
   createCursorChat,
-  findCliLauncher,
   findWslCli,
-  graphifyCodexConfigWrite,
-  graphifyEnsureGraph,
-  graphifyOpenCodeConfigWrite,
+  forgetCliLauncher,
   gsdOpenCodePluginWrite,
   killPty,
   listenPtyActivity,
@@ -118,6 +110,7 @@ import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { agentExitAction, agentExitNotice } from './agentExit'
 import { createHiddenPaneRelease } from './hiddenPaneRelease'
+import { writeRepoAgentConfigs } from './repoAgentConfigs'
 import { keepTerminalTextareaClean } from './terminalComposition'
 import {
   loadTerminalFonts,
@@ -1234,8 +1227,10 @@ export function useXtermSession(params: {
             }
           }
           if (!launcherOverride) {
-            const auto = await findCliLauncher(resolveAgentCliCommand(command) ?? command)
-            console.info(`[pty-launch] ${command} findCliLauncher → ${auto ?? 'null (NOT FOUND)'}`)
+            const auto = await cachedCliLauncher(resolveAgentCliCommand(command) ?? command)
+            console.info(
+              `[pty-launch] ${command} cachedCliLauncher → ${auto ?? 'null (NOT FOUND)'}`,
+            )
             if (!auto) {
               console.warn(
                 `[pty-launch] ${command} unresolved — showing the not-found overlay and staying offline`,
@@ -1394,53 +1389,17 @@ export function useXtermSession(params: {
           if (disposed) return
         }
 
-        // Codex and OpenCode read in-repo config files instead, written once here. Graphify and
-        // ai-memory run Windows-side binaries over Windows paths, so neither crosses into a distro.
-        if (graphifyRepo && !wslTarget && (command === 'codex' || command === 'opencode')) {
-          void graphifyEnsureGraph(graphifyRepo).catch(() => undefined)
-          if (command === 'opencode') {
-            await graphifyOpenCodeConfigWrite(graphifyRepo).catch(() => {})
-          } else {
-            await graphifyCodexConfigWrite(graphifyRepo).catch(() => {})
-          }
-          if (disposed) return
-        }
-
-        const aiMemoryEnabled = useProjectsStore.getState().preferences.enabledFeatures.aiMemory
-        if (
-          aiMemoryEnabled &&
-          cwd &&
-          !wslTarget &&
-          (command === 'codex' || command === 'opencode')
-        ) {
-          const status = await aiMemoryDetect().catch(() => undefined)
-          if (status?.installed) {
-            if (command === 'opencode') {
-              await aiMemoryOpenCodeConfigWrite(cwd).catch(() => {})
-            } else {
-              await aiMemoryCodexConfigWrite(cwd).catch(() => {})
-            }
-          } else {
-            warnAiMemoryMissing()
-          }
-          if (disposed) return
-        }
-
-        const orchestratorEnabled =
-          useProjectsStore.getState().preferences.enabledFeatures.orchestrator
-
-        if (orchestratorEnabled && command === 'codex' && cwd) {
-          // Same idea for Codex: it has its own native subagents (SubagentStart/Stop), just no http
-          // hook handler — codexHooksConfigWrite points them at a generated forwarder instead.
-          await codexHooksConfigWrite(cwd, ptyId).catch(() => undefined)
-          if (disposed) return
-
-          // Registers this Codex terminal as a planner too, so it can call alethe_delegate.
-          await codexMcpConfigWrite(cwd, ptyId, plannerLabelFor(ptyId, command), command).catch(
-            () => undefined,
-          )
-          if (disposed) return
-        }
+        // Codex and OpenCode read in-repo config files instead, written once here.
+        const configsWritten = await writeRepoAgentConfigs({
+          command,
+          cwd,
+          ptyId,
+          graphifyRepo,
+          inWsl: Boolean(wslTarget),
+          isDisposed: () => disposed,
+          onAiMemoryMissing: warnAiMemoryMissing,
+        })
+        if (!configsWritten) return
 
         const { preferences } = useProjectsStore.getState()
         if (
@@ -1861,6 +1820,8 @@ export function useXtermSession(params: {
         }
       } catch (err) {
         console.error(`[pty-launch] ${command ?? 'shell'} FAILED to start:`, err)
+        // The cached launcher may be what failed (moved or uninstalled); the next boot asks again.
+        if (command) forgetCliLauncher(resolveAgentCliCommand(command) ?? command)
         onLaunchErrorRef.current?.(err)
         if (!disposed) terminal.writeln(`Failed to start PTY: ${String(err)}`)
         if (!disposed) {

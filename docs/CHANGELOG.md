@@ -12,6 +12,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Opening a new agent terminal waits less: Claude's MCP and hook settings are prepared at the same
+  time instead of one after another, the agent's launcher is looked up once per session instead of
+  on every terminal, and Codex and OpenCode check for AI memory while their first config file is
+  written.
 - After a crash, the next start no longer scans every process on the system before the window
   appears: the check and the orphan cleanup run in the background, and the crash notice shows once
   they finish. A clean exit with no terminal left also removes its process registry, so the next

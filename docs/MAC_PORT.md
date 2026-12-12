@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view launch preparation; nothing to port) · `ui` · perf(terminals): prepare agent launches in parallel and look up each launcher once
+  - Files: `src/lib/claudeMcpConfigs.ts`, `src/lib/tauri/cliLauncher.ts`, `src/components/XTermView/repoAgentConfigs.ts`
 - `skip` (web view DOM and CSS; SwiftUI gives keyboard activation, focus rings and Reduce Motion natively) · `ui` · fix(a11y): open sidebar rows from the keyboard, show keyboard focus and honour reduced motion
   - Files: `src/components/ProjectSidebar/sidebarRowKeys.ts`, `src/styles/accessibility.css`, `src/main.tsx`
 - `pending` · `ui` · fix(keys): number Ctrl+1..9 in sidebar order
