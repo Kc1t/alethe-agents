@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(ui): keep chat drafts, sidebar tabs and the last view across restarts
+  - Files: `src/components/ChatView/chatDrafts.ts`, `src/lib/startup/uiRestore.ts`, `src/lib/startup/startView.ts`
 - `skip` (web view search UI; the Mac app has its own quick open) · `ui` · feat(search): find projects and chats in quick open and rank by match and recent use
   - Files: `src/components/modals/FindJumpModal.tsx`, `src/components/modals/findJumpRanking.ts`, `src/components/modals/findJumpActions.ts`
 - `skip` (web view launch preparation; nothing to port) · `ui` · perf(terminals): prepare agent launches in parallel and look up each launcher once

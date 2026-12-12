@@ -12,6 +12,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Alethe reopens where you left it: unsent chat messages are kept per conversation across restarts
+  (and dropped once sent or when the chat is deleted), the right sidebar and left sidebar keep the
+  tab you had open, and the window reopens on the view you were last in unless the always-start-on-Home
+  setting is on.
 - Quick open (Ctrl+P) also finds projects and chat conversations, matches every word you type
   across names and projects regardless of case and accents, lists exact and prefix matches first,
   then terminals by most recent use, projects, chats and commands, and keeps the selected entry in
