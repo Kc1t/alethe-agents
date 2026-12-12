@@ -1529,6 +1529,20 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v178.note1':
+    'Grid tabs: turn them on per project to switch between named grids from a tab bar, and archive a grid to put its terminals to sleep.',
+  'whatsNew.v178.note2':
+    'Expand the focused terminal: with five or more panes on screen, Ctrl+Alt+F gives the pane you are working in more room.',
+  'whatsNew.v178.note3':
+    'The theme can follow the system, with one theme for light mode and one for dark, and Appearance settings now show a live preview.',
+  'whatsNew.v178.note4':
+    'Chat commands such as /model, /effort, /permissions, /plan, /rename, /export, /rewind and /resume work right inside the chat.',
+  'whatsNew.v178.note5':
+    'Smoother when the PC is busy: terminal output steps aside for typing and scrolling, dialogs and translations load only when used, and the title bar shows when the window froze and why.',
+  'whatsNew.v178.note6':
+    'Long sessions use less memory: closed terminals, finished workers, browser tabs and paired phones no longer leave memory behind.',
+  'whatsNew.v178.note7':
+    'Settings, merge checks and validation commands no longer freeze the window while they run.',
   'whatsNew.v177.note1':
     'Smoother on Windows: terminals render with the GPU, the window re-renders far less while agents work, and idle CPU dropped by about a third.',
   'whatsNew.v177.note2':

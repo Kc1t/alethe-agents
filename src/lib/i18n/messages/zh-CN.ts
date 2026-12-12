@@ -1273,6 +1273,18 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v178.note1':
+    '网格标签：按项目开启后可在标签栏中切换命名网格，归档网格会让其中的终端进入休眠。',
+  'whatsNew.v178.note2':
+    '放大当前终端：屏幕上有五个或更多窗格时，按 Ctrl+Alt+F 让你正在使用的窗格获得更多空间。',
+  'whatsNew.v178.note3': '主题可以跟随系统，浅色和深色模式各选一个主题；外观设置现在带有实时预览。',
+  'whatsNew.v178.note4':
+    '/model、/effort、/permissions、/plan、/rename、/export、/rewind 和 /resume 等命令可直接在聊天中使用。',
+  'whatsNew.v178.note5':
+    '电脑繁忙时更流畅：终端输出会为输入和滚动让路，对话框和翻译仅在使用时加载，标题栏会显示窗口何时卡住以及原因。',
+  'whatsNew.v178.note6':
+    '长时间会话占用更少内存：关闭的终端、已完成的 worker、浏览器标签和已配对的手机不再残留内存。',
+  'whatsNew.v178.note7': '设置、合并检查和验证命令运行时不再卡住窗口。',
   'whatsNew.v177.note1':
     'Windows 上更流畅：终端使用 GPU 渲染，代理工作时窗口重绘大幅减少，空闲 CPU 降低约三分之一。',
   'whatsNew.v177.note2':

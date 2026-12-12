@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.7.8] — 2026-12-12
+
 ### Added
 
 - **See when the interface froze and why.** If the window stops answering for more than a moment

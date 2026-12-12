@@ -1560,6 +1560,20 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v178.note1':
+    'Abas de grid: ative por projeto para alternar entre grids nomeados numa barra de abas, e arquive um grid para pôr os terminais dele para dormir.',
+  'whatsNew.v178.note2':
+    'Expandir o terminal em foco: com cinco ou mais painéis na tela, Ctrl+Alt+F dá mais espaço ao painel em que você está trabalhando.',
+  'whatsNew.v178.note3':
+    'O tema pode seguir o sistema, com um tema para o modo claro e outro para o escuro, e as configurações de Aparência agora têm uma prévia ao vivo.',
+  'whatsNew.v178.note4':
+    'Comandos como /model, /effort, /permissions, /plan, /rename, /export, /rewind e /resume funcionam dentro do próprio chat.',
+  'whatsNew.v178.note5':
+    'Mais fluido com o PC ocupado: a saída dos terminais abre espaço para digitação e rolagem, diálogos e traduções só carregam quando usados, e a barra de título mostra quando a janela travou e por quê.',
+  'whatsNew.v178.note6':
+    'Sessões longas usam menos memória: terminais fechados, workers finalizados, abas do navegador e celulares pareados não deixam mais memória para trás.',
+  'whatsNew.v178.note7':
+    'Configurações, verificações de merge e comandos de validação não travam mais a janela enquanto rodam.',
   'whatsNew.v177.note1':
     'Mais fluido no Windows: os terminais renderizam pela GPU, a janela re-renderiza bem menos enquanto os agentes trabalham e o uso de CPU parado caiu cerca de um terço.',
   'whatsNew.v177.note2':

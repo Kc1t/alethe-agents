@@ -36,19 +36,19 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `ui` · Blocked dots pulse via transform/opacity instead of box-shadow; focus-mode terminal and markdown panes drop backdrop-filter blur (background 94% opaque)
+- `pending` · `ui` · `0083dde8` Blocked dots pulse via transform/opacity instead of box-shadow; focus-mode terminal and markdown panes drop backdrop-filter blur (background 94% opaque)
   - Files: src/components/OrchestratorPane/OrchestratorPane.module.css, src/components/WorkerPane/WorkerPane.module.css, src/components/TerminalPane/TerminalPane.module.css, src/components/MarkdownPane/MarkdownPane.module.css
-- `ported` · `ui` · Chat orchestration views keep their job list until their own workers change
+- `ported` · `ui` · `6ba06277` Chat orchestration views keep their job list until their own workers change
   - Files: src/hooks/useFeedJobs.ts, src/components/ChatView/ChatOrchestration.tsx, src/components/ChatView/ChatToolsPanel.tsx
 - `skip` (WebView2 is Windows only; the chat and PTY maps are web-view state) · `platform` · perf(windows): lower WebView2's memory target while minimized and drop leftovers of deleted chats
   - Files: `src-tauri/src/webview_media/memory_target.rs`, `src-tauri/src/webview_media.rs`, `src/stores/chatStore.ts`
-- `ported` · `ui` · Overlay presence scans the document only for mutations that can change it
+- `ported` · `ui` · `ab3c73c4` Overlay presence scans the document only for mutations that can change it
   - Files: src/lib/overlayPresence.ts, src/lib/overlayPresence.test.ts
-- `ported` · `backend` · Skip unchanged projects writes, cache the active profile directory, remote info off the window thread
+- `ported` · `backend` · `acab4bba` Skip unchanged projects writes, cache the active profile directory, remote info off the window thread
   - Files: src-tauri/src/projects.rs, src-tauri/src/paths.rs, src-tauri/src/remote/commands.rs
-- `ported` · `platform` · Resource sampler measures only Alethe's process tree; Windows reads parents from Toolhelp
+- `ported` · `platform` · `97f470ec` Resource sampler measures only Alethe's process tree; Windows reads parents from Toolhelp
   - Files: src-tauri/src/process_parents.rs, src-tauri/src/resources.rs, src-tauri/src/process_tree.rs
-- `ported` · `ui` · Planner badges read only their worker counts from the orchestrator feed
+- `ported` · `ui` · `bb8d57fd` Planner badges read only their worker counts from the orchestrator feed
   - Files: src/hooks/usePlannerJobs.ts, src/hooks/usePlannerJobs.test.ts
 - `skip` (Windows console windows only) · `platform` · fix(windows): start every background process without a console window
   - Files: `src-tauri/src/child_env.rs`, `src-tauri/src/git_control.rs`, `src-tauri/src/bin/alethe-orchestrator-mcp.rs`
