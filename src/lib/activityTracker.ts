@@ -1,7 +1,7 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { useUiStore } from '../stores/uiStore'
-import { AgentCompletionMonitor } from './agentCompletionMonitor'
+import { acquireAgentCompletionMonitor, type AgentCompletionLease } from './agentCompletionMonitor'
 import { normalizeCwd } from './platform'
 import {
   type ActivityAgentSample,
@@ -27,7 +27,7 @@ type AgentMeta = {
 }
 
 type TrackedAgent = AgentMeta & {
-  monitor: AgentCompletionMonitor
+  monitor: AgentCompletionLease
   unlisten: (() => void) | null
   unlistenActivity: (() => void) | null
 }
@@ -90,7 +90,7 @@ function syncTrackedAgents(): void {
       existing.cwd = meta.cwd
       continue
     }
-    const monitor = new AgentCompletionMonitor({
+    const monitor = acquireAgentCompletionMonitor({
       ptyId,
       agent: meta.agent,
       cwd: meta.cwd,
@@ -107,7 +107,13 @@ function syncTrackedAgents(): void {
         if (tracked.get(ptyId) !== entry) unlisten()
         else entry.unlisten = unlisten
       })
-      .catch(() => tracked.delete(ptyId))
+      .catch(() => {
+        if (tracked.get(ptyId) !== entry) return
+        // Without its data listener this holder would be the feeder that hears nothing.
+        entry.unlistenActivity?.()
+        monitor.dispose()
+        tracked.delete(ptyId)
+      })
 
     void listenPtyActivity(ptyId, (chunk) => monitor.handleOutput(chunk))
       .then((unlisten) => {
@@ -134,10 +140,6 @@ function scheduleSyncTrackedAgents(): void {
     syncDebounceTimer = null
     syncTrackedAgents()
   }, 300)
-}
-
-export function recordAgentActivityInput(ptyId: string, data: string): void {
-  tracked.get(ptyId)?.monitor.handleInput(data)
 }
 
 function currentAgents(): ActivityAgentSample[] {

@@ -5,7 +5,6 @@ import {
 } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { recordAgentActivityInput } from '../activityTracker'
 import { recordAgentInput } from '../agentCompletionMonitor'
 import { agentLabel } from '../agentProviders'
 import { writePty } from '../tauri'
@@ -29,7 +28,6 @@ export function liveProjects(): Project[] {
 export async function typeIntoPty(ptyId: string, text: string): Promise<void> {
   await writePty(ptyId, text)
   recordAgentInput(ptyId, text)
-  recordAgentActivityInput(ptyId, text)
 }
 
 function locate(terminalId: string): Located {

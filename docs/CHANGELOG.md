@@ -184,6 +184,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Agent terminals are watched by one completion monitor instead of two, and text that plugins type
+  into an agent now reaches the monitor that sends the "agent finished" notification.
 - Chat: the / and @ suggestion lists fit inside short panes instead of running off the top (which hid
   the best matches), and long entries are cut with an ellipsis instead of adding a sideways scroll.
 - Claude terminal and chat titles no longer show Claude Code's internal wrappers such as

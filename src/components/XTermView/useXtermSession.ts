@@ -7,9 +7,13 @@ import { Terminal } from '@xterm/xterm'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { useEffect, useRef } from 'react'
 
-import { recordAgentActivityInput } from '../../lib/activityTracker'
 import { cliPathMatchesAgent } from '../../lib/agentCliPath'
-import { AgentCompletionMonitor } from '../../lib/agentCompletionMonitor'
+import {
+  acquireAgentCompletionMonitor,
+  type AgentCompletionLease,
+  armAgentSubmit,
+  recordAgentInput,
+} from '../../lib/agentCompletionMonitor'
 import { registerAgentInput } from '../../lib/agentInputRegistry'
 import {
   beginCodexInitialPrompt,
@@ -375,7 +379,7 @@ export function useXtermSession(params: {
     let lastCols = 0
     let lastRows = 0
     let forceNextResize = false
-    let completionMonitor: AgentCompletionMonitor | null = null
+    let completionMonitor: AgentCompletionLease | null = null
     let unregisterAgentInput: (() => void) | null = null
     // Plugins submit through this, never raw writes: it knows the paste mode and arms the monitor.
     const registerAgentInputFor = (id: string) => {
@@ -397,8 +401,7 @@ export function useXtermSession(params: {
             sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
             beforeEnter: () => {
               refuseOnChoiceMenu()
-              completionMonitor?.armForSubmit(text)
-              recordAgentActivityInput(id, text)
+              armAgentSubmit(id, text)
             },
           })
         },
@@ -1160,7 +1163,7 @@ export function useXtermSession(params: {
       void setPtyVisible(existingId, isPanelVisibleRef.current).catch(() => {})
 
       if (command && !isShellAgentType(command)) {
-        completionMonitor = new AgentCompletionMonitor({
+        completionMonitor = acquireAgentCompletionMonitor({
           ptyId: existingId,
           agent: command,
           label: command,
@@ -1229,9 +1232,7 @@ export function useXtermSession(params: {
       if (!id) return
       useTerminalsStore.getState().recordIo(id)
       const startsNewSession = recordPromptInput(data)
-      completionMonitor?.handleInput(data)
-      const trackedPtyId = ptyIdRef.current
-      if (trackedPtyId) recordAgentActivityInput(trackedPtyId, data)
+      recordAgentInput(id, data)
       if (container.scrollWidth > container.clientWidth + 2) scheduleResize(true)
       clampHorizontalScroll()
       queueInput(id, data)
@@ -1666,7 +1667,7 @@ export function useXtermSession(params: {
         }
 
         if (command && !isShellAgentType(command)) {
-          completionMonitor = new AgentCompletionMonitor({
+          completionMonitor = acquireAgentCompletionMonitor({
             ptyId: response.id,
             agent: command,
             label: command,

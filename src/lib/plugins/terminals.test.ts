@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   writePty: vi.fn(async () => {}),
   recordAgentInput: vi.fn(),
-  recordAgentActivityInput: vi.fn(),
   dataHandlers: new Map<string, (chunk: string) => void>(),
   exitHandlers: new Map<string, (payload: { code: number | null; reason: string }) => void>(),
   unlisten: vi.fn(),
@@ -38,7 +37,6 @@ vi.mock('../tauri', () => ({
   },
 }))
 vi.mock('../agentCompletionMonitor', () => ({ recordAgentInput: mocks.recordAgentInput }))
-vi.mock('../activityTracker', () => ({ recordAgentActivityInput: mocks.recordAgentActivityInput }))
 vi.mock('../agentProviders', () => ({ agentLabel: (agent: string) => `label:${agent}` }))
 
 vi.mock('../agentTabRestart', () => ({ restartAgentTab: mocks.restart }))
@@ -198,8 +196,9 @@ describe('plugin terminals', () => {
     await terminals.write(session.id, 'run the tests')
     await terminals.write(session.id, '\r')
     expect(mocks.writePty).toHaveBeenNthCalledWith(1, 'pty-1', 'run the tests')
+    expect(mocks.recordAgentInput).toHaveBeenNthCalledWith(1, 'pty-1', 'run the tests')
     expect(mocks.recordAgentInput).toHaveBeenNthCalledWith(2, 'pty-1', '\r')
-    expect(mocks.recordAgentActivityInput).toHaveBeenNthCalledWith(1, 'pty-1', 'run the tests')
+    expect(mocks.recordAgentInput).toHaveBeenCalledTimes(2)
   })
 
   it('refuses an id it never issued', () => {

@@ -42,6 +42,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/pty.rs`
 - `pending` · `ui` · perf(terminals): keep PTY I/O times out of the terminals store
   - Files: `src/lib/ptyIoClock.ts`, `src/stores/terminalsStore.ts`, `src/hooks/useResourceSupervisor.ts`
+- `pending` · `ui` · fix(agents): share one completion monitor per agent PTY
+  - Files: `src/lib/agentCompletionMonitor.ts`, `src/lib/activityTracker.ts`, `src/components/XTermView/useXtermSession.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
