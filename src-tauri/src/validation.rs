@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use std::process::Command;
 
 use crate::git_control::hide_console;
 
@@ -51,11 +50,11 @@ pub(crate) fn run_validation_blocking(
         ran_any_command = true;
 
         let mut command = if cfg!(windows) {
-            let mut c = Command::new("cmd");
+            let mut c = crate::child_env::command("cmd");
             c.args(["/C", trimmed]);
             c
         } else {
-            let mut c = Command::new("sh");
+            let mut c = crate::child_env::command("sh");
             c.args(["-c", trimmed]);
             c
         };

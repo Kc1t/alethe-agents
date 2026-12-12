@@ -8,7 +8,6 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::AsyncReadExt;
-use tokio::process::Command;
 
 use crate::pty::kill_process_tree;
 
@@ -197,11 +196,11 @@ pub async fn health_probe(
     let port = free_port()?;
 
     let mut command = if cfg!(windows) {
-        let mut c = Command::new("cmd");
+        let mut c = crate::child_env::async_command("cmd");
         c.args(["/C", &start_command]);
         c
     } else {
-        let mut c = Command::new("sh");
+        let mut c = crate::child_env::async_command("sh");
         c.args(["-c", &start_command]);
         c
     };

@@ -279,7 +279,7 @@ fn probe(agent: McpAgent, repo: Option<PathBuf>) -> Result<Vec<McpHealth>, Strin
     let launcher = crate::cli_resolver::find_windows_cli_launcher(binary)
         .ok_or_else(|| "cli_not_found".to_string())?;
 
-    let mut command = Command::new(launcher);
+    let mut command = crate::child_env::command(launcher);
     command.args(&args);
     command.env("PATH", crate::cli_resolver::rebuilt_path());
     if let Some(dir) = repo.filter(|dir| dir.is_dir()) {

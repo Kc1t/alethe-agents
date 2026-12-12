@@ -26,7 +26,15 @@ fn resolve_codex() -> Option<PathBuf> {
         }
     }
     let finder = if cfg!(windows) { "where" } else { "which" };
-    let output = Command::new(finder).arg("codex").output().ok()?;
+    let mut command = Command::new(finder);
+    // Started by an MCP client that may have no console: `where` would open one of its own.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let output = command.arg("codex").output().ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
     let mut candidates = text.lines().map(str::trim).filter(|line| !line.is_empty());
     if cfg!(windows) {

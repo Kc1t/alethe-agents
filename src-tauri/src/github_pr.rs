@@ -99,7 +99,7 @@ fn gh_output(command: &mut Command) -> Result<String, String> {
 }
 
 fn gh_command(repo: &str, args: &[&str]) -> Result<String, String> {
-    let mut command = Command::new("gh");
+    let mut command = crate::child_env::command("gh");
     command.current_dir(repo).args(args);
     gh_output(&mut command)
 }
@@ -108,7 +108,7 @@ fn gh_command(repo: &str, args: &[&str]) -> Result<String, String> {
 /// (e.g. `gh search prs`, which queries the GitHub search API directly against
 /// the authenticated account) — no `current_dir` needed.
 fn gh_command_global(args: &[&str]) -> Result<String, String> {
-    let mut command = Command::new("gh");
+    let mut command = crate::child_env::command("gh");
     command.args(args);
     gh_output(&mut command)
 }

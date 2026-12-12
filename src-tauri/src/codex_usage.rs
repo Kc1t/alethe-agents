@@ -2,7 +2,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -267,7 +267,7 @@ async fn wham_get(url: &str, token: &str, account_id: Option<&str>) -> Result<Va
 fn app_server_call(method: &str, params: Option<Value>) -> Result<Value, String> {
     let exe = resolve_codex().ok_or_else(|| "codex_not_found".to_string())?;
 
-    let mut command = Command::new(exe);
+    let mut command = crate::child_env::command(exe);
     command
         .arg("app-server")
         .stdin(Stdio::piped())

@@ -176,7 +176,7 @@ fn query_installed_distros() -> Vec<String> {
 
 #[cfg(windows)]
 fn query_installed_distros() -> Vec<String> {
-    let mut command = std::process::Command::new("wsl.exe");
+    let mut command = crate::child_env::command("wsl.exe");
     command
         .args(["-l", "-q"])
         .env("WSL_UTF8", "1")
@@ -386,7 +386,7 @@ pub(crate) fn wsl_output(distro: &str, args: &[String], timeout: Duration) -> Op
     use std::io::Read;
     use std::process::Stdio;
 
-    let mut command = std::process::Command::new("wsl.exe");
+    let mut command = crate::child_env::command("wsl.exe");
     crate::git_control::hide_console(&mut command);
     let mut child = command
         .arg("-d")

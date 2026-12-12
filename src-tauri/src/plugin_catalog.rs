@@ -258,13 +258,13 @@ pub async fn plugin_catalog_open(
     // No shell in the chain: `rundll32` and `open`/`xdg-open` take the URL as a
     // single argument, so a link cannot smuggle a command separator through.
     #[cfg(target_os = "windows")]
-    let result = std::process::Command::new("rundll32")
+    let result = crate::child_env::command("rundll32")
         .args(["url.dll,FileProtocolHandler", &url])
         .spawn();
 
     #[cfg(unix)]
     let result =
-        crate::child_env::scrub_command(std::process::Command::new("xdg-open").arg(&url)).spawn();
+        crate::child_env::scrub_command(crate::child_env::command("xdg-open").arg(&url)).spawn();
 
     result.map(|_| ()).map_err(|e| format!("open_failed:{e}"))
 }

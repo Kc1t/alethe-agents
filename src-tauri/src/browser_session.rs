@@ -7,7 +7,7 @@
 
 use std::net::TcpListener;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -199,7 +199,7 @@ pub async fn browser_session_start(
     .await?;
     let port = free_port()?;
 
-    let mut command = Command::new(&binary);
+    let mut command = crate::child_env::command(&binary);
     command
         .args(browser_args(port, &profile_dir))
         .stdin(Stdio::null())

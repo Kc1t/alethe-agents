@@ -1,6 +1,6 @@
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 use crate::cli_resolver;
@@ -90,7 +90,7 @@ fn discover_access_token() -> Option<String> {
 }
 
 fn refresh_credential_with_agy(launcher: &std::path::Path) -> bool {
-    let mut command = Command::new(launcher);
+    let mut command = crate::child_env::command(launcher);
     command
         .arg("models")
         .stdin(Stdio::null())

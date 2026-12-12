@@ -45,7 +45,7 @@ pub async fn create_cursor_chat(cwd: String) -> Result<String, String> {
 
 /// A `cursor-agent` process with the app's rebuilt PATH, run from `cwd` when there is one.
 fn cursor_command(launcher: &Path, arg: &str, cwd: &str) -> Command {
-    let mut command = Command::new(launcher);
+    let mut command = crate::child_env::command(launcher);
     command.arg(arg);
     command.env("PATH", rebuilt_path());
     if !cwd.is_empty() && Path::new(cwd).is_dir() {

@@ -31,15 +31,7 @@ pub struct GitRepositoryStatus {
 }
 
 /// Hides the console windows git would otherwise flash. No-op outside Windows.
-#[cfg(windows)]
-pub(crate) fn hide_console(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-pub(crate) fn hide_console(_command: &mut Command) {}
+pub(crate) use crate::child_env::hide_console;
 
 const INDEX_LOCK_RETRY_DELAYS_MS: [u64; 3] = [200, 400, 800];
 
@@ -143,7 +135,7 @@ fn git_argv(cwd: &str, args: &[&str]) -> Vec<String> {
 }
 
 pub(crate) fn git_process(cwd: &str, args: &[&str]) -> Command {
-    let mut command = Command::new("git");
+    let mut command = crate::child_env::command("git");
     command.args(git_argv(cwd, args));
     command
 }

@@ -169,7 +169,7 @@ const VERSION_PROBE_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const MAX_VERSION_OUTPUT_BYTES: u64 = 4 * 1024;
 
 fn probe_version(cmd: &str) -> Option<String> {
-    let mut probe = Command::new(cmd);
+    let mut probe = crate::child_env::command(cmd);
     probe.arg("--version");
     hide_console(&mut probe);
     probe_version_with_timeout(probe, VERSION_PROBE_TIMEOUT)
@@ -621,7 +621,7 @@ pub(crate) fn command_for(app: &AppHandle, explicit: Option<String>) -> (String,
 }
 
 pub(crate) fn base_command(cmd: &str, data_dir: Option<&str>) -> Command {
-    let mut command = Command::new(cmd);
+    let mut command = crate::child_env::command(cmd);
     if let Some(dir) = data_dir {
         command.arg("--data-dir").arg(dir);
     }

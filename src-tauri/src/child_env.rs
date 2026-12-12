@@ -7,11 +7,47 @@
 //! bundled `libnghttp2` and fails on a missing symbol, and `python` looks for its stdlib inside
 //! the mount. The launchers append the values the user had, so dropping only the entries under
 //! `$APPDIR` restores the original environment.
+//!
+//! It is also where every process Alethe starts is created. Alethe is a GUI app on Windows, so a
+//! console program it starts without `CREATE_NO_WINDOW` (git, gh, where, wsl, node...) opens a
+//! console window of its own that flashes on screen. [`command`] and [`async_command`] always set
+//! the flag, and a test fails when a module calls `Command::new` directly.
 
 use portable_pty::CommandBuilder;
-#[cfg(unix)]
+use std::ffi::OsStr;
 use std::process::Command;
 use std::sync::OnceLock;
+
+/// Starts a console program with no window of its own. Ignored by GUI programs (explorer).
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// A `std::process::Command` for `program` that opens no console window on Windows.
+pub(crate) fn command(program: impl AsRef<OsStr>) -> Command {
+    let mut command = Command::new(program);
+    hide_console(&mut command);
+    command
+}
+
+/// The tokio counterpart of [`command`].
+pub(crate) fn async_command(program: impl AsRef<OsStr>) -> tokio::process::Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut command = tokio::process::Command::new(program);
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
+
+/// Keeps `command` from opening a console window. No-op outside Windows.
+pub(crate) fn hide_console(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = command;
+}
 
 /// Set by the GTK hook with no path in them, overwriting whatever the user had.
 const HOOK_ONLY_VARS: [&str; 2] = ["GDK_BACKEND", "GTK_THEME"];
@@ -87,6 +123,114 @@ fn compute_overrides(appdir: &str, vars: impl Iterator<Item = (String, String)>)
         overrides.push((key, restored));
     }
     overrides
+}
+
+#[cfg(test)]
+mod spawn_guard {
+    use std::path::Path;
+
+    /// Code that starts a process without going through [`super::command`].
+    const DIRECT_SPAWN: &str = "Command::new(";
+    const NO_WINDOW_FLAG: &str = "creation_flags(CREATE_NO_WINDOW)";
+    const THIS_FILE: &str = "child_env.rs";
+    /// Compiled into the standalone MCP binary and the orchestrator test without this module, so
+    /// they set the flag themselves: one flag per spawn.
+    const SELF_HIDING: [&str; 2] = ["orchestrator_core.rs", "alethe-orchestrator-mcp.rs"];
+
+    /// Line numbers (from 1) and text of a source file outside its test modules, nested ones
+    /// included: tests may start what they like.
+    fn production_lines(source: &str) -> Vec<(usize, &str)> {
+        let lines: Vec<&str> = source.lines().collect();
+        let mut kept = Vec::new();
+        let mut index = 0;
+        while index < lines.len() {
+            let line = lines[index].trim_start();
+            let opens_test_module = line.starts_with("#[cfg(")
+                && line.contains("test")
+                && lines.get(index + 1).is_some_and(|next| {
+                    next.trim_start().starts_with("mod ") && next.trim_end().ends_with('{')
+                });
+            if !opens_test_module {
+                kept.push((index + 1, lines[index]));
+                index += 1;
+                continue;
+            }
+            let mut depth = 0_i64;
+            index += 1;
+            while index < lines.len() {
+                depth += lines[index].matches('{').count() as i64;
+                depth -= lines[index].matches('}').count() as i64;
+                index += 1;
+                if depth <= 0 {
+                    break;
+                }
+            }
+        }
+        kept
+    }
+
+    fn collect(dir: &Path, offenders: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                collect(&path, offenders);
+                continue;
+            }
+            let is_rust = path.extension().is_some_and(|ext| ext == "rs");
+            if !is_rust || path.file_name().is_some_and(|name| name == THIS_FILE) {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap_or_default();
+            let code: Vec<(usize, &str)> = production_lines(&source)
+                .into_iter()
+                .filter(|(_, line)| !line.trim_start().starts_with("//"))
+                .collect();
+            let spawns: Vec<usize> = code
+                .iter()
+                .filter(|(_, line)| line.contains(DIRECT_SPAWN))
+                .map(|(number, _)| *number)
+                .collect();
+            let self_hiding = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| SELF_HIDING.contains(&name));
+            let flags = code
+                .iter()
+                .filter(|(_, line)| line.contains(NO_WINDOW_FLAG))
+                .count();
+            if self_hiding && flags >= spawns.len() {
+                continue;
+            }
+            for number in spawns {
+                offenders.push(format!("{}:{number}", path.display()));
+            }
+        }
+    }
+
+    #[test]
+    fn every_process_is_started_without_a_console_window() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut offenders = Vec::new();
+        collect(&src, &mut offenders);
+        assert!(
+            offenders.is_empty(),
+            "start processes with crate::child_env::command (or async_command) so Windows opens \
+             no console window for them: {offenders:#?}"
+        );
+    }
+
+    #[test]
+    fn the_guard_skips_test_modules_but_not_the_code_after_them() {
+        let source = "mod a {\n    #[cfg(test)]\n    mod tests {\n        fn t() { x(); }\n    }\n}\nfn b() {}\n";
+        let kept: Vec<&str> = production_lines(source)
+            .into_iter()
+            .map(|(_, line)| line)
+            .collect();
+        assert_eq!(kept, vec!["mod a {", "}", "fn b() {}"]);
+    }
 }
 
 #[cfg(test)]

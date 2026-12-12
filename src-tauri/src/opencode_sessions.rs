@@ -1,7 +1,6 @@
 use crate::provider_common::run_blocking;
 use serde::Serialize;
 use std::path::Path;
-use std::process::Command;
 
 #[derive(Serialize)]
 pub struct OpenCodeSessionSnapshot {
@@ -61,7 +60,7 @@ fn run_in_distro(distro: &str, _argv: &[String]) -> std::io::Result<OpencodeOutp
 fn run_opencode(cwd: &str, binary: &str, args: &[&str]) -> std::io::Result<OpencodeOutput> {
     match opencode_command_plan(cwd, binary, args) {
         OpencodeInvocation::Windows { program, args, cwd } => {
-            let mut command = Command::new(program);
+            let mut command = crate::child_env::command(program);
             command.args(&args).stdin(std::process::Stdio::null());
             crate::git_control::hide_console(&mut command);
             if !cwd.is_empty() && Path::new(&cwd).is_dir() {

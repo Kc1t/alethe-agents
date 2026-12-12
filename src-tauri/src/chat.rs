@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -66,7 +66,7 @@ fn stdin_of(state: &ChatState, id: &str) -> Result<Arc<Mutex<ChildStdin>>, Strin
 fn kill_tree(child: &mut Child) {
     #[cfg(windows)]
     {
-        let mut taskkill = Command::new("taskkill");
+        let mut taskkill = crate::child_env::command("taskkill");
         taskkill
             .args(["/T", "/F", "/PID", &child.id().to_string()])
             .stdout(Stdio::null())
@@ -208,7 +208,7 @@ pub fn chat_start(
 
     let program = cli_resolver::find_windows_cli_launcher(&agent)
         .ok_or_else(|| format!("{agent}_not_found"))?;
-    let mut command = Command::new(program);
+    let mut command = crate::child_env::command(program);
     if agent == "codex" {
         command.args(["app-server", "--stdio"]);
     } else {
@@ -442,7 +442,7 @@ fn read_claude_catalog(cwd: String) -> Result<Value, String> {
     } else {
         dirs_next::home_dir().ok_or("home folder unavailable")?
     };
-    let mut command = Command::new(program);
+    let mut command = crate::child_env::command(program);
     command
         .args(claude_chat_args(None, "default", None, None, None, &[]))
         .current_dir(folder)
@@ -567,7 +567,7 @@ const SKIPPED_DIRS: [&str; 10] = [
 ];
 
 fn git_files(root: &Path) -> Option<Vec<String>> {
-    let mut command = Command::new("git");
+    let mut command = crate::child_env::command("git");
     command
         .args(["ls-files", "-co", "--exclude-standard", "-z"])
         .current_dir(root)

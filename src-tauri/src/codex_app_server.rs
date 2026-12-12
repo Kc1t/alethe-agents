@@ -68,7 +68,7 @@ pub fn codex_app_server_start(
 
     let launcher = cli_resolver::find_windows_cli_launcher("codex")
         .ok_or_else(|| "codex_not_found".to_string())?;
-    let mut command = std::process::Command::new(&launcher);
+    let mut command = crate::child_env::command(&launcher);
     command
         .arg("app-server")
         .arg("--stdio")

@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Windows console windows only) · `platform` · fix(windows): start every background process without a console window
+  - Files: `src-tauri/src/child_env.rs`, `src-tauri/src/git_control.rs`, `src-tauri/src/bin/alethe-orchestrator-mcp.rs`
 - `skip` (web view CSS and canvas timing; nothing to port) · `ui` · perf(ui): cheaper spinners, stepped edge animations and a Home effect that pauses on blur
   - Files: `src/components/ui/DotmCircular2.module.css`, `src/components/OrchestratorPane/OrchestratorPane.module.css`, `src/components/ui/ascii-effect.tsx`
 - `pending` · `ui` · perf(git): read git status with one process and poll slower while unfocused

@@ -127,7 +127,7 @@ fn generating_set() -> &'static std::sync::Mutex<std::collections::HashSet<PathB
 /// full extraction, which needs an API key for docs and images and exits without a graph when
 /// none is set; it would also spend the user's credits every time a session bootstraps a graph.
 fn generation_command(cmd: &str, root: &Path) -> Command {
-    let mut generate = Command::new(cmd);
+    let mut generate = crate::child_env::command(cmd);
     generate.arg("update").arg(root).current_dir(root);
     hide_console(&mut generate);
     generate
@@ -150,7 +150,7 @@ fn graphify_ensure_graph_inner(repo: String, command: Option<String>) -> Result<
     let cmd = command.unwrap_or_else(|| DEFAULT_COMMAND.to_string());
 
     let available = {
-        let mut probe = Command::new(&cmd);
+        let mut probe = crate::child_env::command(&cmd);
         probe.arg("--version");
         hide_console(&mut probe);
         probe.output().map(|o| o.status.success()).unwrap_or(false)
@@ -205,7 +205,7 @@ pub async fn graphify_ensure_graph(
 
 fn graphify_detect_inner(command: Option<String>) -> Result<GraphifyStatus, String> {
     let cmd = command.unwrap_or_else(|| DEFAULT_COMMAND.to_string());
-    let mut probe = Command::new(&cmd);
+    let mut probe = crate::child_env::command(&cmd);
     probe.arg("--version");
     hide_console(&mut probe);
     match probe.output() {

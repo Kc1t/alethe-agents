@@ -7,7 +7,7 @@
 use std::fs::{self, OpenOptions};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -126,7 +126,7 @@ fn child_alive(slot: &mut Option<Child>) -> bool {
 
 #[cfg(windows)]
 fn kill_tree(pid: u32) {
-    let mut command = Command::new("taskkill");
+    let mut command = crate::child_env::command("taskkill");
     command.args(["/T", "/F", "/PID", &pid.to_string()]);
     hide_console(&mut command);
     let _ = command.status();
@@ -257,7 +257,7 @@ pub fn router9_start(
             let node = which::which("node").map_err(|_| "node_not_found".to_string())?;
             let data = data_dir(&app)?;
             fs::create_dir_all(&data).map_err(|e| format!("create_dir_failed:{e}"))?;
-            let mut command = Command::new(node);
+            let mut command = crate::child_env::command(node);
             // The managed copy keeps its data beside the profile so it never shares state with an
             // install the user maintains themselves.
             command
@@ -269,7 +269,7 @@ pub fn router9_start(
         Router9Source::External => {
             let bin = find_windows_cli_launcher(PACKAGE).ok_or("not_installed")?;
             // No DATA_DIR override: the user's own install keeps using its own configuration.
-            Command::new(bin)
+            crate::child_env::command(bin)
         }
     };
 

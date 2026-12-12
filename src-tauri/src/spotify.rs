@@ -621,14 +621,14 @@ pub async fn spotify_login(
     // cmd's `start` would read the URL's `&` as command separators.
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("rundll32")
+        crate::child_env::command("rundll32")
             .args(["url.dll,FileProtocolHandler", &auth_url])
             .spawn()
             .map_err(|e| format!("open browser: {e}"))?;
     }
     #[cfg(target_os = "linux")]
     {
-        crate::child_env::scrub_command(std::process::Command::new("xdg-open").arg(&auth_url))
+        crate::child_env::scrub_command(crate::child_env::command("xdg-open").arg(&auth_url))
             .spawn()
             .map_err(|e| format!("open browser: {e}"))?;
     }

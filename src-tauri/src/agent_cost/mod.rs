@@ -47,7 +47,7 @@ fn cached_opencode_db_path_from_cli() -> Option<PathBuf> {
 
 fn opencode_db_path_from_cli() -> Option<PathBuf> {
     let binary = crate::cli_resolver::find_windows_cli_launcher("opencode")?;
-    let mut cmd = std::process::Command::new(&binary);
+    let mut cmd = crate::child_env::command(&binary);
     cmd.args(["db", "path"]);
     crate::git_control::hide_console(&mut cmd);
     let output = cmd.output().ok()?;

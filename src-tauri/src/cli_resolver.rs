@@ -376,7 +376,7 @@ pub(crate) fn output_with_timeout(
 }
 
 fn list_models_output(bin_path: &str) -> Option<ProcessOutput> {
-    let mut command = std::process::Command::new(bin_path);
+    let mut command = crate::child_env::command(bin_path);
     command.arg("models");
     output_with_timeout(command, MODELS_PROBE_TIMEOUT)
 }
@@ -390,7 +390,7 @@ fn node_version() -> Option<String> {
             return version.clone();
         }
     }
-    let mut command = std::process::Command::new(&node);
+    let mut command = crate::child_env::command(&node);
     command.arg("--version");
     let version = output_with_timeout(command, VERSION_PROBE_TIMEOUT)
         .filter(|output| output.success)
@@ -417,7 +417,7 @@ const VERSION_FLAGS: [&str; 3] = ["--version", "-v", "version"];
 /// Version a CLI at a known path reports, or `None` when it answers nothing usable.
 pub(crate) fn cli_version_at(bin: &std::path::Path) -> Option<String> {
     for flag in VERSION_FLAGS {
-        let mut command = std::process::Command::new(bin);
+        let mut command = crate::child_env::command(bin);
         command.arg(flag);
         let Some(output) = output_with_timeout(command, VERSION_PROBE_TIMEOUT) else {
             continue;

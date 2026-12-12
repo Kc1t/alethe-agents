@@ -1,6 +1,6 @@
+use crate::child_env::command;
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::AppHandle;
 
@@ -25,12 +25,12 @@ pub fn open_in_file_explorer(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     let result = if target.is_file() {
-        Command::new("explorer")
+        command("explorer")
             .arg("/select,")
             .arg(target.as_os_str())
             .spawn()
     } else {
-        Command::new("explorer").arg(target.as_os_str()).spawn()
+        command("explorer").arg(target.as_os_str()).spawn()
     };
 
     #[cfg(unix)]
@@ -43,7 +43,7 @@ pub fn open_in_file_explorer(path: String) -> Result<(), String> {
         } else {
             target.clone()
         };
-        crate::child_env::scrub_command(Command::new("xdg-open").arg(dir.as_os_str())).spawn()
+        crate::child_env::scrub_command(command("xdg-open").arg(dir.as_os_str())).spawn()
     };
 
     result.map(|_| ()).map_err(|e| e.to_string())
@@ -62,17 +62,15 @@ pub fn open_in_vscode(path: String) -> Result<(), String> {
         .unwrap_or(false);
 
     let result = if is_cmd {
-        let mut command = Command::new("cmd");
+        let mut command = command("cmd");
         command
             .arg("/C")
             .arg(launcher.as_os_str())
             .arg(target.as_os_str());
-        crate::git_control::hide_console(&mut command);
         command.spawn()
     } else {
-        let mut command = Command::new(launcher.as_os_str());
+        let mut command = command(launcher.as_os_str());
         command.arg(target.as_os_str());
-        crate::git_control::hide_console(&mut command);
         command.spawn()
     };
     result.map(|_| ()).map_err(|e| e.to_string())
@@ -96,13 +94,13 @@ pub fn open_in_browser(target: String) -> Result<(), String> {
     };
 
     #[cfg(target_os = "windows")]
-    let result = Command::new("rundll32")
+    let result = command("rundll32")
         .arg("url.dll,FileProtocolHandler")
         .arg(open_target)
         .spawn();
 
     #[cfg(unix)]
-    let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(open_target)).spawn();
+    let result = crate::child_env::scrub_command(command("xdg-open").arg(open_target)).spawn();
 
     result.map(|_| ()).map_err(|e| e.to_string())
 }
@@ -407,9 +405,10 @@ mod windows_clipboard {
 #[cfg(unix)]
 mod unix_clipboard {
     use std::io::Write;
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
 
     use super::ClipboardPayload;
+    use crate::child_env::command;
 
     fn wayland() -> bool {
         std::env::var_os("WAYLAND_DISPLAY").is_some()
@@ -426,7 +425,7 @@ mod unix_clipboard {
     /// its interface is enough to know it is there, without reading the clipboard to find out.
     fn klipper_available() -> bool {
         qdbus().is_some_and(|qdbus| {
-            Command::new(qdbus)
+            command(qdbus)
                 .args(["org.kde.klipper", "/klipper"])
                 .output()
                 .is_ok_and(|output| output.status.success())
@@ -435,7 +434,7 @@ mod unix_clipboard {
 
     fn klipper_read_text() -> Result<String, String> {
         let qdbus = qdbus().ok_or_else(missing_tool_error)?;
-        let output = Command::new(qdbus)
+        let output = command(qdbus)
             .args(["org.kde.klipper", "/klipper", "getClipboardContents"])
             .output()
             .map_err(|e| format!("failed to run {qdbus}: {e}"))?;
@@ -452,7 +451,7 @@ mod unix_clipboard {
         let qdbus = qdbus().ok_or_else(missing_tool_error)?;
         // One argument, straight to qdbus: no shell reads the text, and it never touches the disk,
         // where a temporary file in a shared folder could be read by another user.
-        let output = Command::new(qdbus)
+        let output = command(qdbus)
             .args(["org.kde.klipper", "/klipper", "setClipboardContents", text])
             .output()
             .map_err(|e| format!("failed to run {qdbus}: {e}"))?;
@@ -516,9 +515,9 @@ mod unix_clipboard {
             return vec!["text/plain".to_string()];
         }
         let output = if tool == "wl-paste" {
-            Command::new("wl-paste").arg("--list-types").output()
+            command("wl-paste").arg("--list-types").output()
         } else {
-            Command::new("xclip")
+            command("xclip")
                 .args(["-selection", "clipboard", "-t", "TARGETS", "-o"])
                 .output()
         };
@@ -552,11 +551,11 @@ mod unix_clipboard {
             );
         }
         let output = if tool == "wl-paste" {
-            Command::new("wl-paste")
+            command("wl-paste")
                 .args(["--type", mime, "--no-newline"])
                 .output()
         } else {
-            Command::new("xclip")
+            command("xclip")
                 .args(["-selection", "clipboard", "-t", mime, "-o"])
                 .output()
         }
@@ -648,9 +647,9 @@ mod unix_clipboard {
         }
 
         let mut command = if tool == "wl-copy" {
-            Command::new("wl-copy")
+            command("wl-copy")
         } else {
-            let mut cmd = Command::new("xclip");
+            let mut cmd = command("xclip");
             cmd.args(["-selection", "clipboard"]);
             cmd
         };
@@ -729,9 +728,9 @@ pub fn open_data_folder(app: AppHandle) -> Result<(), String> {
     fs::create_dir_all(&path).map_err(|error| error.to_string())?;
 
     #[cfg(target_os = "windows")]
-    let result = Command::new("explorer").arg(&path).spawn();
+    let result = command("explorer").arg(&path).spawn();
     #[cfg(unix)]
-    let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(&path)).spawn();
+    let result = crate::child_env::scrub_command(command("xdg-open").arg(&path)).spawn();
 
     result.map(|_| ()).map_err(|error| error.to_string())
 }
@@ -747,9 +746,9 @@ pub fn open_spawn_log(app: AppHandle) -> Result<(), String> {
     }
 
     #[cfg(target_os = "windows")]
-    let result = Command::new("notepad").arg(&path).spawn();
+    let result = command("notepad").arg(&path).spawn();
     #[cfg(unix)]
-    let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(&path)).spawn();
+    let result = crate::child_env::scrub_command(command("xdg-open").arg(&path)).spawn();
 
     result.map(|_| ()).map_err(|error| error.to_string())
 }
@@ -806,9 +805,9 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
     fs::create_dir_all(&path).map_err(|error| error.to_string())?;
 
     #[cfg(target_os = "windows")]
-    let result = Command::new("explorer").arg(&path).spawn();
+    let result = command("explorer").arg(&path).spawn();
     #[cfg(unix)]
-    let result = crate::child_env::scrub_command(Command::new("xdg-open").arg(&path)).spawn();
+    let result = crate::child_env::scrub_command(command("xdg-open").arg(&path)).spawn();
 
     result.map(|_| ()).map_err(|error| error.to_string())
 }
