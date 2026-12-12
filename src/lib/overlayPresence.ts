@@ -23,10 +23,34 @@ function refreshPresence(): void {
   notify()
 }
 
+/**
+ * Terminals drawn without WebGL rewrite their rows in the DOM on every frame of output, so a scan
+ * of the whole document per mutation batch ran dozens of times a second. Only a change that can
+ * add or remove an overlay is worth that scan.
+ */
+function mayChangePresence(records: MutationRecord[]): boolean {
+  for (const record of records) {
+    if (record.type === 'attributes') return true
+    if (overlayNodePresent) {
+      if (record.removedNodes.length > 0) return true
+      continue
+    }
+    for (const node of record.addedNodes) {
+      if (!(node instanceof Element)) continue
+      if (node.matches(OVERLAY_SELECTOR) || node.querySelector(OVERLAY_SELECTOR)) return true
+    }
+  }
+  return false
+}
+
+function onMutations(records: MutationRecord[]): void {
+  if (mayChangePresence(records)) refreshPresence()
+}
+
 function startObserver(): void {
   if (observer || typeof document === 'undefined') return
   overlayNodePresent = readNodePresence()
-  observer = new MutationObserver(refreshPresence)
+  observer = new MutationObserver(onMutations)
   observer.observe(document.body, {
     childList: true,
     subtree: true,

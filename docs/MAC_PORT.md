@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `ported` · `ui` · Overlay presence scans the document only for mutations that can change it
+  - Files: src/lib/overlayPresence.ts, src/lib/overlayPresence.test.ts
 - `ported` · `backend` · Skip unchanged projects writes, cache the active profile directory, remote info off the window thread
   - Files: src-tauri/src/projects.rs, src-tauri/src/paths.rs, src-tauri/src/remote/commands.rs
 - `ported` · `platform` · Resource sampler measures only Alethe's process tree; Windows reads parents from Toolhelp

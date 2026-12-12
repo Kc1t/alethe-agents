@@ -43,6 +43,35 @@ describe('overlayPresence', () => {
     },
   )
 
+  it('finds a dialog mounted inside a larger subtree', async () => {
+    const unsubscribe = subscribeOverlayPresence(() => {})
+    const wrapper = document.createElement('div')
+    wrapper.innerHTML = '<section><div role="menu"></div></section>'
+    document.body.append(wrapper)
+    await vi.waitFor(() => expect(isOverlayPresent()).toBe(true))
+    wrapper.remove()
+    await vi.waitFor(() => expect(isOverlayPresent()).toBe(false))
+    unsubscribe()
+  })
+
+  it('does not scan the document for output that cannot hold an overlay', async () => {
+    const unsubscribe = subscribeOverlayPresence(() => {})
+    const rows = document.createElement('div')
+    document.body.append(rows)
+    await Promise.resolve()
+    const scan = vi.spyOn(document, 'querySelector')
+    for (let line = 0; line < 50; line += 1) {
+      const row = document.createElement('div')
+      row.textContent = `line ${line}`
+      rows.append(row)
+      rows.firstChild?.remove()
+      await Promise.resolve()
+    }
+    expect(scan).not.toHaveBeenCalled()
+    scan.mockRestore()
+    unsubscribe()
+  })
+
   it('stays occluded while a manual suspension is held, with no node in the document', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeOverlayPresence(listener)
