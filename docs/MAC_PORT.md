@@ -66,6 +66,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/sessionDiscoveryPolling.ts`, `src/components/XTermView/useXtermSession.ts`, `src/components/GsdSyncActivityView/index.tsx`
 - `pending` · `backend` · perf(sessions): read Claude transcripts incrementally for titles and the history list
   - Files: `src-tauri/src/claude_sessions.rs`
+- `pending` · `backend` · perf(pty): send hidden terminals only the last 8 KB of output per activity event
+  - Files: `src-tauri/src/pty.rs`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

@@ -193,6 +193,27 @@ fn pty_debug_enabled() -> bool {
     std::env::var("ALETHE_PTY_DEBUG").as_deref() == Ok("1")
 }
 
+/// The most a `pty://activity` event carries. A hidden pane is not drawn: its listeners (the
+/// completion monitor, the resume-error check) only look at recent output, and the screen is
+/// rebuilt from the replay or the scrollback when the pane is shown again.
+const ACTIVITY_TAIL_BYTES: usize = 8 * 1024;
+
+/// Appends `text` to the pending activity payload and keeps only its last `cap` bytes, cut at a
+/// character boundary.
+fn push_activity_tail(pending: &mut String, text: &str, cap: usize) {
+    if text.len() >= cap {
+        pending.clear();
+        let start = align_to_char_boundary(text.as_bytes(), text.len() - cap);
+        pending.push_str(&text[start..]);
+        return;
+    }
+    pending.push_str(text);
+    if pending.len() > cap {
+        let start = align_to_char_boundary(pending.as_bytes(), pending.len() - cap);
+        pending.drain(..start);
+    }
+}
+
 /// Window used to coalesce PTY output into one event, and the most one event carries.
 const PTY_BATCH_WINDOW: Duration = Duration::from_millis(16);
 const PTY_BATCH_MAX_BYTES: usize = 64 * 1024;
@@ -614,7 +635,6 @@ pub async fn spawn_pty(
         let mut batch: Vec<u8> = Vec::new();
         let mut last_activity_emit: Option<Instant> = None;
         let mut activity_pending = String::new();
-        const ACTIVITY_PENDING_CAP: usize = 256 * 1024;
 
         // The throttle accumulates into `activity_pending` instead of dropping output.
         let mut emit_data_or_activity = |text: &str| {
@@ -632,12 +652,7 @@ pub async fn spawn_pty(
                 }
                 hidden.record(text);
             }
-            activity_pending.push_str(text);
-            if activity_pending.len() > ACTIVITY_PENDING_CAP {
-                let drop_to = activity_pending.len() - ACTIVITY_PENDING_CAP;
-                let boundary = align_to_char_boundary(activity_pending.as_bytes(), drop_to);
-                activity_pending.drain(..boundary);
-            }
+            push_activity_tail(&mut activity_pending, text, ACTIVITY_TAIL_BYTES);
             if activity_emit_due(last_activity_emit, PTY_ACTIVITY_EMIT_INTERVAL_MS) {
                 let _ = event_app.emit(&activity_event_name, activity_pending.as_str());
                 activity_pending.clear();
@@ -2267,6 +2282,30 @@ mod tests {
 
         let grin = "😀".as_bytes();
         assert_eq!(valid_utf8_prefix_len(&grin[..2]), 0);
+    }
+
+    #[test]
+    fn activity_payload_keeps_only_the_recent_tail() {
+        let mut pending = String::new();
+        push_activity_tail(&mut pending, "abc", 8);
+        push_activity_tail(&mut pending, "defgh", 8);
+        assert_eq!(pending, "abcdefgh");
+        push_activity_tail(&mut pending, "ij", 8);
+        assert_eq!(pending, "cdefghij");
+        push_activity_tail(&mut pending, "0123456789", 8);
+        assert_eq!(pending, "23456789");
+    }
+
+    #[test]
+    fn activity_payload_is_cut_at_a_character_boundary() {
+        let mut pending = String::new();
+        // Two bytes per accented letter: the cut never lands inside one.
+        push_activity_tail(&mut pending, "ãéí", 4);
+        assert_eq!(pending, "éí");
+        push_activity_tail(&mut pending, "aé", 4);
+        assert_eq!(pending, "aé");
+        push_activity_tail(&mut pending, "ãé", 3);
+        assert_eq!(pending, "é");
     }
 
     #[test]
