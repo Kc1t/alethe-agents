@@ -71,6 +71,7 @@ mod provider_common;
 mod pty;
 mod pty_gate;
 mod pty_output;
+mod pty_scrollback;
 mod pty_wait;
 mod release_install;
 mod remote;

@@ -17,10 +17,12 @@ use crate::process_tree;
 use crate::provider_common::now_ms;
 use crate::pty_gate::{accept_visibility_stamp, VisibilityStamp};
 use crate::pty_output::{self, Utf8Stream};
+pub use crate::pty_scrollback::ScrollbackBuffer;
+use crate::pty_scrollback::{flush_scrollback, push_scrollback, SCROLLBACK_RING_BYTES};
 use crate::pty_wait::block_until_child_exits;
 
+/// History kept on disk per PTY. Memory keeps only its newest `SCROLLBACK_RING_BYTES`.
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
-pub const SCROLLBACK_FLUSH_INTERVAL_MS: u128 = 250;
 
 // Compact the scrollback file once it grows to twice the cap.
 pub const SCROLLBACK_COMPACT_BYTES: u64 = SCROLLBACK_CAP_BYTES as u64 * 2;
@@ -99,35 +101,9 @@ fn prepare_memory_for_boot(app: &AppHandle, id: &str) -> u128 {
     wait_for_spawnable_memory(app, id)
 }
 
-pub struct ScrollbackBuffer {
-    pub data: VecDeque<u8>,
-    pub last_flush: Instant,
-    pub dirty: bool,
-
-    pub pending: Vec<u8>,
-
-    /// Scrollback file, resolved once at spawn and again only after a profile switch. Resolving
-    /// it reads the profiles index, which is too costly to do on every flush.
-    path: Option<PathBuf>,
-    path_generation: u64,
-}
-
-impl ScrollbackBuffer {
-    pub fn new(initial: VecDeque<u8>) -> Self {
-        Self {
-            data: initial,
-            last_flush: Instant::now(),
-            dirty: false,
-            pending: Vec::new(),
-            path: None,
-            path_generation: 0,
-        }
-    }
-}
-
 /// The scrollback file for `id`, cached in `buffer` until the active profile changes. The folder
 /// is created when the path is resolved, so the writer does not have to on every append.
-fn scrollback_target(
+pub(crate) fn scrollback_target(
     app: &AppHandle,
     id: &str,
     buffer: &mut ScrollbackBuffer,
@@ -1556,7 +1532,7 @@ pub async fn list_pty_processes(
 
 pub fn load_scrollback(app: &AppHandle, id: &str) -> Result<VecDeque<u8>, String> {
     let path = scrollback_path(app, id)?;
-    Ok(read_file_tail(&path, SCROLLBACK_CAP_BYTES)?.into())
+    Ok(read_file_tail(&path, SCROLLBACK_RING_BYTES)?.into())
 }
 
 /// The last `max_bytes` of `path`, read from a seek instead of loading the whole file (it can
@@ -1579,7 +1555,7 @@ fn read_file_tail(path: &Path, max_bytes: usize) -> Result<Vec<u8>, String> {
 
 /// Copies the last `max_bytes` of the in-memory scrollback through `as_slices`, without
 /// `make_contiguous`, which moves the whole ring while the PTY's reader waits on the lock.
-fn deque_tail(data: &VecDeque<u8>, max_bytes: usize) -> Vec<u8> {
+pub(crate) fn deque_tail(data: &VecDeque<u8>, max_bytes: usize) -> Vec<u8> {
     let skip = data.len().saturating_sub(max_bytes);
     let (front, back) = data.as_slices();
     let mut tail = Vec::with_capacity(data.len() - skip);
@@ -1598,7 +1574,7 @@ fn lossy_from_char_boundary(bytes: &[u8]) -> String {
     String::from_utf8_lossy(&bytes[start..]).into_owned()
 }
 
-enum ScrollbackWrite {
+pub(crate) enum ScrollbackWrite {
     Append {
         path: PathBuf,
         bytes: Vec<u8>,
@@ -1787,7 +1763,7 @@ fn compact_scrollback(path: &Path) {
     }
 }
 
-fn scrollback_writer() -> &'static std::sync::mpsc::SyncSender<ScrollbackWrite> {
+pub(crate) fn scrollback_writer() -> &'static std::sync::mpsc::SyncSender<ScrollbackWrite> {
     static WRITER: std::sync::OnceLock<std::sync::mpsc::SyncSender<ScrollbackWrite>> =
         std::sync::OnceLock::new();
     WRITER.get_or_init(|| {
@@ -1817,74 +1793,6 @@ pub(crate) fn wait_for_scrollback_writer() -> Result<(), String> {
     done_rx
         .recv_timeout(std::time::Duration::from_secs(3))
         .map_err(|_| "scrollback writer barrier timed out".to_string())
-}
-
-pub fn push_scrollback(
-    app: &AppHandle,
-    id: &str,
-    scrollback: &Arc<Mutex<ScrollbackBuffer>>,
-    data: &[u8],
-) -> Result<(), String> {
-    let mut buffer = scrollback
-        .lock()
-        .map_err(|_| "PTY scrollback lock poisoned".to_string())?;
-    buffer.data.extend(data);
-
-    if buffer.data.len() > SCROLLBACK_CAP_BYTES {
-        let excess = buffer.data.len() - SCROLLBACK_CAP_BYTES;
-        buffer.data.drain(..excess);
-    }
-
-    buffer.pending.extend_from_slice(data);
-    buffer.dirty = true;
-
-    if buffer.last_flush.elapsed().as_millis() < SCROLLBACK_FLUSH_INTERVAL_MS {
-        return Ok(());
-    }
-
-    if buffer.data.capacity() > SCROLLBACK_CAP_BYTES * 2 {
-        buffer.data.shrink_to(SCROLLBACK_CAP_BYTES);
-    }
-    let bytes = std::mem::take(&mut buffer.pending);
-    buffer.last_flush = Instant::now();
-    buffer.dirty = false;
-
-    if bytes.is_empty() {
-        return Ok(());
-    }
-
-    let path = scrollback_target(app, id, &mut buffer)?;
-    // Never blocks the output loop: on a full queue the bytes stay pending for the next flush.
-    if let Err(std::sync::mpsc::TrySendError::Full(ScrollbackWrite::Append { bytes, .. })) =
-        scrollback_writer().try_send(ScrollbackWrite::Append { path, bytes })
-    {
-        buffer.pending = bytes;
-        buffer.dirty = true;
-    }
-    Ok(())
-}
-
-pub fn flush_scrollback(
-    app: &AppHandle,
-    id: &str,
-    scrollback: &Arc<Mutex<ScrollbackBuffer>>,
-) -> Result<(), String> {
-    let mut buffer = scrollback
-        .lock()
-        .map_err(|_| "PTY scrollback lock poisoned".to_string())?;
-    if !buffer.dirty {
-        return Ok(());
-    }
-
-    let bytes = buffer.data.iter().copied().collect::<Vec<_>>();
-    buffer.pending.clear();
-    buffer.last_flush = Instant::now();
-    buffer.dirty = false;
-    let path = scrollback_target(app, id, &mut buffer)?;
-    drop(buffer);
-
-    let _ = scrollback_writer().send(ScrollbackWrite::Overwrite { path, bytes });
-    Ok(())
 }
 
 pub fn delete_scrollback(app: &AppHandle, id: &str) -> Result<(), String> {

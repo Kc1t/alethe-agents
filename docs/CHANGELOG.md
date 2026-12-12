@@ -149,6 +149,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Each terminal keeps less of its output in memory: 1 MB of recent output instead of up to 8 MB
+  (the 4 MB ring grew to twice its size once full), so 20 open terminals hold about 140 MB less.
+  Panes and remote viewers still replay the same last 512 KB, and the full history stays on disk.
+  If the disk stalls, the output waiting to be written is capped at 1 MB per terminal instead of
+  growing until the disk catches up.
 - Watching for new Codex sessions no longer lists and remembers every rollout Codex ever wrote at
   startup: only the last few days of rollout folders are listed, and writes to older ones (a
   resumed session) are ignored as before.
