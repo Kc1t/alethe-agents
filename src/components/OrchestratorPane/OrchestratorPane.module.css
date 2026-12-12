@@ -1169,14 +1169,12 @@
   animation: block-pulse 1.8s ease-in-out infinite;
 }
 
+/* The dot itself breathes through transform and opacity, which the compositor animates without a
+   repaint; the old growing box-shadow repainted every blocked dot on every frame. */
 @keyframes block-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--status-waiting-soft);
-  }
-
   55% {
-    box-shadow: 0 0 0 3px var(--status-waiting-soft);
+    opacity: 0.7;
+    transform: scale(1.5);
   }
 }
 

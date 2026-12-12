@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · Blocked dots pulse via transform/opacity instead of box-shadow; focus-mode terminal and markdown panes drop backdrop-filter blur (background 94% opaque)
+  - Files: src/components/OrchestratorPane/OrchestratorPane.module.css, src/components/WorkerPane/WorkerPane.module.css, src/components/TerminalPane/TerminalPane.module.css, src/components/MarkdownPane/MarkdownPane.module.css
 - `ported` · `ui` · Chat orchestration views keep their job list until their own workers change
   - Files: src/hooks/useFeedJobs.ts, src/components/ChatView/ChatOrchestration.tsx, src/components/ChatView/ChatToolsPanel.tsx
 - `skip` (WebView2 is Windows only; the chat and PTY maps are web-view state) · `platform` · perf(windows): lower WebView2's memory target while minimized and drop leftovers of deleted chats

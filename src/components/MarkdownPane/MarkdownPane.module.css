@@ -25,10 +25,10 @@
   z-index: 91;
   width: auto;
   height: auto;
-  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent) !important;
+  /* Opaque enough to read without a backdrop blur, which re-blurs the whole window behind it
+     on every frame the panes underneath repaint. */
+  background: color-mix(in srgb, var(--bg-sunken) 94%, transparent) !important;
   border-color: color-mix(in srgb, var(--border) 70%, transparent) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow:
     0 32px 72px rgba(0, 0, 0, 0.45),
     0 0 0 1px rgba(255, 255, 255, 0.06);

@@ -149,6 +149,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+Blocked-agent dots now breathe by scaling and fading the dot itself instead of growing a box-shadow halo, and focus-mode panes drop their backdrop blur for a more opaque background, so neither repaints the window on every frame on Windows.
 - A chat's orchestration cards and its tools panel re-render only when one of their own workers changes, not on every orchestrator board push.
 - On Windows, minimizing Alethe asks the web view to use as little memory as it can, and restoring
   the window sets it back to normal. Nothing changes on screen. Deleting a chat now also drops its
