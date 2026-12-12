@@ -50,7 +50,7 @@ import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
 import { isWindows } from '../../lib/platform'
 import { ptyLastIoAt } from '../../lib/ptyIoClock'
 import { ptyLaunchTarget } from '../../lib/ptyLaunchTarget'
-import { usePtyPanelVisible } from '../../lib/ptyVisibility'
+import { usePtyPanelOnScreen, usePtyPanelVisible } from '../../lib/ptyVisibility'
 import { router9ArgsFor, router9EnvFor, router9KeyEnvFor } from '../../lib/router9'
 import {
   claimDiscoveredSession,
@@ -276,6 +276,9 @@ export function useXtermSession(params: {
   const isPanelVisible = usePtyPanelVisible(ptyId)
   const isPanelVisibleRef = useRef(isPanelVisible)
   const wasPanelVisibleRef = useRef(isPanelVisible)
+  // A kept-alive pane streams but is not seen, so it holds no WebGL slot.
+  const isPanelOnScreen = usePtyPanelOnScreen(ptyId)
+  const isPanelOnScreenRef = useRef(isPanelOnScreen)
 
   const isFirstVisibilityRunRef = useRef(true)
   /** PTY I/O time captured when the panel went hidden; null until it has been hidden once. */
@@ -453,7 +456,7 @@ export function useXtermSession(params: {
     terminal.unicode.activeVersion = '11'
     terminal.open(container)
     const webglRenderer = createTerminalWebglRenderer(terminal)
-    webglRenderer.setActive(isPanelVisibleRef.current)
+    webglRenderer.setActive(isPanelOnScreenRef.current)
     webglRendererRef.current = webglRenderer
     const releaseTextareaClean = terminal.textarea
       ? keepTerminalTextareaClean(terminal.textarea)
@@ -2041,10 +2044,14 @@ export function useXtermSession(params: {
   }, [sessionPersistenceKey, retryKey])
 
   useEffect(() => {
+    isPanelOnScreenRef.current = isPanelOnScreen
+    webglRendererRef.current?.setActive(isPanelOnScreen)
+  }, [isPanelOnScreen])
+
+  useEffect(() => {
     isPanelVisibleRef.current = isPanelVisible
     const wasVisible = wasPanelVisibleRef.current
     wasPanelVisibleRef.current = isPanelVisible
-    webglRendererRef.current?.setActive(isPanelVisible)
 
     if (isFirstVisibilityRunRef.current) {
       isFirstVisibilityRunRef.current = false

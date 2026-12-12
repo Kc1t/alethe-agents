@@ -1,5 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const addons = vi.hoisted(() => [] as Array<{ loseContext: () => void; disposed: boolean }>)
 
@@ -27,6 +27,9 @@ import {
   createTerminalWebglRenderer,
   MAX_WEBGL_TERMINALS,
   type TerminalWebglRenderer,
+  waitingWebglTerminalCount,
+  WEBGL_RELEASE_DELAY_MS,
+  WEBGL_RETRY_AFTER_LOSS_MS,
 } from './terminalWebgl'
 
 const terminalLoading = (load: () => void = () => {}) =>
@@ -39,20 +42,42 @@ describe('terminal WebGL renderer', () => {
     return renderer
   }
 
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
   afterEach(() => {
     renderers.splice(0).forEach((renderer) => renderer.dispose())
     addons.length = 0
+    vi.useRealTimers()
   })
 
-  it('attaches WebGL while visible and releases it when hidden', () => {
+  it('attaches WebGL while on screen and releases it a little after it leaves', () => {
     const renderer = track(createTerminalWebglRenderer(terminalLoading()))
 
     renderer.setActive(true)
     expect(activeWebglTerminalCount()).toBe(1)
 
     renderer.setActive(false)
+    expect(addons[0].disposed).toBe(false)
+    vi.advanceTimersByTime(WEBGL_RELEASE_DELAY_MS)
     expect(addons[0].disposed).toBe(true)
     expect(activeWebglTerminalCount()).toBe(0)
+  })
+
+  it('keeps the context across a quick switch away and back', () => {
+    const terminal = terminalLoading()
+    const renderer = track(createTerminalWebglRenderer(terminal))
+
+    renderer.setActive(true)
+    renderer.setActive(false)
+    vi.advanceTimersByTime(WEBGL_RELEASE_DELAY_MS / 2)
+    renderer.setActive(true)
+    vi.advanceTimersByTime(WEBGL_RELEASE_DELAY_MS * 2)
+
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(1)
+    expect(addons[0].disposed).toBe(false)
+    expect(activeWebglTerminalCount()).toBe(1)
   })
 
   it('falls back to the DOM renderer when WebGL fails to load', () => {
@@ -70,13 +95,22 @@ describe('terminal WebGL renderer', () => {
     expect(activeWebglTerminalCount()).toBe(0)
   })
 
-  it('drops to the DOM renderer when the WebGL context is lost', () => {
-    const renderer = track(createTerminalWebglRenderer(terminalLoading()))
+  it('tries again once after the context is lost, then stays on the DOM renderer', () => {
+    const terminal = terminalLoading()
+    const renderer = track(createTerminalWebglRenderer(terminal))
     renderer.setActive(true)
 
     addons[0].loseContext()
-
     expect(addons[0].disposed).toBe(true)
+    expect(activeWebglTerminalCount()).toBe(0)
+
+    vi.advanceTimersByTime(WEBGL_RETRY_AFTER_LOSS_MS)
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(2)
+    expect(activeWebglTerminalCount()).toBe(1)
+
+    addons[1].loseContext()
+    vi.advanceTimersByTime(WEBGL_RETRY_AFTER_LOSS_MS * 5)
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(2)
     expect(activeWebglTerminalCount()).toBe(0)
   })
 
@@ -86,5 +120,55 @@ describe('terminal WebGL renderer', () => {
 
     expect(activeWebglTerminalCount()).toBe(MAX_WEBGL_TERMINALS)
     expect(terminals.at(-1)?.loadAddon).not.toHaveBeenCalled()
+  })
+
+  it('hands a freed slot to the terminal that waited for it', () => {
+    const holders = Array.from({ length: MAX_WEBGL_TERMINALS }, () =>
+      track(createTerminalWebglRenderer(terminalLoading())),
+    )
+    holders.forEach((renderer) => renderer.setActive(true))
+    const late = terminalLoading()
+    track(createTerminalWebglRenderer(late)).setActive(true)
+    expect(late.loadAddon).not.toHaveBeenCalled()
+    expect(waitingWebglTerminalCount()).toBe(1)
+
+    // Someone is waiting, so the slot moves on at once rather than after the release delay.
+    holders[0].setActive(false)
+
+    expect(late.loadAddon).toHaveBeenCalledTimes(1)
+    expect(waitingWebglTerminalCount()).toBe(0)
+    expect(activeWebglTerminalCount()).toBe(MAX_WEBGL_TERMINALS)
+  })
+
+  it('takes the slot of a terminal that already left the screen', () => {
+    const holders = Array.from({ length: MAX_WEBGL_TERMINALS }, () =>
+      track(createTerminalWebglRenderer(terminalLoading())),
+    )
+    holders.forEach((renderer) => renderer.setActive(true))
+    holders[0].setActive(false)
+    expect(activeWebglTerminalCount()).toBe(MAX_WEBGL_TERMINALS)
+
+    const late = terminalLoading()
+    track(createTerminalWebglRenderer(late)).setActive(true)
+
+    expect(addons[0].disposed).toBe(true)
+    expect(late.loadAddon).toHaveBeenCalledTimes(1)
+    expect(activeWebglTerminalCount()).toBe(MAX_WEBGL_TERMINALS)
+  })
+
+  it('leaves the line when it goes off screen before a slot frees', () => {
+    const holders = Array.from({ length: MAX_WEBGL_TERMINALS }, () =>
+      track(createTerminalWebglRenderer(terminalLoading())),
+    )
+    holders.forEach((renderer) => renderer.setActive(true))
+    const late = terminalLoading()
+    const waiter = track(createTerminalWebglRenderer(late))
+    waiter.setActive(true)
+    waiter.setActive(false)
+
+    holders[0].dispose()
+
+    expect(late.loadAddon).not.toHaveBeenCalled()
+    expect(waitingWebglTerminalCount()).toBe(0)
   })
 })

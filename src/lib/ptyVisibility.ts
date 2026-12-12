@@ -4,7 +4,10 @@ import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 
 export type PtyVisibilitySets = {
+  /** Streaming PTYs: on screen, or kept alive in a hidden workspace tab. */
   visible: Set<string>
+  /** Only the PTYs a person can see right now; kept-alive panes are left out. */
+  onScreen: Set<string>
   focused: Set<string>
 }
 
@@ -12,6 +15,7 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
   const projectsState = useProjectsStore.getState()
   const ui = useUiStore.getState()
   const visible = new Set<string>()
+  const onScreen = new Set<string>()
   const focused = new Set<string>()
   const workspaceVisible = ui.activeView === 'workspace'
   const focusedTerminalIds = new Set(
@@ -20,7 +24,7 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
     ),
   )
 
-  // de verdade.
+  // The isolated (fullscreen) pane is shown even when its container is collapsed.
   const isolatedPaneId = projectsState.preferences.isolatedPaneId
 
   // Panes of hidden-but-mounted workspace tabs count as visible: they keep streaming so
@@ -37,7 +41,10 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
         container && !container.collapsed && container.paneIds.includes(terminal.id)
       const isIsolatedPane = terminal.id === isolatedPaneId
       const isKeptAlive = keptAlivePaneIds.has(terminal.id)
-      if (activeTab?.ptyId && workspaceVisible && (inNormalGrid || isIsolatedPane || isKeptAlive)) {
+      if (activeTab?.ptyId && workspaceVisible && (inNormalGrid || isIsolatedPane)) {
+        visible.add(activeTab.ptyId)
+        onScreen.add(activeTab.ptyId)
+      } else if (activeTab?.ptyId && workspaceVisible && isKeptAlive) {
         visible.add(activeTab.ptyId)
       }
       if (activeTab?.ptyId && (focusedTerminalIds.has(terminal.id) || isIsolatedPane)) {
@@ -53,10 +60,11 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
   const inspectorId = ui.inspectorPtyId
   if (inspectorId) {
     visible.add(inspectorId)
+    onScreen.add(inspectorId)
     focused.add(inspectorId)
   }
 
-  return { visible, focused }
+  return { visible, onScreen, focused }
 }
 
 function subscribePtyVisibility(callback: () => void): () => void {
@@ -85,5 +93,13 @@ export function usePtyPanelVisible(ptyId: string | undefined): boolean {
   return useSyncExternalStore(subscribePtyVisibility, () => {
     if (!ptyId) return false
     return visibilitySets().visible.has(ptyId)
+  })
+}
+
+/** Whether the PTY's pane is on screen, as opposed to streaming in a kept-alive tab. */
+export function usePtyPanelOnScreen(ptyId: string | undefined): boolean {
+  return useSyncExternalStore(subscribePtyVisibility, () => {
+    if (!ptyId) return false
+    return visibilitySets().onScreen.has(ptyId)
   })
 }

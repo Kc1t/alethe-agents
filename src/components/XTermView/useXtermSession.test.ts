@@ -122,7 +122,10 @@ vi.mock('@xterm/addon-webgl', () => ({
   },
 }))
 vi.mock('@xterm/addon-unicode11', () => ({ Unicode11Addon: class {} }))
-vi.mock('../../lib/ptyVisibility', () => ({ usePtyPanelVisible: () => pane.visible }))
+vi.mock('../../lib/ptyVisibility', () => ({
+  usePtyPanelVisible: () => pane.visible,
+  usePtyPanelOnScreen: () => pane.visible,
+}))
 vi.mock('../../lib/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof tauri>()),
   ptyExists: vi.fn(async () => false),
