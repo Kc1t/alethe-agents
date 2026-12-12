@@ -10,7 +10,7 @@ import {
   Workflow,
   Zap,
 } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useRouter9Runtime } from '../../hooks/useRouter9Runtime'
 import {
@@ -37,6 +37,8 @@ import controls from './controls.module.css'
 import { Modal } from './Modal'
 import styles from './NewTerminalModal.module.css'
 import { RowSelect, type RowSelectOption } from './RowSelect'
+import { SubmitError } from './SubmitError'
+import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
 import { WslPathPicker } from './WslPathPicker'
 
 const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
@@ -227,7 +229,7 @@ export function NewTerminalModal() {
   )
   const routingRemote = router9.config.mode === 'remote'
 
-  const submit = async () => {
+  const guarded = useGuardedSubmit(async () => {
     if (!context?.projectId) return
     const finalName = selectedAgent.label
     const finalCwd = cwd.trim() || inheritedCwd
@@ -291,7 +293,7 @@ export function NewTerminalModal() {
     if (createMore && !orchestrating) return
     reset()
     closeModal()
-  }
+  })
 
   const wslTarget = wslTargetFor(cwd || inheritedCwd, wslEnabled)
 
@@ -405,12 +407,6 @@ export function NewTerminalModal() {
     },
   ]
 
-  const handleShortcut = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return
-    event.preventDefault()
-    if (context?.projectId) void submit()
-  }
-
   return (
     <Modal
       open={open}
@@ -459,8 +455,8 @@ export function NewTerminalModal() {
           <button
             type="button"
             className={`${controls.btn} ${controls.btnPrimary} ${styles.submitButton}`}
-            onClick={() => void submit()}
-            disabled={!context?.projectId}
+            onClick={guarded.submit}
+            disabled={!context?.projectId || guarded.pending}
           >
             {orchestrating
               ? t('term.createOrchestration')
@@ -472,7 +468,7 @@ export function NewTerminalModal() {
         </>
       }
     >
-      <div onKeyDown={handleShortcut}>
+      <div onKeyDown={(event) => submitOnCtrlEnter(event, guarded.submit)}>
         <div className={styles.fields}>
           {isPlannerContext && project ? (
             <div className={styles.contextLine}>
@@ -690,6 +686,7 @@ export function NewTerminalModal() {
             </div>
           </details>
         ) : null}
+        <SubmitError error={guarded.error} />
       </div>
     </Modal>
   )

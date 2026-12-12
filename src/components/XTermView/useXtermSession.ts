@@ -78,7 +78,6 @@ import {
   clearPtyScrollback,
   createCursorChat,
   findWslCli,
-  forgetCliLauncher,
   gsdOpenCodePluginWrite,
   killPty,
   listenPtyActivity,
@@ -110,6 +109,7 @@ import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { agentExitAction, agentExitNotice } from './agentExit'
 import { createHiddenPaneRelease } from './hiddenPaneRelease'
+import { noteLaunchFailure } from './launchFailure'
 import { writeRepoAgentConfigs } from './repoAgentConfigs'
 import { keepTerminalTextareaClean } from './terminalComposition'
 import {
@@ -1819,11 +1819,9 @@ export function useXtermSession(params: {
           setBootPhase('ready')
         }
       } catch (err) {
-        console.error(`[pty-launch] ${command ?? 'shell'} FAILED to start:`, err)
-        // The cached launcher may be what failed (moved or uninstalled); the next boot asks again.
-        if (command) forgetCliLauncher(resolveAgentCliCommand(command) ?? command)
+        const failureText = noteLaunchFailure(command, err)
         onLaunchErrorRef.current?.(err)
-        if (!disposed) terminal.writeln(`Failed to start PTY: ${String(err)}`)
+        if (!disposed) terminal.writeln(failureText)
         if (!disposed) {
           setMemoryWait?.(null)
           setBootPhase('ready')

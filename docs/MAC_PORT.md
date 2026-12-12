@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view error messages; the Mac app reports its own errors) · `ui` · fix(ui): report failed saves, VS Code opens, terminal launches and new-terminal errors
+  - Files: `src/stores/projectsStore.saveNotice.ts`, `src/components/modals/useGuardedSubmit.ts`, `src/components/XTermView/launchFailure.ts`
 - `pending` · `ui` · feat(ui): keep chat drafts, sidebar tabs and the last view across restarts
   - Files: `src/components/ChatView/chatDrafts.ts`, `src/lib/startup/uiRestore.ts`, `src/lib/startup/startView.ts`
 - `skip` (web view search UI; the Mac app has its own quick open) · `ui` · feat(search): find projects and chats in quick open and rank by match and recent use

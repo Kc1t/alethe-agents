@@ -74,6 +74,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Errors that used to fail silently now say so: a failed "Open in VS Code" shows a notice with the
+  reason; when your projects cannot be saved, one notice says why and that Alethe keeps retrying
+  (with a Retry now button), and another confirms once a save works again; the New terminal dialog
+  disables its button while opening and shows an error inside the dialog if it fails; and a terminal
+  that cannot start prints a translated message with a hint to use Restart from the terminal's menu.
 - Sidebar rows for terminals, projects and groups can be opened from the keyboard: Tab to a row and
   press Enter or Space, the same as clicking it. Keyboard focus now shows a clear outline in the
   theme's accent colour on buttons, rows and other controls (clicking looks the same as before).

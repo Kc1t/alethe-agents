@@ -2113,6 +2113,9 @@ export const en = {
   'term.findChatGroup': 'Chat',
   'term.findPlaceholder': 'Search terminals, projects, chats and commands…',
   'term.nothingFound': 'Nothing found.',
+  'term.openFailed': "Couldn't open it: {reason}",
+  'term.launchFailed': "Couldn't start this terminal: {error}",
+  'term.launchFailedHint': "Choose Restart in the terminal's menu to try again.",
   'mod.layoutTitleProject': 'Layout of "{name}"',
   'mod.layoutTitleGroup': 'Layout of group "{name}"',
   'mod.layoutTitleWorkspace': 'Workspace layout',
@@ -2346,6 +2349,7 @@ export const en = {
   'ui.terminal.openInVscodeCwd': 'Open in VS Code · {cwd}',
   'ui.terminal.openLiveCwdInVscode': 'Open live cwd in VS Code',
   'ui.terminal.openInVscode': 'Open in VS Code',
+  'ui.terminal.openInVscodeFailed': "Couldn't open VS Code",
   'ui.terminal.exitFocusModeEsc': 'Exit focus mode (Esc)',
   'ui.terminal.exitFocusMode': 'Exit focus mode',
   'ui.terminal.focusModeFullscreen': 'Focus mode (fullscreen)',
@@ -3381,6 +3385,11 @@ export const en = {
     'projects.json could not be read. Saving is paused so the file is not overwritten; restart Alethe after fixing it.',
   'projects.loadFailedBackupBody':
     'projects.json could not be read. A copy was saved to {path} and saving is paused so the file is not overwritten.',
+  'projects.saveFailedTitle': "Couldn't save your projects",
+  'projects.saveFailedBody': '{reason}. Retrying.',
+  'projects.saveRetryNow': 'Retry now',
+  'projects.savedAgainTitle': 'Projects saved',
+  'projects.savedAgainBody': 'Your projects are saved again.',
   'multiAgent.orphanCleanupSummary':
     '{cleaned} fully cleaned, {partial} partially cleaned, {waiting} awaiting manual unlock, {failed} failed.',
   'multiAgent.orphanAdminLocked':

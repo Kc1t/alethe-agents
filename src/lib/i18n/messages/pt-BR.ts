@@ -2148,6 +2148,9 @@ export const ptBR: Record<MessageKey, string> = {
   'term.findChatGroup': 'Chat',
   'term.findPlaceholder': 'Buscar terminais, projetos, chats e comandos…',
   'term.nothingFound': 'Nada encontrado.',
+  'term.openFailed': 'Não foi possível abrir: {reason}',
+  'term.launchFailed': 'Não foi possível iniciar este terminal: {error}',
+  'term.launchFailedHint': 'Escolha Reiniciar no menu do terminal para tentar de novo.',
   'mod.layoutTitleProject': 'Layout de "{name}"',
   'mod.layoutTitleGroup': 'Layout do grupo "{name}"',
   'mod.layoutTitleWorkspace': 'Layout da workspace',
@@ -2385,6 +2388,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.terminal.openInVscodeCwd': 'Abrir no VS Code · {cwd}',
   'ui.terminal.openLiveCwdInVscode': 'Abrir cwd vivo no VS Code',
   'ui.terminal.openInVscode': 'Abrir no VS Code',
+  'ui.terminal.openInVscodeFailed': 'Não foi possível abrir o VS Code',
   'ui.terminal.exitFocusModeEsc': 'Sair do Focus mode (Esc)',
   'ui.terminal.exitFocusMode': 'Sair do Focus mode',
   'ui.terminal.focusModeFullscreen': 'Focus mode (fullscreen)',
@@ -3426,6 +3430,11 @@ export const ptBR: Record<MessageKey, string> = {
     'Não foi possível ler o projects.json. O salvamento está pausado para não sobrescrever o arquivo; reinicie o Alethe depois de corrigi-lo.',
   'projects.loadFailedBackupBody':
     'Não foi possível ler o projects.json. Uma cópia foi salva em {path} e o salvamento está pausado para não sobrescrever o arquivo.',
+  'projects.saveFailedTitle': 'Não foi possível salvar seus projetos',
+  'projects.saveFailedBody': '{reason}. Tentando novamente.',
+  'projects.saveRetryNow': 'Tentar agora',
+  'projects.savedAgainTitle': 'Projetos salvos',
+  'projects.savedAgainBody': 'Seus projetos voltaram a ser salvos.',
   'multiAgent.orphanCleanupSummary':
     '{cleaned} totalmente limpos, {partial} parcialmente limpos, {waiting} aguardando unlock manual, {failed} falhas.',
   'multiAgent.orphanAdminLocked':
