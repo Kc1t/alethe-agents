@@ -217,6 +217,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - Dragging files over the window and agent hook events cost less with many panes open: chat panes,
   the side panel and the agents board share one listener for each, and the element under the
   pointer is looked up once per drag event instead of once per pane.
+- The orchestration board and the agents panel keep the 200 most recently finished subagents and
+  background shells; older finished ones are dropped so long sessions no longer grow memory without
+  limit. Running agents, teammates and the selected node always stay.
 
 ### Removed
 
