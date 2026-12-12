@@ -157,7 +157,7 @@ src/                  React 18 + TypeScript frontend
   stores/             Zustand — projectsStore (persisted), uiStore (ephemeral)
   hooks/              Shared React hooks
   lib/                Pure logic, no React. Best place to start reading.
-    tauri.ts          Every backend `invoke` call goes through here
+    tauri/            Every backend `invoke` call goes through here, one typed module per area
     types.ts          Domain types (Project, Group, Terminal, GridLayout…)
     i18n/             messages/en.ts (source of truth) + pt-BR.ts, zh-CN.ts
   styles/theme.css    Design tokens for all 12 themes
@@ -180,12 +180,12 @@ docs/                 Feature docs, changelog, brand
 - **Sub-tab** — a separate shell or agent session inside the same pane.
 - **PTY** — the real backend process, which keeps running even when the UI changes.
 
-The frontend talks to the backend through `invoke(...)` in `lib/tauri.ts`. Terminal output
+The frontend talks to the backend through `invoke(...)` in `lib/tauri/`. Terminal output
 streams back as Tauri events: `pty://data/{id}` and `pty://exit/{id}`.
 
 ## House rules
 
-These five come up in review more than anything else. Following them makes your PR boring to
+These six come up in review more than anything else. Following them makes your PR boring to
 merge, which is exactly what you want.
 
 **1. Every visible string goes through `t()`.**
@@ -208,16 +208,25 @@ becomes the dated version at release time, and the release notes are written fro
 [`docs/RELEASING.md`](docs/RELEASING.md). Pure bug fixes and refactors don't need an entry.
 
 **5. Reuse the domain types.**
-New domain types go in `src/lib/types.ts`. Check what's there before defining a near-duplicate.
+Shared domain types live in `src/lib/types.ts`. Check what's there before defining a
+near-duplicate. That file is already large, so a new group of shared types goes in a sibling
+`src/lib/<domain>.types.ts` and is re-exported from `types.ts`.
+
+**6. Follow the code standards.**
+For new and changed code: files stay at or under 600 lines (a file already over that must not
+grow), types are explicit (no `any`), code lives in feature subfolders with consistent naming,
+values are named constants instead of loose literals, `useEffect` is a last resort wrapped in a
+named hook, and shared state goes in a Zustand store with narrow selectors. The full rules, with
+patterns and exceptions, are in [`docs/rules/code-standards.md`](docs/rules/code-standards.md).
 
 A few more, less often hit:
 
-- Zustand selectors should be narrow — broad selectors cause rerender loops.
 - `projects.json` is written debounced and atomically (tmp → rename). Preserve that.
 - The `projects.json` schema is versioned with migrations. If you change its shape, add the
   migration in `src/stores/projectsStore.migrations.ts`.
 - `spawn_pty` runs a shell with a command and args coming from the frontend. Validate input on
   the frontend before spawning; treat anything rendered from disk or the network as untrusted.
+  More in [`docs/rules/security.md`](docs/rules/security.md).
 
 ## Commits and pull requests
 
