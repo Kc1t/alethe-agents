@@ -149,6 +149,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Saving projects skips rewriting projects.json and the external todo file when their content is unchanged, the active profile's directory is resolved once per profile change instead of on every call, and the title bar's 2-second remote control check no longer runs on the window thread.
 - The resource sampler measures only Alethe's own process tree every 5 seconds instead of reading memory and CPU for every process on the machine; on Windows the tree comes from one Toolhelp snapshot, and closing a terminal finds its child processes the same way.
 - Terminal and chat panes and sidebar rows no longer re-render on every orchestrator board push; each reads only its own planner's worker counts.
 - On Windows, the programs Alethe starts in the background (git, gh, where, wsl, node and others) no longer flash a console window on screen. The git calls behind agent handoffs were the ones still missing the hidden-window flag.

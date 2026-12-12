@@ -293,7 +293,7 @@ impl ResourceSupervisor {
             process_count: app_tree.len(),
             system_total_mb: to_mb(system.total_memory()),
             system_available_mb: crate::stats::system_available_mb(
-                &system,
+                system,
                 to_mb(system.total_memory()),
             ),
         };

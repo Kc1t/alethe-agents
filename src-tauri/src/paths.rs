@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 const PROFILES_DIR_NAME: &str = "profiles";
@@ -22,12 +23,30 @@ fn root_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .map_err(|error| error.to_string())
 }
 
-///
+/// The active profile's directory with the generation it was resolved at. Resolving it reads and
+/// parses the profiles index and creates every profile's directory, which dozens of commands did
+/// on each call.
+static ACTIVE_PROFILE_DIR: Mutex<Option<(u64, PathBuf)>> = Mutex::new(None);
 
 pub fn profile_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let generation = profile_generation();
+    let cached = ACTIVE_PROFILE_DIR
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
+    if let Some((at, dir)) = cached {
+        if at == generation && dir.is_dir() {
+            return Ok(dir);
+        }
+    }
     let root = root_data_dir(app)?;
     let index = crate::profiles::ensure_profiles_index(app)?;
-    Ok(root.join(PROFILES_DIR_NAME).join(&index.active_profile_id))
+    let dir = root.join(PROFILES_DIR_NAME).join(&index.active_profile_id);
+    // The generation was read before resolving, so a switch meanwhile makes the next call resolve.
+    *ACTIVE_PROFILE_DIR
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((generation, dir.clone()));
+    Ok(dir)
 }
 
 pub fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {

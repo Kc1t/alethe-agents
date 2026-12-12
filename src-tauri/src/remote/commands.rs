@@ -11,12 +11,12 @@ use super::{
     MAX_SESSION_EXPIRY_SECS, MIN_SESSION_EXPIRY_SECS,
 };
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn remote_control_info() -> RemoteInfo {
     hub().info()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn remote_control_connected_devices() -> usize {
     hub().connected_device_count()
 }

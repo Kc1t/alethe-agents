@@ -1,7 +1,7 @@
 use crate::provider_common::run_blocking;
 use serde_json::Value;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 use tauri::{AppHandle, Emitter};
@@ -53,6 +53,17 @@ fn merge_external_todos(content: String) -> String {
     serde_json::to_string(&parsed).unwrap_or(content)
 }
 
+/// Writes through a temporary file, unless the file already holds exactly these bytes. Every save
+/// of an unchanged state used to rewrite the file, and on Windows each write is scanned again.
+fn write_if_changed(path: &Path, bytes: &[u8], temporary: &Path) -> Result<bool, String> {
+    if fs::read(path).is_ok_and(|current| current == bytes) {
+        return Ok(false);
+    }
+    fs::write(temporary, bytes).map_err(|error| error.to_string())?;
+    fs::rename(temporary, path).map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 fn save_external_todos(content: &str) -> Result<(), String> {
     let Some(path) = external_todo_path(content) else {
         return Ok(());
@@ -66,13 +77,8 @@ fn save_external_todos(content: &str) -> Result<(), String> {
         "version": 1,
         "todos": parsed.get("todos").cloned().unwrap_or_else(|| Value::Array(Vec::new())),
     });
-    let temporary = path.with_extension("jsonc.tmp");
-    fs::write(
-        &temporary,
-        serde_json::to_string_pretty(&external).map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| error.to_string())?;
-    fs::rename(&temporary, &path).map_err(|error| error.to_string())
+    let json = serde_json::to_string_pretty(&external).map_err(|error| error.to_string())?;
+    write_if_changed(&path, json.as_bytes(), &path.with_extension("jsonc.tmp")).map(|_| ())
 }
 
 #[tauri::command]
@@ -142,21 +148,22 @@ pub async fn save_projects(app: AppHandle, content: String, sequence: u64) -> Re
         &crate::secure_store::OsSecretStore,
     )?;
     // Slow disks (network, AV scan) must not block the async runtime.
-    run_blocking("save_projects", move || -> Result<(), String> {
+    let changed = run_blocking("save_projects", move || -> Result<bool, String> {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
-        let tmp = path.with_extension("json.tmp");
-        fs::write(&tmp, &content).map_err(|error| error.to_string())?;
-        fs::rename(&tmp, &path).map_err(|error| error.to_string())?;
+        let changed =
+            write_if_changed(&path, content.as_bytes(), &path.with_extension("json.tmp"))?;
         save_external_todos(&content)?;
-        Ok(())
+        Ok(changed)
     })
     .await?;
 
     LAST_WRITE_SEQUENCE.store(sequence, Ordering::SeqCst);
     // A detached orchestration board only reads projects.json; this is its cue to read it again.
-    let _ = app.emit(PROJECTS_SAVED_EVENT, ());
+    if changed {
+        let _ = app.emit(PROJECTS_SAVED_EVENT, ());
+    }
     Ok(())
 }
 
@@ -323,6 +330,20 @@ fn generate_repo_context_files(project_dir: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unchanged_file_is_not_written_again() {
+        let dir = std::env::temp_dir().join(format!("alethe-projects-write-{}", now_ms()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("projects.json");
+        let temporary = dir.join("projects.json.tmp");
+        assert!(write_if_changed(&path, b"{\"a\":1}", &temporary).unwrap());
+        assert!(!write_if_changed(&path, b"{\"a\":1}", &temporary).unwrap());
+        assert!(write_if_changed(&path, b"{\"a\":2}", &temporary).unwrap());
+        assert_eq!(fs::read(&path).unwrap(), b"{\"a\":2}");
+        assert!(!temporary.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn corrupt_backup_sits_next_to_the_projects_file() {
