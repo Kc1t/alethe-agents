@@ -1,0 +1,52 @@
+.lead {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 16px;
+  color: var(--fg-muted);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  transition: opacity 100ms ease;
+}
+
+.toggle {
+  position: absolute;
+  inset: -2px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 100ms ease;
+}
+
+.toggle svg {
+  transition: transform 160ms var(--ease-out-fluid);
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+[data-sidebar-row]:hover .toggle,
+.toggle:focus-visible {
+  opacity: 1;
+}
+
+[data-sidebar-row]:hover .iconToggles,
+.lead:has(.toggle:focus-visible) .iconToggles {
+  opacity: 0;
+}
+
+.count {
+  flex: none;
+  color: var(--fg-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

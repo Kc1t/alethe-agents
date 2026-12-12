@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { ChevronDown, Folder, MoreHorizontal, Pause, Plus } from 'lucide-react'
+import { Folder, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { type SidebarDropEdge } from '../../lib/sidebarDrag'
@@ -11,6 +11,7 @@ import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectSidebar.module.css'
+import { RowCount, RowLead } from './SidebarRowLead'
 import { TerminalNode } from './TerminalNode'
 
 export type ProjectNodeProps = {
@@ -86,7 +87,10 @@ export function ProjectNode({
     >
       <div
         ref={dropRef}
-        className={`${styles.projectRow} ${isActive ? styles.projectActive : ''} ${dropClass}`}
+        className={`${styles.projectRow} ${isActive ? styles.projectActive : ''} ${
+          isEmpty ? styles.projectEmpty : ''
+        } ${dropClass}`}
+        data-sidebar-row
         onClick={() => {
           if (!expanded) toggleCollapsed(project.id)
           onActivate()
@@ -99,14 +103,20 @@ export function ProjectNode({
         {...draggable.attributes}
         {...draggable.listeners}
       >
-        <ProjectVisual project={project} />
+        <RowLead
+          collapsed={!expanded}
+          onToggle={isEmpty ? undefined : () => toggleCollapsed(project.id)}
+        >
+          <ProjectVisual project={project} />
+        </RowLead>
         <span className={styles.projectName} title={project.name}>
           <span className={styles.projectNameText}>{project.name}</span>
         </span>
         {allDisabled ? <Pause size={10} className={styles.projectPauseIcon} /> : null}
+        {!expanded && !isEmpty ? <RowCount count={visibleTerminals.length} /> : null}
         <button
           type="button"
-          className={`${styles.projectAddTerminalButton} ${isEmpty ? styles.projectAddTerminalButtonVisible : ''}`}
+          className={styles.projectAddTerminalButton}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.preventDefault()
@@ -144,26 +154,6 @@ export function ProjectNode({
             <MoreHorizontal size={13} />
           </button>
         </span>
-        {!isEmpty || project.mode !== 'agentSandbox' ? (
-          <button
-            type="button"
-            className={styles.projectChevronBtn}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              toggleCollapsed(project.id)
-            }}
-            title={expanded ? t('ui.sidebar.collapse') : t('ui.sidebar.expand')}
-            aria-label={expanded ? t('ui.sidebar.collapse') : t('ui.sidebar.expand')}
-            aria-expanded={expanded}
-          >
-            <ChevronDown
-              size={13}
-              className={`${styles.disclosureChevron} ${expanded ? '' : styles.disclosureClosed}`}
-            />
-          </button>
-        ) : null}
       </div>
 
       <Collapse open={expanded}>

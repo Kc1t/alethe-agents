@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { namedProjectGrids } from '../../lib/projectGrids'
 import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -38,10 +39,9 @@ describe('project grid controls', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Frontend' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(useProjectsStore.getState().projects[0].grids?.map((grid) => grid.name)).toEqual([
-      'Backend',
-      'Frontend',
-    ])
+    expect(
+      namedProjectGrids(useProjectsStore.getState().projects[0]).map((grid) => grid.name),
+    ).toEqual(['Backend', 'Frontend'])
   })
 
   it.each(['keep', 'delete'] as const)(
@@ -55,7 +55,7 @@ describe('project grid controls', () => {
       const remove = screen.getByRole('button', { name: 'Delete grid and terminals' })
       fireEvent.click(choice === 'keep' ? keep : remove)
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      expect(useProjectsStore.getState().projects[0].grids).toHaveLength(0)
+      expect(namedProjectGrids(useProjectsStore.getState().projects[0])).toHaveLength(0)
       expect(useProjectsStore.getState().projects[0].terminals).toHaveLength(
         choice === 'keep' ? 1 : 0,
       )
@@ -69,16 +69,16 @@ describe('project grid controls', () => {
     useUiStore.getState().openModal_('projectGrid', { projectId, gridId, action: 'delete' })
     render(<ProjectGridModal />)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(useProjectsStore.getState().projects[0].grids).toHaveLength(1)
+    expect(namedProjectGrids(useProjectsStore.getState().projects[0])).toHaveLength(1)
     expect(useProjectsStore.getState().projects[0].terminals).toHaveLength(1)
   })
 
-  it('moves a terminal out of its grid and back to ungrouped', () => {
+  it('moves a terminal out of its grid and back to Default', () => {
     const { projectId, terminalId } = setup()
     useUiStore.getState().openModal_('projectGrid', { projectId, terminalId, action: 'move' })
     render(<ProjectGridModal />)
     fireEvent.click(screen.getByRole('button', { name: 'Destination grid' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Ungrouped' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Default' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(useProjectsStore.getState().projects[0].terminals[0].gridId).toBeUndefined()
   })
@@ -99,5 +99,27 @@ describe('project grid controls', () => {
     expect(useProjectsStore.getState().workspace.containers[0].gridId).toBe(gridId)
     act(() => useUiStore.getState().openModal_('projectGrid', { projectId, action: 'create' }))
     expect(screen.getByText('Shell')).toBeInTheDocument()
+  })
+
+  it('lists Default and archived grids in the sidebar once grid tabs are on', () => {
+    const { projectId, gridId } = setup()
+    const other = useProjectsStore.getState().createProjectGrid(projectId, 'Frontend')!
+    useProjectsStore.getState().archiveProjectGrid(projectId, other)
+    useProjectsStore.getState().setProjectGridTabs(projectId, true)
+    function Tree() {
+      const project = useProjectsStore((state) => state.projects[0])
+      return (
+        <ProjectGrids project={project} isActive>
+          {(terminal) => <span key={terminal.id}>{terminal.name}</span>}
+        </ProjectGrids>
+      )
+    }
+    render(<Tree />)
+    expect(screen.getByRole('button', { name: 'Default 0' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Backend 1' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Frontend 0' }))
+    const project = useProjectsStore.getState().projects[0]
+    expect(project.grids?.find((grid) => grid.id === other)?.archived).toBe(false)
+    expect(project.grids?.find((grid) => grid.id === gridId)?.archived).toBeUndefined()
   })
 })

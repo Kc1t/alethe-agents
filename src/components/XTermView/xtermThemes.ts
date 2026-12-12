@@ -269,6 +269,35 @@ export function getXtermTheme(theme: Theme) {
   return XTERM_THEMES[theme as BuiltinTheme] ?? contributedXtermTheme(theme) ?? DARK_THEME
 }
 
+// xterm.js paints these when a theme leaves an ANSI slot empty
+const XTERM_DEFAULT_ANSI = {
+  black: '#2e3436',
+  red: '#cc0000',
+  green: '#4e9a06',
+  yellow: '#c4a000',
+  blue: '#3465a4',
+  magenta: '#75507b',
+  cyan: '#06989a',
+  white: '#d3d7cf',
+  brightBlack: '#555753',
+  brightRed: '#ef2929',
+  brightGreen: '#8ae234',
+  brightYellow: '#fce94f',
+  brightBlue: '#729fcf',
+  brightMagenta: '#ad7fa8',
+  brightCyan: '#34e2e2',
+  brightWhite: '#eeeeec',
+} as const
+
+export type TerminalPalette = Record<
+  keyof typeof XTERM_DEFAULT_ANSI | 'background' | 'foreground',
+  string
+>
+
+export function terminalPalette(theme: Theme): TerminalPalette {
+  return { ...XTERM_DEFAULT_ANSI, ...getXtermTheme(theme) }
+}
+
 const LIGHT_MINIMUM_CONTRAST_RATIO = 4.5
 
 // Cover 256-color and truecolor text using the same light-mode detection as plugin palettes.

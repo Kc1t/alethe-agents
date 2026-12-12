@@ -38,6 +38,7 @@ export function Monogram({
         width: size,
         height: size,
         background: color || 'var(--panel-hover)',
+        color: color ? 'var(--accent-on)' : 'var(--fg)',
         fontSize: Math.round(size * 0.46),
       }}
       aria-hidden

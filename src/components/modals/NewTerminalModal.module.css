@@ -44,6 +44,11 @@
   min-width: 0;
 }
 
+.gridError {
+  color: var(--status-offline);
+  font-size: 12px;
+}
+
 .fieldNote {
   color: var(--fg-faint);
   font-size: 11px;
@@ -80,7 +85,7 @@
 .contextIcon {
   display: inline-flex;
   flex: 0 0 auto;
-  color: var(--status-waiting);
+  color: var(--fg-muted);
 }
 
 .goalRow {
@@ -94,7 +99,7 @@
 }
 
 .goalRow:focus-within {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .goalIcon {
@@ -132,7 +137,7 @@
 }
 
 .pathInput:focus {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .advanced {
@@ -187,8 +192,8 @@
 }
 
 .permissionToggleActive {
-  border-color: var(--status-waiting);
-  background: color-mix(in srgb, var(--status-waiting) 9%, var(--bg-elevated));
+  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 
 .permissionToggleIcon {
@@ -204,6 +209,11 @@
 }
 
 .permissionToggleActive .permissionToggleIcon {
+  color: var(--fg);
+}
+
+.permissionToggleRisky .permissionToggleIcon,
+.permissionToggleRisky .permissionToggleState {
   color: var(--status-waiting);
 }
 
@@ -239,7 +249,7 @@
 }
 
 .permissionToggleActive .permissionToggleState {
-  color: var(--status-waiting);
+  color: var(--fg);
 }
 
 .checkboxLine {
@@ -252,7 +262,7 @@
 }
 
 .checkboxLine input {
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 
 .router9Start {
@@ -333,7 +343,7 @@
 
 .switchTrackOn::after {
   left: 16px;
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .submitButton {

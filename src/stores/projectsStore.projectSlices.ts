@@ -4,6 +4,13 @@ import { nanoid } from 'nanoid'
 import { getLocale, translate } from '../lib/i18n'
 import { normalizeProjectGrids } from '../lib/projectGrids'
 import {
+  placeSidebarRootItem,
+  rootGroupIds,
+  rootOrderToken,
+  sidebarRootItems,
+  withRootGroupsInOrder,
+} from '../lib/sidebarOrder'
+import {
   clearTerminalPtyIds,
   collectTerminalPtyIds,
   getProjectRepoRoot,
@@ -40,6 +47,7 @@ type GroupsSlice = Pick<
   | 'moveProjectToGroup'
   | 'reorderProjectInGroup'
   | 'reorderUngrouped'
+  | 'moveSidebarRootItem'
 >
 
 export function createGroupsSlice({ update, navigationUpdate }: SliceCtx): GroupsSlice {
@@ -358,6 +366,40 @@ export function createGroupsSlice({ update, navigationUpdate }: SliceCtx): Group
         const [moved] = next.splice(fromIndex, 1)
         next.splice(toIndex, 0, moved)
         return { ungroupedOrder: next }
+      }),
+
+    moveSidebarRootItem: (moved, target, edge) =>
+      update((state) => {
+        if (moved.kind === target.kind && moved.id === target.id) return
+        let { groups, projects, ungroupedOrder } = state
+        if (moved.kind === 'project') {
+          const project = projects.find((p) => p.id === moved.id)
+          if (!project) return
+          if (project.groupId !== null) {
+            groups = groups.map((g) =>
+              g.id === project.groupId
+                ? { ...g, projectIds: g.projectIds.filter((id) => id !== moved.id) }
+                : g,
+            )
+            projects = projects.map((p) => (p.id === moved.id ? { ...p, groupId: null } : p))
+          }
+          if (!ungroupedOrder.includes(moved.id)) ungroupedOrder = [...ungroupedOrder, moved.id]
+        } else {
+          if (!groups.some((g) => g.id === moved.id)) return
+          groups = groups.map((g) => (g.id === moved.id ? { ...g, parentGroupId: null } : g))
+        }
+        const items = placeSidebarRootItem(
+          sidebarRootItems(rootGroupIds(groups), ungroupedOrder, state.rootOrder),
+          moved,
+          target,
+          edge,
+        )
+        return {
+          groups: withRootGroupsInOrder(groups, items),
+          projects,
+          ungroupedOrder: items.filter((item) => item.kind === 'project').map((item) => item.id),
+          rootOrder: items.map(rootOrderToken),
+        }
       }),
   }
 }

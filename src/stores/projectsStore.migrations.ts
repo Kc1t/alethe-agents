@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid'
 
+import { normalizeThemeSync } from '../lib/appearance/themeSync'
 import { sanitizeCustomAgents } from '../lib/customAgents'
 import { normalizeExperimentalAgentPermissionMode } from '../lib/experimentalAgentPolicy'
 import {
@@ -185,6 +186,7 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
   const rawWindowOpacity = Number(raw?.windowOpacity ?? 1)
   return {
     ...preferences,
+    themeSync: normalizeThemeSync(raw?.themeSync),
     windowOpacity: Number.isFinite(rawWindowOpacity)
       ? Math.min(1, Math.max(0.6, rawWindowOpacity))
       : 1,
@@ -195,6 +197,7 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     usageAccess: normalizeUsageAccess(raw?.usageAccess),
     orchestration: normalizeOrchestrationSettings(preferences.orchestration),
     workersOnScreen: raw?.workersOnScreen === true,
+    expandFocusedPane: raw?.expandFocusedPane === true,
     leftSidebarVisible: raw?.leftSidebarVisible ?? true,
     rightSidebarVisible: raw?.rightSidebarVisible ?? true,
     leftSidebarWidth: Math.min(
@@ -593,6 +596,7 @@ export function migrate(raw: unknown): ProjectsFile {
     ...base,
     version: 9,
     projects,
+    rootOrder: rootOrderOf(raw),
     preferences: { ...base.preferences, usageAccess: usageAccessOfSavedFile(parsed.preferences) },
     workspace: {
       ...base.workspace,
@@ -627,6 +631,12 @@ export function migrate(raw: unknown): ProjectsFile {
       ),
     },
   }
+}
+
+function rootOrderOf(raw: unknown): string[] | undefined {
+  const value = raw && typeof raw === 'object' ? (raw as { rootOrder?: unknown }).rootOrder : null
+  if (!Array.isArray(value)) return undefined
+  return value.filter((token): token is string => typeof token === 'string')
 }
 
 function migrateLegacy(parsed: LegacyProjectsFile): MigratedProjectsFile {

@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { ChevronDown, Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
+import { Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { type SidebarDropEdge } from '../../lib/sidebarDrag'
@@ -11,6 +11,7 @@ import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
 import { ProjectGrids } from './ProjectGrids'
+import { RowCount, RowLead } from './SidebarRowLead'
 
 export type NormalProjectNodeProps = {
   project: Project
@@ -81,8 +82,9 @@ export function NormalProjectNode({
       <div
         ref={setRowRefs}
         className={`${styles.projectRow} ${isActive ? styles.projectRowActive : ''} ${
-          isDragging ? styles.dragSource : ''
-        } ${dropClass}`}
+          isEmpty ? styles.projectEmpty : ''
+        } ${isDragging ? styles.dragSource : ''} ${dropClass}`}
+        data-sidebar-row
         onClick={onActivate}
         onContextMenu={(e) => {
           e.preventDefault()
@@ -92,7 +94,7 @@ export function NormalProjectNode({
         {...draggable.attributes}
         {...draggable.listeners}
       >
-        <span className={styles.projectLead}>
+        <RowLead collapsed={project.collapsed} onToggle={isEmpty ? undefined : onToggleCollapsed}>
           {project.iconUrl ? (
             <img src={project.iconUrl} alt="" className={styles.projectIcon} />
           ) : (
@@ -102,7 +104,7 @@ export function NormalProjectNode({
               style={project.color ? { color: project.color } : undefined}
             />
           )}
-        </span>
+        </RowLead>
         <span className={styles.projectName} title={project.name}>
           {project.name}
         </span>
@@ -110,9 +112,10 @@ export function NormalProjectNode({
           <Network size={12} className={styles.agentProjectIcon} />
         ) : null}
         {allDisabled ? <Pause size={11} className={styles.projectPauseIcon} /> : null}
+        {project.collapsed && !isEmpty ? <RowCount count={visibleTerminals.length} /> : null}
         <button
           type="button"
-          className={`${styles.rowHoverBtn} ${isEmpty ? styles.rowHoverBtnVisible : ''}`}
+          className={styles.rowHoverBtn}
           onClick={(e) => {
             e.stopPropagation()
             onAddTerminal()
@@ -147,23 +150,6 @@ export function NormalProjectNode({
             <MoreHorizontal size={14} />
           </button>
         </span>
-        {!isEmpty || project.mode !== 'agentSandbox' ? (
-          <button
-            type="button"
-            className={styles.rowChevronBtn}
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggleCollapsed()
-            }}
-            aria-label={project.collapsed ? t('ui.sidebar.expand') : t('ui.sidebar.collapse')}
-            aria-expanded={!project.collapsed}
-          >
-            <ChevronDown
-              size={15}
-              className={`${styles.disclosureChevron} ${project.collapsed ? styles.disclosureClosed : ''}`}
-            />
-          </button>
-        ) : null}
       </div>
 
       <Collapse open={!project.collapsed}>

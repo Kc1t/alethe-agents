@@ -48,6 +48,7 @@ import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
 import { OrchestrationBadge } from '../OrchestrationBadge'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { SubTabsLane } from '../SubTabsLane'
+import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import { XTermView } from '../XTermView'
 import styles from './TerminalPane.module.css'
 import { WslBadge } from './WslBadge'
@@ -614,6 +615,7 @@ export const TerminalPane = memo(function TerminalPane({
                   <ArrowRightLeft size={12} />
                 </button>
               ) : null}
+              <ExpandFocusButton terminalId={terminal.id} className={styles.action} />
               <button
                 type="button"
                 className={styles.action}

@@ -35,6 +35,8 @@ import { usePlaybooksSync } from './hooks/usePlaybooksSync'
 import { useRemoteControlService } from './hooks/useRemoteControlService'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
+import { useSystemThemeSync } from './hooks/useSystemThemeSync'
+import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { startActivityTracker } from './lib/activityTracker'
 import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
@@ -45,7 +47,7 @@ import { intlLocale, translate, useT } from './lib/i18n'
 import { applyLegacyPluginMigrations } from './lib/plugins'
 import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebarPanelState'
 import { setMaxConcurrentSpawns } from './lib/spawnQueue'
-import { setWindowOpacity, setWslIntegrationEnabled } from './lib/tauri'
+import { setWslIntegrationEnabled } from './lib/tauri'
 import {
   getLastCrashReport,
   orchestratorDefaultRuleSets,
@@ -128,7 +130,6 @@ export default function App() {
   const motionPreference = useProjectsStore((s) => s.preferences.motionPreference)
   const appIconTheme = useProjectsStore((s) => s.preferences.appIconTheme)
   const uiZoom = useProjectsStore((s) => s.preferences.uiZoom)
-  const windowOpacity = useProjectsStore((s) => s.preferences.windowOpacity)
   const language = useProjectsStore((s) => s.preferences.language)
   const spawnConcurrency = useProjectsStore((s) => s.preferences.spawnConcurrency)
   const activeView = useUiStore((s) => s.activeView)
@@ -249,12 +250,8 @@ export default function App() {
       })
   }, [hydrated, uiZoom])
 
-  useEffect(() => {
-    if (!hydrated) return
-    void setWindowOpacity(windowOpacity).catch(() => {
-      /* Keep the window opaque where native opacity is unavailable. */
-    })
-  }, [hydrated, windowOpacity])
+  useWindowOpacitySync(hydrated)
+  useSystemThemeSync(hydrated)
 
   // Dragging a separator until the sidebar collapses gives it `pointer-events: none`, so
   // its own pointerup never fires and the flag would stay on for the rest of the session —

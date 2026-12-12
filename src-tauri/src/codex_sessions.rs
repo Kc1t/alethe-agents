@@ -267,9 +267,11 @@ pub(crate) fn find_codex_session_file(session_id: &str) -> Option<PathBuf> {
         .find(|path| session_meta(path).is_some_and(|meta| meta.id == session_id))
 }
 
+const AGENTS_INSTRUCTIONS_HEADER: &str = "# AGENTS.md instructions";
+
 /// Only the first genuine user turn: the file also carries the framework's
 /// own injected messages (permissions/collaboration-mode/environment-context
-/// blocks), which are also `role: "user"` but wrapped in `<tag>` prose, so
+/// blocks and the AGENTS.md instructions), which are also `role: "user"`, so
 /// those are skipped in favor of the first line that isn't.
 fn codex_first_user_text(line: &str) -> Option<String> {
     let value = serde_json::from_str::<serde_json::Value>(line).ok()?;
@@ -288,7 +290,10 @@ fn codex_first_user_text(line: &str) -> Option<String> {
         .iter()
         .find_map(|block| {
             let text = block.get("text").and_then(|v| v.as_str())?.trim();
-            if text.is_empty() || text.starts_with('<') {
+            if text.is_empty()
+                || text.starts_with('<')
+                || text.starts_with(AGENTS_INSTRUCTIONS_HEADER)
+            {
                 None
             } else {
                 Some(text.to_string())
@@ -446,6 +451,12 @@ mod title_tests {
         let real_prompt = r#"{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"oi"}]}}"#;
         assert_eq!(codex_first_user_text(env_context), None);
         assert_eq!(codex_first_user_text(real_prompt).as_deref(), Some("oi"));
+    }
+
+    #[test]
+    fn skips_injected_agents_md_instructions() {
+        let agents_md = r##"{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for D:\\repo\n\n<INSTRUCTIONS>\nUse pnpm.\n</INSTRUCTIONS>"}]}}"##;
+        assert_eq!(codex_first_user_text(agents_md), None);
     }
 
     #[test]

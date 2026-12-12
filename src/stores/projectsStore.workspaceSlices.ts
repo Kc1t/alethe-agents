@@ -2,14 +2,17 @@
 import { nanoid } from 'nanoid'
 
 import { LOCALES, translate } from '../lib/i18n'
+import { isOrchestratorShellPty } from '../lib/orchestratorShells'
 import {
   activeProjectGrid,
   DEFAULT_GRID_ID,
   gridTerminals,
+  namedProjectGrids,
   normalizeProjectGrids,
   projectGridContainer,
   projectGrids,
   relatedGridPaneIds,
+  reorderProjectGrids,
   selectProjectGrid,
 } from '../lib/projectGrids'
 import {
@@ -85,8 +88,14 @@ type WorkspaceSlice = Pick<
   | 'renameProjectGrid'
   | 'toggleProjectGridCollapsed'
   | 'openProjectGrid'
+  | 'showProjectGrid'
   | 'moveTerminalToGrid'
   | 'deleteProjectGrid'
+  | 'archiveProjectGrid'
+  | 'moveProjectGrid'
+  | 'setProjectGridTabHidden'
+  | 'showHiddenProjectGridTabs'
+  | 'setProjectGridTabs'
   | 'setActiveProject'
   | 'setActiveProjectOnly'
   | 'rememberWorkspaceGroupTab'
@@ -376,6 +385,79 @@ export function createWorkspaceSlice({
         return { projects, workspace: refreshGridMembership(state, projects, projectId) }
       })
     },
+
+    showProjectGrid: (projectId, gridId) => {
+      if (!get().workspace.containers.some((container) => container.projectId === projectId)) {
+        get().openProjectGrid(projectId, gridId)
+        return
+      }
+      update((state) => showGridInContainer(state, projectId, gridId))
+    },
+
+    archiveProjectGrid: (projectId, gridId) => {
+      const project = get().projects.find((item) => item.id === projectId)
+      const grid = project && namedProjectGrids(project).find((item) => item.id === gridId)
+      if (!project || !grid || grid.archived) return
+      const ptyIds = gridTerminals(project, gridId)
+        .flatMap((terminal) => terminal.tabs.flatMap((tab) => (tab.ptyId ? [tab.ptyId] : [])))
+        .filter((id) => !isOrchestratorShellPty(id))
+      update((state) => {
+        const projects = state.projects.map((item) =>
+          item.id === projectId
+            ? {
+                ...item,
+                grids: item.grids?.map((entry) =>
+                  entry.id === gridId ? { ...entry, archived: true } : entry,
+                ),
+              }
+            : item,
+        )
+        const shown = state.workspace.containers.some(
+          (container) => container.projectId === projectId && container.gridId === gridId,
+        )
+        return shown
+          ? showGridInContainer({ ...state, projects }, projectId, DEFAULT_GRID_ID)
+          : { projects }
+      })
+      if (ptyIds.length)
+        void import('../lib/tauri').then(({ suspendPty }) =>
+          Promise.allSettled(ptyIds.map((id) => suspendPty(id))),
+        )
+    },
+
+    moveProjectGrid: (projectId, gridId, beforeId) =>
+      updateProject(projectId, (project) =>
+        project.grids
+          ? { ...project, grids: reorderProjectGrids(project.grids, gridId, beforeId) }
+          : project,
+      ),
+
+    setProjectGridTabHidden: (projectId, gridId, hidden) => {
+      updateProject(projectId, (project) => ({
+        ...project,
+        grids: project.grids?.map((grid) =>
+          grid.id === gridId && gridId !== DEFAULT_GRID_ID
+            ? { ...grid, tabHidden: hidden || undefined }
+            : grid,
+        ),
+      }))
+      const project = get().projects.find((item) => item.id === projectId)
+      if (hidden && project && activeProjectGrid(project).id === gridId)
+        get().showProjectGrid(projectId, DEFAULT_GRID_ID)
+    },
+
+    showHiddenProjectGridTabs: (projectId) =>
+      updateProject(projectId, (project) => ({
+        ...project,
+        grids: project.grids?.map((grid) =>
+          grid.tabHidden ? { ...grid, tabHidden: undefined } : grid,
+        ),
+      })),
+
+    setProjectGridTabs: (projectId, enabled) =>
+      updateProject(projectId, (project) =>
+        project.mode === 'agentSandbox' ? project : { ...project, gridTabs: enabled || undefined },
+      ),
 
     addProjectToWorkspace: (projectId) => {
       if (!get().workspace.activeTabId) {
@@ -879,6 +961,33 @@ function validGridName(
       (grid) => grid.id !== exceptId && grid.name.toLocaleLowerCase() === key,
     )
   )
+}
+
+function showGridInContainer(
+  state: ProjectsState,
+  projectId: string,
+  gridId: string,
+): Partial<ProjectsState> | undefined {
+  const project = state.projects.find((item) => item.id === projectId)
+  if (!project || !projectGrids(project).some((grid) => grid.id === gridId)) return
+  const selected = selectProjectGrid(project, gridId)
+  const {
+    gridId: containerGridId,
+    paneIds,
+    internalLayout,
+  } = projectGridContainer(selected, gridId)
+  return {
+    activeProjectId: projectId,
+    projects: state.projects.map((item) => (item.id === projectId ? selected : item)),
+    workspace: {
+      ...state.workspace,
+      containers: state.workspace.containers.map((container) =>
+        container.projectId === projectId
+          ? { ...container, gridId: containerGridId, paneIds, internalLayout, collapsed: false }
+          : container,
+      ),
+    },
+  }
 }
 
 function refreshGridMembership(

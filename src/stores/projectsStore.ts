@@ -6,6 +6,7 @@ import { syncCustomAgentProviders } from '../lib/agentProviders'
 import { getLocale, translate, withLocaleLoaded } from '../lib/i18n'
 import { DEFAULT_GRID_ID, normalizeProjectGrids, selectProjectGrid } from '../lib/projectGrids'
 import type { ProjectMergePlan } from '../lib/projectSync'
+import type { SidebarRootItem } from '../lib/sidebarOrder'
 import { setStorageNamespace } from '../lib/storageNamespace'
 import {
   backupCorruptProjectsFile,
@@ -100,14 +101,25 @@ export type ProjectsState = ProjectsFile & {
   moveProjectToGroup: (projectId: string, groupId: string | null, atIndex?: number) => void
   reorderProjectInGroup: (projectId: string, fromIndex: number, toIndex: number) => void
   reorderUngrouped: (projectId: string, fromIndex: number, toIndex: number) => void
+  moveSidebarRootItem: (
+    moved: SidebarRootItem,
+    target: SidebarRootItem,
+    edge: 'before' | 'after',
+  ) => void
 
   // Named grids within a project.
   createProjectGrid: (projectId: string, name: string) => string | null
   renameProjectGrid: (projectId: string, gridId: string, name: string) => boolean
   toggleProjectGridCollapsed: (projectId: string, gridId: string) => void
   openProjectGrid: (projectId: string, gridId: string) => void
+  showProjectGrid: (projectId: string, gridId: string) => void
   moveTerminalToGrid: (projectId: string, terminalId: string, gridId: string) => void
   deleteProjectGrid: (projectId: string, gridId: string, mode: 'move' | 'delete') => Promise<void>
+  archiveProjectGrid: (projectId: string, gridId: string) => void
+  moveProjectGrid: (projectId: string, gridId: string, beforeId: string | null) => void
+  setProjectGridTabHidden: (projectId: string, gridId: string, hidden: boolean) => void
+  showHiddenProjectGridTabs: (projectId: string) => void
+  setProjectGridTabs: (projectId: string, enabled: boolean) => void
 
   // projects
   createProject: (args: {
@@ -414,6 +426,7 @@ function projectsPayload(state: ProjectsState): ProjectsFile {
     version: 9,
     groups: state.groups,
     ungroupedOrder: state.ungroupedOrder,
+    rootOrder: state.rootOrder,
     projects: state.projects,
     todos: state.todos,
     activeProjectId: state.activeProjectId,

@@ -104,17 +104,17 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
     fireEvent.click(screen.getByRole('option', { name: /Voice/ }))
     expect(screen.getByTestId('voice-page')).toBeInTheDocument()
   })
-  it('closes an open dropdown on Escape and keeps the settings open', () => {
+  it('closes an open dropdown on Escape and keeps the settings open', async () => {
     useUiStore.getState().openModal_('preferences')
     render(<PreferencesModal />)
 
-    fireEvent.click(screen.getByText('Appearance'))
-    fireEvent.click(screen.getByLabelText('Topbar style'))
-    expect(screen.getByRole('listbox', { name: 'Topbar style' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Orchestration'))
+    fireEvent.click(await screen.findByLabelText('Preferred backend'))
+    expect(screen.getByRole('listbox', { name: 'Preferred backend' })).toBeInTheDocument()
 
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    expect(screen.queryByRole('listbox', { name: 'Topbar style' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox', { name: 'Preferred backend' })).not.toBeInTheDocument()
     expect(useUiStore.getState().openModal).toBe('preferences')
   })
 

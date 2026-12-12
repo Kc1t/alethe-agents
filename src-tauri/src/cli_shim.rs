@@ -217,7 +217,7 @@ fn build_status() -> Result<CliShimStatus, String> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cli_shim_status() -> Result<CliShimStatus, String> {
     build_status()
 }

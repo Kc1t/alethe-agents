@@ -51,9 +51,9 @@ export function ptyOf(sessionId: string): string {
 type Located = { project: Project; terminal: Terminal; tab: SubTab; ptyId: string }
 
 function orderedLiveProjects(): Project[] {
-  const { groups, ungroupedOrder } = useProjectsStore.getState()
+  const { groups, ungroupedOrder, rootOrder } = useProjectsStore.getState()
   const live = liveProjects()
-  const ordered = inSidebarOrder(live, groups, ungroupedOrder)
+  const ordered = inSidebarOrder(live, groups, ungroupedOrder, rootOrder)
   const listed = new Set(ordered.map((project) => project.id))
   return [...ordered, ...live.filter((project) => !listed.has(project.id))]
 }

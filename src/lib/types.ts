@@ -1,3 +1,7 @@
+import { DEFAULT_THEME_SYNC, type ThemeSync } from './appearance.types'
+
+export type { ThemeSync } from './appearance.types'
+
 /** Agent providers that ship with the app; their data lives in this file. */
 export type BuiltinAgentType =
   | 'shell'
@@ -425,11 +429,14 @@ export type ProjectGrid = {
   layoutMode: LayoutMode
   gridLayout?: GridLayout
   gridLayoutHistory?: GridLayoutHistoryEntry[]
+  archived?: boolean
+  tabHidden?: boolean
 }
 
 export type Project = {
   grids?: ProjectGrid[]
   activeGridId?: string
+  gridTabs?: boolean
   id: string
   name: string
   /** Determines which workspace opens when the project is selected. */
@@ -782,6 +789,7 @@ export type Preferences = {
   voiceProviders: VoiceProviderFlags
   language: Locale
   uiTheme: Theme
+  themeSync: ThemeSync
   /** Application-wide visual language. Normal preserves the production UI. */
   visualStyle: VisualStyle
   /** Controls decorative motion while preserving static artwork. */
@@ -880,6 +888,8 @@ export type Preferences = {
   orchestration: OrchestrationSettings
   // UI-only, so it stays out of `orchestration`, which is sent to the Rust core as-is.
   workersOnScreen: boolean
+  // Gives the focused pane more room in the grid when five or more panes are on screen.
+  expandFocusedPane: boolean
   /** Playwright MCP: attach to the shared/pane browser, or launch its own. */
   playwrightBrowserMode: 'shared' | 'dedicated'
   /** Only used when playwrightBrowserMode is 'dedicated'. */
@@ -964,6 +974,8 @@ export type ProjectsFile = {
   groups: Group[]
 
   ungroupedOrder: string[]
+  // Root groups and ungrouped projects interleaved, as "group:<id>" and "project:<id>"
+  rootOrder?: string[]
   projects: Project[]
 
   /**
@@ -1000,6 +1012,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   voiceProviders: {},
   language: 'en',
   uiTheme: 'elite-pure-black',
+  themeSync: DEFAULT_THEME_SYNC,
   visualStyle: 'clean',
   motionPreference: 'reduced',
   appIconTheme: 'elite-indigo',
@@ -1092,6 +1105,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     },
   },
   workersOnScreen: false,
+  expandFocusedPane: false,
   playwrightBrowserMode: 'shared',
   playwrightDedicatedHeadless: false,
   todoStoragePath: '',

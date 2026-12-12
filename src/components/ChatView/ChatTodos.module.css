@@ -56,7 +56,7 @@
 
 .list {
   display: flex;
-  max-height: 180px;
+  max-height: min(180px, 22cqh);
   flex-direction: column;
   gap: 4px;
   margin: 0;

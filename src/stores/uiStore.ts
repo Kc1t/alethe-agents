@@ -26,6 +26,7 @@ import type { UpdateInfo } from '../lib/updater'
 type ModalKind =
   | 'resetCredit'
   | 'projectGrid'
+  | 'projectGridManager'
   | 'newProject'
   | 'newGroup'
   | 'editGroup'

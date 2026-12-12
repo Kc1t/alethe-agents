@@ -39,7 +39,7 @@
 }
 
 .path:hover {
-  color: var(--accent);
+  color: var(--fg-muted);
   text-decoration: underline;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .body {
-  max-height: 320px;
+  max-height: min(320px, 40cqh);
   overflow: auto;
   font: 11.5px/1.55 var(--font-mono);
   user-select: text;

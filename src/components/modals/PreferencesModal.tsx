@@ -25,7 +25,6 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useT } from '../../lib/i18n'
 import { settingsContributions, useContributions, usePlugins } from '../../lib/plugins'
 import { getProfileImageUrl, getProfileInitial } from '../../lib/profile'
-import { setSectionCollapsed } from '../../lib/settingsSections'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
@@ -42,6 +41,7 @@ import { Avatar } from './preferences/primitives'
 import { RemoteControlPage } from './preferences/RemoteControlPage'
 import { TerminalPage } from './preferences/TerminalPage'
 import { TutorialsPage } from './preferences/TutorialsPage'
+import { useScrollToSettingTarget } from './preferences/useSettingTarget'
 import { VoicePage } from './preferences/voice/VoicePage'
 import styles from './PreferencesModal.module.css'
 
@@ -585,6 +585,7 @@ function OpenPreferencesModal() {
   }, [language, query, searchItems])
 
   const activeCategory = categories.find((item) => item.id === category) ?? categories[0]
+  const page = activeCategory.id
   const displayName = profileName || t('profile.fallbackName')
   const initial = getProfileInitial(displayName)
 
@@ -597,33 +598,7 @@ function OpenPreferencesModal() {
     setPendingTarget(typeof modalContext?.target === 'string' ? modalContext.target : null)
   }, [modalContext])
 
-  useEffect(() => {
-    if (!pendingTarget || !contentRef.current) return
-    // Lazy pages and their data can commit after the navigation frame.
-    const content = contentRef.current
-    setSectionCollapsed(pendingTarget, false)
-    const focusTarget = () => {
-      const target = Array.from(content.querySelectorAll<HTMLElement>('[data-setting-id]')).find(
-        (element) => element.dataset.settingId === pendingTarget,
-      )
-      if (!target) return false
-      target.scrollIntoView({ block: 'start', behavior: 'auto' })
-      target.focus({ preventScroll: true })
-      setPendingTarget(null)
-      return true
-    }
-    const observer = new MutationObserver(() => {
-      if (focusTarget()) observer.disconnect()
-    })
-    observer.observe(content, { childList: true, subtree: true })
-    const frame = window.requestAnimationFrame(() => {
-      if (focusTarget()) observer.disconnect()
-    })
-    return () => {
-      observer.disconnect()
-      window.cancelAnimationFrame(frame)
-    }
-  }, [category, pendingTarget])
+  useScrollToSettingTarget(contentRef, pendingTarget, page, setPendingTarget)
 
   const openSearchResult = (item: SearchItem) =>
     leave(() => {
@@ -651,7 +626,7 @@ function OpenPreferencesModal() {
 
   const pageContent = useMemo(
     () => (
-      <ErrorBoundary key={category} label="preferences-page">
+      <ErrorBoundary key={page} label="preferences-page">
         <Suspense
           fallback={
             <div className={styles.emptyState} role="status">
@@ -659,52 +634,43 @@ function OpenPreferencesModal() {
             </div>
           }
         >
-          {category === 'account' ? (
+          {page === 'account' ? (
             <AccountPage
               avatarUrl={avatarUrl}
               initial={initial}
               onManageAccounts={onManageAccounts}
             />
           ) : null}
-          {category === 'appearance' ? <AppearancePage /> : null}
-          {category === 'features' ? <FeaturesPage /> : null}
-          {category === 'aiMemory' ? <AiMemoryPage /> : null}
-          {category === 'plugins' ? <PluginsPage /> : null}
-          {category === 'voice' && hasVoicePlugin ? (
+          {page === 'appearance' ? <AppearancePage /> : null}
+          {page === 'features' ? <FeaturesPage /> : null}
+          {page === 'aiMemory' ? <AiMemoryPage /> : null}
+          {page === 'plugins' ? <PluginsPage /> : null}
+          {page === 'voice' ? (
             <>
               <VoicePage />
               <ContributedSettings category="voice" />
             </>
           ) : null}
-          {category === 'terminal' ? <TerminalPage enabledCount={enabledCount} /> : null}
-          {category === 'integrations' ? <IntegrationsPage /> : null}
-          {category === 'multiagent' ? <MultiagentPage /> : null}
-          {category === 'orchestration' ? (
+          {page === 'terminal' ? <TerminalPage enabledCount={enabledCount} /> : null}
+          {page === 'integrations' ? <IntegrationsPage /> : null}
+          {page === 'multiagent' ? <MultiagentPage /> : null}
+          {page === 'orchestration' ? (
             <OrchestrationPage onOpenPlaybooks={() => switchCategory('playbooks')} />
           ) : null}
-          {category === 'playbooks' ? (
+          {page === 'playbooks' ? (
             <PlaybooksPage
               guard={playbooksGuard}
               onOpenOrchestration={() => switchCategory('orchestration')}
             />
           ) : null}
-          {category === 'organization' ? <OrganizationPage /> : null}
-          {category === 'tutorials' ? <TutorialsPage /> : null}
-          {category === 'about' ? <AboutPage /> : null}
-          {category === 'remoteControl' ? <RemoteControlPage /> : null}
+          {page === 'organization' ? <OrganizationPage /> : null}
+          {page === 'tutorials' ? <TutorialsPage /> : null}
+          {page === 'about' ? <AboutPage /> : null}
+          {page === 'remoteControl' ? <RemoteControlPage /> : null}
         </Suspense>
       </ErrorBoundary>
     ),
-    [
-      category,
-      avatarUrl,
-      initial,
-      onManageAccounts,
-      hasVoicePlugin,
-      enabledCount,
-      switchCategory,
-      t,
-    ],
+    [page, avatarUrl, initial, onManageAccounts, enabledCount, switchCategory, t],
   )
 
   return (
@@ -731,7 +697,7 @@ function OpenPreferencesModal() {
               return
             }
             const target = event.target instanceof Element ? event.target : null
-            if (category === 'playbooks' && target?.closest('[data-playbooks-editor]')) {
+            if (page === 'playbooks' && target?.closest('[data-playbooks-editor]')) {
               event.preventDefault()
               playbooksGuard.current?.escape()
             }
@@ -812,8 +778,8 @@ function OpenPreferencesModal() {
                   <button
                     key={id}
                     type="button"
-                    className={category === id ? styles.navActive : undefined}
-                    aria-current={category === id ? 'page' : undefined}
+                    className={page === id ? styles.navActive : undefined}
+                    aria-current={page === id ? 'page' : undefined}
                     onClick={() => switchCategory(id)}
                   >
                     <Icon size={16} />
@@ -841,11 +807,9 @@ function OpenPreferencesModal() {
 
             <div
               ref={contentRef}
-              className={category === 'playbooks' ? styles.contentFill : styles.content}
+              className={page === 'playbooks' ? styles.contentFill : styles.content}
             >
-              <div
-                className={category === 'playbooks' ? styles.contentFillInner : styles.contentInner}
-              >
+              <div className={page === 'playbooks' ? styles.contentFillInner : styles.contentInner}>
                 {pageContent}
               </div>
             </div>

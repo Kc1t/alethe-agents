@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { APP_SHELL_ID } from '../lib/appShell'
+import { focusEmphasisApplies } from '../lib/focusEmphasis'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
@@ -13,6 +14,7 @@ import {
   useProjectsStore,
 } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
+import { onScreenCellCount, toggleExpandFocusedPane } from './useFocusEmphasis'
 
 export function useKeybindings() {
   useEffect(() => {
@@ -145,6 +147,18 @@ export function useKeybindings() {
               body: String(error),
             })
           })
+        return
+      }
+
+      if (
+        ctrl &&
+        e.altKey &&
+        !e.shiftKey &&
+        (e.key === 'f' || e.key === 'F') &&
+        focusEmphasisApplies(onScreenCellCount(useProjectsStore.getState()))
+      ) {
+        e.preventDefault()
+        toggleExpandFocusedPane()
         return
       }
 

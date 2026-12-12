@@ -66,6 +66,9 @@ export function AppModals(): ReactElement {
       <ModalSlot kind="projectGrid" keepMounted>
         <Modals.ProjectGridModal />
       </ModalSlot>
+      <ModalSlot kind="projectGridManager" keepMounted>
+        <Modals.ProjectGridManagerModal />
+      </ModalSlot>
       <ModalSlot kind="resetCredit" keepMounted>
         <Modals.ResetCreditModal />
       </ModalSlot>

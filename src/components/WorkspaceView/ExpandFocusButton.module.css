@@ -1,0 +1,4 @@
+.lit[aria-pressed='true'] {
+  background: var(--panel-hover);
+  color: var(--fg);
+}

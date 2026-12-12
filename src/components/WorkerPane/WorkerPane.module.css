@@ -187,7 +187,7 @@
 
 .iconBtn:hover {
   color: var(--fg);
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .chips {
@@ -481,8 +481,8 @@
 }
 
 .diffHunk {
-  color: var(--accent);
-  background: var(--accent-bg-soft);
+  color: var(--fg-faint);
+  background: var(--bg-sunken);
 }
 
 .diffHeaderLine {

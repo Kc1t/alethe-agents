@@ -213,6 +213,37 @@
   margin-left: 2px;
   opacity: 1;
 }
+.groupTabGrid {
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 16px;
+  margin-left: 0;
+  border-radius: var(--radius-sm);
+  color: var(--fg-faint);
+  opacity: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    width 0.12s ease,
+    margin-left 0.12s ease,
+    opacity 0.12s ease;
+}
+.groupTab:hover .groupTabGrid,
+.groupTabGrid:focus-visible {
+  width: 16px;
+  margin-left: 6px;
+  opacity: 1;
+}
+.groupTabGridOn {
+  color: var(--fg);
+}
+.groupTabGrid:hover {
+  background: var(--bg-sunken);
+  color: var(--fg);
+}
+
 .groupTabClose:hover {
   background: var(--bg-sunken);
   color: var(--fg);
@@ -257,21 +288,6 @@
   white-space: nowrap;
   font-size: 11px;
   font-weight: 600;
-}
-
-.groupTabCount {
-  min-width: 18px;
-  height: 14px;
-  padding: 0 5px;
-  border-radius: 7px;
-  display: inline-grid;
-  place-items: center;
-  background: var(--panel);
-  color: var(--fg-faint);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 14px;
-  flex-shrink: 0;
 }
 
 .spacer {
@@ -822,11 +838,6 @@
 
 :global([data-visual-style='clean']) .groupTabPinned {
   box-shadow: none;
-}
-
-:global([data-visual-style='clean']) .groupTabCount {
-  background: transparent;
-  font-weight: 500;
 }
 
 :global([data-visual-style='clean']) .iconBtn,

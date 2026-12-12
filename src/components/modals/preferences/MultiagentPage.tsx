@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../../lib/i18n'
 import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestratorShortcuts'
@@ -32,11 +33,15 @@ import { SettingsSection } from './primitives'
 export function MultiagentPage() {
   const t = useT()
   const pushToast = useUiStore((state) => state.pushToast)
-  const projects = useProjectsStore((state) => state.projects)
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id ?? '')
+  const projectIds = useProjectsStore(useShallow((state) => state.projects.map((p) => p.id)))
+  const projectNames = useProjectsStore(useShallow((state) => state.projects.map((p) => p.name)))
+  const projectCwds = useProjectsStore(
+    useShallow((state) => state.projects.map((p) => p.terminals[0]?.cwd)),
+  )
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(projectIds[0] ?? '')
   const projectOptions = useMemo(
-    () => projects.map((p) => ({ value: p.id, label: p.name })),
-    [projects],
+    () => projectIds.map((id, index) => ({ value: id, label: projectNames[index] })),
+    [projectIds, projectNames],
   )
   const shortcutRuleOptions = useMemo(
     () => [
@@ -137,8 +142,7 @@ export function MultiagentPage() {
     }
   }, [])
 
-  const selectedProject = projects.find((p) => p.id === selectedProjectId)
-  const repoPath = selectedProject?.terminals[0]?.cwd
+  const repoPath = projectCwds[projectIds.indexOf(selectedProjectId)]
 
   const loadAuditHistory = useCallback(async (path: string) => {
     setLoadingAudit(true)
@@ -207,8 +211,8 @@ export function MultiagentPage() {
             onChange={setSelectedProjectId}
             ariaLabel={t('prefs.multiagentSelectProjectOption')}
             placeholder={t('prefs.multiagentSelectProjectOption')}
-            disabled={projects.length === 0}
-            searchable={projects.length > 8}
+            disabled={projectIds.length === 0}
+            searchable={projectIds.length > 8}
             searchPlaceholder={t('prefs.multiagentSelectProjectOption')}
             options={projectOptions}
           />

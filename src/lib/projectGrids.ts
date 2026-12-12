@@ -2,6 +2,17 @@ import type { Project, ProjectGrid, Terminal, WorkspaceContainer } from './types
 
 export const DEFAULT_GRID_ID = 'default'
 
+type GridArrangement = Pick<ProjectGrid, 'layoutMode' | 'gridLayout' | 'gridLayoutHistory'>
+
+function arrangementOf(source: GridArrangement): GridArrangement {
+  return {
+    layoutMode: source.layoutMode,
+    gridLayout: source.gridLayout,
+    gridLayoutHistory: source.gridLayoutHistory,
+  }
+}
+
+// With named grids, the Default grid is stored as the first entry, as the macOS app writes it
 export function projectGrids(project: Project): ProjectGrid[] {
   return (
     project.grids ?? [
@@ -9,12 +20,22 @@ export function projectGrids(project: Project): ProjectGrid[] {
         id: DEFAULT_GRID_ID,
         name: 'Default',
         collapsed: false,
-        layoutMode: project.layoutMode,
-        gridLayout: project.gridLayout,
-        gridLayoutHistory: project.gridLayoutHistory,
+        ...arrangementOf(project),
       },
     ]
   )
+}
+
+export function namedProjectGrids(project: Project): ProjectGrid[] {
+  return projectGrids(project).filter((grid) => grid.id !== DEFAULT_GRID_ID)
+}
+
+export function openProjectGrids(project: Project): ProjectGrid[] {
+  return namedProjectGrids(project).filter((grid) => !grid.archived)
+}
+
+export function archivedProjectGrids(project: Project): ProjectGrid[] {
+  return namedProjectGrids(project).filter((grid) => grid.archived)
 }
 
 /** A project has a visible grid only after the user creates one. */
@@ -36,6 +57,12 @@ export function gridTerminals(
     : project.terminals.filter((terminal) => (terminal.gridId ?? DEFAULT_GRID_ID) === gridId)
 }
 
+export function isArchivedGridTerminal(project: Project, terminal: Terminal): boolean {
+  return Boolean(
+    terminal.gridId && project.grids?.some((grid) => grid.id === terminal.gridId && grid.archived),
+  )
+}
+
 /** The legacy layout fields expose the selected grid to existing layout controls. */
 export function selectProjectGrid(project: Project, gridId: string): Project {
   const grid = projectGrids(project).find((item) => item.id === gridId)
@@ -43,63 +70,82 @@ export function selectProjectGrid(project: Project, gridId: string): Project {
   if (!grid) return gridId === DEFAULT_GRID_ID ? { ...project, activeGridId: undefined } : project
   return {
     ...project,
+    // Showing an archived grid restores it
+    grids: grid.archived
+      ? project.grids?.map((item) => (item.id === gridId ? { ...item, archived: false } : item))
+      : project.grids,
     activeGridId: grid.id,
-    layoutMode: grid.layoutMode,
-    gridLayout: grid.gridLayout,
-    gridLayoutHistory: grid.gridLayoutHistory,
+    ...arrangementOf(grid),
   }
+}
+
+function resolveActiveGridId(project: Project, named: ProjectGrid[]): string {
+  const active = named.find((grid) => grid.id === project.activeGridId)
+  return active && !active.archived ? active.id : DEFAULT_GRID_ID
+}
+
+function arrangementChanged(previous: Project, project: Project): boolean {
+  return (
+    previous.layoutMode !== project.layoutMode ||
+    previous.gridLayout !== project.gridLayout ||
+    previous.gridLayoutHistory !== project.gridLayoutHistory
+  )
 }
 
 export function normalizeProjectGrids(project: Project, previous?: Project): Project {
   if (project.mode === 'agentSandbox') return project
-  const onlyDefaultGrid = project.grids?.length === 1 && project.grids[0]?.id === DEFAULT_GRID_ID
-  if (onlyDefaultGrid) {
+  const named = (project.grids ?? []).filter((grid) => grid.id !== DEFAULT_GRID_ID)
+  const storedDefault = project.grids?.find((grid) => grid.id === DEFAULT_GRID_ID)
+  const showedDefault = !project.activeGridId || project.activeGridId === DEFAULT_GRID_ID
+  if (named.length === 0) {
+    if (!project.grids && !project.terminals.some((terminal) => terminal.gridId)) return project
     return {
       ...project,
+      ...(storedDefault && !showedDefault ? arrangementOf(storedDefault) : {}),
       grids: undefined,
       activeGridId: undefined,
-      terminals: project.terminals.map((terminal) => ({ ...terminal, gridId: undefined })),
+      terminals: project.terminals.map((terminal) =>
+        terminal.gridId ? { ...terminal, gridId: undefined } : terminal,
+      ),
     }
   }
-  let grids = project.grids?.filter((grid) => grid.id !== DEFAULT_GRID_ID) ?? []
-  const activeGridId = grids.some((grid) => grid.id === project.activeGridId)
-    ? project.activeGridId!
-    : (grids[0]?.id ?? DEFAULT_GRID_ID)
+  const activeGridId = resolveActiveGridId(project, named)
+  const defaultGrid: ProjectGrid = storedDefault ?? {
+    id: DEFAULT_GRID_ID,
+    name: DEFAULT_GRID_ID,
+    collapsed: false,
+    ...(showedDefault ? arrangementOf(project) : { layoutMode: 'auto' }),
+  }
+  let grids = [defaultGrid, ...named]
+  const previousActiveGridId = previous?.grids?.length
+    ? (previous.activeGridId ?? DEFAULT_GRID_ID)
+    : DEFAULT_GRID_ID
   if (
     previous &&
-    previous.activeGridId === activeGridId &&
-    (previous.layoutMode !== project.layoutMode ||
-      previous.gridLayout !== project.gridLayout ||
-      previous.gridLayoutHistory !== project.gridLayoutHistory)
+    previousActiveGridId === activeGridId &&
+    project.activeGridId === previous.activeGridId &&
+    arrangementChanged(previous, project)
   ) {
     grids = grids.map((grid) =>
-      grid.id === activeGridId
-        ? {
-            ...grid,
-            layoutMode: project.layoutMode,
-            gridLayout: project.gridLayout,
-            gridLayoutHistory: project.gridLayoutHistory,
-          }
-        : grid,
+      grid.id === activeGridId ? { ...grid, ...arrangementOf(project) } : grid,
     )
   }
+  const known = new Set(grids.map((grid) => grid.id))
   const previousIds = new Set(previous?.terminals.map((terminal) => terminal.id))
   const terminals = project.terminals.map((terminal) => {
     let gridId = terminal.gridId
-    if (!gridId && previous && !previousIds.has(terminal.id) && project.grids?.length) {
-      gridId = activeGridId
-    }
-    if (gridId && !grids.some((grid) => grid.id === gridId)) gridId = undefined
+    if (!gridId && previous && !previousIds.has(terminal.id)) gridId = activeGridId
+    if (gridId && !known.has(gridId)) gridId = undefined
     if (terminal.gsdSyncViewer) {
       const owner = project.terminals.find(
         (item) => item.worktreeAgentId && item.cwd === terminal.cwd,
       )
       if (owner) gridId = owner.gridId
     }
+    if (gridId === DEFAULT_GRID_ID) gridId = undefined
     return terminal.gridId === gridId ? terminal : { ...terminal, gridId }
   })
-  const normalized = { ...project, grids: project.grids ? grids : undefined, terminals }
-  return project.grids?.length ? selectProjectGrid(normalized, activeGridId) : normalized
+  return selectProjectGrid({ ...project, grids, terminals }, activeGridId)
 }
 
 export function projectGridContainer(
@@ -120,6 +166,22 @@ export function projectGridContainer(
     size: 0,
     lastUsedAt: Date.now(),
   }
+}
+
+// Default stays first; `beforeId` null moves the grid to the end
+export function reorderProjectGrids(
+  grids: ProjectGrid[],
+  gridId: string,
+  beforeId: string | null,
+): ProjectGrid[] {
+  const moving = grids.find((grid) => grid.id === gridId)
+  if (!moving || moving.id === DEFAULT_GRID_ID || gridId === beforeId) return grids
+  const rest = grids.filter((grid) => grid.id !== gridId)
+  const target = beforeId === null ? -1 : rest.findIndex((grid) => grid.id === beforeId)
+  const index =
+    target === -1 ? rest.length : Math.max(target, rest[0]?.id === DEFAULT_GRID_ID ? 1 : 0)
+  const reordered = [...rest.slice(0, index), moving, ...rest.slice(index)]
+  return reordered.every((grid, position) => grid === grids[position]) ? grids : reordered
 }
 
 /** Move inseparable pane blocks and their worktree viewers together. */

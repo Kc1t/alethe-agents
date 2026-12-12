@@ -46,6 +46,9 @@ export const ProfilesModal = lazyNamed(() => import('./ProfilesModal').then((m) 
 export const ProjectGridModal = lazyNamed(() =>
   import('./ProjectGridModal').then((m) => m.ProjectGridModal),
 )
+export const ProjectGridManagerModal = lazyNamed(() =>
+  import('./ProjectGridManagerModal').then((m) => m.ProjectGridManagerModal),
+)
 export const RecentChatsModal = lazyNamed(() =>
   import('./RecentChatsModal').then((m) => m.RecentChatsModal),
 )

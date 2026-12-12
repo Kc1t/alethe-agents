@@ -6,10 +6,10 @@ import { FeaturesStep } from '../onboarding/FeaturesStep'
 
 export function FeaturesPage() {
   const t = useT()
-  const preferences = useProjectsStore((state) => state.preferences)
+  const mcpEnabled = useProjectsStore((state) => state.preferences.enabledFeatures.mcp)
 
   return (
-    <div id="optional-features">
+    <div id="optional-features" data-setting-id="optional-features">
       <FeaturesStep
         expandSecondaryByDefault
         showPlaywrightAdvanced
@@ -17,7 +17,7 @@ export function FeaturesPage() {
           useUiStore.getState().openModal_('preferences', { category: 'aiMemory' })
         }
       />
-      {preferences.enabledFeatures.mcp ? (
+      {mcpEnabled ? (
         <button
           type="button"
           className={controls.btnLink}

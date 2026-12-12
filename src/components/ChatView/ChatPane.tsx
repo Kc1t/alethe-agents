@@ -48,6 +48,7 @@ import {
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { OrchestrationBadge } from '../OrchestrationBadge'
+import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import { ApprovalCard } from './ApprovalCard'
 import {
   attachmentDrafts,
@@ -690,10 +691,13 @@ export function ChatPane({
           projectId={conv?.projectId ?? null}
         />
       ) : null}
+      {typeof pane === 'string' ? (
+        <ExpandFocusButton terminalId={pane} className={styles.iconBtn} size={14} />
+      ) : null}
       {conv && conv.messages.length > 0 ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={`${styles.iconBtn} ${styles.headSecondary}`}
           disabled={live.busy}
           onClick={() => continueIn(otherAgent)}
           title={t('chatMode.continueIn', { agent: agentName(t, otherAgent) })}
@@ -717,7 +721,7 @@ export function ChatPane({
       {conv && conv.messages.length > 0 ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={`${styles.iconBtn} ${styles.headSecondary}`}
           onClick={() => void exportMarkdown()}
           title={t('chatMode.export')}
           aria-label={t('chatMode.export')}
@@ -728,7 +732,7 @@ export function ChatPane({
       {workCwd ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={`${styles.iconBtn} ${styles.headSecondary}`}
           onClick={() => openFolder(openInVscode)}
           title={t('chatMode.slash.code')}
           aria-label={t('chatMode.slash.code')}
@@ -739,7 +743,7 @@ export function ChatPane({
       {conv?.sessionId ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={`${styles.iconBtn} ${styles.headSecondary}`}
           disabled={!conv.projectId || live.busy}
           onClick={() => void openInTerminal()}
           title={
@@ -763,7 +767,7 @@ export function ChatPane({
       {embedded ? null : (
         <button
           type="button"
-          className={`${styles.iconBtn} ${state.wide ? styles.iconBtnOn : ''}`}
+          className={`${styles.iconBtn} ${styles.headSecondary} ${state.wide ? styles.iconBtnOn : ''}`}
           onClick={actions.toggleWide}
           title={state.wide ? t('chatMode.width.narrow') : t('chatMode.width.wide')}
           aria-label={state.wide ? t('chatMode.width.narrow') : t('chatMode.width.wide')}

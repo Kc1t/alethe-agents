@@ -7,6 +7,8 @@ import {
   GripVertical,
   Maximize2,
   Minimize2,
+  Minus,
+  MoreHorizontal,
   Pencil,
   RefreshCw,
   Save,
@@ -16,7 +18,6 @@ import {
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { pathSegments } from '../../lib/paths'
 import {
   listenFileChanged,
   openInFileExplorer,
@@ -30,6 +31,8 @@ import { isLightTheme } from '../../lib/themes'
 import type { Terminal as TerminalEntry } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
+import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import styles from './MarkdownPane.module.css'
 import { MarkdownRenderer } from './MarkdownRenderer'
 
@@ -55,7 +58,7 @@ export const MarkdownPane = memo(function MarkdownPane({
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null)
   const editingRef = useRef(false)
 
   const focusedTerminalId = useUiStore((s) => s.focusedTerminalId)
@@ -63,6 +66,7 @@ export const MarkdownPane = memo(function MarkdownPane({
   const dark = useProjectsStore((s) => !isLightTheme(s.preferences.uiTheme))
 
   const deleteTerminal = useProjectsStore((s) => s.deleteTerminal)
+  const minimizePane = useProjectsStore((s) => s.minimizePane)
   const setFocusedTerminal = useUiStore((s) => s.setFocusedTerminal)
   const setActiveTerminal = useUiStore((s) => s.setActiveTerminal)
   const selectPane = useUiStore((s) => s.selectPane)
@@ -148,7 +152,7 @@ export const MarkdownPane = memo(function MarkdownPane({
     return () => window.cancelAnimationFrame(frame)
   }, [content, filePath])
 
-  // Foco vindo da sidebar — scroll into view.
+  // Focus requested from the sidebar scrolls the pane into view
   const focusReq = useUiStore((s) => s.focusRequest)
   useEffect(() => {
     if (!focusReq || focusReq.terminalId !== terminal.id) return
@@ -164,14 +168,43 @@ export const MarkdownPane = memo(function MarkdownPane({
 
   const copyMarkdown = async () => {
     if (content === null) return
-    try {
-      await writeClipboardText(content)
-      setCopied(true)
-      pushToast({ title: t('ui.markdown.copied'), body: '' })
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      setCopied(false)
+    await writeClipboardText(content)
+      .then(() => pushToast({ title: t('ui.markdown.copied'), body: '' }))
+      .catch(() => {})
+  }
+
+  const moreItems = (): MenuItem[] => {
+    const items: MenuItem[] = [
+      {
+        kind: 'item',
+        label: t('ui.markdown.refresh'),
+        icon: <RefreshCw size={13} />,
+        onClick: () => void reload(),
+      },
+    ]
+    if (content !== null) {
+      items.push({
+        kind: 'item',
+        label: t('ui.markdown.copySource'),
+        icon: <ClipboardCopy size={13} />,
+        onClick: () => void copyMarkdown(),
+      })
+      if (!editing)
+        items.push({
+          kind: 'item',
+          label: t('ui.markdown.edit'),
+          icon: <Pencil size={13} />,
+          onClick: startEditing,
+        })
     }
+    if (filePath)
+      items.push({
+        kind: 'item',
+        label: t('ui.terminal.openInExplorer'),
+        icon: <FolderOpen size={13} />,
+        onClick: () => void openInFileExplorer(parentDir(filePath)),
+      })
+    return items
   }
 
   const dropTarget = droppable.isOver && !isFocusMode
@@ -200,7 +233,13 @@ export const MarkdownPane = memo(function MarkdownPane({
       className={`${styles.pane} ${isFocusMode ? styles.paneFocus : ''} ${dragging ? styles.dragging : ''} ${dropTarget ? styles.dropTarget : ''}`}
     >
       <header className={styles.header}>
-        <div className={styles.headLeft}>
+        <div
+          className={styles.headLeft}
+          onDoubleClick={() => setFocusedTerminal(isFocusMode ? null : terminal.id)}
+          title={
+            isFocusMode ? t('ui.terminal.exitFocusModeEsc') : t('ui.terminal.focusModeFullscreen')
+          }
+        >
           {!isFocusMode && !preview ? (
             <button
               type="button"
@@ -216,40 +255,14 @@ export const MarkdownPane = memo(function MarkdownPane({
           <span className={styles.iconWrap}>
             {terminal.kind === 'file' ? <FileCode size={16} /> : <FileText size={16} />}
           </span>
-          <div className={styles.identity}>
-            <span className={styles.name} title={terminal.name}>
-              {terminal.name}
-            </span>
-            {filePath ? (
-              <span className={styles.cwdPill} title={filePath}>
-                {shortPath(filePath)}
-              </span>
-            ) : null}
-          </div>
+          <span className={styles.name} title={filePath || terminal.name}>
+            {terminal.name}
+          </span>
         </div>
 
         {!preview ? (
           <div className={styles.headRight}>
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.action}
-                onClick={() => void reload()}
-                title={t('ui.markdown.refresh')}
-                aria-label={t('ui.markdown.refresh')}
-              >
-                <RefreshCw size={12} />
-              </button>
-              <button
-                type="button"
-                className={styles.action}
-                onClick={() => void copyMarkdown()}
-                disabled={content === null}
-                title={copied ? t('ui.markdown.copied') : t('ui.markdown.copySource')}
-                aria-label={copied ? t('ui.markdown.copied') : t('ui.markdown.copySource')}
-              >
-                <ClipboardCopy size={12} />
-              </button>
               {editing ? (
                 <>
                   <button
@@ -273,49 +286,45 @@ export const MarkdownPane = memo(function MarkdownPane({
                     <X size={12} />
                   </button>
                 </>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={startEditing}
-                  disabled={content === null}
-                  title={t('ui.markdown.edit')}
-                  aria-label={t('ui.markdown.edit')}
-                >
-                  <Pencil size={12} />
-                </button>
-              )}
+              ) : null}
+              <ExpandFocusButton terminalId={terminal.id} className={styles.action} />
               <button
                 type="button"
                 className={styles.action}
-                onClick={() => void openInFileExplorer(parentDir(filePath))}
-                disabled={!filePath}
-                title={t('ui.terminal.openInExplorer')}
-                aria-label={t('ui.terminal.openInExplorer')}
+                onClick={() => setFocusedTerminal(isFocusMode ? null : terminal.id)}
+                title={
+                  isFocusMode
+                    ? t('ui.terminal.exitFocusModeEsc')
+                    : t('ui.terminal.focusModeFullscreen')
+                }
+                aria-label={
+                  isFocusMode ? t('ui.terminal.exitFocusMode') : t('ui.terminal.focusMode')
+                }
               >
-                <FolderOpen size={12} />
+                {isFocusMode ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
               </button>
-              {isFocusMode ? (
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={() => setFocusedTerminal(null)}
-                  title={t('ui.terminal.exitFocusModeEsc')}
-                  aria-label={t('ui.terminal.exitFocusMode')}
-                >
-                  <Minimize2 size={12} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={() => setFocusedTerminal(terminal.id)}
-                  title={t('ui.terminal.focusModeFullscreen')}
-                  aria-label={t('ui.terminal.focusMode')}
-                >
-                  <Maximize2 size={12} />
-                </button>
-              )}
+              <button
+                type="button"
+                className={`${styles.action} ${moreMenu ? styles.actionActive : ''}`}
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setMoreMenu({ x: rect.right - 200, y: rect.bottom + 4 })
+                }}
+                title={t('ui.sidebar.moreActions')}
+                aria-label={t('ui.sidebar.moreActions')}
+                aria-expanded={moreMenu !== null}
+              >
+                <MoreHorizontal size={12} />
+              </button>
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => minimizePane(projectId, terminal.id)}
+                title={t('ui.terminal.minimize')}
+                aria-label={t('ui.terminal.minimize')}
+              >
+                <Minus size={12} />
+              </button>
               <button
                 type="button"
                 className={`${styles.action} ${styles.danger}`}
@@ -329,6 +338,14 @@ export const MarkdownPane = memo(function MarkdownPane({
           </div>
         ) : null}
       </header>
+      {moreMenu ? (
+        <ContextMenu
+          x={moreMenu.x}
+          y={moreMenu.y}
+          items={moreItems()}
+          onClose={() => setMoreMenu(null)}
+        />
+      ) : null}
 
       <div className={styles.body}>
         {error ? (
@@ -377,13 +394,6 @@ export const MarkdownPane = memo(function MarkdownPane({
     </div>
   )
 })
-
-function shortPath(path: string): string {
-  const cleaned = path.replace(/[\\/]+$/, '')
-  const parts = pathSegments(cleaned)
-  if (parts.length <= 2) return cleaned
-  return `…/${parts[parts.length - 2]}/${parts[parts.length - 1]}`
-}
 
 function parentDir(path: string): string {
   const cleaned = path.replace(/[\\/]+$/, '')

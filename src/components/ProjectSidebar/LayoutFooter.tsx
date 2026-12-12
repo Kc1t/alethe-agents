@@ -1,5 +1,13 @@
-import { Grid3x3, Layout, LayoutGrid, type LucideIcon, Sidebar as SidebarIcon } from 'lucide-react'
+import {
+  Expand,
+  Grid3x3,
+  Layout,
+  LayoutGrid,
+  type LucideIcon,
+  Sidebar as SidebarIcon,
+} from 'lucide-react'
 
+import { toggleExpandFocusedPane, useFocusEmphasisAvailable } from '../../hooks/useFocusEmphasis'
 import { useT } from '../../lib/i18n'
 import { type LayoutMode } from '../../lib/types'
 import {
@@ -22,28 +30,47 @@ export function LayoutFooter() {
   const project = useProjectsStore(selectActiveProject)
   const container = useProjectsStore(selectActiveContainer)
   const setLayoutMode = useProjectsStore((s) => s.setLayoutMode)
-  if (!project || !container || container.paneIds.length < 2) return null
+  const expanding = useProjectsStore((s) => s.preferences.expandFocusedPane)
+  const canExpand = useFocusEmphasisAvailable()
+  const layouts = project && container && container.paneIds.length >= 2 ? container : null
+  if (!layouts && !canExpand) return null
   return (
     <div className={styles.layoutFooter}>
-      <span className={styles.layoutLabel}>{t('ui.sidebar.organization')}</span>
-      <div className={styles.layoutSwitch}>
-        {LAYOUTS.map((opt) => {
-          const Icon = opt.Icon
-          const active = container.internalLayout === opt.id
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              className={`${styles.layoutBtn} ${active ? styles.layoutBtnActive : ''}`}
-              onClick={() => setLayoutMode(project.id, opt.id)}
-              title={opt.label}
-              aria-label={opt.label}
-            >
-              <Icon size={14} />
-            </button>
-          )
-        })}
-      </div>
+      <span className={styles.layoutLead}>
+        <span className={styles.layoutLabel}>{t('ui.sidebar.organization')}</span>
+        {canExpand ? (
+          <button
+            type="button"
+            className={`${styles.layoutBtn} ${expanding ? styles.layoutBtnActive : ''}`}
+            onClick={toggleExpandFocusedPane}
+            aria-pressed={expanding}
+            title={expanding ? t('ui.terminal.stopExpanding') : t('ui.terminal.expandFocusedHint')}
+            aria-label={t('ui.terminal.expandFocused')}
+          >
+            <Expand size={14} />
+          </button>
+        ) : null}
+      </span>
+      {project && layouts ? (
+        <div className={styles.layoutSwitch}>
+          {LAYOUTS.map((opt) => {
+            const Icon = opt.Icon
+            const active = layouts.internalLayout === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                className={`${styles.layoutBtn} ${active ? styles.layoutBtnActive : ''}`}
+                onClick={() => setLayoutMode(project.id, opt.id)}
+                title={opt.label}
+                aria-label={opt.label}
+              >
+                <Icon size={14} />
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -55,6 +55,19 @@
   min-width: 0;
 }
 
+.tagNameCompact {
+  flex: 0 1 auto;
+  max-width: 30%;
+}
+
+.tagDivider {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--border-strong);
+}
+
 .tagCount {
   font-size: 10px;
   font-weight: 700;

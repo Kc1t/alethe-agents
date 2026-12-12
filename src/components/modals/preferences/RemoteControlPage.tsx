@@ -34,7 +34,10 @@ export function RemoteControlPage() {
 
   const refresh = useCallback(async () => {
     try {
-      setInfo(await remoteControlInfo())
+      const next = await remoteControlInfo()
+      setInfo((current) =>
+        current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
+      )
       setError(null)
     } catch (value) {
       setError(String(value))

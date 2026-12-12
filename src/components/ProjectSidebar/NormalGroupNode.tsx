@@ -1,11 +1,12 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { ChevronDown, Pause, Plus } from 'lucide-react'
+import { Layers, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
 import styles from './NormalProjectSidebar.module.css'
+import { RowCount, RowLead } from './SidebarRowLead'
 
 export type NormalGroupNodeProps = {
   group: Group
@@ -39,8 +40,9 @@ export function NormalGroupNode({
 }: NormalGroupNodeProps) {
   const t = useT()
   const headerDropZone = useDroppable({
-    id: dragKind === 'group' ? `grp:${group.id}` : `group:${group.id}`,
+    id: `grp:${group.id}`,
     disabled: dragKind !== 'group' && dragKind !== 'project',
+    data: { collapsed: group.collapsed },
   })
   const bodyDropZone = useDroppable({
     id: dragKind === 'group' ? `group:${group.id}` : `group-body:${group.id}`,
@@ -70,13 +72,13 @@ export function NormalGroupNode({
         e.preventDefault()
         onMenu(e)
       }}
-      style={{ ['--group-color' as string]: group.color }}
     >
       <div
         ref={group.collapsed ? setCollapsedRefs : headerDropZone.setNodeRef}
         className={`${styles.groupTag} ${reorderClass} ${
           dropInside && (group.collapsed || dragKind === 'project') ? styles.dropInside : ''
         }`}
+        data-sidebar-row
         onClick={onTagClick}
         onDoubleClick={(e) => {
           e.stopPropagation()
@@ -90,12 +92,15 @@ export function NormalGroupNode({
         {...draggable.attributes}
         {...draggable.listeners}
       >
+        <RowLead collapsed={group.collapsed} onToggle={onToggle}>
+          <Layers size={14} />
+        </RowLead>
         <span className={styles.groupTagName}>{group.name}</span>
         {group.suspended && <Pause size={10} className={styles.groupSuspendedIcon} />}
-        <span className={styles.groupRule} />
+        {group.collapsed ? <RowCount count={projects.length + childGroups.length} /> : null}
         <button
           type="button"
-          className={styles.groupAddBtn}
+          className={styles.rowHoverBtn}
           onClick={(e) => {
             e.stopPropagation()
             onAddProject()
@@ -107,17 +112,15 @@ export function NormalGroupNode({
         </button>
         <button
           type="button"
-          className={styles.groupChevronBtn}
+          className={styles.rowHoverBtn}
           onClick={(e) => {
             e.stopPropagation()
-            onToggle()
+            onMenu(e)
           }}
-          aria-label={t('ui.sidebar.collapse')}
+          title={t('ui.sidebar.moreActions')}
+          aria-label={t('ui.sidebar.moreActions')}
         >
-          <ChevronDown
-            size={14}
-            className={`${styles.disclosureChevron} ${group.collapsed ? styles.disclosureClosed : ''}`}
-          />
+          <MoreHorizontal size={14} />
         </button>
       </div>
       <Collapse open={!group.collapsed}>

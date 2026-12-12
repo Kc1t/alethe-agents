@@ -112,6 +112,16 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/pty_gate.rs`, `src-tauri/src/resources.rs`, `src/lib/tauri/ptyVisibilityStamp.ts`
 - `skip` (Linux only; the Mac app waits on its own child processes) · `platform` · perf(pty): wait for one-shot PTYs to exit without polling on Linux
   - Files: `src-tauri/src/pty_wait.rs`, `src-tauri/src/pty.rs`
+- `pending` · `contract` · feat: grid tabs, focused-pane expansion, system theme and chat commands
+  - Files: covered by the theme, appearance, settings, sidebar, grid tabs, focus expansion and chat entries in this list
+- `pending` · `contract` · feat(appearance): theme follows the system; new synced preference `themeSync` (`{ followSystem, light, dark }`, default fixed with elite-original / elite-pure-black). While `followSystem` is on, `uiTheme` mirrors the slot for the OS mode, and settings sync ignores an incoming `uiTheme`
+  - Files: `src/lib/appearance.types.ts`, `src/lib/appearance/themeSync.ts`, `src/hooks/useSystemThemeSync.ts`, `src/stores/projectsStore.migrations.ts`, `src/lib/sync/scopes/settings.ts`
+- `pending` · `ui` · change(settings): Appearance page with a live preview over the user's own workspace, theme and terminal miniatures, and compact layout/window rows
+  - Files: `src/components/modals/preferences/AppearancePage.tsx`, `src/components/modals/preferences/appearance/`
+- `skip` (Tauri command threading; the Mac app has its own process model) · `backend` · fix(settings): run the Settings status commands off the main thread
+  - Files: `src-tauri/src/ai_memory.rs`, `src-tauri/src/router9.rs`, `src-tauri/src/router9_remote.rs`, `src-tauri/src/cli_shim.rs`, `src-tauri/src/remote/commands.rs`, `src-tauri/src/planning.rs`, `src-tauri/src/plugins.rs`
+- `pending` · `ui` · fix(settings): fall back to Account for a hidden page, give up on a missing search target, and keep the opacity slider from re-rendering the app
+  - Files: `src/components/modals/PreferencesModal.tsx`, `src/components/modals/preferences/useSettingTarget.ts`, `src/hooks/useWindowOpacitySync.ts`
 - `skip` (Linux only; the Mac app ends its own process trees) · `platform` · perf(process-tree): end processes with kill(2) on Linux instead of spawning kill
   - Files: `src-tauri/src/process_tree.rs`
 - `pending` · `backend` · perf(process-tree): write the PTY roots registry once per burst of changes
@@ -158,7 +168,29 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/stores/agentCanvasStore.prune.ts`, `src/stores/agentCanvasStore.ts`
 - `pending` · `ui` · perf(agents): stop polling a finished node's cost once it settles
   - Files: `src/stores/nodeCostStore.ts`, `src/lib/agentCanvasConfig.ts`
-
+- `pending` · `ui` · `7ab5c364` perf(frontend): medium findings from the performance audit (#411)
+  - Files: squash of the five perf(workspace|terminals|events|agents) entries above
+- `pending` · `contract` · feat: free root order in the projects sidebar; optional `rootOrder` (`"group:<id>"` | `"project:<id>"`) interleaves root groups and ungrouped projects, while `ungroupedOrder` and the root groups' order in `groups` stay in sync, so a reader that ignores `rootOrder` keeps groups above projects
+  - Files: `src/lib/sidebarOrder.ts`, `src/stores/projectsStore.projectSlices.ts`, `src/stores/projectsStore.migrations.ts`, `src/components/ProjectSidebar/NormalProjectSidebar.tsx`
+- `pending` · `ui` · change: lighter sidebar rows; groups are stack-icon rows with a 14px indent and no rule, box or guide; no chevron column (the icon becomes the toggle on hover, collapsed rows show a count); Sessions rows take one line, with status only in the right-side icon
+  - Files: `src/components/ProjectSidebar/SidebarRowLead.tsx`, `src/components/ProjectSidebar/sidebarDnd.ts`, `src/components/ProjectSidebar/GroupNode.tsx`, `src/components/ProjectSidebar/ProjectNode.tsx`, `src/components/ProjectSidebar/TerminalNode.tsx`, `src/components/ProjectSidebar/NormalGroupNode.tsx`, `src/components/ProjectSidebar/NormalProjectNode.tsx`
+- `pending` · `ui` · change: markdown and file panes share the terminal pane's top bar (focus, ⋯ menu with refresh/copy/edit/open folder, minimize, close)
+  - Files: `src/components/MarkdownPane/index.tsx`
+- `pending` · `ui` · change: workspace tabs in the title bar drop the pane count
+  - Files: `src/components/TitleBar/index.tsx`
+- `pending` · `ui` · change: Sessions sidebar rows title Codex terminals with their first prompt (like Claude summaries), 16px agent logo; the Codex title reader skips the injected `# AGENTS.md instructions` message
+  - Files: `src-tauri/src/codex_sessions.rs`, `src/hooks/useSidebarChatTitle.ts`, `src/components/ProjectSidebar/NormalTerminalNode.tsx`, `src/components/ProjectSidebar/NormalProjectSidebar.module.css`
+- `skip` (Mac already has it as MD-026, MD-029 and MD-031) · `contract` · feat: grid tabs per project (off by default), archive, hide, reorder and Manage grids; Default stored as the first `grids` entry with its own layout
+  - Files: `src/lib/projectGrids.ts`, `src/stores/projectsStore.workspaceSlices.ts`, `src/components/WorkspaceView/ProjectGridTabs.tsx`, `src/components/ProjectSidebar/ProjectGrids.tsx`
+  - Contract: `grids[0]` is `{ id: "default", ... }` holding Default's layout whenever named grids exist, `activeGridId` may be `"default"`, and each grid may carry `archived`, matching `WebProjectFile.swift`. `gridTabs` (project) and `tabHidden` (grid) are Windows-only view state the Mac ignores.
+- `skip` (Mac already has it as MD-025) · `ui` · feat: expand the focused terminal inside the grid with five or more panes on screen (off by default; sidebar Organization toggle, Ctrl+Alt+F, lit off button on the expanded pane)
+  - Files: `src/lib/focusEmphasis.ts`, `src/hooks/useFocusEmphasis.ts`, `src/components/WorkspaceView/PersistentPanelGroup.tsx`, `src/components/WorkspaceView/PaneArea.tsx`
+- `pending` · `ui` · feat: chat-local slash commands with argument pickers (/model, /effort, /permissions|/mode|/approvals, /plan, /rename, /export, /rewind, /resume, /mcp|/agents|/skills|/help, /login, /reset, Codex /compact via `thread/compact/start`); Claude terminal-only commands hidden
+  - Files: `src/components/ChatView/ChatPane.tsx`, `src/components/ChatView/ChatComposer.tsx`, `src/components/ChatView/slashCommands.ts`, `src/stores/chatStore.ts`
+- `pending` · `ui` · fix: chat responsiveness in narrow/short panes (wrapping action rows and toolbar, pane-anchored menus, find bar overlay, height-capped dock pieces); question card no longer steals focus
+  - Files: `src/components/ChatView/ChatView.module.css`, `src/components/ChatView/ChatFind.module.css`, `src/components/ChatView/ChatHistoryMenu.module.css`, `src/components/ChatView/ChatQuestionCard.tsx`
+- `pending` · `ui` · change: neutral palette for chat, new session dialog, onboarding work mode and agents panel; sidebar subline puts waiting/ready first
+  - Files: `src/components/ChatView/*.module.css`, `src/components/modals/NewTerminalModal.module.css`, `src/components/modals/onboarding/WorkModeStep.module.css`, `src/components/ProjectSidebar/sessionLine.ts`
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
 - `pending` · `contract` · feat: `alethe_offer_chat` takes an optional `role` (≤40 chars) shown as "Start a <role> agent in another chat"; offer renders as a fork with a context-savings line

@@ -3,6 +3,8 @@ import { Ungroup } from 'lucide-react'
 import { type RefObject, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { Panel, Separator } from 'react-resizable-panels'
 
+import { useEmphasisMotion, useEmphasizedPaneId } from '../../hooks/useFocusEmphasis'
+import { emphasizedTracks } from '../../lib/focusEmphasis'
 import {
   autoGridLayout,
   cellStyle,
@@ -20,16 +22,40 @@ import {
   workersOnScreenLayout,
 } from '../../lib/workersOnScreen'
 import { useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'
 import { registerCorePanes, TERMINAL_PANE_ID } from './corePanes'
 import { PersistentPanelGroup as Group } from './PersistentPanelGroup'
+import { useWorkspaceSurface } from './workspaceSurface'
 import styles from './WorkspaceView.module.css'
 
 registerCorePanes()
 
 const EMPTY_PANE_GROUPS: { id: string; paneIds: string[] }[] = []
 
-function Pane({
+// Every pane kind becomes the focused pane on click, not only the ones that track it themselves
+function focusPane(projectId: string, terminalId: string) {
+  const ui = useUiStore.getState()
+  if (ui.activeTerminal?.terminalId !== terminalId) ui.setActiveTerminal(projectId, terminalId)
+}
+
+function Pane(props: {
+  projectId: string
+  terminal: Terminal
+  paneDragEnabled?: boolean
+  grouped?: boolean
+}) {
+  return (
+    <div
+      className={styles.paneScope}
+      onPointerDownCapture={() => focusPane(props.projectId, props.terminal.id)}
+    >
+      <PaneContent {...props} />
+    </div>
+  )
+}
+
+function PaneContent({
   projectId,
   terminal,
   paneDragEnabled = true,
@@ -124,6 +150,8 @@ export function PaneArea({ projectId, gridId, idPrefix, terminals, layoutMode }:
   const groups = useProjectsStore(
     (s) => s.projects.find((p) => p.id === projectId)?.paneGroups ?? EMPTY_PANE_GROUPS,
   )
+  const surface = useWorkspaceSurface()
+  const emphasizedPane = useEmphasizedPaneId()
   if (gridId && gridId !== 'default') idPrefix = `${idPrefix}-grid-${gridId}`
   if (terminals.length === 0) return null
   const groupedIds = new Set(groups.flatMap((group) => group.paneIds.slice(1)))
@@ -137,37 +165,44 @@ export function PaneArea({ projectId, gridId, idPrefix, terminals, layoutMode }:
   }
   if (visibleTerminals.some((terminal) => terminal.kind === 'worker'))
     return <WorkersLayout projectId={projectId} groups={groups} terminals={visibleTerminals} />
-  if (layoutMode === 'grid')
-    return (
-      <GridLayoutComponent projectId={projectId} gridId={gridId} terminals={visibleTerminals} />
-    )
-  if (layoutMode === 'spotlight')
-    return (
-      <SpotlightLayout projectId={projectId} idPrefix={idPrefix} terminals={visibleTerminals} />
-    )
-  if (layoutMode === 'sidebar')
-    return <SidebarLayout projectId={projectId} idPrefix={idPrefix} terminals={visibleTerminals} />
-  return <AutoLayout projectId={projectId} idPrefix={idPrefix} terminals={visibleTerminals} />
+  const focusedCell =
+    emphasizedPane && surface?.active !== false ? paneCellId(groups, emphasizedPane) : null
+  const emphasis = visibleTerminals.findIndex((terminal) => terminal.id === focusedCell)
+  const props = { projectId, idPrefix, terminals: visibleTerminals, emphasis }
+  if (layoutMode === 'grid') return <GridLayoutComponent {...props} gridId={gridId} />
+  if (layoutMode === 'spotlight') return <SpotlightLayout {...props} />
+  if (layoutMode === 'sidebar') return <SidebarLayout {...props} />
+  return <AutoLayout {...props} />
 }
 
 function GridLayoutComponent({
   projectId,
   gridId,
   terminals,
-}: {
-  projectId: string
-  gridId?: string
-  terminals: Terminal[]
-}) {
+  emphasis,
+}: LayoutProps & { gridId?: string }) {
   const project = useProjectsStore((s) => s.projects.find((p) => p.id === projectId))
   const setProjectGridLayout = useProjectsStore((s) => s.setProjectGridLayout)
+  const motion = useEmphasisMotion(emphasis >= 0)
   const layout: GridLayout | undefined = gridId
     ? project?.grids?.find((grid) => grid.id === gridId)?.gridLayout
     : project?.gridLayout
   const ids = terminals.map((t) => t.id)
   const reconciled = layout ? reconcileGridLayout(layout, ids) : autoGridLayout(ids, 2)
+  const focused = emphasis >= 0 ? reconciled.cells[ids[emphasis]] : undefined
+  const columns = focused
+    ? emphasizedTracks(reconciled.colSizes, reconciled.cols, focused.col - 1, focused.colSpan)
+    : null
+  const rows = focused
+    ? emphasizedTracks(reconciled.rowSizes, reconciled.rows, focused.row - 1, focused.rowSpan)
+    : null
+  const shown: GridLayout = {
+    ...reconciled,
+    colSizes: columns?.map((share) => share * reconciled.cols) ?? reconciled.colSizes,
+    rowSizes: rows?.map((share) => share * reconciled.rows) ?? reconciled.rowSizes,
+  }
   return (
-    <div style={gridContainerStyle(reconciled)}>
+    <div className={motion ? styles.emphasisMotion : undefined} style={gridContainerStyle(shown)}>
       {freeCells(reconciled, ids).map((slot) => (
         <EmptyGridSlot
           key={`slot-${slot.col}-${slot.row}`}
@@ -182,12 +217,14 @@ function GridLayoutComponent({
         return (
           <div key={t.id} className={styles.gridCell} style={cellStyle(cell)}>
             <Pane projectId={projectId} terminal={t} />
-            <GridCellHandles
-              cellId={t.id}
-              childIds={ids}
-              layout={reconciled}
-              onUpdate={(next) => setProjectGridLayout(projectId, next)}
-            />
+            {focused ? null : (
+              <GridCellHandles
+                cellId={t.id}
+                childIds={ids}
+                layout={reconciled}
+                onUpdate={(next) => setProjectGridLayout(projectId, next)}
+              />
+            )}
           </div>
         )
       })}
@@ -271,9 +308,16 @@ type LayoutProps = {
   projectId: string
   idPrefix: string
   terminals: Terminal[]
+  // Index of the pane the grid expands, -1 when none
+  emphasis: number
 }
 
-function AutoLayout({ projectId, idPrefix, terminals }: LayoutProps) {
+// null leaves a group alone; an empty list only freezes its sizes
+function emphasisFor(emphasis: number, focusedPanelIds: string[]): string[] | null {
+  return emphasis < 0 ? null : focusedPanelIds
+}
+
+function AutoLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps) {
   if (terminals.length === 2) {
     const panelIds = terminals.map((terminal) => `${idPrefix}-p-${terminal.id}`)
     return (
@@ -282,6 +326,7 @@ function AutoLayout({ projectId, idPrefix, terminals }: LayoutProps) {
         className={styles.fullSize}
         persistenceId={`pane-${idPrefix}-auto-columns`}
         panelIds={panelIds}
+        emphasis={emphasisFor(emphasis, panelIds.slice(emphasis, emphasis + 1))}
       >
         <Panel id={`${idPrefix}-p-${terminals[0].id}`} minSize="15%">
           <Pane projectId={projectId} terminal={terminals[0]} />
@@ -295,12 +340,16 @@ function AutoLayout({ projectId, idPrefix, terminals }: LayoutProps) {
   }
   const rows = chunkInto(terminals, 2)
   const rowPanelIds = rows.map((_, rowIndex) => `${idPrefix}-row-${rowIndex}`)
+  const focusedRow = Math.floor(emphasis / 2)
+  // Paired rows share the focused column so the columns stay aligned
+  const focusedColumn = emphasis >= 0 && rows[focusedRow].length === 2 ? emphasis % 2 : -1
   return (
     <Group
       orientation="vertical"
       className={styles.fullSize}
       persistenceId={`pane-${idPrefix}-auto-rows`}
       panelIds={rowPanelIds}
+      emphasis={emphasisFor(emphasis, rowPanelIds.slice(focusedRow, focusedRow + 1))}
     >
       {rows.map((row, ri) => (
         <RowFragment
@@ -310,6 +359,7 @@ function AutoLayout({ projectId, idPrefix, terminals }: LayoutProps) {
           rowId={`${idPrefix}-row-${ri}`}
           terminals={row}
           isLast={ri === rows.length - 1}
+          focusedColumn={emphasis < 0 ? null : focusedColumn}
         />
       ))}
     </Group>
@@ -322,13 +372,16 @@ function RowFragment({
   rowId,
   terminals,
   isLast,
+  focusedColumn,
 }: {
   projectId: string
   idPrefix: string
   rowId: string
   terminals: Terminal[]
   isLast: boolean
+  focusedColumn: number | null
 }) {
+  const panelIds = terminals.map((terminal) => `${idPrefix}-p-${terminal.id}`)
   return (
     <>
       <Panel id={rowId} minSize="10%">
@@ -339,7 +392,12 @@ function RowFragment({
             orientation="horizontal"
             className={styles.fullSize}
             persistenceId={`pane-${idPrefix}-columns`}
-            panelIds={terminals.map((terminal) => `${idPrefix}-p-${terminal.id}`)}
+            panelIds={panelIds}
+            emphasis={
+              focusedColumn === null
+                ? null
+                : panelIds.slice(Math.max(0, focusedColumn), focusedColumn + 1)
+            }
           >
             {terminals.map((t, i) => (
               <FragmentCol
@@ -400,16 +458,18 @@ function FragmentRow({
   )
 }
 
-function SpotlightLayout({ projectId, idPrefix, terminals }: LayoutProps) {
+function SpotlightLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps) {
   const [main, ...rest] = terminals
   const mainPanelId = `${idPrefix}-spot-main-${main.id}`
   const stackPanelId = `${idPrefix}-spot-stack`
+  const stackIds = rest.map((terminal) => `${idPrefix}-p-${terminal.id}`)
   return (
     <Group
       orientation="horizontal"
       className={styles.fullSize}
       persistenceId={`pane-${idPrefix}-spotlight`}
       panelIds={[mainPanelId, stackPanelId]}
+      emphasis={emphasisFor(emphasis, [emphasis === 0 ? mainPanelId : stackPanelId])}
     >
       <Panel id={mainPanelId} defaultSize="65%" minSize="25%">
         <Pane projectId={projectId} terminal={main} />
@@ -420,7 +480,8 @@ function SpotlightLayout({ projectId, idPrefix, terminals }: LayoutProps) {
           orientation="vertical"
           className={styles.fullSize}
           persistenceId={`pane-${idPrefix}-spotlight-stack`}
-          panelIds={rest.map((terminal) => `${idPrefix}-p-${terminal.id}`)}
+          panelIds={stackIds}
+          emphasis={emphasisFor(emphasis, stackIds.slice(emphasis - 1, emphasis))}
         >
           {rest.map((t, i) => (
             <FragmentRow
@@ -437,23 +498,26 @@ function SpotlightLayout({ projectId, idPrefix, terminals }: LayoutProps) {
   )
 }
 
-function SidebarLayout({ projectId, idPrefix, terminals }: LayoutProps) {
+function SidebarLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps) {
   const [main, ...rest] = terminals
   const listPanelId = `${idPrefix}-side-list`
   const mainPanelId = `${idPrefix}-side-main-${main.id}`
+  const listIds = rest.map((terminal) => `${idPrefix}-p-${terminal.id}`)
   return (
     <Group
       orientation="horizontal"
       className={styles.fullSize}
       persistenceId={`pane-${idPrefix}-sidebar`}
       panelIds={[listPanelId, mainPanelId]}
+      emphasis={emphasisFor(emphasis, [emphasis === 0 ? mainPanelId : listPanelId])}
     >
       <Panel id={listPanelId} defaultSize="22%" minSize="15%">
         <Group
           orientation="vertical"
           className={styles.fullSize}
           persistenceId={`pane-${idPrefix}-sidebar-list`}
-          panelIds={rest.map((terminal) => `${idPrefix}-p-${terminal.id}`)}
+          panelIds={listIds}
+          emphasis={emphasisFor(emphasis, listIds.slice(emphasis - 1, emphasis))}
         >
           {rest.map((t, i) => (
             <FragmentRow

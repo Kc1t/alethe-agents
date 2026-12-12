@@ -17,6 +17,32 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   seconds. Hover it to see whether a terminal was flooding the interface with output, and which one,
   or whether no terminal was busy and the PC was likely loaded by something else; click it for CPU
   and memory per process. Each freeze is also written to the app log, at most once a minute.
+- **Theme follows the system.** Settings › Appearance › Theme can follow the system: pick one theme
+  for light mode and one for dark mode, and Alethe switches when the system does. A device that
+  follows its system keeps its own theme when settings sync.
+- **Grid tabs.** Off by default, per project. The grid button that shows when you hover a project's
+  tab in the top bar (or its right-click menu) turns on a tab bar with Default and each named grid,
+  with their terminal counts; the same button, lit at the end of the bar, turns it off again without
+  touching any grid. Click a tab to switch, + to create a grid, double-click to rename, drag to
+  reorder, and right-click for a new terminal in that grid, hide the tab, archive or delete. With
+  several projects on screen the tabs sit in the project's own header. Archiving a grid puts its
+  terminals to sleep and keeps their layout and sessions; restore it from the sidebar's Archived list,
+  Manage grids or by opening it. Default now keeps its own layout next to the named grids, the
+  sidebar shows Default under its own header while the tabs are on, a new empty grid offers its
+  new-terminal actions, and New terminal › Advanced can create the grid together with the terminal.
+- **Expand the focused terminal.** Off by default. Turn it on with the button next to Organization in
+  the sidebar or with Ctrl+Alt+F: with five or more panes on screen, the pane you are working in gets
+  a larger column and row while the others shrink but stay visible, and clicking another pane moves
+  the extra room to it. Resizing is paused and your own sizes come back when the mode is off; the
+  expanded pane's lit header button also turns it off. Focus mode is unchanged.
+- **Chat commands that work in the chat.** /model, /effort and /permissions (also /mode, and
+  /approvals on Codex) list their choices as soon as you type the command and switch the chat's own
+  menus, so a restart no longer undoes them. /plan turns on plan mode, /rename names the conversation,
+  /export saves it as Markdown, /rewind undoes your last message, /resume opens earlier conversations
+  in a grid pane, /mcp (also /agents, /skills, /help) opens the chat tools panel, /login signs in
+  from a terminal, /reset clears, and /compact also works on Codex (as does the context ring). Claude
+  Code commands that only work in its terminal, such as /status, /memory or /hooks, are no longer
+  listed.
 - **Side topics move to a new chat.** When a chat that orchestrates drifts into a separate topic that
   needs its own long back-and-forth, the agent can offer to continue it elsewhere: a card in the chat
   shows why and what it would send, and Open new chat starts a chat in the same folder next to this
@@ -238,6 +264,13 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
   longer undo a newer show or hide.
 - Linux: a terminal that runs one command and ends, such as an agent install, now waits for that
   command to exit instead of checking on it four times a second, and reports the end right away.
+- **Appearance settings, redone.** One live preview at the top, drawn with the chosen theme, terminal
+  palette, style and sidebar layout over your own projects, groups and sessions, replaces the
+  per-option mockups. Themes and terminal palettes are picked from miniatures in their real
+  colors, layout and window options are compact rows, and the page header in Settings is
+  centered.
+- Markdown and file panes use the same top bar as terminals: icon and name on the left, then
+  focus, a ⋯ menu (refresh, copy source, edit, open folder), minimize, and close.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running
@@ -278,6 +311,19 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
   hold one of the eight WebGL slots, a pane that found them all taken gets one as soon as one frees,
   a lost WebGL context is tried again once, and switching away and back within three seconds keeps
   the renderer instead of rebuilding it.
+- **Lighter project sidebar.** Groups are rows with a stack icon, like projects, without the rule
+  line, box or guide line; what is inside a group is just indented. Groups and ungrouped projects can
+  be dragged into any order, so a group can sit between projects. The column of chevrons is gone: a
+  row's icon turns into its expand toggle on hover, and a collapsed group or project shows how many
+  items it holds. In the Sessions layout each chat or terminal takes one line with its title and a
+  slightly larger agent logo; running, waiting for you and reply ready show only as the icon on the
+  right. Codex terminals now show their first prompt as the title, as Claude terminals show
+  their summary, instead of the project's AGENTS.md instructions.
+- Chat, new session dialog, onboarding and the agents panel use neutral colors: hover and selected
+  rows, the send button, links and focus borders no longer take the theme's accent (which is purple,
+  blue or gold in several themes), banners sit on a plain surface, the Router9 toggle no longer looks
+  like a warning, and amber stays for what needs you (unrestricted or admin sessions, blocked
+  workers, find matches).
 - Chat: the offer to continue in a new chat no longer asks for permission first and shows below the
   reply once it ends as a suggested fork: the agent's note on why, how much context it saves (this
   chat's tokens against the brief's), and "Start a frontend agent in another chat" with the agent's
@@ -324,16 +370,31 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
 - The projects sidebar no longer lists earlier chats under each project; reopen them from a chat
   pane's history button.
 - The leftover "Agent Planning" title-bar tab from the retired agent canvas.
+- The pane count next to each workspace tab in the title bar.
 
 ### Fixed
 
 - Starting the app no longer checks every agent CLI on the machine before your workspace loads.
   The first-launch setup ran its agent detection (finding each CLI, asking its version and looking
   up the latest release) on every launch, even after setup was done.
+- Settings no longer freezes the app while a page checks its integrations: the Tailscale, git,
+  9router, ai-memory, keyring and plugin-folder checks behind Integrations, AI Memory, Remote
+  Control, Multi-Agent and Plugins now run off the window thread. Opening Settings on the Voice
+  page without a voice plugin shows Account instead of a blank page, a search result that cannot
+  be found stops waiting after two seconds, and dragging the window opacity slider no longer
+  redraws the whole app.
 - Agent terminals are watched by one completion monitor instead of two, and text that plugins type
   into an agent now reaches the monitor that sends the "agent finished" notification.
 - The post-merge health check no longer crashes when the server's output has an accented or other
   multi-byte character where the kept output is trimmed.
+- Chat in narrow or short panes: approval and plan buttons wrap instead of spilling out, the input
+  toolbar wraps instead of squeezing its menus, menus and the history list stay inside the pane, the
+  find bar no longer shifts the conversation, secondary header buttons step aside below 440px (their
+  commands remain), tall pieces such as diffs, plans and the input cap themselves to the pane height
+  so the input and buttons stay reachable, and menus on the new-chat screen open downward. A question
+  from the agent no longer takes keyboard focus from another pane, and Enter on its buttons presses
+  the button. In the projects sidebar, a row's second line starts with "waiting for you" or "reply
+  ready" so a narrow sidebar does not cut it off.
 - Chat: the / and @ suggestion lists fit inside short panes instead of running off the top (which hid
   the best matches), and long entries are cut with an ellipsis instead of adding a sideways scroll.
 - Claude terminal and chat titles no longer show Claude Code's internal wrappers such as

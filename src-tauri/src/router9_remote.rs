@@ -37,7 +37,7 @@ fn validate_key_env_names(names: &[String], agent_launch: bool) -> Result<(), St
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn router9_remote_key_status(app: AppHandle) -> Result<bool, String> {
     let profile_id = active_profile_id(&app)?;
     OsSecretStore

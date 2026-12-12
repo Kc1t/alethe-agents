@@ -16,7 +16,7 @@ import { OrchestrationBadge } from '../OrchestrationBadge'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import { ChatSessionIcon } from './ChatSessionIcon'
 import styles from './NormalProjectSidebar.module.css'
-import { useSessionsLayout, useSessionSubline } from './sessionLine'
+import { useSessionsLayout } from './sessionLine'
 
 export type NormalTerminalNodeProps = {
   project: Project
@@ -60,13 +60,9 @@ export function NormalTerminalNode({
   )
   const isWorking = ptyWorking || (chatPane.busy && !chatPane.waiting)
   const rich = useSessionsLayout()
+  const iconSize = rich ? 16 : 14
   const plannerIds = useMemo(() => plannerIdsOf(terminal), [terminal])
   const plannerActivity = usePlannerJobs(plannerIds)
-  const subline = useSessionSubline(terminal, {
-    working: isWorking,
-    waiting: chatPane.waiting,
-    unread: hasUnreadCompletion,
-  })
 
   return (
     <div
@@ -75,7 +71,7 @@ export function NormalTerminalNode({
       {...listeners}
       className={`${styles.terminalRow} ${focused ? styles.terminalFocused : ''} ${
         !selected ? styles.terminalHidden : ''
-      } ${terminal.disabled ? styles.terminalDisabled : ''} ${rich ? styles.terminalRowRich : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
+      } ${terminal.disabled ? styles.terminalDisabled : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
       onClick={() => onClick()}
       onDoubleClick={(event) => {
         event.stopPropagation()
@@ -88,18 +84,18 @@ export function NormalTerminalNode({
       }}
       title={terminal.url || terminal.filePath || displayName}
     >
-      <span className={styles.agentStack}>
+      <span className={`${styles.agentStack} ${rich ? styles.agentStackLarge : ''}`}>
         {terminal.kind === 'web' ? (
           <span className={styles.agentIcon}>
-            <Favicon url={terminal.url ?? ''} size={14} />
+            <Favicon url={terminal.url ?? ''} size={iconSize} />
           </span>
         ) : terminal.kind === 'chat' ? (
           <span className={styles.agentIcon}>
-            <ChatSessionIcon agent={chatPane.agent ?? 'claude'} />
+            <ChatSessionIcon agent={chatPane.agent ?? 'claude'} size={iconSize - 2} />
           </span>
         ) : terminal.kind && terminal.kind !== 'terminal' ? (
           <span className={styles.agentIcon}>
-            <FileText size={14} />
+            <FileText size={iconSize} />
           </span>
         ) : (
           orderedTypes.map((type, i) => (
@@ -108,19 +104,12 @@ export function NormalTerminalNode({
               className={styles.agentIcon}
               style={{ marginLeft: i === 0 ? 0 : 2, zIndex: orderedTypes.length - i }}
             >
-              <AgentIcon type={type} size={14} theme={terminalTheme} />
+              <AgentIcon type={type} size={iconSize} theme={terminalTheme} />
             </span>
           ))
         )}
       </span>
-      {rich ? (
-        <span className={styles.terminalText}>
-          <span className={styles.terminalName}>{displayName}</span>
-          <span className={styles.terminalSub}>{subline}</span>
-        </span>
-      ) : (
-        <span className={styles.terminalName}>{displayName}</span>
-      )}
+      <span className={styles.terminalName}>{displayName}</span>
       <OrchestrationBadge
         activity={plannerActivity}
         plannerIds={plannerIds}

@@ -42,6 +42,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
+import { GridTabsToggle } from './GridTabsToggle'
 import { NotificationHistory } from './NotificationHistory'
 import styles from './TitleBar.module.css'
 import { UiStallPill } from './UiStallPill'
@@ -524,10 +525,6 @@ export function TitleBar() {
           </div>
           {workspaceTabs.map((tab) => {
             const active = activeWorkspaceTabId === tab.id
-            const count = tab.snapshot.containers.reduce(
-              (total, container) => total + container.paneIds.length,
-              0,
-            )
             return (
               <div
                 key={tab.id}
@@ -538,10 +535,33 @@ export function TitleBar() {
                 }}
                 onContextMenu={(event) => {
                   event.preventDefault()
+                  const project =
+                    tab.kind === 'project'
+                      ? useProjectsStore
+                          .getState()
+                          .projects.find((item) => item.id === tab.sourceId)
+                      : undefined
+                  const gridTabsItems: MenuItem[] =
+                    project && project.mode !== 'agentSandbox'
+                      ? [
+                          {
+                            kind: 'item',
+                            label: project.gridTabs
+                              ? t('projectGrid.tabsOff')
+                              : t('projectGrid.tabsOn'),
+                            onClick: () =>
+                              useProjectsStore
+                                .getState()
+                                .setProjectGridTabs(project.id, !project.gridTabs),
+                          },
+                          { kind: 'separator' },
+                        ]
+                      : []
                   setTabMenu({
                     x: event.clientX,
                     y: event.clientY,
                     items: [
+                      ...gridTabsItems,
                       {
                         kind: 'item',
                         label: t('ui.workspace.openIndividually'),
@@ -598,8 +618,10 @@ export function TitleBar() {
                     />
                   )}
                   <span className={styles.groupTabName}>{tab.label}</span>
-                  <span className={styles.groupTabCount}>{count}</span>
                 </button>
+                {tab.kind === 'project' && tab.sourceId ? (
+                  <GridTabsToggle projectId={tab.sourceId} />
+                ) : null}
                 <button
                   type="button"
                   className={styles.groupTabClose}

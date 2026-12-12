@@ -721,6 +721,8 @@ export function useXtermSession(params: {
         }
         return false
       }
+      // App shortcuts like Ctrl+Alt+F are handled on window first; the shell must not also get them
+      if (ctrl && event.altKey && event.defaultPrevented) return false
       if (!ctrl || event.altKey) return true
 
       const key = event.key.toLowerCase()

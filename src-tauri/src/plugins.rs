@@ -430,7 +430,7 @@ fn emit(event_type: &str, manifest_id: &str, data: serde_json::Value) {
 
 // --- Commands ----------------------------------------------------------------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugins_list(
     app: AppHandle,
     kind: Option<PluginKind>,
@@ -454,7 +454,7 @@ pub fn plugins_disabled(app: AppHandle) -> Result<Vec<String>, String> {
     Ok(read_state(&root).disabled.into_iter().collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugins_dir(app: AppHandle) -> Result<String, String> {
     let root = plugins_root(&app)?;
     std::fs::create_dir_all(&root).map_err(|e| format!("mkdir_failed:{e}"))?;

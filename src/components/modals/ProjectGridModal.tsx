@@ -1,7 +1,12 @@
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { DEFAULT_GRID_ID, gridTerminals, projectGrids } from '../../lib/projectGrids'
+import {
+  DEFAULT_GRID_ID,
+  gridTerminals,
+  openProjectGrids,
+  projectGrids,
+} from '../../lib/projectGrids'
 import type { Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -38,10 +43,8 @@ function GridForm({ project, context }: { project: Project; context: Context }) 
   const grid = projectGrids(project).find((item) => item.id === context.gridId)
   const terminal = project.terminals.find((item) => item.id === context.terminalId)
   const targets: { id: string; name: string }[] = [
-    ...(terminal?.gridId ? [{ id: DEFAULT_GRID_ID, name: t('term.gridUngrouped') }] : []),
-    ...projectGrids(project).filter(
-      (item) => item.id !== DEFAULT_GRID_ID && item.id !== terminal?.gridId,
-    ),
+    ...(terminal?.gridId ? [{ id: DEFAULT_GRID_ID, name: t('projectGrid.default') }] : []),
+    ...openProjectGrids(project).filter((item) => item.id !== terminal?.gridId),
   ]
   const [name, setName] = useState(grid?.name ?? '')
   const [target, setTarget] = useState(targets[0]?.id ?? DEFAULT_GRID_ID)

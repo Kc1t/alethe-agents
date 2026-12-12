@@ -296,7 +296,7 @@
 }
 
 .codeHead button:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -344,7 +344,7 @@ button.step[aria-expanded] {
 }
 
 .step:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .step > svg {
@@ -354,7 +354,11 @@ button.step[aria-expanded] {
 .stepKey {
   color: var(--fg);
   font-weight: 500;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .stepArg {
@@ -374,7 +378,9 @@ button.step[aria-expanded] {
   align-items: center;
   gap: 8px;
   white-space: nowrap;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .stepError .stepRight {
@@ -409,7 +415,7 @@ button.step[aria-expanded] {
   color: var(--fg-muted);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 280px;
+  max-height: min(280px, 50cqh);
   overflow: auto;
   user-select: text;
 }
@@ -476,7 +482,7 @@ button.step[aria-expanded] {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--fg-muted);
   font: 11.5px var(--font-sans);
   cursor: pointer;
 }
@@ -525,11 +531,12 @@ button.step[aria-expanded] {
 }
 
 .signIn:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .turnError {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
@@ -564,7 +571,7 @@ button.step[aria-expanded] {
 }
 
 .aiFoot button:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -596,14 +603,15 @@ button.step[aria-expanded] {
 }
 
 .paneFocused .chatHead {
-  box-shadow: inset 0 -1px 0 var(--accent-border);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
 }
 
 .headActions {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .iconBtn {
@@ -619,7 +627,7 @@ button.step[aria-expanded] {
 }
 
 .iconBtn:hover:not(:disabled) {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -639,7 +647,7 @@ button.step[aria-expanded] {
   gap: 6px 10px;
   padding: 6px 6px 6px 12px;
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
+  background: var(--bg-sunken);
   font-size: 12px;
   line-height: 1.45;
   color: var(--fg-muted);
@@ -688,7 +696,7 @@ button.step[aria-expanded] {
 }
 
 .recentRow:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -733,6 +741,7 @@ button.step[aria-expanded] {
 .input {
   display: block;
   width: 100%;
+  max-height: max(46px, 28cqh);
   resize: none;
   border: 0;
   background: transparent;
@@ -749,7 +758,9 @@ button.step[aria-expanded] {
 
 .cBar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  row-gap: 2px;
   gap: 4px;
   padding: 6px 8px 8px;
   min-width: 0;
@@ -757,7 +768,7 @@ button.step[aria-expanded] {
 
 .menuAnchor {
   position: relative;
-  min-width: 0;
+  min-width: 36px;
 }
 
 .pill {
@@ -779,7 +790,7 @@ button.step[aria-expanded] {
 
 .pill:hover,
 .pillOpen {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -828,8 +839,8 @@ button.step[aria-expanded] {
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: var(--accent-on);
+  background: var(--fg);
+  color: var(--bg);
   margin-left: 4px;
   border: 0;
   cursor: pointer;
@@ -837,7 +848,7 @@ button.step[aria-expanded] {
 }
 
 .send:hover {
-  background: var(--accent-strong);
+  opacity: 0.88;
 }
 
 .sendDim,
@@ -865,6 +876,9 @@ button.step[aria-expanded] {
   bottom: calc(100% + 8px);
   left: 0;
   width: 300px;
+  max-height: clamp(120px, calc(100cqh - 170px), 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface-modal);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
@@ -917,7 +931,7 @@ button.step[aria-expanded] {
 }
 
 .opt:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .optName {
@@ -939,6 +953,12 @@ button.step[aria-expanded] {
   grid-column: 2;
   align-self: center;
   color: var(--fg);
+}
+
+.empty .pop,
+.empty .slashPop {
+  top: calc(100% + 8px);
+  bottom: auto;
 }
 
 .empty {
@@ -1005,7 +1025,7 @@ button.step[aria-expanded] {
 }
 
 .startOn {
-  border-color: var(--accent-border);
+  border-color: var(--border-strong);
   color: var(--fg);
 }
 
@@ -1079,6 +1099,21 @@ button.step[aria-expanded] {
     display: none;
   }
 
+  .headSecondary {
+    display: none;
+  }
+
+  .menuAnchor {
+    position: static;
+  }
+
+  .pop,
+  .popWide {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
   .pill {
     padding: 0 6px;
   }
@@ -1124,7 +1159,7 @@ button.step[aria-expanded] {
   margin: 8px 8px 0;
   padding: 8px 10px;
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
+  background: var(--bg-sunken);
   font-size: 12.5px;
   font-weight: 500;
   color: var(--fg);
@@ -1277,7 +1312,7 @@ button.step[aria-expanded] {
 
 .bannerBtn:hover {
   border-color: var(--border-strong);
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .handoffNote {
@@ -1287,7 +1322,7 @@ button.step[aria-expanded] {
   gap: 6px;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
+  background: var(--bg-sunken);
   font-size: 12px;
   color: var(--fg-muted);
 }
@@ -1309,7 +1344,7 @@ button.step[aria-expanded] {
   bottom: calc(100% + 8px);
   left: 0;
   right: 0;
-  max-height: clamp(120px, calc(100cqh - 190px), 300px);
+  max-height: clamp(80px, calc(100cqh - 190px), 300px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1337,7 +1372,7 @@ button.step[aria-expanded] {
 }
 
 .slashOpt[data-active='true'] {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .slashName {
@@ -1416,7 +1451,7 @@ button.step[aria-expanded] {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--accent);
+  color: var(--fg);
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -1457,7 +1492,7 @@ button.step[aria-expanded] {
 }
 
 .userActions button:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -1521,7 +1556,7 @@ button.ctx {
 }
 
 button.ctx:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -1581,7 +1616,7 @@ button.ctx:hover {
 }
 
 .approvalDetail {
-  max-height: 140px;
+  max-height: min(140px, 22cqh);
   margin: 0;
   padding: 8px 10px;
   overflow: auto;
@@ -1595,6 +1630,7 @@ button.ctx:hover {
 
 .approvalActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -1604,6 +1640,7 @@ button.ctx:hover {
 .approvalDeny {
   height: 28px;
   padding: 0 12px;
+  white-space: nowrap;
   border-radius: var(--radius-md);
   font-family: inherit;
   font-size: 12px;
@@ -1652,8 +1689,8 @@ button.ctx:hover {
 }
 
 .approvalNote {
-  min-width: 0;
-  flex: 1;
+  min-width: 160px;
+  flex: 1 1 160px;
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--border-strong);
@@ -1665,11 +1702,11 @@ button.ctx:hover {
 }
 
 .approvalNote:focus {
-  border-color: var(--accent);
+  border-color: var(--fg-faint);
 }
 
 .planBody {
-  max-height: 320px;
+  max-height: min(320px, 30cqh);
   padding: 4px 12px;
   overflow: auto;
   border-radius: var(--radius-md);
@@ -1794,7 +1831,7 @@ button.ctx:hover {
 }
 
 .thinkingText {
-  max-height: 220px;
+  max-height: min(220px, 40cqh);
   overflow: auto;
   padding-left: 12px;
   border-left: 2px solid var(--border-soft);
