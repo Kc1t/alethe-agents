@@ -55,6 +55,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - A streaming chat reply re-renders its markdown about ten times a second instead of on every token,
   and always ends on the full text.
 
+### Fixed
+
+- Alethe's own logs no longer grow without limit: `app-events.log`, `resource.log`, `spawn.log` and
+  `9router.log` move to `<name>.1` at about 5 MB, keeping one older copy, and only the 20 newest
+  unclean-exit reports are kept, like crash and frontend error reports.
+
 ## [1.7.8] — 2026-12-12
 
 ### Added

@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(logs): cap the app, resource, spawn and 9router logs at 5 MB
+  - Files: `src-tauri/src/log_rotation.rs`, `src-tauri/src/logging.rs`, `src-tauri/src/crash_watch.rs`
 - `pending` · `backend` · perf(startup): read projects and restore orchestration off the main thread
   - Files: `src-tauri/src/projects.rs`, `src-tauri/src/orchestrator.rs`, `src-tauri/src/orchestrator_setup.rs`
   - Contract: `orchestrator_apply_settings` takes an optional `sequence` (a rising stamp); a call older than the last one applied is dropped

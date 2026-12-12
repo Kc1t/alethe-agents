@@ -79,6 +79,7 @@ fn append_unclean_log(dir: &Path, prev: &SessionRecord, orphans_reaped: usize) {
             prev.process_count,
         );
     }
+    crate::logging::prune(dir, "unclean-exit-");
 }
 
 pub fn start(app: AppHandle) {

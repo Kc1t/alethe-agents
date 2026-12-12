@@ -12,16 +12,26 @@ use tauri::{AppHandle, Manager};
 use crate::diagnostics::timestamp_ms;
 use crate::resources::RuntimeSnapshot;
 
+#[path = "log_rotation.rs"]
+mod rotation;
+use rotation::KeptLog;
+pub(crate) use rotation::{open_capped, MAX_LOG_BYTES};
+
 const MAX_FILES_PER_PREFIX: usize = 20;
 
 static LOGS_DIR: OnceLock<PathBuf> = OnceLock::new();
 
 const APP_EVENTS_LOG: &str = "app-events.log";
+const RESOURCE_LOG: &str = "resource.log";
 
 /// `app-events.log`, opened once and kept: hooks, lifecycle events and frontend breadcrumbs write
 /// to it often, some from the main thread, and reopening it (and creating its folder) per line
 /// cost more than the write. Each line is still one write, so a crash keeps what came before it.
-static APP_EVENTS_FILE: Mutex<Option<fs::File>> = Mutex::new(None);
+/// It moves to `app-events.log.1` once it reaches `MAX_LOG_BYTES`.
+static APP_EVENTS_FILE: Mutex<KeptLog> = Mutex::new(KeptLog::new(MAX_LOG_BYTES));
+
+/// `resource.log`, kept open the same way: the resource monitor writes a line every few seconds.
+static RESOURCE_FILE: Mutex<KeptLog> = Mutex::new(KeptLog::new(MAX_LOG_BYTES));
 
 fn unix_secs() -> u64 {
     SystemTime::now()
@@ -65,23 +75,25 @@ pub fn record_resource_snapshot(
         return;
     };
     let memory = &snapshot.memory;
-    append_log(
-        &dir.join("resource.log"),
-        &format!(
-            "level={level} action={action} app_total_mb={:.0} app_mb={:.0} webview_mb={:.0} ptys_mb={:.0} windows_available_mb={:.0} windows_total_mb={:.0} processes={} live_ptys={} idle_recommendations={idle_candidates}",
-            snapshot.effective_total_mb,
-            memory.app_mb,
-            memory.webview_mb,
-            memory.ptys_mb,
-            memory.system_available_mb,
-            memory.system_total_mb,
-            memory.process_count,
-            snapshot.ptys.len(),
-        ),
+    let line = format!(
+        "[{}] level={level} action={action} app_total_mb={:.0} app_mb={:.0} webview_mb={:.0} ptys_mb={:.0} windows_available_mb={:.0} windows_total_mb={:.0} processes={} live_ptys={} idle_recommendations={idle_candidates}\n",
+        timestamp_ms(),
+        snapshot.effective_total_mb,
+        memory.app_mb,
+        memory.webview_mb,
+        memory.ptys_mb,
+        memory.system_available_mb,
+        memory.system_total_mb,
+        memory.process_count,
+        snapshot.ptys.len(),
     );
+    RESOURCE_FILE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .append(&dir.join(RESOURCE_LOG), &line);
 }
 
-fn prune(dir: &Path, prefix: &str) {
+pub(crate) fn prune(dir: &Path, prefix: &str) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -181,29 +193,12 @@ pub fn record_app_event(kind: String, message: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Appends one line through the kept handle, reopening it once if a write fails (for example
-/// after the folder was removed).
+/// Appends one line through the kept handle, which rotates the log once it is full.
 fn write_app_event_line(dir: &Path, line: &str) {
-    let mut file = APP_EVENTS_FILE
+    APP_EVENTS_FILE
         .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    for _ in 0..2 {
-        if file.is_none() {
-            let _ = fs::create_dir_all(dir);
-            *file = fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(dir.join(APP_EVENTS_LOG))
-                .ok();
-        }
-        let Some(handle) = file.as_mut() else {
-            return;
-        };
-        if handle.write_all(line.as_bytes()).is_ok() {
-            return;
-        }
-        *file = None;
-    }
+        .unwrap_or_else(PoisonError::into_inner)
+        .append(&dir.join(APP_EVENTS_LOG), line);
 }
 
 #[cfg(test)]
