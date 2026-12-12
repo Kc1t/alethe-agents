@@ -2,7 +2,7 @@ use portable_pty::{native_pty_system, MasterPty, PtySize};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -1058,29 +1058,31 @@ pub async fn attach_pty(
     tokio::task::spawn_blocking(move || {
         let max_bytes = max_bytes.unwrap_or(512 * 1024).max(16 * 1024);
 
-        {
+        // Only the Arc is taken under the sessions lock: copying the tail there would hold up
+        // write_pty and every other PTY command while panes restore.
+        let scrollback = {
             let sessions = sessions
                 .lock()
                 .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-            if let Some(session) = sessions.get(&id) {
-                let mut buffer = session
-                    .scrollback
+            sessions
+                .get(&id)
+                .map(|session| Arc::clone(&session.scrollback))
+        };
+        if let Some(scrollback) = scrollback {
+            let tail = {
+                let buffer = scrollback
                     .lock()
                     .map_err(|_| "PTY scrollback lock poisoned".to_string())?;
-                if !buffer.data.is_empty() {
-                    let slice = buffer.data.make_contiguous();
-                    let start =
-                        align_to_char_boundary(slice, slice.len().saturating_sub(max_bytes));
-                    return Ok(String::from_utf8_lossy(&slice[start..]).into_owned());
-                }
+                deque_tail(&buffer.data, max_bytes)
+            };
+            if !tail.is_empty() {
+                return Ok(lossy_from_char_boundary(&tail));
             }
         }
 
         // Either way the disk holds the truth (empty or the final scrollback).
-        let disk = load_scrollback(&app, &id)?;
-        let bytes: Vec<u8> = disk.into_iter().collect();
-        let start = align_to_char_boundary(&bytes, bytes.len().saturating_sub(max_bytes));
-        Ok(String::from_utf8_lossy(&bytes[start..]).into_owned())
+        let bytes = read_file_tail(&scrollback_path(&app, &id)?, max_bytes)?;
+        Ok(lossy_from_char_boundary(&bytes))
     })
     .await
     .map_err(|error| format!("attach_pty: blocking task failed: {error}"))?
@@ -1647,15 +1649,46 @@ pub async fn list_pty_processes(
 
 pub fn load_scrollback(app: &AppHandle, id: &str) -> Result<VecDeque<u8>, String> {
     let path = scrollback_path(app, id)?;
-    if !path.exists() {
-        return Ok(VecDeque::new());
-    }
+    Ok(read_file_tail(&path, SCROLLBACK_CAP_BYTES)?.into())
+}
 
-    let mut data = fs::read(path).map_err(|error| error.to_string())?;
-    if data.len() > SCROLLBACK_CAP_BYTES {
-        data = data[data.len() - SCROLLBACK_CAP_BYTES..].to_vec();
+/// The last `max_bytes` of `path`, read from a seek instead of loading the whole file (it can
+/// reach twice the cap before compaction). A missing file reads as empty.
+fn read_file_tail(path: &Path, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let mut file = match fs::File::open(path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.to_string()),
+    };
+    let len = file.metadata().map_err(|error| error.to_string())?.len();
+    let start = len.saturating_sub(max_bytes as u64);
+    file.seek(SeekFrom::Start(start))
+        .map_err(|error| error.to_string())?;
+    let mut bytes = Vec::with_capacity((len - start) as usize);
+    file.read_to_end(&mut bytes)
+        .map_err(|error| error.to_string())?;
+    Ok(bytes)
+}
+
+/// Copies the last `max_bytes` of the in-memory scrollback through `as_slices`, without
+/// `make_contiguous`, which moves the whole ring while the PTY's reader waits on the lock.
+fn deque_tail(data: &VecDeque<u8>, max_bytes: usize) -> Vec<u8> {
+    let skip = data.len().saturating_sub(max_bytes);
+    let (front, back) = data.as_slices();
+    let mut tail = Vec::with_capacity(data.len() - skip);
+    if skip < front.len() {
+        tail.extend_from_slice(&front[skip..]);
+        tail.extend_from_slice(back);
+    } else {
+        tail.extend_from_slice(&back[skip - front.len()..]);
     }
-    Ok(data.into())
+    tail
+}
+
+/// Decodes a tail cut at an arbitrary byte, dropping a split character at its start.
+fn lossy_from_char_boundary(bytes: &[u8]) -> String {
+    let start = align_to_char_boundary(bytes, 0);
+    String::from_utf8_lossy(&bytes[start..]).into_owned()
 }
 
 enum ScrollbackWrite {
@@ -2282,6 +2315,45 @@ mod tests {
 
         let grin = "😀".as_bytes();
         assert_eq!(valid_utf8_prefix_len(&grin[..2]), 0);
+    }
+
+    #[test]
+    fn deque_tail_copies_across_the_ring_seam() {
+        // push_front on a ring that starts at slot 0 wraps it, so the bytes sit in two slices.
+        let mut data: VecDeque<u8> = VecDeque::new();
+        data.extend(b"efgh");
+        for byte in b"dcba" {
+            data.push_front(*byte);
+        }
+        assert!(
+            !data.as_slices().1.is_empty(),
+            "the test needs a wrapped ring"
+        );
+        assert_eq!(deque_tail(&data, 6), b"cdefgh");
+        assert_eq!(deque_tail(&data, 3), b"fgh");
+        assert_eq!(deque_tail(&data, 100), b"abcdefgh");
+        assert_eq!(deque_tail(&VecDeque::new(), 4), b"");
+    }
+
+    #[test]
+    fn a_tail_cut_inside_a_character_drops_its_remains() {
+        let text = "aãb".as_bytes();
+        assert_eq!(lossy_from_char_boundary(&text[2..]), "b");
+        assert_eq!(lossy_from_char_boundary(text), "aãb");
+    }
+
+    #[test]
+    fn file_tail_reads_only_the_end() {
+        let dir = std::env::temp_dir().join(format!("alethe-tail-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("scrollback.bin");
+        fs::write(&path, b"0123456789").unwrap();
+        assert_eq!(read_file_tail(&path, 4).unwrap(), b"6789");
+        assert_eq!(read_file_tail(&path, 64).unwrap(), b"0123456789");
+        assert!(read_file_tail(&dir.join("missing.bin"), 4)
+            .unwrap()
+            .is_empty());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

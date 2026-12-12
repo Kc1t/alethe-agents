@@ -156,6 +156,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   visibility change is logged without holding up keystrokes in other terminals.
 - Windows: at 100 % window opacity the main window is no longer drawn as a translucent (layered)
   window, which cost an extra copy of every frame; lowering the opacity works as before.
+- Restoring many terminals at once no longer holds up typing in the others: a terminal's saved output
+  is copied without blocking the rest, and only the part that is shown is read from disk.
 - Lower CPU and memory use with hidden terminals: a terminal you are not looking at sends the app at
   most its last 8 KB of output per update instead of up to 256 KB.
 - Lower CPU and disk use with Claude sessions: a pane's title and the session history list no longer
