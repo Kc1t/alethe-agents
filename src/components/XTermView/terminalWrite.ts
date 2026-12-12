@@ -9,23 +9,13 @@ export const PASTE_YIELD_EVERY_CHUNKS = 4
 export const MAX_TRACKED_PROMPT_LENGTH = 4 * 1024
 export const PTY_WRITE_TIMEOUT_MS = 5_000
 
-export const TERMINAL_WRITE_FRAME_BUDGET = 16 * 1024
-
 /**
- * A PTY can hand over 64 KB every 16 ms while a frame drains 16 KB, so a command that prints fast
- * outruns the terminal four to one. Left unbounded the queue keeps growing, the pane renders output
- * from minutes ago, and the frame it asks for every 16 ms never stops arriving — which stalls every
- * other pane, since they all draw on the same thread.
+ * A PTY can hand over 64 KB every 16 ms while a frame drains at most 16 KB per terminal, so a
+ * command that prints fast outruns the terminal four to one. Left unbounded the queue keeps
+ * growing, the pane renders output from minutes ago, and the frame it asks for every 16 ms never
+ * stops arriving — which stalls every other pane, since they all draw on the same thread.
  */
 export const MAX_PENDING_WRITE_BYTES = 512 * 1024
-
-/**
- * A frame is the normal way to drain, but the WebView stops handing them out while its window is
- * occluded or while the machine is saturated. Queued output then sits until it crosses the cap and
- * is trimmed mid-escape-sequence, which leaves every pane parked on a half-read sequence. A timer
- * races the frame so a frame that never arrives cannot strand the queue.
- */
-export const TERMINAL_WRITE_FALLBACK_MS = 250
 
 /**
  * Drops the oldest queued output so the terminal shows what is happening now instead of replaying a

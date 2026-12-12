@@ -138,6 +138,7 @@ import {
   makeXtermLink,
 } from './terminalLinks'
 import { resetTerminalModes } from './terminalModes'
+import { registerTerminalOutput } from './terminalOutputScheduler'
 import { captureTerminalPaste } from './terminalPaste'
 import {
   captureViewportAnchor,
@@ -146,28 +147,13 @@ import {
   viewportDistanceFromBottom,
 } from './terminalViewport'
 import { createTerminalWebglRenderer, type TerminalWebglRenderer } from './terminalWebgl'
-import {
-  TERMINAL_WRITE_FALLBACK_MS,
-  TERMINAL_WRITE_FRAME_BUDGET,
-  trimPendingWrites,
-  writePtyChunked,
-  writePtyWithTimeout,
-} from './terminalWrite'
+import { trimPendingWrites, writePtyChunked, writePtyWithTimeout } from './terminalWrite'
 import { getMinimumContrastRatio, getXtermTheme, type LinkActionState } from './xtermThemes'
 
 // Early exits trigger a single fresh-session retry.
 const EARLY_EXIT_MS = 4000
 
 const PANEL_RESYNC_DEBOUNCE_MS = 80
-
-function isBrowserInputPending(): boolean {
-  const scheduling = (
-    navigator as Navigator & {
-      scheduling?: { isInputPending?: (opts?: { includeContinuous?: boolean }) => boolean }
-    }
-  ).scheduling
-  return scheduling?.isInputPending?.() ?? false
-}
 
 let aiMemoryMissingWarned = false
 
@@ -375,8 +361,6 @@ export function useXtermSession(params: {
       )
     }
     let resizeTimer: number | null = null
-    let writeFrame: number | null = null
-    let writeFallback: number | null = null
     let pendingWrites: string[] = []
     let pendingWriteLength = 0
     let pendingWriteDrainResolvers: Array<() => void> = []
@@ -498,60 +482,50 @@ export function useXtermSession(params: {
 
     terminal.focus()
 
-    const cancelScheduledFlush = () => {
-      if (writeFrame !== null) window.cancelAnimationFrame(writeFrame)
-      if (writeFallback !== null) window.clearTimeout(writeFallback)
-      writeFrame = null
-      writeFallback = null
-    }
-
-    const flushPendingWrite = () => {
-      cancelScheduledFlush()
-      if (disposed) return
-      if (pendingWriteLength === 0) return
-
-      let budget = TERMINAL_WRITE_FRAME_BUDGET
+    // Output from every terminal goes through one scheduler that shares the frame budget and
+    // steps aside while the user scrolls, clicks or types.
+    const drainPendingWrite = (budget: number): number => {
+      if (disposed || pendingWriteLength === 0) return 0
       let output = ''
-      while (budget > 0 && pendingWrites.length > 0) {
-        if (output && isBrowserInputPending()) break
+      let left = budget
+      while (left > 0 && pendingWrites.length > 0) {
         const head = pendingWrites[0]
-        const take = Math.min(budget, head.length)
+        const take = Math.min(left, head.length)
         output += head.slice(0, take)
-        budget -= take
+        left -= take
         pendingWriteLength -= take
         if (take === head.length) pendingWrites.shift()
         else pendingWrites[0] = head.slice(take)
       }
-
-      if (output) {
-        try {
-          const isLastQueuedWrite = pendingWriteLength === 0
-          terminal.write(
-            output,
-            isLastQueuedWrite
-              ? () => {
-                  if (disposed || pendingWriteLength > 0 || writeFrame !== null) return
-                  if (writeFallback !== null) return
-                  const resolvers = pendingWriteDrainResolvers
-                  pendingWriteDrainResolvers = []
-                  resolvers.forEach((resolve) => resolve())
-                }
-              : undefined,
-          )
-          clampHorizontalScroll()
-        } catch {
-          /* The terminal may have been disposed before the queued write. */
-        }
+      if (!output) return 0
+      try {
+        const isLastQueuedWrite = pendingWriteLength === 0
+        terminal.write(
+          output,
+          isLastQueuedWrite
+            ? () => {
+                if (disposed || pendingWriteLength > 0) return
+                const resolvers = pendingWriteDrainResolvers
+                pendingWriteDrainResolvers = []
+                resolvers.forEach((resolve) => resolve())
+              }
+            : undefined,
+        )
+        clampHorizontalScroll()
+      } catch {
+        /* The terminal may have been disposed before the queued write. */
       }
-      if (pendingWriteLength > 0) scheduleFlush()
+      return output.length
     }
 
-    const scheduleFlush = () => {
-      if (writeFrame === null) writeFrame = window.requestAnimationFrame(flushPendingWrite)
-      if (writeFallback === null) {
-        writeFallback = window.setTimeout(flushPendingWrite, TERMINAL_WRITE_FALLBACK_MS)
-      }
-    }
+    const outputRegistration = registerTerminalOutput({
+      pending: () => (disposed ? 0 : pendingWriteLength),
+      drain: drainPendingWrite,
+      priority: () =>
+        container.contains(document.activeElement) ? 2 : isPanelOnScreenRef.current ? 1 : 0,
+      label: () => command || 'shell',
+    })
+    const scheduleFlush = outputRegistration.schedule
 
     const queueTerminalWrite = (chunk: string) => {
       if (!chunk) return
@@ -1033,7 +1007,6 @@ export function useXtermSession(params: {
         terminal.reset()
         pendingWrites = []
         pendingWriteLength = 0
-        cancelScheduledFlush()
         // ADR-014: hold live output until replay parsing finishes, then restore after both drain.
         if (replay) await writeReplayAtOnce(replay, () => {})
         resyncCaptureRef = null
@@ -1246,7 +1219,6 @@ export function useXtermSession(params: {
       clampHorizontalScroll()
       queueInput(id, data)
       if (startsNewSession && command && !isShellAgentType(command)) {
-        cancelScheduledFlush()
         pendingWrites = []
         pendingWriteLength = 0
         terminal.clear()
@@ -2023,7 +1995,7 @@ export function useXtermSession(params: {
       window.removeEventListener('alethe:terminal-resize-request', onResizeRequest)
       ro.disconnect()
       if (resizeTimer !== null) window.clearTimeout(resizeTimer)
-      cancelScheduledFlush()
+      outputRegistration.dispose()
       pendingWrites = []
       pendingWriteLength = 0
       pendingWriteDrainResolvers = []

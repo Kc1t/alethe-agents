@@ -144,6 +144,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **Terminals stay responsive when the PC is busy.** Output from every terminal now shares one
+  per-frame budget that shrinks while frames run late, serves the pane you are typing in first and
+  steps aside for a moment whenever you scroll, click or type. Scrolling and switching tabs no longer
+  wait behind several agents printing at once, on Windows and on Linux.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running
