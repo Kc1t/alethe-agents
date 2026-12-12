@@ -44,6 +44,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/ptyIoClock.ts`, `src/stores/terminalsStore.ts`, `src/hooks/useResourceSupervisor.ts`
 - `pending` · `ui` · fix(agents): share one completion monitor per agent PTY
   - Files: `src/lib/agentCompletionMonitor.ts`, `src/lib/activityTracker.ts`, `src/components/XTermView/useXtermSession.ts`
+- `pending` · `backend` · fix(health-probe): trim captured output at a character boundary
+  - Files: `src-tauri/src/health_probe.rs`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

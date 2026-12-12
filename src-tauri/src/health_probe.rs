@@ -164,8 +164,12 @@ fn append_capped(buffer: &Mutex<String>, chunk: &str) {
     let mut guard = buffer.lock().unwrap_or_else(|poison| poison.into_inner());
     guard.push_str(chunk);
     if guard.len() > MAX_OUTPUT_TAIL {
-        let excess = guard.len() - MAX_OUTPUT_TAIL;
-        guard.drain(0..excess);
+        // Cut at a character boundary: draining into the middle of a multi-byte character panics.
+        let mut cut = guard.len() - MAX_OUTPUT_TAIL;
+        while !guard.is_char_boundary(cut) {
+            cut += 1;
+        }
+        guard.drain(..cut);
     }
 }
 
@@ -290,6 +294,18 @@ pub async fn health_probe(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_tail_with_accents_is_trimmed_at_a_character_boundary() {
+        let buffer = Mutex::new(String::new());
+        // Each 'ã' is two bytes, so one extra byte puts the cut in the middle of a character.
+        append_capped(&buffer, &"ã".repeat(MAX_OUTPUT_TAIL / 2));
+        append_capped(&buffer, "x");
+        let tail = buffer.lock().unwrap();
+        assert!(tail.len() <= MAX_OUTPUT_TAIL);
+        assert!(tail.ends_with('x'));
+        assert!(tail.starts_with('ã'));
+    }
 
     #[tokio::test]
     async fn errors_on_missing_env_path() {
