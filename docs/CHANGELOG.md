@@ -156,6 +156,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   visibility change is logged without holding up keystrokes in other terminals.
 - Windows: at 100 % window opacity the main window is no longer drawn as a translucent (layered)
   window, which cost an extra copy of every frame; lowering the opacity works as before.
+- Lower CPU and disk use with Codex sessions: Alethe remembers which session each Codex transcript
+  belongs to instead of opening and parsing every file under `~/.codex/sessions` on each launch check,
+  pane title refresh and cost update.
 - Terminals feel quicker to type in: a keystroke echo or a short reply now shows at once instead of
   after a fixed 16 ms wait, while busy output is still batched.
 - Lower CPU use with many terminals streaming: each terminal works out where its scrollback file

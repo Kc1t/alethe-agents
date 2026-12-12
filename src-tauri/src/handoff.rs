@@ -553,19 +553,6 @@ fn codex_events(path: &Path, reasoning: bool) -> Result<Vec<HandoffEvent>, Strin
     Ok(events)
 }
 
-fn codex_session_meta(path: &Path) -> Option<(String, String)> {
-    let file = fs::File::open(path).ok()?;
-    let mut reader = BufReader::new(file);
-    let mut first = String::new();
-    reader.read_line(&mut first).ok()?;
-    let value = serde_json::from_str::<Value>(&first).ok()?;
-    let payload = value.get("payload")?;
-    Some((
-        payload.get("id")?.as_str()?.to_string(),
-        payload.get("cwd")?.as_str()?.to_string(),
-    ))
-}
-
 fn session_matches_scope(scope: &ProviderScope, session_cwd: &str) -> bool {
     scope.normalize(session_cwd) == scope.match_key()
 }
@@ -612,10 +599,11 @@ fn resolve_source_file(
                     let mut files = Vec::new();
                     crate::codex_sessions::collect_jsonl_files(&scope.root, &mut files);
                     for path in files {
-                        let Some((id, session_cwd)) = codex_session_meta(&path) else {
+                        let Some(meta) = crate::codex_sessions::session_meta(&path) else {
                             continue;
                         };
-                        if !session_matches_scope(&scope, &session_cwd) {
+                        let id = meta.id;
+                        if !session_matches_scope(&scope, &meta.cwd) {
                             continue;
                         }
                         let modified = fs::metadata(&path)

@@ -273,41 +273,6 @@ fn add_codex_line(cost: &mut ModelCost, line: &str) {
     cost.cache_read = u("cached_input_tokens");
 }
 
-static CODEX_SESSION_PATHS: LazyLock<Mutex<HashMap<String, PathBuf>>> =
-    LazyLock::new(Mutex::default);
-
-fn find_codex_session_path(session_id: &str) -> Option<PathBuf> {
-    let known = CODEX_SESSION_PATHS
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get(session_id)
-        .cloned();
-    if let Some(path) = known.filter(|path| path.is_file()) {
-        return Some(path);
-    }
-    let path = scan_codex_session_path(session_id)?;
-    let mut paths = CODEX_SESSION_PATHS
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    if paths.len() >= MAX_TRACKED_TRANSCRIPTS {
-        paths.clear();
-    }
-    paths.insert(session_id.to_string(), path.clone());
-    Some(path)
-}
-
-fn scan_codex_session_path(session_id: &str) -> Option<PathBuf> {
-    let root = crate::codex_sessions::codex_sessions_dir()?;
-    if !root.is_dir() {
-        return None;
-    }
-    let mut files = Vec::new();
-    crate::codex_sessions::collect_jsonl_files(&root, &mut files);
-    files.into_iter().find(|path| {
-        crate::codex_sessions::session_meta_id(path).is_some_and(|id| id == session_id)
-    })
-}
-
 #[tauri::command]
 pub async fn get_session_cost(
     agent: String,
@@ -326,7 +291,7 @@ fn get_session_cost_inner(
 ) -> Result<SessionCost, String> {
     let by_model: Vec<ModelCost> = match agent.as_str() {
         "codex" => {
-            let Some(path) = find_codex_session_path(&session_id) else {
+            let Some(path) = crate::codex_sessions::find_codex_session_file(&session_id) else {
                 return Err(format!("codex session {session_id} not found"));
             };
             vec![parse_codex_cost(&path)]

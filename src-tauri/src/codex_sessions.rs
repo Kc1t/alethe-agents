@@ -1,8 +1,10 @@
 use crate::provider_common::run_blocking;
-use serde::Serialize;
+use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use crate::claude_sessions::{read_capped_line, truncate_chars};
 use crate::provider_common::{file_modified_ms, normalize_cwd, provider_home_dir, provider_scope};
@@ -35,38 +37,61 @@ pub(crate) fn collect_jsonl_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-struct CodexSessionMeta {
-    id: String,
-    cwd: String,
-    source: Option<String>,
-    started_at: Option<String>,
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CodexSessionMeta {
+    pub id: String,
+    pub cwd: String,
+    pub source: Option<String>,
+    pub started_at: Option<String>,
 }
 
-fn parse_session_meta(first_line: &str) -> Option<CodexSessionMeta> {
-    let value = serde_json::from_str::<serde_json::Value>(first_line).ok()?;
-    if value.get("type").and_then(|v| v.as_str()) != Some("session_meta") {
-        return None;
+/// Only the fields read from a rollout's first line. That line carries the session's whole
+/// instructions, so deserializing it into this instead of a `Value` tree skips building them.
+#[derive(Deserialize)]
+struct SessionMetaLine {
+    #[serde(rename = "type")]
+    kind: String,
+    payload: Option<SessionMetaPayload>,
+}
+
+#[derive(Deserialize)]
+struct SessionMetaPayload {
+    id: Option<String>,
+    cwd: Option<String>,
+    // Subagent threads carry an object here; only a plain string names a launch surface.
+    #[serde(default, deserialize_with = "string_or_none")]
+    source: Option<String>,
+    timestamp: Option<String>,
+}
+
+fn string_or_none<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum TextOrOther {
+        Text(String),
+        Other(serde::de::IgnoredAny),
     }
-    let payload = value.get("payload")?;
-    let text = |key: &str| {
-        payload
-            .get(key)
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string())
-    };
-    Some(CodexSessionMeta {
-        id: text("id")?,
-        cwd: text("cwd")?,
-        // Subagent threads carry an object here; only a plain string names a launch surface.
-        source: text("source"),
-        started_at: text("timestamp"),
+    Ok(match Option::<TextOrOther>::deserialize(deserializer)? {
+        Some(TextOrOther::Text(text)) => Some(text),
+        _ => None,
     })
 }
 
-pub(crate) fn parse_codex_session(
-    path: &Path,
-    metadata: &fs::Metadata,
-) -> Option<CodexSessionSnapshot> {
+fn parse_session_meta(first_line: &str) -> Option<CodexSessionMeta> {
+    let line = serde_json::from_str::<SessionMetaLine>(first_line).ok()?;
+    if line.kind != "session_meta" {
+        return None;
+    }
+    let payload = line.payload?;
+    Some(CodexSessionMeta {
+        id: payload.id?,
+        cwd: payload.cwd?,
+        source: payload.source,
+        started_at: payload.timestamp,
+    })
+}
+
+fn read_session_meta(path: &Path) -> Option<CodexSessionMeta> {
     let file = fs::File::open(path).ok()?;
     let mut reader = BufReader::new(file);
     let mut first_line = String::new();
@@ -74,32 +99,82 @@ pub(crate) fn parse_codex_session(
     if first_line.trim().is_empty() {
         return None;
     }
+    parse_session_meta(&first_line)
+}
 
-    let meta = parse_session_meta(&first_line)?;
-    Some(CodexSessionSnapshot {
+/// Process-wide index of Codex rollouts: path to the session its first line describes, and the
+/// reverse by id. A rollout's first line never changes once written, so each file is opened and
+/// parsed once per run instead of on every launch check, title poll and cost refresh. The session
+/// watcher feeds new rollouts in as Codex creates them.
+#[derive(Default)]
+struct CodexSessionIndex {
+    by_path: HashMap<PathBuf, CodexSessionMeta>,
+    by_id: HashMap<String, PathBuf>,
+}
+
+impl CodexSessionIndex {
+    fn insert(&mut self, path: &Path, meta: CodexSessionMeta) {
+        self.by_id.insert(meta.id.clone(), path.to_path_buf());
+        self.by_path.insert(path.to_path_buf(), meta);
+    }
+
+    fn remove(&mut self, path: &Path) {
+        if let Some(meta) = self.by_path.remove(path) {
+            if self.by_id.get(&meta.id).is_some_and(|known| known == path) {
+                self.by_id.remove(&meta.id);
+            }
+        }
+    }
+
+    /// Drops the rollouts under `root` that a full walk of it no longer found.
+    fn retain_under(&mut self, root: &Path, present: &HashSet<&Path>) {
+        let gone: Vec<PathBuf> = self
+            .by_path
+            .keys()
+            .filter(|path| path.starts_with(root) && !present.contains(path.as_path()))
+            .cloned()
+            .collect();
+        for path in gone {
+            self.remove(&path);
+        }
+    }
+}
+
+static CODEX_SESSION_INDEX: LazyLock<Mutex<CodexSessionIndex>> = LazyLock::new(Mutex::default);
+
+fn session_index() -> std::sync::MutexGuard<'static, CodexSessionIndex> {
+    CODEX_SESSION_INDEX
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The session a rollout belongs to, from the index or, the first time, from its first line. A
+/// file whose first line is still being written is not remembered, so the next call retries it.
+pub(crate) fn session_meta(path: &Path) -> Option<CodexSessionMeta> {
+    if let Some(meta) = session_index().by_path.get(path) {
+        return Some(meta.clone());
+    }
+    let meta = read_session_meta(path)?;
+    session_index().insert(path, meta.clone());
+    Some(meta)
+}
+
+fn snapshot_from(meta: CodexSessionMeta, metadata: &fs::Metadata) -> CodexSessionSnapshot {
+    CodexSessionSnapshot {
         id: meta.id,
         cwd: meta.cwd,
         modified_at_ms: file_modified_ms(metadata),
         size_bytes: metadata.len(),
         source: meta.source,
         started_at: meta.started_at,
-    })
+    }
 }
 
-pub(crate) fn session_meta_id(path: &Path) -> Option<String> {
-    let file = fs::File::open(path).ok()?;
-    let mut reader = BufReader::new(file);
-    let mut first_line = String::new();
-    reader.read_line(&mut first_line).ok()?;
-    let value = serde_json::from_str::<serde_json::Value>(&first_line).ok()?;
-    if value.get("type").and_then(|v| v.as_str()) != Some("session_meta") {
-        return None;
-    }
-    value
-        .get("payload")?
-        .get("id")?
-        .as_str()
-        .map(|s| s.to_string())
+pub(crate) fn parse_codex_session(
+    path: &Path,
+    metadata: &fs::Metadata,
+) -> Option<CodexSessionSnapshot> {
+    session_meta(path).map(|meta| snapshot_from(meta, metadata))
 }
 
 #[tauri::command]
@@ -128,45 +203,68 @@ fn snapshot_codex_sessions_inner(cwd: String) -> Result<Vec<CodexSessionSnapshot
 
     let mut files = Vec::new();
     collect_jsonl_files(&scope.root, &mut files);
+    {
+        let present: HashSet<&Path> = files.iter().map(PathBuf::as_path).collect();
+        session_index().retain_under(&scope.root, &present);
+    }
 
     let mut sessions = Vec::new();
-    let mut seen_ids = std::collections::HashSet::new();
+    let mut seen_ids = HashSet::new();
     for path in files {
+        let Some(meta) = session_meta(&path) else {
+            continue;
+        };
+        if scope.normalize(&meta.cwd) != target_cwd || !seen_ids.insert(meta.id.clone()) {
+            continue;
+        }
         let Ok(metadata) = fs::metadata(&path) else {
             continue;
         };
-        let Some(session) = parse_codex_session(&path, &metadata) else {
-            continue;
-        };
-        if scope.normalize(&session.cwd) != target_cwd || !seen_ids.insert(session.id.clone()) {
-            continue;
-        }
-        sessions.push(session);
+        sessions.push(snapshot_from(meta, &metadata));
     }
 
     sessions.sort_by(|a, b| b.modified_at_ms.cmp(&a.modified_at_ms));
     Ok(sessions)
 }
 
+fn is_rollout_of(path: &Path, session_id: &str) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.strip_suffix(".jsonl"))
+        .is_some_and(|stem| stem.ends_with(session_id))
+}
+
 /// Codex has no equivalent of Claude's generated `ai-title`, and its session
 /// files are laid out under `sessions/<year>/<month>/<day>/`, not per-project
-/// like Claude's, so the id can't be turned into a path directly. The file
-/// name itself carries the session id as its trailing UUID
-/// (`rollout-<timestamp>-<id>.jsonl`), so a filename match avoids opening
-/// every file just to find the right one.
-fn find_codex_session_file(session_id: &str) -> Option<PathBuf> {
+/// like Claude's, so the id can't be turned into a path directly. The index is
+/// asked first; otherwise the file name carries the session id as its trailing
+/// UUID (`rollout-<timestamp>-<id>.jsonl`), so a name match avoids opening every
+/// file. Only a rollout named some other way falls back to reading first lines.
+pub(crate) fn find_codex_session_file(session_id: &str) -> Option<PathBuf> {
+    if session_id.is_empty() {
+        return None;
+    }
+    let known = session_index().by_id.get(session_id).cloned();
+    if let Some(path) = known {
+        if path.is_file() {
+            return Some(path);
+        }
+        session_index().remove(&path);
+    }
     let root = codex_sessions_dir()?;
     if !root.is_dir() {
         return None;
     }
     let mut files = Vec::new();
     collect_jsonl_files(&root, &mut files);
-    let suffix = format!("{session_id}.jsonl");
-    files.into_iter().find(|path| {
-        path.file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|n| n.ends_with(&suffix))
-    })
+    if let Some(path) = files.iter().find(|path| is_rollout_of(path, session_id)) {
+        // Indexes it by the way, when its first line is complete.
+        let _ = session_meta(path);
+        return Some(path.clone());
+    }
+    files
+        .into_iter()
+        .find(|path| session_meta(path).is_some_and(|meta| meta.id == session_id))
 }
 
 /// Only the first genuine user turn: the file also carries the framework's
@@ -269,6 +367,72 @@ mod session_meta_tests {
     fn rejects_a_line_that_is_not_session_meta() {
         assert!(parse_session_meta(r#"{"type":"event_msg","payload":{}}"#).is_none());
         assert!(parse_session_meta(r#"{"type":"session_meta","payl"#).is_none());
+    }
+}
+
+#[cfg(test)]
+mod index_tests {
+    use super::{is_rollout_of, CodexSessionIndex, CodexSessionMeta};
+    use std::collections::HashSet;
+    use std::path::{Path, PathBuf};
+
+    fn meta(id: &str) -> CodexSessionMeta {
+        CodexSessionMeta {
+            id: id.to_string(),
+            cwd: "/repo".to_string(),
+            source: Some("cli".to_string()),
+            started_at: None,
+        }
+    }
+
+    #[test]
+    fn a_rollout_is_named_after_its_session() {
+        let path = Path::new("/s/2026/12/12/rollout-2026-12-12T04-00-00-019b-abc.jsonl");
+        assert!(is_rollout_of(path, "019b-abc"));
+        assert!(!is_rollout_of(path, "019b-abd"));
+        assert!(!is_rollout_of(Path::new("/s/019b-abc.json"), "019b-abc"));
+    }
+
+    #[test]
+    fn finds_a_session_by_id_and_forgets_it_with_its_file() {
+        let mut index = CodexSessionIndex::default();
+        let path = PathBuf::from("/s/a/rollout-1-abc.jsonl");
+        index.insert(&path, meta("abc"));
+        assert_eq!(index.by_id.get("abc"), Some(&path));
+
+        index.remove(&path);
+        assert!(index.by_id.is_empty());
+        assert!(index.by_path.is_empty());
+    }
+
+    #[test]
+    fn a_walk_drops_only_the_missing_rollouts_under_its_root() {
+        let mut index = CodexSessionIndex::default();
+        let kept = PathBuf::from("/s/a/rollout-1-kept.jsonl");
+        let deleted = PathBuf::from("/s/a/rollout-2-deleted.jsonl");
+        let elsewhere = PathBuf::from("/wsl/s/rollout-3-other.jsonl");
+        index.insert(&kept, meta("kept"));
+        index.insert(&deleted, meta("deleted"));
+        index.insert(&elsewhere, meta("other"));
+
+        let present: HashSet<&Path> = [kept.as_path()].into_iter().collect();
+        index.retain_under(Path::new("/s"), &present);
+
+        assert!(index.by_path.contains_key(&kept));
+        assert!(!index.by_path.contains_key(&deleted));
+        assert!(index.by_path.contains_key(&elsewhere));
+        assert!(!index.by_id.contains_key("deleted"));
+    }
+
+    #[test]
+    fn a_resumed_session_keeps_the_newest_rollout_when_an_older_one_is_removed() {
+        let mut index = CodexSessionIndex::default();
+        let old = PathBuf::from("/s/a/rollout-1-abc.jsonl");
+        let new = PathBuf::from("/s/b/rollout-2-abc.jsonl");
+        index.insert(&old, meta("abc"));
+        index.insert(&new, meta("abc"));
+        index.remove(&old);
+        assert_eq!(index.by_id.get("abc"), Some(&new));
     }
 }
 

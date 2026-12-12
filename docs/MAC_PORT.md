@@ -60,6 +60,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/orchestrator_core.rs`
 - `pending` · `ui` · perf(terminals): give WebGL slots to on-screen panes and hand them on
   - Files: `src/components/XTermView/terminalWebgl.ts`, `src/lib/ptyVisibility.ts`, `src/components/XTermView/useXtermSession.ts`
+- `pending` · `backend` · perf(sessions): index Codex rollouts instead of rereading every first line
+  - Files: `src-tauri/src/codex_sessions.rs`, `src-tauri/src/agent_cost.rs`, `src-tauri/src/handoff.rs`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
