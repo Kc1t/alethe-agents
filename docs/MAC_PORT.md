@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view CSS only; nothing to port) · `ui` · perf(workspace): skip style and layout for background tabs and inside terminals
+  - Files: `src/components/WorkspaceView/WorkspaceView.module.css`, `src/styles/theme.css`
 - `skip` (web terminal view only; the Mac app draws its own terminal) · `ui` · perf(terminals): keep retrying WebGL after lost contexts and on window focus
   - Files: `src/components/XTermView/terminalWebgl.ts`
 - `skip` (Tauri main-thread scheduling; the Mac app has its own threading) · `backend` · perf(ipc): run agent setup, clipboard reads and other slow commands off the main thread

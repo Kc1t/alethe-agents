@@ -53,10 +53,13 @@
   min-height: 0;
 }
 
-/* Inactive workspace tabs keep their layout box so xterm never resizes to zero on switch. */
+/* Inactive workspace tabs keep their layout box so xterm never resizes to zero on switch.
+   content-visibility skips style, layout and paint for the subtree, so terminals still streaming
+   in a background tab stop costing the renderer a relayout on every write. */
 .surfaceHidden {
   visibility: hidden;
   pointer-events: none;
+  content-visibility: hidden;
 }
 
 .singlePane,

@@ -76,6 +76,15 @@
     opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Terminal internals repaint constantly (rows, cursor, selection); a transition there only adds
+   style work on every write, so they switch instantly. */
+.xterm,
+.xterm *,
+.xterm *::before,
+.xterm *::after {
+  transition: none !important;
+}
+
 :root,
 [data-theme='dark'] {
   --anim-instant: 80ms;

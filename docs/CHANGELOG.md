@@ -149,6 +149,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Terminals in background workspace tabs that keep streaming no longer make the window restyle and
+  relayout their hidden screens on every write, and terminal text no longer runs the app's color
+  fade on each repaint. Several agents printing in other tabs now cost far less on the tab you are
+  using.
 - Terminals get their fast renderer back after the PC sleeps, the screen locks or the graphics driver
   resets. Windows drops every terminal's GPU context at once in those moments; a terminal used to
   retry once and then stay on the much slower fallback renderer for the rest of the session. It now
