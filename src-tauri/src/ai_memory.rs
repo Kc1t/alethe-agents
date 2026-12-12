@@ -329,7 +329,7 @@ fn codex_mcp_block(port: u16, transport: &McpTransport) -> String {
 /// `installed` comes from running `--version`; `running` from the loopback health check below, so a
 /// copy that is installed but not started yet is reported as exactly that, not as a detection
 /// failure.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_memory_detect(
     app: AppHandle,
     state: tauri::State<'_, AiMemoryProcess>,
@@ -372,7 +372,7 @@ fn endpoint_alive(endpoint: &str) -> bool {
     addrs.any(|addr| TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_memory_mcp_config_path(app: AppHandle, repo: String) -> Result<String, String> {
     let root = repository_root(&repo)?;
     let config = serde_json::json!({
@@ -388,7 +388,7 @@ pub fn ai_memory_mcp_config_path(app: AppHandle, repo: String) -> Result<String,
     Ok(path.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_memory_opencode_config_write(app: AppHandle, repo: String) -> Result<(), String> {
     let _guard = crate::provider_common::opencode_json_lock()
         .lock()
@@ -426,7 +426,7 @@ pub fn ai_memory_opencode_config_write(app: AppHandle, repo: String) -> Result<(
     std::fs::write(&path, body).map_err(|e| format!("write_failed:{e}"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_memory_codex_config_write(app: AppHandle, repo: String) -> Result<(), String> {
     let root = repository_root(&repo)?;
     let codex_dir = root.join(".codex");
@@ -819,7 +819,7 @@ pub async fn ai_memory_install(app: AppHandle) -> Result<String, String> {
 /// exits non-zero with empty stdout, which `parse_counts` cannot tell apart from a real, empty store.
 /// The exit status is the only signal that distinguishes them, so it has to be checked here rather
 /// than left for the parser — an unreachable server must read as "could not ask", not as zero.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_memory_counts(app: AppHandle, command: Option<String>) -> Result<Option<Counts>, String> {
     let (cmd, data_dir) = command_for(&app, command);
     let output = base_command(&cmd, data_dir.as_deref())

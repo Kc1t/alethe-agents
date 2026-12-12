@@ -139,7 +139,7 @@ pub fn install_panic_hook() {
 }
 
 /// Persists a frontend error (window.onerror / unhandledrejection).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn record_frontend_error(
     message: String,
     stack: Option<String>,
@@ -160,7 +160,7 @@ pub fn record_frontend_error(
 
 /// Records non-sensitive lifecycle facts used to diagnose persistence and UI
 /// restoration. Callers must send counts/flags only, never project names or paths.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn record_app_event(kind: String, message: String) -> Result<(), String> {
     let Some(dir) = LOGS_DIR.get() else {
         return Ok(());

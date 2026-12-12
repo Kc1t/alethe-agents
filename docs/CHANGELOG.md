@@ -149,6 +149,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- The window no longer freezes while a new Claude, Codex or OpenCode terminal sets up its hooks,
+  MCP and AI memory configuration, while a paste reads the clipboard (images included), or while
+  sync, Tailscale, plan and memory status checks read the disk or start a helper program. These
+  ran on the thread that handles scrolling, clicks and tab switches, so opening a project with
+  several agents on Windows could stall the window for seconds.
 - When the computer runs low on memory (under 1 GB free), terminals that are out of sight drop their
   output buffer right away instead of 5 minutes after they were hidden. Showing one rebuilds it from
   the saved output, as it already did after 5 minutes.

@@ -348,7 +348,7 @@ pub struct PlanItem {
     pub content: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_project_plans(repo_path: String, project_id: String) -> Result<Vec<PlanItem>, String> {
     list_project_plans_core(&repo_path, &project_id)
 }

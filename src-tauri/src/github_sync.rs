@@ -277,7 +277,7 @@ async fn gist_file_content(
     Ok(Some(text))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn github_sync_status(app: AppHandle) -> Result<GithubSyncStatus, String> {
     let (cfg, token, _) = load_config(&app)?;
     Ok(status_from(&cfg, token.is_some()))

@@ -327,7 +327,7 @@ pub fn mcp_server_spec_for(
 /// `dedicated` opts an agent out of the shared/pane browser entirely, even if one is already
 /// running — Playwright then manages its own separate browser for that agent, headed unless
 /// `headless` asks otherwise.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playwright_mcp_config_path(
     state: State<'_, BrowserSessionState>,
     dedicated: bool,

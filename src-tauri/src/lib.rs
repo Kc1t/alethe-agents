@@ -56,6 +56,7 @@ mod opencode_sessions;
 mod openrouter_usage;
 pub mod orchestrator;
 pub mod orchestrator_core;
+mod orchestrator_setup;
 mod orchestrator_shell_host;
 mod paths;
 mod planning;

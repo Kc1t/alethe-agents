@@ -117,7 +117,7 @@ fn cached_memory_stats() -> MemoryStats {
     fresh
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_memory_stats() -> MemoryStats {
     cached_memory_stats()
 }

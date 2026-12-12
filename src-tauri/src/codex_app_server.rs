@@ -57,7 +57,7 @@ fn stop_process(
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn codex_app_server_start(
     app: AppHandle,
     state: State<'_, CodexAppServerState>,

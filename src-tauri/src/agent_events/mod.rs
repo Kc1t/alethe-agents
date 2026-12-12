@@ -56,7 +56,7 @@ fn wait_for_listener_port() -> Option<u16> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_hooks_endpoint() -> Result<String, String> {
     let port = wait_for_listener_port()
         .ok_or_else(|| "the agent listener is not available yet".to_string())?;
@@ -556,7 +556,7 @@ pub fn cleanup_settings_files() {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_hooks_settings_path(
     app: AppHandle,
     planner_id: String,

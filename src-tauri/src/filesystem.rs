@@ -277,7 +277,7 @@ pub fn delete_filesystem_entry(path: String) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_text_file(path: String) -> Result<String, String> {
     let file = PathBuf::from(path.trim());
     if !file.is_file() {

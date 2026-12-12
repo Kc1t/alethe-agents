@@ -70,7 +70,7 @@ fn has_backend_marker(root: &Path) -> bool {
         || has_rust_backend_bin(root)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn detect_project_stack(repo: String) -> Result<StackDetection, String> {
     let root = Path::new(&repo);
     if !root.is_dir() {

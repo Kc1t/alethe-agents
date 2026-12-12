@@ -4,7 +4,7 @@
 //! lives next to the UI instead of in a sidecar.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
@@ -42,9 +42,9 @@ impl OrchestratorState {
 
 // Cheap enough for app start, unlike resolving the launchers: settings applied at load need it.
 fn restore(app: &AppHandle, state: &OrchestratorState) {
-    if state.restored.swap(true, Ordering::SeqCst) {
+    let Some(_setup) = crate::orchestrator_setup::claim(&state.restored) else {
         return;
-    }
+    };
     let core = state.core.clone();
     // History outlives the app: what each worker was asked and reported is kept, and Codex keeps
     // the thread itself, so a worker can be started again with its context intact.
@@ -67,9 +67,9 @@ fn restore(app: &AppHandle, state: &OrchestratorState) {
 /// happens once rather than on every request.
 fn prepare(app: &AppHandle, state: &OrchestratorState) {
     restore(app, state);
-    if state.prepared.swap(true, Ordering::SeqCst) {
+    let Some(_setup) = crate::orchestrator_setup::claim(&state.prepared) else {
         return;
-    }
+    };
     let core = state.core.clone();
     if let Some(program) = cli_resolver::find_windows_cli_launcher("codex") {
         let mut launcher = Launcher::codex_app_server(program);
@@ -100,7 +100,7 @@ pub fn handle_mcp_body(
     crate::orchestrator_core::handle_mcp_body(&state.core, body, planner)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn orchestrator_mcp_config_path(
     app: AppHandle,
     planner_id: String,
@@ -381,7 +381,7 @@ pub fn orchestrator_reset_playbooks() -> Result<SkillPlaybooks, String> {
 }
 
 /// The playbooks the skill plans with: the person's copy, or the bundled file until they save one.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn orchestrator_playbooks() -> Result<SkillPlaybooks, String> {
     read_playbooks(&skill_playbooks_path()?)
 }

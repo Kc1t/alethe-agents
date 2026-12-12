@@ -74,7 +74,7 @@ pub fn import_custom_agent_icon(
 
 /// Returns the stored icon inline. The webview has no asset protocol to read app data through,
 /// and a data URL keeps the absolute path out of the frontend.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn custom_agent_icon_data_url(app: AppHandle, agent_id: String) -> Result<String, String> {
     let agent_id = agent_id.trim().to_lowercase();
     let path = icon_path(&app, &agent_id)?;

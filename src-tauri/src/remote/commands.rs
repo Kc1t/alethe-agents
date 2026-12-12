@@ -78,7 +78,7 @@ pub fn remote_control_set_shell_input(allowed: bool) -> RemoteInfo {
 
 /// Never has a side effect — safe to poll from the UI to decide whether the
 /// "Tailscale" reach mode should even be selectable.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn remote_control_tailscale_status() -> TailscaleStatus {
     let ip = super::util::tailscale_ip();
     TailscaleStatus {

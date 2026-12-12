@@ -120,7 +120,7 @@ pub fn write_clipboard_text(text: String) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_clipboard_text() -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
@@ -145,7 +145,7 @@ pub enum ClipboardPayload {
     Empty,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_clipboard_payload() -> Result<ClipboardPayload, String> {
     #[cfg(target_os = "windows")]
     {

@@ -282,7 +282,7 @@ fn device_name() -> String {
         .unwrap_or_else(|| "Unknown device".to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cloud_sync_status(app: AppHandle) -> Result<CloudSyncStatus, String> {
     Ok(status_from(&load_session(&app)?))
 }
