@@ -241,29 +241,29 @@ fn handle_http(
             "image/png",
             selected_brand_icon(&projects_document(app)),
         ),
-        "/assets/fonts/CaskaydiaCoveNerdFontMono-Regular.ttf" => respond_immutable_asset_bytes(
+        "/assets/fonts/CaskaydiaCoveNerdFontMono-Regular.woff2" => respond_immutable_asset_bytes(
             stream,
             200,
-            "font/ttf",
-            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Regular.ttf"),
+            "font/woff2",
+            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Regular.woff2"),
         ),
-        "/assets/fonts/CaskaydiaCoveNerdFontMono-Bold.ttf" => respond_immutable_asset_bytes(
+        "/assets/fonts/CaskaydiaCoveNerdFontMono-Bold.woff2" => respond_immutable_asset_bytes(
             stream,
             200,
-            "font/ttf",
-            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Bold.ttf"),
+            "font/woff2",
+            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Bold.woff2"),
         ),
-        "/assets/fonts/CaskaydiaCoveNerdFontMono-Italic.ttf" => respond_immutable_asset_bytes(
+        "/assets/fonts/CaskaydiaCoveNerdFontMono-Italic.woff2" => respond_immutable_asset_bytes(
             stream,
             200,
-            "font/ttf",
-            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Italic.ttf"),
+            "font/woff2",
+            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Italic.woff2"),
         ),
-        "/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.ttf" => respond_immutable_asset_bytes(
+        "/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2" => respond_immutable_asset_bytes(
             stream,
             200,
-            "font/ttf",
-            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.ttf"),
+            "font/woff2",
+            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2"),
         ),
         "/manifest.webmanifest" => respond(
             stream,

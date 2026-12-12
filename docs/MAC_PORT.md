@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view font format; the Mac app bundles its own font) · `ui` · perf(fonts): ship the terminal font as WOFF2
+  - Files: `src/styles/theme.css`, `src/assets/fonts/`, `src-tauri/src/remote/http.rs`
 - `skip` (Tauri window background; the Mac app draws its own window) · `ui` · fix(window): paint the window with the theme background instead of white
   - Files: `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json`, `src/lib/bootAppearance.ts`, `src/lib/tauri/window.ts`
 - `skip` (web bundle prefetch and React view switch; nothing to port) · `ui` · perf(startup): fetch views and panes ahead while idle and open on the right view

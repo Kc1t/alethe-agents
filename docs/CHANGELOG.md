@@ -36,6 +36,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   window set to start on Home no longer shows the workspace for a frame first.
 - The window opens black instead of white while the interface loads, and after loading it takes your
   theme's background, so resizing no longer flashes white at the edges.
+- The built-in terminal font ships as WOFF2 instead of TTF, so the app is about 6 MB smaller and the
+  font loads faster. The glyphs are the same.
 
 ## [1.7.8] — 2026-12-12
 
