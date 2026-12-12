@@ -55,6 +55,7 @@ import type {
   ChatQuestion,
 } from '../lib/types'
 import { withoutKey } from './chatStore.records'
+import { withFileIndexEntry } from './chatStore.retention'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
@@ -960,12 +961,10 @@ export const useChatStore = create<ChatState>((set, get) => {
       filesLoading.add(cwd)
       try {
         const files = await chatListFiles(cwd)
-        set((state) => ({ fileIndex: { ...state.fileIndex, [cwd]: { files, at: Date.now() } } }))
+        set((state) => ({ fileIndex: withFileIndexEntry(state.fileIndex, cwd, files, Date.now()) }))
       } catch (error) {
         console.warn('[chat] file list unavailable', error)
-        set((state) => ({
-          fileIndex: { ...state.fileIndex, [cwd]: { files: [], at: Date.now() } },
-        }))
+        set((state) => ({ fileIndex: withFileIndexEntry(state.fileIndex, cwd, [], Date.now()) }))
       } finally {
         filesLoading.delete(cwd)
       }

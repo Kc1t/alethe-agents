@@ -46,6 +46,7 @@ import { GridTabsToggle } from './GridTabsToggle'
 import { NotificationHistory } from './NotificationHistory'
 import styles from './TitleBar.module.css'
 import { UiStallPill } from './UiStallPill'
+import { useWindowFocusedRef, useWindowTitle } from './useTitleBarWindow'
 
 const CLAUDE_POLL_INTERVAL_MS = 5 * 60_000
 const REMOTE_CONTROL_POLL_INTERVAL_MS = 2_000
@@ -321,7 +322,7 @@ export function TitleBar() {
         )
       : t('remote.topbarEnabledIdle')
 
-  const activeRef = useRef(true)
+  const activeRef = useWindowFocusedRef()
 
   usePolling(async (isCancelled) => {
     if (!activeRef.current) return
@@ -401,31 +402,7 @@ export function TitleBar() {
     usageAccess.kimi,
   )
 
-  const win = getCurrentWindow()
-
-  useEffect(() => {
-    const update = (focused: boolean) => {
-      activeRef.current = focused && document.visibilityState === 'visible'
-    }
-    update(document.hasFocus())
-    const onVisibility = () => update(document.hasFocus())
-    document.addEventListener('visibilitychange', onVisibility)
-    let unlisten: (() => void) | undefined
-    void win
-      .onFocusChanged(({ payload }) => update(payload))
-      .then((fn) => {
-        unlisten = fn
-      })
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility)
-      unlisten?.()
-    }
-  }, [win])
-
-  useEffect(() => {
-    document.title = APP_TITLE
-    void win.setTitle(APP_TITLE)
-  }, [win])
+  useWindowTitle(APP_TITLE)
 
   return (
     <div
@@ -1034,7 +1011,7 @@ export function TitleBar() {
         <button
           type="button"
           className={styles.windowBtn}
-          onClick={() => void win.minimize()}
+          onClick={() => void getCurrentWindow().minimize()}
           title={t('ui.titlebar.minimize')}
           aria-label={t('ui.titlebar.minimize')}
         >
@@ -1043,7 +1020,7 @@ export function TitleBar() {
         <button
           type="button"
           className={styles.windowBtn}
-          onClick={() => void win.toggleMaximize()}
+          onClick={() => void getCurrentWindow().toggleMaximize()}
           title={t('ui.titlebar.maximize')}
           aria-label={t('ui.titlebar.maximize')}
         >

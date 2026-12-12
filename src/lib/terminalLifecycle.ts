@@ -1,5 +1,6 @@
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { isOrchestratorShellPty } from './orchestratorShells'
+import { forgetPty } from './pty/ptyForgetters'
 import { releaseSessionClaim } from './sessionDiscovery'
 import { removeSession } from './sessionResume'
 import { killPtys } from './tauri'
@@ -17,6 +18,7 @@ export function cleanupPtys(ptyIds: Array<string | null | undefined>): void {
     if (isOrchestratorShellPty(ptyId)) continue
     removeSession(ptyId)
     releaseSessionClaim(ptyId)
+    forgetPty(ptyId)
     owned.push(ptyId)
   }
   if (owned.length === 0) return

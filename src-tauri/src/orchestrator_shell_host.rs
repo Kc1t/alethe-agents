@@ -43,15 +43,19 @@ fn shell_id_of(pty_id: &str) -> &str {
     pty_id.strip_prefix("orchestrator-").unwrap_or(pty_id)
 }
 
+fn forget_exit(exited: &Mutex<HashSet<String>>, pty_id: &str) {
+    if let Ok(mut exited) = exited.lock() {
+        exited.remove(pty_id);
+    }
+}
+
 impl ShellHost for PtyShellHost {
     fn open(&self, pty_id: &str, run: u64, command_line: &str, cwd: &str) -> Result<(), String> {
-        if let Ok(mut exited) = self.exited.lock() {
-            exited.remove(pty_id);
-        }
+        forget_exit(&self.exited, pty_id);
         let exited = Arc::clone(&self.exited);
         let app = self.app.clone();
         let id = pty_id.to_string();
-        self.app.once(format!("pty://exit/{pty_id}"), move |event| {
+        let exit_listener = self.app.once(format!("pty://exit/{pty_id}"), move |event| {
             let code = serde_json::from_str::<ExitPayload>(event.payload())
                 .ok()
                 .and_then(|payload| payload.code);
@@ -73,7 +77,7 @@ impl ShellHost for PtyShellHost {
                 state.core().shell_exited(shell_id_of(&id), run, code);
             });
         });
-        tauri::async_runtime::block_on(pty::spawn_pty(
+        let spawned = tauri::async_runtime::block_on(pty::spawn_pty(
             self.app.clone(),
             self.app.state::<PtySessions>(),
             self.app.state::<Arc<crate::remote::RemoteHub>>(),
@@ -88,8 +92,11 @@ impl ShellHost for PtyShellHost {
             None,
             Some(command_line.to_string()),
             None,
-        ))
-        .map(|_| ())
+        ));
+        if spawned.is_err() {
+            self.app.unlisten(exit_listener);
+        }
+        spawned.map(|_| ())
     }
 
     fn output(&self, pty_id: &str, max_bytes: usize) -> Result<String, String> {
@@ -102,6 +109,14 @@ impl ShellHost for PtyShellHost {
     }
 
     fn stop(&self, pty_id: &str) -> Result<(), String> {
+        let result = self.stop_and_drain(pty_id);
+        forget_exit(&self.exited, pty_id);
+        result
+    }
+}
+
+impl PtyShellHost {
+    fn stop_and_drain(&self, pty_id: &str) -> Result<(), String> {
         // Ctrl+C lets `docker compose up` bring its containers down; killing its CLI outright
         // would leave them running under the Docker daemon.
         let ctrl_c_sent = tauri::async_runtime::block_on(pty::write_pty(

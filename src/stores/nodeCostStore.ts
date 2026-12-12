@@ -26,6 +26,7 @@ type NodeCostState = {
   byNodeId: Record<string, SessionCost>
 
   refresh: (nodes: NodeLike[]) => Promise<void>
+  forget: (nodeIds: readonly string[]) => void
   clear: () => void
 }
 
@@ -67,6 +68,16 @@ export const useNodeCostStore = create<NodeCostState>((set) => ({
         next[id] = cost
       }
       return next ? { byNodeId: next } : state
+    })
+  },
+
+  forget: (nodeIds) => {
+    for (const id of nodeIds) settledNodeIds.delete(id)
+    set((state) => {
+      if (!nodeIds.some((id) => id in state.byNodeId)) return state
+      const next = { ...state.byNodeId }
+      for (const id of nodeIds) delete next[id]
+      return { byNodeId: next }
     })
   },
 

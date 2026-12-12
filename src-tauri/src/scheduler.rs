@@ -115,10 +115,7 @@ pub fn load_gsd_tasks(project_id: &str, repo_path: &str) -> Result<(), String> {
     scheduler.tasks.retain(|id, task| {
         task.project_id != project_id
             || fresh_ids.contains(id)
-            || matches!(
-                task.status,
-                TaskStatus::Running | TaskStatus::Completed | TaskStatus::Failed
-            )
+            || task.status == TaskStatus::Running
     });
 
     for mut task in fresh_tasks {
@@ -286,6 +283,9 @@ pub fn run_scheduler_tick(project_id: &str, repo_path: &str) -> Result<(), Strin
         if let Some(t) = scheduler.tasks.get_mut(&id) {
             t.status = TaskStatus::Completed;
             to_remove_lease = t.lease_resource.take();
+            if let Some(agent_id) = &t.assigned_agent_id {
+                crate::supervisor::stop_monitoring(agent_id);
+            }
         }
         if let Some(ref resource) = to_remove_lease {
             scheduler.leases.remove(resource);
@@ -480,18 +480,21 @@ mod tests {
         fs::create_dir_all(root.join(".planning")).unwrap();
         fs::write(
             root.join(".planning").join("task.md"),
-            "- [ ] Item A\n- [ ] Item B\n",
+            "- [ ] Item A\n- [ ] Item B\n- [x] Item D\n- [ ] Item E\n",
         )
         .unwrap();
         load_gsd_tasks(&project_id, root.to_string_lossy().as_ref()).unwrap();
 
         let item_a_id = derive_item_task_id(&project_id, "Item A");
         let item_b_id = derive_item_task_id(&project_id, "Item B");
+        let item_d_id = derive_item_task_id(&project_id, "Item D");
+        let item_e_id = derive_item_task_id(&project_id, "Item E");
         {
             let mut scheduler = get_scheduler().lock().unwrap();
             let task = scheduler.tasks.get_mut(&item_a_id).unwrap();
             task.status = TaskStatus::Running;
             task.worktree_path = Some("D:/fake/worktree".to_string());
+            scheduler.tasks.get_mut(&item_e_id).unwrap().status = TaskStatus::Failed;
         }
 
         fs::write(root.join(".planning").join("task.md"), "- [ ] Item C\n").unwrap();
@@ -507,6 +510,10 @@ mod tests {
         assert!(
             scheduler.tasks.get(&item_b_id).is_none(),
             "Pending whose line is gone must be discarded"
+        );
+        assert!(
+            !scheduler.tasks.contains_key(&item_d_id) && !scheduler.tasks.contains_key(&item_e_id),
+            "Completed and Failed tasks whose line is gone must be discarded"
         );
         let item_c_id = derive_item_task_id(&project_id, "Item C");
         assert!(scheduler.tasks.get(&item_c_id).is_some());
@@ -531,6 +538,13 @@ mod tests {
         .unwrap();
 
         let task_id = format!("{project_id}-manual-task");
+        let agent_id = format!("agent-{task_id}");
+        crate::supervisor::start_monitoring(
+            agent_id.clone(),
+            worktree.to_string_lossy().to_string(),
+            project_id.clone(),
+            task_id.clone(),
+        );
         {
             let mut scheduler = get_scheduler().lock().unwrap();
             scheduler.leases.insert(format!("worktree:{task_id}"));
@@ -542,7 +556,7 @@ mod tests {
                     title: "Task manual".to_string(),
                     dependencies: Vec::new(),
                     status: TaskStatus::Running,
-                    assigned_agent_id: Some("agent-manual".to_string()),
+                    assigned_agent_id: Some(agent_id.clone()),
                     lease_resource: Some(format!("worktree:{task_id}")),
                     worktree_path: Some(worktree.to_string_lossy().to_string()),
                     priority: 0,
@@ -558,6 +572,13 @@ mod tests {
         assert!(
             !scheduler.leases.contains(&format!("worktree:{task_id}")),
             "lease must be released when the task completes"
+        );
+        assert!(
+            !crate::supervisor::get_monitored_agents()
+                .lock()
+                .unwrap()
+                .contains_key(&agent_id),
+            "a completed task's agent must no longer be watched for inactivity"
         );
 
         drop(scheduler);

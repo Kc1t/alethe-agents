@@ -7,6 +7,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{guard, now_ms, Observer};
+#[path = "orchestrator_activity_retention.rs"]
+mod retention;
 
 const MAX_ITEMS: usize = 300;
 const MAX_BYTES: usize = 256 * 1024;

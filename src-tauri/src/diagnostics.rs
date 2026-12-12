@@ -6,6 +6,8 @@ use tauri::AppHandle;
 
 use crate::cli_resolver::find_vscode_launcher;
 use crate::paths::{app_data_dir, spawn_log_path};
+#[path = "diagnostics_reaper.rs"]
+mod reaper;
 
 fn existing_path_from_user_input(path: &str) -> Result<PathBuf, String> {
     let trimmed = path.trim();
@@ -35,18 +37,14 @@ pub fn open_in_file_explorer(path: String) -> Result<(), String> {
 
     #[cfg(unix)]
     let result = {
-        let dir = if target.is_file() {
-            target
-                .parent()
-                .map(|p| p.to_path_buf())
-                .unwrap_or_else(|| target.clone())
-        } else {
-            target.clone()
+        let dir = match target.parent() {
+            Some(parent) if target.is_file() => parent.to_path_buf(),
+            _ => target.clone(),
         };
         crate::child_env::scrub_command(command("xdg-open").arg(dir.as_os_str())).spawn()
     };
 
-    result.map(|_| ()).map_err(|e| e.to_string())
+    result.map(reaper::reap).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -73,7 +71,7 @@ pub fn open_in_vscode(path: String) -> Result<(), String> {
         command.arg(target.as_os_str());
         command.spawn()
     };
-    result.map(|_| ()).map_err(|e| e.to_string())
+    result.map(reaper::reap).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -102,7 +100,7 @@ pub fn open_in_browser(target: String) -> Result<(), String> {
     #[cfg(unix)]
     let result = crate::child_env::scrub_command(command("xdg-open").arg(open_target)).spawn();
 
-    result.map(|_| ()).map_err(|e| e.to_string())
+    result.map(reaper::reap).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -732,7 +730,7 @@ pub fn open_data_folder(app: AppHandle) -> Result<(), String> {
     #[cfg(unix)]
     let result = crate::child_env::scrub_command(command("xdg-open").arg(&path)).spawn();
 
-    result.map(|_| ()).map_err(|error| error.to_string())
+    result.map(reaper::reap).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -750,7 +748,7 @@ pub fn open_spawn_log(app: AppHandle) -> Result<(), String> {
     #[cfg(unix)]
     let result = crate::child_env::scrub_command(command("xdg-open").arg(&path)).spawn();
 
-    result.map(|_| ()).map_err(|error| error.to_string())
+    result.map(reaper::reap).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -809,7 +807,7 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
     #[cfg(unix)]
     let result = crate::child_env::scrub_command(command("xdg-open").arg(&path)).spawn();
 
-    result.map(|_| ()).map_err(|error| error.to_string())
+    result.map(reaper::reap).map_err(|error| error.to_string())
 }
 
 #[tauri::command]

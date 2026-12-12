@@ -2,6 +2,7 @@ import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { shortSessionId } from './claudeSessionTracking'
 import { normalizeCwd } from './platform'
+import { onPtyForgotten } from './pty/ptyForgetters'
 import { isSessionClaimed, registerSessionClaim, releaseSessionClaim } from './sessionDiscovery'
 import { saveSession } from './sessionResume'
 import { recordAppEvent } from './tauri/misc'
@@ -44,6 +45,8 @@ export function noteCodexPaneInput(ptyId: string, line?: string): void {
 export function forgetCodexPaneInput(ptyId: string): void {
   paneInput.delete(ptyId)
 }
+
+onPtyForgotten(forgetCodexPaneInput)
 
 export function onCodexSessionAdopted(
   listener: (ptyId: string, sessionId: string) => void,

@@ -25,6 +25,8 @@
  *   footer only shows up with text sitting in the box, not while
  *   processing anything).
  */
+import { onPtyForgotten } from './pty/ptyForgetters'
+
 export type OpenCodePromptDeliveryIo = {
   /** Text of the screen ALREADY rendered/cleaned (no raw ANSI sequences).
    *  May be synchronous (xterm.js's local buffer, real app) or asynchronous
@@ -293,6 +295,8 @@ export function markCodexInitialPromptPasted(ptyId: string): void {
 export function finishCodexInitialPrompt(ptyId: string): void {
   pendingCodexInitialPrompts.delete(ptyId)
 }
+
+onPtyForgotten(finishCodexInitialPrompt)
 
 export const SUBMIT_SETTLE_MS = 150
 

@@ -9,9 +9,13 @@ use std::process::{Child, ChildStdin, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::cli_resolver;
+
+#[path = "chat_lifecycle.rs"]
+mod lifecycle;
+use lifecycle::{forget_exited, stop_process};
 
 const PERMISSION_MODES: [&str; 4] = ["default", "acceptEdits", "plan", "bypassPermissions"];
 const EFFORT_LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -76,23 +80,6 @@ fn kill_tree(child: &mut Child) {
     }
     let _ = child.kill();
     let _ = child.wait();
-}
-
-fn stop_process(state: &ChatState, id: &str) -> Result<(), String> {
-    let session = state
-        .sessions
-        .lock()
-        .map_err(|_| "chat state lock poisoned")?
-        .remove(id);
-    if let Some(session) = session {
-        let child = Arc::clone(&session.child);
-        thread::spawn(move || {
-            if let Ok(mut child) = child.lock() {
-                kill_tree(&mut child);
-            }
-        });
-    }
-    Ok(())
 }
 
 pub fn claude_chat_args(
@@ -272,6 +259,7 @@ pub fn chat_start(
     let reader_app = app.clone();
     let reader_child = Arc::clone(&child);
     let exit_event = exit_event_name(&id);
+    let reader_id = id.clone();
     thread::spawn(move || {
         for line in BufReader::new(stdout).lines() {
             match line {
@@ -289,6 +277,9 @@ pub fn chat_start(
             .ok()
             .and_then(|mut child| child.wait().ok())
             .and_then(|status| status.code());
+        if let Some(state) = reader_app.try_state::<ChatState>() {
+            forget_exited(&state, &reader_id, &reader_child);
+        }
         let _ = reader_app.emit(&exit_event, json!({ "code": code, "pid": pid }));
     });
 

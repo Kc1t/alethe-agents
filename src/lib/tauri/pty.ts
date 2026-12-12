@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
+import { onPtyForgotten } from '../pty/ptyForgetters'
 import { listenPtyOutput } from './ptyOutput'
 import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
@@ -60,6 +61,7 @@ export async function writePty(id: string, data: string): Promise<void> {
 }
 
 const ptySizes = new Map<string, { cols: number; rows: number }>()
+onPtyForgotten((ptyId) => ptySizes.delete(ptyId))
 
 export function lastPtySize(id: string): { cols: number; rows: number } | null {
   return ptySizes.get(id) ?? null

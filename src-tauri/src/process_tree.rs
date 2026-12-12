@@ -95,6 +95,21 @@ pub fn unregister_pty(pty_id: &str) {
     persist_roots_in_background();
 }
 
+pub fn unregister_exited_pty(pty_id: &str, pid: u32) {
+    {
+        let Ok(mut guard) = roots().lock() else {
+            return;
+        };
+        if guard.get(pty_id) != Some(&pid) {
+            return;
+        }
+        guard.remove(pty_id);
+        // Released under the roots lock so a restart's new job for this id is never the one closed.
+        pty_jobs::release(pty_id);
+    }
+    persist_roots_in_background();
+}
+
 // `taskkill /T` misses children whose parent already exited; job membership does not.
 #[cfg(windows)]
 mod pty_jobs {
@@ -458,6 +473,7 @@ pub fn kill_pty_tree(pty_id: &str) -> Result<KilledTree, String> {
         guard.remove(pty_id)
     };
     let root = root_pid.ok_or_else(|| format!("No root PID registered for PTY: {pty_id}"))?;
+    persist_roots_in_background();
     if by_job {
         return Ok(KilledTree {
             pids: vec![root],
@@ -549,6 +565,16 @@ mod tests {
         let status = child.wait().expect("wait for sleep");
         use std::os::unix::process::ExitStatusExt;
         assert_eq!(status.signal(), Some(libc::SIGKILL));
+    }
+
+    #[test]
+    fn an_exit_only_unregisters_the_root_it_belongs_to() {
+        let id = "exited-pty-test";
+        super::roots().lock().unwrap().insert(id.to_string(), 4242);
+        super::unregister_exited_pty(id, 1111);
+        assert_eq!(super::roots().lock().unwrap().get(id), Some(&4242));
+        super::unregister_exited_pty(id, 4242);
+        assert!(!super::roots().lock().unwrap().contains_key(id));
     }
 
     #[test]

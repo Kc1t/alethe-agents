@@ -65,6 +65,7 @@ import {
 } from '../../lib/orchestratorRuns'
 import {
   plannerTabActivity,
+  ptyIdOfShell,
   type ShellAttachment,
   type ShellControl,
   shellsForBoard,
@@ -1322,8 +1323,10 @@ export const OrchestratorPane = memo(function OrchestratorPane({
     setShellBusy((prev) => new Set(prev).add(shell.id))
     try {
       if (control === 'stop') await orchestratorShellStop(shell.id)
-      else if (control === 'remove') await orchestratorShellRemove(shell.id)
-      else await orchestratorShellRestart(shell.id)
+      else if (control === 'remove') {
+        await orchestratorShellRemove(shell.id)
+        useTerminalsStore.getState().unregister(ptyIdOfShell(shell.id))
+      } else await orchestratorShellRestart(shell.id)
     } catch (error) {
       pushToast({
         title: t('orchestrator.shell.failed'),

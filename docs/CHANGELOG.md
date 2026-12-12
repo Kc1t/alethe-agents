@@ -423,6 +423,36 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
   from Office apps pastes the text instead of a picture; pasted files over 25 MB are refused with a
   message; dictation no longer leaves the microphone on when the input moves; long replies are saved
   while they stream.
+- Memory no longer creeps up over long sessions with many delegated workers: the orchestration
+  board keeps the last 200 finished workers (older ones drop off, as with "Clear finished"), a
+  worker's diff is capped at 512 KB, and only the 32 most recent finished workers keep theirs.
+- Remote control: a paired phone that stops reading no longer makes Alethe buffer terminal output
+  without limit. Past a bounded queue the connection closes and the phone reconnects with the
+  scrollback.
+- Terminals hand their GPU memory back as soon as they leave the screen instead of waiting for the
+  browser to collect it, so switching tabs for hours no longer piles up WebGL contexts.
+- Closing a terminal frees everything Alethe kept for it: its subagents and their costs on the
+  agents board, plugin sessions, process-tree entries and job handles, its temporary hook settings
+  files and its voice targeting.
+- Terminals that exit on their own or fail to start no longer leave their process IDs in the crash
+  recovery list, so a later launch can no longer end an unrelated process that reused one of them.
+- Closing a browser pane, changing its URL while it loads, or opening it again no longer leaves a
+  hidden browser tab running; a pane closes the tab it opened even when it was showing an agent's
+  tab, disconnects from tabs it stops showing, and keeps updating after a burst of activity.
+- Chat keeps the file list of the 4 most recently used folders instead of every folder opened, and
+  a chat whose process ends is removed from memory.
+- The Codex session index holds at most 4096 sessions and forgets deleted ones.
+- A terminal pane closed while it is still starting no longer leaves a completion monitor behind,
+  the title bar no longer subscribes to window focus again on every update, and toggling remote
+  control quickly no longer leaves its listeners registered.
+- Stopping the Agent Sandbox and removing an orchestrator shell release their terminal records, and
+  shells started by agents no longer leave leftovers when they fail to start or are stopped.
+- Finished tasks are no longer kept after they leave `task.md`, and a completed task is no longer
+  marked as failed about 40 minutes later.
+- Linux: opening a folder, link, log file or VS Code from Alethe no longer leaves dead processes
+  behind.
+- The voice model search drops expired searches and keeps at most 64, and Spotify sign-in stops
+  waiting after 5 minutes when the browser never returns instead of blocking later attempts.
 
 ## [1.7.7] — 2026-12-08
 

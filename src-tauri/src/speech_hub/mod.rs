@@ -24,6 +24,7 @@ pub const MAX_MODEL_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 /// A file outside LFS larger than this is not offered (Kokoro's largest is 6 MB).
 pub const MAX_SMALL_FILE_BYTES: u64 = 16 * 1024 * 1024;
 const SEARCH_TTL: Duration = Duration::from_secs(600);
+const MAX_CACHED_SEARCHES: usize = 64;
 /// A search page can hold 500 repos, about 100 KB.
 const MAX_SEARCH_BYTES: usize = 4 * 1024 * 1024;
 /// A recursive tree of a voice is about 80 KB; Kokoro's is under 200 KB.
@@ -74,10 +75,28 @@ pub struct Resolved {
     pub meta: ModelMeta,
 }
 
+struct CachedSearch {
+    at: Instant,
+    hits: Vec<SearchHit>,
+}
+
 #[derive(Default)]
 pub struct HubState {
-    searches: Mutex<HashMap<String, (Instant, Vec<SearchHit>)>>,
+    searches: Mutex<HashMap<String, CachedSearch>>,
     resolved: Mutex<HashMap<String, Resolved>>,
+}
+
+fn remember_search(
+    searches: &mut HashMap<String, CachedSearch>,
+    key: String,
+    hits: Vec<SearchHit>,
+    now: Instant,
+) {
+    searches.retain(|_, cached| now.saturating_duration_since(cached.at) < SEARCH_TTL);
+    if searches.len() >= MAX_CACHED_SEARCHES && !searches.contains_key(&key) {
+        searches.clear();
+    }
+    searches.insert(key, CachedSearch { at: now, hits });
 }
 
 impl HubState {
@@ -156,23 +175,24 @@ async fn fetch_hits(
     term: &str,
 ) -> Result<Vec<SearchHit>, String> {
     let key = format!("{author}|{term}");
-    if let Some((at, hits)) = state
+    if let Some(cached) = state
         .searches
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .get(&key)
     {
-        if at.elapsed() < SEARCH_TTL {
-            return Ok(hits.clone());
+        if cached.at.elapsed() < SEARCH_TTL {
+            return Ok(cached.hits.clone());
         }
     }
     let (body, _) = hf::get_text(client, &hf::search_url(author, term), MAX_SEARCH_BYTES).await?;
     let hits = hf::parse_search(&body)?;
-    state
-        .searches
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .insert(key, (Instant::now(), hits.clone()));
+    remember_search(
+        &mut state.searches.lock().unwrap_or_else(|e| e.into_inner()),
+        key,
+        hits.clone(),
+        Instant::now(),
+    );
     Ok(hits)
 }
 
@@ -358,5 +378,21 @@ mod tests {
         let total = total_size(&[file(u64::MAX / 2 + 1), file(u64::MAX / 2 + 1)]);
         assert_eq!(total, u64::MAX);
         assert!(total > MAX_MODEL_BYTES);
+    }
+
+    #[test]
+    fn a_new_search_drops_expired_ones_and_the_cache_stays_bounded() {
+        let mut searches = HashMap::new();
+        let start = Instant::now();
+        remember_search(&mut searches, "old".into(), Vec::new(), start);
+        let later = start + SEARCH_TTL;
+        remember_search(&mut searches, "new".into(), Vec::new(), later);
+        assert!(!searches.contains_key("old"));
+        assert!(searches.contains_key("new"));
+
+        for n in 0..=MAX_CACHED_SEARCHES {
+            remember_search(&mut searches, format!("q{n}"), Vec::new(), later);
+        }
+        assert!(searches.len() <= MAX_CACHED_SEARCHES);
     }
 }

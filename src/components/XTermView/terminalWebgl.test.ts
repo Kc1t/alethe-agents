@@ -200,4 +200,23 @@ describe('terminal WebGL renderer', () => {
     expect(late.loadAddon).not.toHaveBeenCalled()
     expect(waitingWebglTerminalCount()).toBe(0)
   })
+
+  it('loses the GPU context of the canvas the addon added when it gives the slot up', () => {
+    const loseContext = vi.fn()
+    const preexisting = { getContext: vi.fn() }
+    const webglCanvas = { getContext: () => ({ getExtension: () => ({ loseContext }) }) }
+    const canvases: unknown[] = [preexisting]
+    const terminal = {
+      element: { querySelectorAll: () => canvases },
+      loadAddon: vi.fn(() => canvases.push(webglCanvas)),
+    } as unknown as Terminal
+    const renderer = track(createTerminalWebglRenderer(terminal))
+
+    renderer.setActive(true)
+    expect(loseContext).not.toHaveBeenCalled()
+    renderer.dispose()
+
+    expect(loseContext).toHaveBeenCalledTimes(1)
+    expect(preexisting.getContext).not.toHaveBeenCalled()
+  })
 })

@@ -32,6 +32,9 @@ mod activity;
 #[path = "orchestrator_playbooks.rs"]
 mod playbooks;
 
+#[path = "orchestrator_retention.rs"]
+mod retention;
+
 const DEFAULT_MAX_CONCURRENT: usize = 4;
 /// Claude Code drops an MCP call somewhere past 45 seconds, and a check still blocked by then
 /// answers into a closed connection. Returning first and letting the planner call again is safe.
@@ -1912,6 +1915,7 @@ impl Core {
             inner.shell_counter = inner.shell_counter.max(trailing_number(&shell.id));
             inner.shells.push(shell);
         }
+        inner.evict_settled_jobs();
         self.notify(&inner);
     }
 
@@ -1923,6 +1927,7 @@ impl Core {
         let payload = {
             let mut inner = guard(&self.inner);
             inner.prune_planners(now_ms());
+            self.evict_settled_jobs(&mut inner);
             json!({
                 "version": 2,
                 "jobs": inner
@@ -2919,15 +2924,8 @@ impl Core {
                 })
                 .cloned()
                 .collect();
-            for id in &ids {
-                if let Some(mut job) = inner.jobs.remove(id) {
-                    job.teardown();
-                }
-            }
-            inner.order.retain(|id| inner.jobs.contains_key(id));
-            inner
-                .deliveries
-                .retain(|delivery| inner.jobs.contains_key(&delivery.job_id));
+            inner.forget_jobs(&ids);
+            self.activity.forget(&ids);
             self.notify(inner);
             ids
         };
@@ -3171,7 +3169,7 @@ impl Core {
                 job.diff = params
                     .get("diff")
                     .and_then(Value::as_str)
-                    .map(ToOwned::to_owned);
+                    .map(retention::cap_diff);
             }
             "thread/tokenUsage/updated" => {
                 job.tokens = params.get("tokenUsage").cloned();
@@ -3311,7 +3309,7 @@ impl Core {
                         if !diff.trim().is_empty() {
                             let mut inner = guard(&self.inner);
                             if let Some(job) = inner.jobs.get_mut(job_id) {
-                                job.diff = Some(diff);
+                                job.diff = Some(retention::cap_diff(&diff));
                             }
                         }
                     }

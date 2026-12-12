@@ -2,8 +2,7 @@
 // Client secrets and OAuth tokens are profile-scoped in the operating system credential store.
 
 use std::fs::{self, OpenOptions};
-use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -14,6 +13,10 @@ use tauri::AppHandle;
 
 use crate::paths::app_data_dir;
 use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
+
+#[path = "spotify_oauth_callback.rs"]
+mod oauth_callback;
+use oauth_callback::wait_for_oauth_callback;
 
 const REDIRECT_URI: &str = "http://127.0.0.1:8888/callback";
 const SCOPES: &str =
@@ -537,57 +540,6 @@ async fn ensure_fresh_access_token(
     };
     save_tokens(app, &new_tokens, None)?;
     Ok(new_tokens.access_token)
-}
-
-fn wait_for_oauth_callback(expected_state: &str) -> Result<String, String> {
-    let listener = TcpListener::bind("127.0.0.1:8888").map_err(|e| format!("bind 8888: {e}"))?;
-    listener.set_nonblocking(false).map_err(|e| e.to_string())?;
-
-    loop {
-        let (mut stream, _) = listener.accept().map_err(|e| e.to_string())?;
-        let mut buf = [0u8; 4096];
-        let n = stream.read(&mut buf).map_err(|e| e.to_string())?;
-        let req = String::from_utf8_lossy(&buf[..n]);
-
-        // GET /callback?code=...&state=... HTTP/1.1
-        let first_line = req.lines().next().unwrap_or("");
-        let parts: Vec<&str> = first_line.split_whitespace().collect();
-        let path_and_query = parts.get(1).copied().unwrap_or("/");
-
-        if !path_and_query.starts_with("/callback") {
-            // ignore favicon etc
-            let body = b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n";
-            let _ = stream.write_all(body);
-            continue;
-        }
-
-        let query = path_and_query.split_once('?').map(|x| x.1).unwrap_or("");
-        let mut code: Option<String> = None;
-        let mut state: Option<String> = None;
-        let mut error: Option<String> = None;
-        for pair in query.split('&') {
-            let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-            let decoded = urlencoding::decode(v).map(|s| s.into_owned()).ok();
-            match k {
-                "code" => code = decoded,
-                "state" => state = decoded,
-                "error" => error = decoded,
-                _ => {}
-            }
-        }
-
-        let success_html = b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body style='background:#0d0d0d;color:#e8e8e8;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h1 style='font-weight:500'>Connected to Spotify</h1><p style='color:#888'>You can close this tab and return to Alethe.</p></div></body></html>";
-        let _ = stream.write_all(success_html);
-        let _ = stream.flush();
-
-        if let Some(err) = error {
-            return Err(format!("authorize error: {err}"));
-        }
-        if state.as_deref() != Some(expected_state) {
-            return Err("state mismatch, possible CSRF".to_string());
-        }
-        return code.ok_or_else(|| "no code in callback".to_string());
-    }
 }
 
 /* ----------------- commands ----------------- */

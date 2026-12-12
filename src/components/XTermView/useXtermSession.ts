@@ -1124,6 +1124,7 @@ export function useXtermSession(params: {
     }
 
     const attachExistingPty = async (existingId: string) => {
+      if (disposed) return
       setBootPhase('attaching')
       attachedPtyId = existingId
       if (command && cwd && !readOnly) {

@@ -10,6 +10,11 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
+mod hook_files;
+pub use hook_files::cleanup_settings_files;
+use hook_files::hook_settings_files;
+pub use hook_files::release_terminal_hooks;
+
 const HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 9123;
 const MAX_PORT: u16 = 9143;
@@ -508,54 +513,6 @@ pub fn release_all_permissions(app: &AppHandle) {
     emit_released(app, &pending_permissions().release_all(), "shutdown");
 }
 
-#[derive(Default)]
-struct HookSettingsFiles {
-    paths: std::collections::HashSet<PathBuf>,
-    closing: bool,
-}
-
-impl HookSettingsFiles {
-    fn write(&mut self, path: &Path, body: &[u8]) -> Result<(), String> {
-        if self.closing {
-            return Err("the agent hook settings are shutting down".to_string());
-        }
-        write_private_file(path, body)?;
-        self.paths.insert(path.to_path_buf());
-        Ok(())
-    }
-
-    fn cleanup(&mut self) -> Result<(), String> {
-        self.closing = true;
-        self.paths.retain(|path| match std::fs::remove_file(path) {
-            Ok(()) => false,
-            Err(error) => error.kind() != std::io::ErrorKind::NotFound,
-        });
-        if self.paths.is_empty() {
-            return Ok(());
-        }
-        Err(format!(
-            "could not remove {} agent hook settings files",
-            self.paths.len()
-        ))
-    }
-}
-
-fn hook_settings_files() -> &'static std::sync::Mutex<HookSettingsFiles> {
-    static FILES: OnceLock<std::sync::Mutex<HookSettingsFiles>> = OnceLock::new();
-    FILES.get_or_init(|| std::sync::Mutex::new(HookSettingsFiles::default()))
-}
-
-// Track only this process's files; ADR-013 explains why cleanup never scans shared folders.
-pub fn cleanup_settings_files() {
-    let result = hook_settings_files()
-        .lock()
-        .map_err(|_| "the agent hook settings lock is poisoned".to_string())
-        .and_then(|mut files| files.cleanup());
-    if let Err(error) = result {
-        let _ = crate::logging::record_app_event("agent.hooks.cleanup".to_string(), error);
-    }
-}
-
 #[tauri::command(async)]
 pub fn agent_hooks_settings_path(
     app: AppHandle,
@@ -605,7 +562,7 @@ pub fn agent_hooks_settings_path(
     hook_settings_files()
         .lock()
         .map_err(|_| "the agent hook settings lock is poisoned".to_string())?
-        .write(&path, body.as_bytes())?;
+        .write(&path, &planner_id, body.as_bytes())?;
     voice_hooked_ptys().note(&planner_id, voice);
     eprintln!(
         "[agent_events] hooks settings written to {}",
@@ -672,86 +629,6 @@ fn write_private_file(path: &Path, body: &[u8]) -> Result<(), String> {
         let _ = std::fs::remove_file(&temporary);
     }
     written.map_err(|e| e.to_string())
-}
-
-#[cfg(test)]
-mod settings_cleanup_tests {
-    use super::HookSettingsFiles;
-    use std::path::PathBuf;
-
-    fn scratch() -> PathBuf {
-        let directory =
-            std::env::temp_dir().join(format!("alethe-hooks-cleanup-{}", nanoid::nanoid!(8)));
-        std::fs::create_dir(&directory).unwrap();
-        directory
-    }
-
-    #[test]
-    fn shutdown_removes_all_owned_variants_and_preserves_other_files() {
-        let directory = scratch();
-        let mut files = HookSettingsFiles::default();
-        let paths: Vec<_> = [
-            "full-planner1.json",
-            "session-planner2.json",
-            "full-voice-planner1.json",
-        ]
-        .iter()
-        .map(|name| directory.join(name))
-        .collect();
-        for path in &paths {
-            files.write(path, b"first").unwrap();
-        }
-        files.write(&paths[0], b"updated").unwrap();
-        assert_eq!(std::fs::read(&paths[0]).unwrap(), b"updated");
-        let unrelated = directory.join("another-process.json");
-        std::fs::write(&unrelated, b"keep").unwrap();
-        std::fs::remove_file(&paths[1]).unwrap();
-
-        files.cleanup().unwrap();
-        files.cleanup().unwrap();
-
-        assert!(paths.iter().all(|path| !path.exists()));
-        assert!(files.paths.is_empty());
-        assert_eq!(std::fs::read(&unrelated).unwrap(), b"keep");
-        std::fs::remove_file(unrelated).unwrap();
-        std::fs::remove_dir(directory).unwrap();
-    }
-
-    #[test]
-    fn cleanup_retries_failed_removals_on_the_next_exit_event() {
-        let directory = scratch();
-        let path = directory.join("settings.json");
-        let mut files = HookSettingsFiles::default();
-        files.write(&path, b"settings").unwrap();
-        std::fs::remove_file(&path).unwrap();
-        std::fs::create_dir(&path).unwrap();
-
-        assert!(files.cleanup().is_err());
-        assert!(files.paths.contains(&path));
-        std::fs::remove_dir(&path).unwrap();
-        std::fs::write(&path, b"settings").unwrap();
-        files.cleanup().unwrap();
-
-        assert!(!path.exists());
-        assert!(files.paths.is_empty());
-        std::fs::remove_dir(directory).unwrap();
-    }
-
-    #[test]
-    fn failed_and_late_writes_do_not_leave_untracked_settings() {
-        let directory = scratch();
-        let mut files = HookSettingsFiles::default();
-        let missing_parent = directory.join("missing").join("settings.json");
-        assert!(files.write(&missing_parent, b"settings").is_err());
-        assert!(files.paths.is_empty());
-        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 0);
-
-        files.cleanup().unwrap();
-        let late = directory.join("late.json");
-        assert!(files.write(&late, b"settings").is_err());
-        assert!(!late.exists());
-        std::fs::remove_dir(directory).unwrap();
-    }
 }
 
 #[cfg(all(test, unix))]

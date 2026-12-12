@@ -170,6 +170,28 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/stores/nodeCostStore.ts`, `src/lib/agentCanvasConfig.ts`
 - `pending` · `ui` · `7ab5c364` perf(frontend): medium findings from the performance audit (#411)
   - Files: squash of the five perf(workspace|terminals|events|agents) entries above
+- `pending` · `backend` · fix: free memory held for closed terminals, finished workers, browser tabs and paired devices
+  - Files: covered by the ten fix entries below
+- `pending` · `backend` · fix(orchestrator): keep the last 200 finished workers and cap their diffs
+  - Files: `src-tauri/src/orchestrator_retention.rs`, `src-tauri/src/orchestrator_activity_retention.rs`, `src-tauri/src/orchestrator_core.rs`
+- `pending` · `backend` · fix(remote): bound a paired device's outgoing queue and write buffer
+  - Files: `src-tauri/src/remote/websocket.rs`, `src-tauri/src/remote/state.rs`
+- `pending` · `backend` · fix(pty): free the process-tree entry and hook files of terminals that exit
+  - Files: `src-tauri/src/pty_spawn_cleanup.rs`, `src-tauri/src/process_tree.rs`, `src-tauri/src/agent_events/hook_files.rs`
+- `pending` · `backend` · fix(browser-pane): close and detach browser tabs a pane no longer uses
+  - Files: `src-tauri/src/browser_pane_lifecycle.rs`, `src-tauri/src/browser_pane.rs`, `src/components/WebPane/cdpPaneQueue.ts`
+- `pending` · `backend` · fix(sessions): bound the Codex rollout index
+  - Files: `src-tauri/src/codex_sessions.rs`
+- `pending` · `backend` · fix(chat): drop a chat process's entry when it exits on its own
+  - Files: `src-tauri/src/chat_lifecycle.rs`, `src-tauri/src/chat.rs`
+- `pending` · `backend` · fix(scheduler): drop finished tasks that left task.md and stop monitoring completed ones
+  - Files: `src-tauri/src/scheduler.rs`, `src-tauri/src/supervisor.rs`, `src-tauri/src/orchestrator_shell_host.rs`
+- `skip` (Linux only) · `platform` · fix(linux): reap the processes started to open folders and links
+  - Files: `src-tauri/src/diagnostics_reaper.rs`, `src-tauri/src/diagnostics.rs`
+- `pending` · `backend` · fix(voice): expire speech model searches and time out the Spotify sign-in
+  - Files: `src-tauri/src/speech_hub/mod.rs`, `src-tauri/src/spotify_oauth_callback.rs`
+- `skip` (React, xterm.js and Zustand internals with no Mac counterpart) · `ui` · fix(ui): free per-terminal state, WebGL contexts and listeners when panes and tabs close
+  - Files: `src/lib/pty/ptyForgetters.ts`, `src/components/XTermView/terminalWebgl.ts`, `src/stores/agentCanvasStore.retention.ts`, `src/stores/chatStore.retention.ts`
 - `pending` · `contract` · feat: free root order in the projects sidebar; optional `rootOrder` (`"group:<id>"` | `"project:<id>"`) interleaves root groups and ungrouped projects, while `ungroupedOrder` and the root groups' order in `groups` stay in sync, so a reader that ignores `rootOrder` keeps groups above projects
   - Files: `src/lib/sidebarOrder.ts`, `src/stores/projectsStore.projectSlices.ts`, `src/stores/projectsStore.migrations.ts`, `src/components/ProjectSidebar/NormalProjectSidebar.tsx`
 - `pending` · `ui` · change: lighter sidebar rows; groups are stack-icon rows with a 14px indent and no rule, box or guide; no chevron column (the icon becomes the toggle on hover, collapsed rows show a count); Sessions rows take one line, with status only in the right-side icon

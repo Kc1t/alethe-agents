@@ -6,6 +6,7 @@ import { PaneHiddenError, TerminalPromptOpenError } from '../agentPromptDelivery
 import { agentLabel } from '../agentProviders'
 import { restartAgentTab } from '../agentTabRestart'
 import { graphifyRepoOf } from '../claudeMcpConfigs'
+import { onPtyForgotten } from '../pty/ptyForgetters'
 import { computeVisibleFocusedPtyIds } from '../ptyVisibility'
 import { inSidebarOrder } from '../sidebarOrder'
 import { lastPtySize, listenPtyData, listenPtyExit, writePty } from '../tauri'
@@ -25,6 +26,12 @@ const ESCAPE = '\x1b'
 const sessionByPty = new Map<string, string>()
 const ptyBySession = new Map<string, string>()
 let sessionCount = 0
+
+onPtyForgotten((ptyId) => {
+  const sessionId = sessionByPty.get(ptyId)
+  if (sessionId) ptyBySession.delete(sessionId)
+  sessionByPty.delete(ptyId)
+})
 
 function sessionIdFor(ptyId: string): string {
   const known = sessionByPty.get(ptyId)

@@ -21,6 +21,9 @@ pub use crate::pty_scrollback::ScrollbackBuffer;
 use crate::pty_scrollback::{flush_scrollback, push_scrollback, SCROLLBACK_RING_BYTES};
 use crate::pty_wait::block_until_child_exits;
 
+#[path = "pty_spawn_cleanup.rs"]
+mod spawn_cleanup;
+
 /// History kept on disk per PTY. Memory keeps only its newest `SCROLLBACK_RING_BYTES`.
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
 
@@ -500,15 +503,18 @@ pub async fn spawn_pty(
         if let Some(pid) = child_pid {
             process_tree::register_pty_root(&id, pid);
         }
-        let mut reader = pair
+        let pty_io = pair
             .master
             .try_clone_reader()
-            .map_err(|error| error.to_string())?;
-        let writer = Arc::new(Mutex::new(
-            pair.master
-                .take_writer()
-                .map_err(|error| error.to_string())?,
-        ));
+            .and_then(|reader| Ok((reader, pair.master.take_writer()?)));
+        let (mut reader, writer) = match pty_io {
+            Ok(io) => io,
+            Err(error) => {
+                spawn_cleanup::discard_spawned_child(&id, &child);
+                return Err(error.to_string());
+            }
+        };
+        let writer = Arc::new(Mutex::new(writer));
         let opencode_nudge_lock = Arc::new(AtomicU64::new(0));
         // Boot nudge: Ctrl+L once OpenCode has switched the TTY to raw/alt-screen mode.
         let is_opencode = requested_command.as_deref() == Some("opencode");
@@ -775,6 +781,7 @@ pub async fn spawn_pty(
         });
 
         if let Some(pid) = child_pid {
+            spawn_cleanup::release_exited_pty(&scrollback_id, pid, teardown_reason);
             if let Ok(mut sessions) = thread_sessions.lock() {
                 let should_remove = sessions
                     .get(&scrollback_id)
@@ -2014,6 +2021,7 @@ mod tests {
         set_output_visible(&visible, &hidden, false, None);
         record(&hidden, &"x".repeat(HIDDEN_OUTPUT_CAP));
         record(&hidden, "y");
+        assert_eq!(hidden.lock().unwrap().text.capacity(), 0);
         assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 

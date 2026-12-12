@@ -62,7 +62,7 @@ struct RemoteSession {
     expires_at: Instant,
     expires_at_unix: u64,
     subscription: Option<String>,
-    sender: Option<mpsc::Sender<String>>,
+    sender: Option<mpsc::SyncSender<String>>,
 }
 
 struct AuthFailures {
@@ -498,6 +498,7 @@ impl RemoteHub {
             return true;
         };
         let now = Instant::now();
+        rates.retain(|_, rate| now.duration_since(rate.window_start) <= MESSAGE_RATE_WINDOW);
         let entry = rates.entry(session_id).or_insert(MessageRate {
             count: 0,
             window_start: now,
@@ -522,7 +523,7 @@ impl RemoteHub {
             .map(|session| session.id)
     }
 
-    pub(crate) fn attach_sender(&self, id: usize, sender: mpsc::Sender<String>) {
+    pub(crate) fn attach_sender(&self, id: usize, sender: mpsc::SyncSender<String>) {
         if let Ok(mut sessions) = self.sessions.lock() {
             if let Some(session) = sessions.iter_mut().find(|session| session.id == id) {
                 session.sender = Some(sender);
@@ -604,7 +605,7 @@ impl RemoteHub {
             let delivered = session
                 .sender
                 .as_ref()
-                .map(|sender| sender.send(message.clone()).is_ok())
+                .map(|sender| sender.try_send(message.clone()).is_ok())
                 .unwrap_or(true);
             if !delivered {
                 session.sender = None;
@@ -628,16 +629,12 @@ impl RemoteHub {
         let Some(ip) = peer_ip(address) else {
             return false;
         };
-        self.failures
-            .lock()
-            .map(|failures| {
-                failures
-                    .get(&ip)
-                    .and_then(|entry| entry.locked_until)
-                    .map(|until| until > Instant::now())
-                    .unwrap_or(false)
-            })
-            .unwrap_or(false)
+        self.failures.lock().is_ok_and(|failures| {
+            failures
+                .get(&ip)
+                .and_then(|entry| entry.locked_until)
+                .is_some_and(|until| until > Instant::now())
+        })
     }
 
     pub(crate) fn record_auth_failure(&self, address: &str) {
@@ -648,6 +645,10 @@ impl RemoteHub {
             return;
         };
         let now = Instant::now();
+        failures.retain(|_, entry| {
+            entry.locked_until.is_some_and(|until| until > now)
+                || now.duration_since(entry.window_start) <= AUTH_FAILURE_WINDOW
+        });
         let entry = failures.entry(ip).or_insert(AuthFailures {
             count: 0,
             window_start: now,

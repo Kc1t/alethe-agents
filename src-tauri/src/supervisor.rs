@@ -3,6 +3,8 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
+use crate::scheduler::{Scheduler, TaskStatus};
+
 #[allow(dead_code)]
 pub struct MonitoredAgent {
     pub agent_id: String,
@@ -51,6 +53,22 @@ pub fn start_monitoring(
 pub fn stop_monitoring(agent_id: &str) {
     let mut map = get_monitored_agents().lock().unwrap();
     map.remove(agent_id);
+}
+
+fn fail_abandoned_task(sched: &mut Scheduler, task_id: &str) -> bool {
+    let Some(task) = sched
+        .tasks
+        .get_mut(task_id)
+        .filter(|task| task.status == TaskStatus::Running)
+    else {
+        return false;
+    };
+    task.status = TaskStatus::Failed;
+    task.assigned_agent_id = None;
+    if let Some(resource) = task.lease_resource.take() {
+        sched.leases.remove(&resource);
+    }
+    true
 }
 
 pub fn start_supervisor_event_loop() {
@@ -136,17 +154,12 @@ pub fn start_supervisor_event_loop() {
                     (agent.project_id, agent.task_id)
                 };
 
-                {
+                let failed = {
                     let mut sched = crate::scheduler::get_scheduler().lock().unwrap();
-                    let mut to_remove_lease = None;
-                    if let Some(task) = sched.tasks.get_mut(&task_id) {
-                        task.status = crate::scheduler::TaskStatus::Failed;
-                        to_remove_lease = task.lease_resource.take();
-                        task.assigned_agent_id = None;
-                    }
-                    if let Some(ref res) = to_remove_lease {
-                        sched.leases.remove(res);
-                    }
+                    fail_abandoned_task(&mut sched, &task_id)
+                };
+                if !failed {
+                    continue;
                 }
 
                 crate::event_bus::publish_event_simple(
@@ -196,5 +209,39 @@ mod tests {
             let map = get_monitored_agents().lock().unwrap();
             assert!(!map.contains_key("agent-test"));
         }
+    }
+
+    fn scheduler_with(status: TaskStatus) -> Scheduler {
+        let task = crate::scheduler::Task {
+            id: "task".to_string(),
+            project_id: "proj".to_string(),
+            title: "Task".to_string(),
+            dependencies: Vec::new(),
+            status,
+            assigned_agent_id: Some("agent-task".to_string()),
+            lease_resource: Some("worktree:task".to_string()),
+            worktree_path: None,
+            priority: 0,
+        };
+        Scheduler {
+            tasks: HashMap::from([(task.id.clone(), task)]),
+            leases: ["worktree:task".to_string()].into(),
+        }
+    }
+
+    #[test]
+    fn an_inactive_agent_fails_its_running_task_and_frees_the_lease() {
+        let mut sched = scheduler_with(TaskStatus::Running);
+        assert!(fail_abandoned_task(&mut sched, "task"));
+        assert_eq!(sched.tasks["task"].status, TaskStatus::Failed);
+        assert!(sched.leases.is_empty());
+    }
+
+    #[test]
+    fn an_inactive_agent_never_fails_a_task_that_already_completed() {
+        let mut sched = scheduler_with(TaskStatus::Completed);
+        assert!(!fail_abandoned_task(&mut sched, "task"));
+        assert_eq!(sched.tasks["task"].status, TaskStatus::Completed);
+        assert!(!fail_abandoned_task(&mut sched, "missing"));
     }
 }

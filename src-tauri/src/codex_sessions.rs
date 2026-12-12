@@ -1,6 +1,6 @@
 use crate::provider_common::run_blocking;
 use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -102,41 +102,41 @@ fn read_session_meta(path: &Path) -> Option<CodexSessionMeta> {
     parse_session_meta(&first_line)
 }
 
-/// Process-wide index of Codex rollouts: path to the session its first line describes, and the
-/// reverse by id. A rollout's first line never changes once written, so each file is opened and
-/// parsed once per run instead of on every launch check, title poll and cost refresh. The session
-/// watcher feeds new rollouts in as Codex creates them.
+const MAX_INDEXED_ROLLOUTS: usize = 4096;
+
+/// Process-wide index of Codex rollouts: path to the session its first line describes. A rollout's
+/// first line never changes once written, so each file is opened and parsed once per run instead of
+/// on every launch check, title poll and cost refresh. The session watcher feeds new rollouts in.
 #[derive(Default)]
 struct CodexSessionIndex {
-    by_path: HashMap<PathBuf, CodexSessionMeta>,
-    by_id: HashMap<String, PathBuf>,
+    by_path: BTreeMap<PathBuf, CodexSessionMeta>,
 }
 
 impl CodexSessionIndex {
+    // Rollout paths sort by start time (`<year>/<month>/<day>/rollout-<timestamp>-<id>`).
     fn insert(&mut self, path: &Path, meta: CodexSessionMeta) {
-        self.by_id.insert(meta.id.clone(), path.to_path_buf());
         self.by_path.insert(path.to_path_buf(), meta);
+        if self.by_path.len() > MAX_INDEXED_ROLLOUTS {
+            self.by_path.pop_first();
+        }
+    }
+
+    fn path_of(&self, session_id: &str) -> Option<PathBuf> {
+        self.by_path
+            .iter()
+            .rev()
+            .find(|(_, meta)| meta.id == session_id)
+            .map(|(path, _)| path.clone())
     }
 
     fn remove(&mut self, path: &Path) {
-        if let Some(meta) = self.by_path.remove(path) {
-            if self.by_id.get(&meta.id).is_some_and(|known| known == path) {
-                self.by_id.remove(&meta.id);
-            }
-        }
+        self.by_path.remove(path);
     }
 
     /// Drops the rollouts under `root` that a full walk of it no longer found.
     fn retain_under(&mut self, root: &Path, present: &HashSet<&Path>) {
-        let gone: Vec<PathBuf> = self
-            .by_path
-            .keys()
-            .filter(|path| path.starts_with(root) && !present.contains(path.as_path()))
-            .cloned()
-            .collect();
-        for path in gone {
-            self.remove(&path);
-        }
+        self.by_path
+            .retain(|path, _| !path.starts_with(root) || present.contains(path.as_path()));
     }
 }
 
@@ -244,7 +244,7 @@ pub(crate) fn find_codex_session_file(session_id: &str) -> Option<PathBuf> {
     if session_id.is_empty() {
         return None;
     }
-    let known = session_index().by_id.get(session_id).cloned();
+    let known = session_index().path_of(session_id);
     if let Some(path) = known {
         if path.is_file() {
             return Some(path);
@@ -377,7 +377,7 @@ mod session_meta_tests {
 
 #[cfg(test)]
 mod index_tests {
-    use super::{is_rollout_of, CodexSessionIndex, CodexSessionMeta};
+    use super::{is_rollout_of, CodexSessionIndex, CodexSessionMeta, MAX_INDEXED_ROLLOUTS};
     use std::collections::HashSet;
     use std::path::{Path, PathBuf};
 
@@ -403,10 +403,10 @@ mod index_tests {
         let mut index = CodexSessionIndex::default();
         let path = PathBuf::from("/s/a/rollout-1-abc.jsonl");
         index.insert(&path, meta("abc"));
-        assert_eq!(index.by_id.get("abc"), Some(&path));
+        assert_eq!(index.path_of("abc"), Some(path.clone()));
 
         index.remove(&path);
-        assert!(index.by_id.is_empty());
+        assert_eq!(index.path_of("abc"), None);
         assert!(index.by_path.is_empty());
     }
 
@@ -426,7 +426,7 @@ mod index_tests {
         assert!(index.by_path.contains_key(&kept));
         assert!(!index.by_path.contains_key(&deleted));
         assert!(index.by_path.contains_key(&elsewhere));
-        assert!(!index.by_id.contains_key("deleted"));
+        assert_eq!(index.path_of("deleted"), None);
     }
 
     #[test]
@@ -434,10 +434,26 @@ mod index_tests {
         let mut index = CodexSessionIndex::default();
         let old = PathBuf::from("/s/a/rollout-1-abc.jsonl");
         let new = PathBuf::from("/s/b/rollout-2-abc.jsonl");
-        index.insert(&old, meta("abc"));
         index.insert(&new, meta("abc"));
+        index.insert(&old, meta("abc"));
+        assert_eq!(index.path_of("abc"), Some(new.clone()));
         index.remove(&old);
-        assert_eq!(index.by_id.get("abc"), Some(&new));
+        assert_eq!(index.path_of("abc"), Some(new));
+    }
+
+    #[test]
+    fn a_full_index_drops_its_oldest_rollout() {
+        let mut index = CodexSessionIndex::default();
+        let rollout = |n: usize| PathBuf::from(format!("/s/rollout-{n:05}-id{n}.jsonl"));
+        for n in 0..=MAX_INDEXED_ROLLOUTS {
+            index.insert(&rollout(n), meta(&format!("id{n}")));
+        }
+        assert_eq!(index.by_path.len(), MAX_INDEXED_ROLLOUTS);
+        assert_eq!(index.path_of("id0"), None);
+        assert_eq!(
+            index.path_of(&format!("id{MAX_INDEXED_ROLLOUTS}")),
+            Some(rollout(MAX_INDEXED_ROLLOUTS))
+        );
     }
 }
 

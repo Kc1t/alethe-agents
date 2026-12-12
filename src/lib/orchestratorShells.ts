@@ -12,6 +12,10 @@ export function shellIdOfPty(ptyId: string): string {
   return ptyId.slice(PTY_PREFIX.length)
 }
 
+export function ptyIdOfShell(shellId: string): string {
+  return `${PTY_PREFIX}${shellId}`
+}
+
 export type ShellControl = 'stop' | 'restart' | 'play' | 'openTerminal' | 'remove'
 
 /** A finished shell has no PTY left to attach to, so it is never offered as a terminal. */

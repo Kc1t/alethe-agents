@@ -61,6 +61,15 @@ function installReviveListeners(): void {
   })
 }
 
+function terminalCanvases(terminal: Terminal): HTMLCanvasElement[] {
+  return Array.from(terminal.element?.querySelectorAll('canvas') ?? [])
+}
+
+// addon-webgl 0.18 drops its canvas on dispose but leaves the GPU context for GC to reclaim
+function loseWebglContext(canvas: HTMLCanvasElement): void {
+  canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+}
+
 /** Hands freed slots to the terminals that waited longest. */
 function grantWaiting() {
   for (const slot of waiting) {
@@ -78,6 +87,7 @@ function grantWaiting() {
  */
 export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRenderer {
   let addon: WebglAddon | null = null
+  let addonCanvases: HTMLCanvasElement[] = []
   let active = false
   let disposed = false
   let failed = false
@@ -119,9 +129,12 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
     stopLingering()
     if (!addon) return
     const current = addon
+    const canvases = addonCanvases
     addon = null
+    addonCanvases = []
     activeWebglTerminals -= 1
     current.dispose()
+    canvases.forEach(loseWebglContext)
     grantWaiting()
   }
 
@@ -129,6 +142,7 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
     attach: () => {
       if (addon || disposed || failed || !active) return
       const candidate = new WebglAddon()
+      const canvasesBefore = new Set(terminalCanvases(terminal))
       try {
         terminal.loadAddon(candidate)
       } catch (error) {
@@ -140,6 +154,7 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
       }
       addon = candidate
       attachedAt = Date.now()
+      addonCanvases = terminalCanvases(terminal).filter((canvas) => !canvasesBefore.has(canvas))
       activeWebglTerminals += 1
       candidate.onContextLoss(() => {
         if (addon !== candidate) return

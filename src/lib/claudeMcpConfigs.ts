@@ -1,5 +1,6 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { agentLabel } from './agentProviders'
+import { onPtyForgotten } from './pty/ptyForgetters'
 import {
   agentHooksSettingsPath,
   aiMemoryDetect,
@@ -125,6 +126,7 @@ export async function claudeLaunchExtras({
 /** Ptys whose running Claude was launched with the orchestrator tools. */
 const orchestratorLaunches = new Set<string>()
 const launchWaiters = new Map<string, Set<() => void>>()
+onPtyForgotten((ptyId) => orchestratorLaunches.delete(ptyId))
 
 /**
  * Records what a Claude process that just started in this pty was given. Call it only once the

@@ -17,6 +17,9 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::browser_session::{browser_session_start, BrowserSessionState};
 use crate::cdp::{browser_ws_url, CdpClient};
 
+#[path = "browser_pane_lifecycle.rs"]
+mod lifecycle;
+
 const DEFAULT_QUALITY: u32 = 60;
 const MOUSE_KINDS: [&str; 4] = ["mousePressed", "mouseReleased", "mouseMoved", "mouseWheel"];
 const KEY_KINDS: [&str; 3] = ["keyDown", "keyUp", "char"];
@@ -32,9 +35,8 @@ pub struct BrowserPaneState {
 struct PaneAttachment {
     target_id: String,
     session_id: String,
-    // A tab the pane opened is the pane's to close. A tab an agent opened is only being watched,
-    // and closing the pane must not take the agent's page down with it.
-    owned: bool,
+    // The tab this pane opened is its to close, even while it shows an agent's tab instead.
+    owned_target: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -267,7 +269,7 @@ fn spawn_frame_pump(
     let offered: Arc<Mutex<std::collections::HashSet<String>>> = Arc::default();
     let mut events = client.subscribe();
     tauri::async_runtime::spawn(async move {
-        while let Ok(event) = events.recv().await {
+        while let Some(event) = lifecycle::next_event(&mut events).await {
             // A page is worth offering when it first shows a real address. That is usually not when
             // the tab is created: an agent attaching over CDP navigates the blank tab already there,
             // which arrives as targetInfoChanged rather than targetCreated.
@@ -357,30 +359,13 @@ pub async fn browser_pane_open(
         .ok_or_else(|| "target_not_created".to_string())?
         .to_string();
 
-    let session_id = client.attach(&target_id).await?;
-    client
-        .call("Page.enable", Value::Null, Some(&session_id))
-        .await?;
-    client
-        .call(
-            "Emulation.setDeviceMetricsOverride",
-            device_metrics_params(width, height),
-            Some(&session_id),
-        )
-        .await?;
+    let session_id = lifecycle::prepare_opened_tab(&client, &target_id, width, height).await?;
 
-    state
-        .panes
-        .lock()
-        .map_err(|_| "browser pane lock poisoned")?
-        .insert(
-            pane_id.clone(),
-            PaneAttachment {
-                target_id: target_id.clone(),
-                session_id: session_id.clone(),
-                owned: true,
-            },
-        );
+    let replaced =
+        lifecycle::record_opened(&state.panes, pane_id.clone(), &target_id, &session_id)?;
+    if let Some(previous) = replaced {
+        lifecycle::release(&client, &previous).await;
+    }
 
     bring_to_front(&client, &session_id).await;
     client
@@ -410,18 +395,7 @@ pub async fn browser_pane_close(
     let Some(pane) = pane else { return Ok(()) };
 
     let client = ensure_client(&app, &state).await?;
-    let _ = client
-        .call("Page.stopScreencast", Value::Null, Some(&pane.session_id))
-        .await;
-    if pane.owned {
-        let _ = client
-            .call(
-                "Target.closeTarget",
-                json!({ "targetId": pane.target_id }),
-                None,
-            )
-            .await;
-    }
+    lifecycle::release(&client, &pane).await;
     Ok(())
 }
 
@@ -460,11 +434,7 @@ pub async fn browser_pane_close_target(
         .call("Target.closeTarget", json!({ "targetId": target_id }), None)
         .await?;
 
-    // A pane pointed at the closed tab has nothing left to show; dropping the record stops it from
-    // sending input to a session that no longer exists.
-    if let Ok(mut panes) = state.panes.lock() {
-        panes.retain(|_, pane| pane.target_id != target_id);
-    }
+    lifecycle::forget_closed_target(&state.panes, &target_id);
     Ok(())
 }
 
@@ -480,38 +450,11 @@ pub async fn browser_pane_watch(
 ) -> Result<(), String> {
     let client = ensure_client(&app, &state).await?;
 
-    if let Ok(previous) = attachment(&state.panes, &pane_id) {
-        if previous.target_id == target_id {
-            return Ok(());
-        }
-        let _ = client
-            .call(
-                "Page.stopScreencast",
-                Value::Null,
-                Some(&previous.session_id),
-            )
-            .await;
+    if attachment(&state.panes, &pane_id).is_ok_and(|previous| previous.target_id == target_id) {
+        return Ok(());
     }
-
-    let session_id = client.attach(&target_id).await?;
-    client
-        .call("Page.enable", Value::Null, Some(&session_id))
-        .await?;
-
-    // No device metrics override here: the viewport belongs to whoever opened the tab, and
-    // resizing it under an agent would change what its own automation sees.
-    state
-        .panes
-        .lock()
-        .map_err(|_| "browser pane lock poisoned")?
-        .insert(
-            pane_id,
-            PaneAttachment {
-                target_id,
-                session_id: session_id.clone(),
-                owned: false,
-            },
-        );
+    let session_id =
+        lifecycle::watch_target(&client, &state.panes, pane_id, target_id, width, height).await?;
 
     bring_to_front(&client, &session_id).await;
     client

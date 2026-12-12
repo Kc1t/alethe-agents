@@ -25,6 +25,7 @@ import {
   spawnPty,
   writePty,
 } from '../lib/tauri'
+import { cleanupPtys } from '../lib/terminalLifecycle'
 import type { ExperimentalAgentPermissionMode } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 
@@ -635,8 +636,8 @@ export const useAgentSandboxStore = create<AgentSandboxState>((set, get) => ({
     appServerCleanups.clear()
     exitCleanups.forEach((cleanup) => cleanup())
     exitCleanups.clear()
+    cleanupPtys(get().nodes.map((node) => (node.managed !== false ? node.ptyId : null)))
     get().nodes.forEach((node) => {
-      if (node.managed !== false && node.ptyId) void killPty(node.ptyId).catch(() => {})
       if (node.appServerId) void codexAppServerStop(node.appServerId).catch(() => {})
     })
     set({ active: false, cwd: null, nodes: [], groups: [], messages: [], runningDemo: false })
