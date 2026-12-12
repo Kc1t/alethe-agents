@@ -361,13 +361,15 @@ export function createWorkspaceSlice({
       navigationUpdate((state) => {
         const projects = state.projects.map((item) => {
           if (item.id !== projectId) return item
+          const remaining = (item.grids ?? []).filter((grid) => grid.id !== gridId)
           const next = {
             ...item,
-            grids: (item.grids ?? []).filter((grid) => grid.id !== gridId),
+            grids: remaining.length ? remaining : undefined,
             terminals: item.terminals.map((terminal) =>
               terminal.gridId === gridId ? { ...terminal, gridId: undefined } : terminal,
             ),
           }
+          if (!remaining.length) return { ...next, activeGridId: undefined }
           return selectProjectGrid(
             next,
             item.activeGridId === gridId ? DEFAULT_GRID_ID : activeProjectGrid(next).id,

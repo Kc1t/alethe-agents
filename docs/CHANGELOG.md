@@ -218,6 +218,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Projects load again after the last named grid of a project is deleted. Deleting it left an
+  empty grid list that made the next launch fail to read projects and open the first-run screen.
 - Agent terminals are watched by one completion monitor instead of two, and text that plugins type
   into an agent now reaches the monitor that sends the "agent finished" notification.
 - The post-merge health check no longer crashes when the server's output has an accented or other

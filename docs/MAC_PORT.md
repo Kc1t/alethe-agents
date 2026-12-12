@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(grids): drop the grid list when its last named grid is deleted
+  - Files: `src/lib/projectGrids.ts`, `src/stores/projectsStore.workspaceSlices.ts`
+  - Contract: `projects.json` never stores `grids: []`; a project without named grids omits `grids`, and loading treats an empty list as absent.
 - `skip` (Linux only; the Mac app ends its own process trees) · `platform` · perf(process-tree): end processes with kill(2) on Linux instead of spawning kill
   - Files: `src-tauri/src/process_tree.rs`
 - `pending` · `backend` · perf(process-tree): write the PTY roots registry once per burst of changes

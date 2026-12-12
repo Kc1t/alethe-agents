@@ -98,7 +98,7 @@ export function normalizeProjectGrids(project: Project, previous?: Project): Pro
     }
     return terminal.gridId === gridId ? terminal : { ...terminal, gridId }
   })
-  const normalized = { ...project, grids: project.grids ? grids : undefined, terminals }
+  const normalized = { ...project, grids: grids.length ? grids : undefined, terminals }
   return project.grids?.length ? selectProjectGrid(normalized, activeGridId) : normalized
 }
 

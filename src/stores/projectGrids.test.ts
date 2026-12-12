@@ -131,6 +131,31 @@ describe('named project grids', () => {
     expect(project(p.id).activeGridId).toBeUndefined()
   })
 
+  it('falls back to Default after deleting the last named grid and still saves and loads', async () => {
+    const p = store().createProject({ name: 'App' })
+    const backend = store().createProjectGrid(p.id, 'Backend')!
+    createTerminal(p.id, 'A')
+    store().openProjectWorkspace(p.id)
+    await store().deleteProjectGrid(p.id, backend, 'move')
+    expect(project(p.id).grids).toBeUndefined()
+    const restored = migrate(JSON.parse(JSON.stringify(store())))
+    expect(restored.projects[0].grids).toBeUndefined()
+    expect(restored.workspace.containers[0].paneIds).toEqual(
+      project(p.id).terminals.map((t) => t.id),
+    )
+  })
+
+  it('loads a saved file whose project kept an empty grid list', () => {
+    const p = store().createProject({ name: 'App' })
+    const terminal = createTerminal(p.id, 'A')
+    store().openProjectWorkspace(p.id)
+    const saved = JSON.parse(JSON.stringify(store()))
+    saved.projects[0] = { ...saved.projects[0], grids: [], activeGridId: undefined }
+    const restored = migrate(saved)
+    expect(restored.projects[0].grids).toBeUndefined()
+    expect(restored.workspace.containers[0].paneIds).toEqual([terminal.id])
+  })
+
   it('validates names and protects Default', async () => {
     const p = store().createProject({ name: 'App' })
     expect(store().createProjectGrid(p.id, ' ')).toBeNull()
