@@ -212,17 +212,7 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
 
-    let _ = dotenvy::dotenv();
-    // `npm run app` injects EDITOR=vi and GIT_EDITOR=true into the environment; strip those
-    // exact npm defaults so child shells do not inherit unintended vi-mode settings.
-    if std::env::var_os("npm_lifecycle_event").is_some() {
-        if std::env::var("EDITOR").as_deref() == Ok("vi") {
-            std::env::remove_var("EDITOR");
-        }
-        if std::env::var("GIT_EDITOR").as_deref() == Ok("true") {
-            std::env::remove_var("GIT_EDITOR");
-        }
-    }
+    child_env::prepare_process_environment();
 
     logging::install_panic_hook();
 

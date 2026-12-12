@@ -57,6 +57,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- A release build no longer loads a `.env` file from the folder Alethe was started in, so its values
+  no longer reach every terminal and agent. Development builds still read it.
 - Alethe's own logs no longer grow without limit: `app-events.log`, `resource.log`, `spawn.log` and
   `9router.log` move to `<name>.1` at about 5 MB, keeping one older copy, and only the 20 newest
   unclean-exit reports are kept, like crash and frontend error reports.

@@ -18,6 +18,24 @@ use std::ffi::OsStr;
 use std::process::Command;
 use std::sync::OnceLock;
 
+/// Sets up the environment of Alethe itself, which every terminal and agent it starts inherits.
+pub(crate) fn prepare_process_environment() {
+    // A `.env` in the working folder is a development convenience. In a release build it would be
+    // whatever `.env` sits where Alethe was started from, handed to every PTY and agent.
+    #[cfg(debug_assertions)]
+    let _ = dotenvy::dotenv();
+    // `npm run app` injects EDITOR=vi and GIT_EDITOR=true into the environment; strip those
+    // exact npm defaults so child shells do not inherit unintended vi-mode settings.
+    if std::env::var_os("npm_lifecycle_event").is_some() {
+        if std::env::var("EDITOR").as_deref() == Ok("vi") {
+            std::env::remove_var("EDITOR");
+        }
+        if std::env::var("GIT_EDITOR").as_deref() == Ok("true") {
+            std::env::remove_var("GIT_EDITOR");
+        }
+    }
+}
+
 /// Starts a console program with no window of its own. Ignored by GUI programs (explorer).
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
