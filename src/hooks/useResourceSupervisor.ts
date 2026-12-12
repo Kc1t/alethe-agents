@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { getLocale, translate } from '../lib/i18n'
+import { ptyLastIoAt } from '../lib/ptyIoClock'
 import { computeVisibleFocusedPtyIds } from '../lib/ptyVisibility'
 import {
   getMemoryStats,
@@ -71,7 +72,7 @@ function collectRuntimeMetas(): PtyRuntimeMeta[] {
           visible,
           focused,
           protected: visible || focused || mountedPaneIds.has(terminal.id),
-          lastIoAtMs: runtime?.lastIoAt ?? lastUsedAt,
+          lastIoAtMs: runtime ? (ptyLastIoAt(tab.ptyId) ?? lastUsedAt) : lastUsedAt,
           spawnedAtMs: runtime?.spawnedAt ?? now,
           lastUsedAtMs: lastUsedAt,
           reportedAtMs: now,
@@ -82,6 +83,7 @@ function collectRuntimeMetas(): PtyRuntimeMeta[] {
 
   for (const runtime of Object.values(terminalsState.byPtyId)) {
     if (known.has(runtime.ptyId)) continue
+    const lastIoAt = ptyLastIoAt(runtime.ptyId) ?? runtime.spawnedAt
     metas.push({
       id: runtime.ptyId,
       kind: 'agent',
@@ -89,9 +91,9 @@ function collectRuntimeMetas(): PtyRuntimeMeta[] {
       visible: false,
       focused: false,
       protected: false,
-      lastIoAtMs: runtime.lastIoAt,
+      lastIoAtMs: lastIoAt,
       spawnedAtMs: runtime.spawnedAt,
-      lastUsedAtMs: runtime.lastIoAt,
+      lastUsedAtMs: lastIoAt,
       reportedAtMs: now,
     })
   }

@@ -44,6 +44,7 @@ import {
 import { getLocale, translate } from '../../lib/i18n'
 import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
 import { isWindows } from '../../lib/platform'
+import { ptyLastIoAt } from '../../lib/ptyIoClock'
 import { ptyLaunchTarget } from '../../lib/ptyLaunchTarget'
 import { usePtyPanelVisible } from '../../lib/ptyVisibility'
 import { router9ArgsFor, router9EnvFor, router9KeyEnvFor } from '../../lib/router9'
@@ -273,7 +274,7 @@ export function useXtermSession(params: {
   const wasPanelVisibleRef = useRef(isPanelVisible)
 
   const isFirstVisibilityRunRef = useRef(true)
-  /** lastIoAt captured when the panel went hidden; null until it has been hidden once. */
+  /** PTY I/O time captured when the panel went hidden; null until it has been hidden once. */
   const lastIoWhenHiddenRef = useRef<number | null>(null)
 
   const panelSyncRef = useRef<{
@@ -1881,7 +1882,9 @@ export function useXtermSession(params: {
             while (!disposed && Date.now() < deadline) {
               await new Promise((resolve) => window.setTimeout(resolve, 250))
               const runtime = useTerminalsStore.getState().byPtyId[response.id]
-              const quietFor = runtime ? Date.now() - runtime.lastIoAt : 0
+              const quietFor = runtime
+                ? Date.now() - (ptyLastIoAt(response.id) ?? runtime.spawnedAt)
+                : 0
               // OpenCode: only the fixed minimum wait matters (earliestSendAt
               // already covers it). Other providers: keep the old "quiet
               // output" criterion, which never had this problem.
@@ -2050,10 +2053,10 @@ export function useXtermSession(params: {
     let cancelled = false
     let resyncTimer: number | null = null
 
-    // While hidden the PTY still reports activity, so lastIoAt tells us whether anything was
+    // While hidden the PTY still reports activity, so its I/O clock tells us whether anything was
     // produced. If nothing was, the buffer on screen is already correct and resyncing would only
     // clear the terminal and rewrite identical bytes — a visible flash for no reason.
-    const ioAtNow = () => useTerminalsStore.getState().byPtyId[ptyId]?.lastIoAt ?? 0
+    const ioAtNow = () => ptyLastIoAt(ptyId) ?? 0
     if (!isPanelVisible) lastIoWhenHiddenRef.current = ioAtNow()
 
     const panelSync = panelSyncRef.current
