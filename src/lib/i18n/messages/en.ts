@@ -621,7 +621,7 @@ export const en = {
   'prefs.shortcutAddContent': 'Add to canvas',
   'prefs.shortcutAddContentDesc': 'Choose a README or website pane.',
   'prefs.shortcutClosePane': 'Close pane',
-  'prefs.shortcutClosePaneDesc': 'Hide the first pane in the active container.',
+  'prefs.shortcutClosePaneDesc': 'Close the focused pane and move to the one next to it.',
   'prefs.shortcutFindJump': 'Find and jump',
   'prefs.shortcutFindJumpDesc': 'Search projects, terminals, and groups.',
   'prefs.shortcutNewProject': 'New project',

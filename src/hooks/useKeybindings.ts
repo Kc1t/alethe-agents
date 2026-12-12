@@ -5,9 +5,9 @@ import { focusEmphasisApplies } from '../lib/focusEmphasis'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
+import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
   MAX_RECENT_PROJECT_TABS,
-  selectActiveContainer,
   selectActiveProject,
   selectFirstWorkspaceTerminal,
   UI_ZOOM_LIMITS,
@@ -15,8 +15,11 @@ import {
 } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 import { onScreenCellCount, toggleExpandFocusedPane } from './useFocusEmphasis'
+import { useRefocusAfterPaneClose } from './useRefocusAfterPaneClose'
 
 export function useKeybindings() {
+  useRefocusAfterPaneClose()
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (keybindingsSuspended()) return
@@ -181,10 +184,7 @@ export function useKeybindings() {
 
       if (ctrl && !e.shiftKey && (e.key === 'w' || e.key === 'W')) {
         e.preventDefault()
-        const projects = useProjectsStore.getState()
-        const container = selectActiveContainer(projects)
-        if (!container || container.paneIds.length === 0) return
-        projects.closePane(container.projectId, container.paneIds[0])
+        closeFocusedPane()
         return
       }
 

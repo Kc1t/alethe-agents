@@ -112,7 +112,7 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
   | `Ctrl+T` | Open the new-terminal modal |
   | `Ctrl+Shift+T` | Reopen the last closed tab |
   | `Ctrl+Shift+A` | Add a Markdown or browser pane |
-  | `Ctrl+W` | Close/hide the first pane in the active container |
+  | `Ctrl+W` | Close the focused pane; focus moves to the terminal next to it |
   | `Ctrl+P` | Find/jump |
   | `Ctrl+Shift+P` | New project |
   | `Ctrl+Shift+G` | New group |

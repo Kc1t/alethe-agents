@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(keys): close the focused pane on Ctrl+W and focus its neighbour
+  - Files: `src/lib/workspace/paneFocus.ts`, `src/lib/workspace/paneActions.ts`, `src/hooks/useRefocusAfterPaneClose.ts`
 - `pending` · `ui` · fix(keys): restart the active agent with Ctrl+Shift+R instead of a bare R
   - Files: `src/hooks/useKeybindings.ts`, `src/components/XTermView/useXtermSession.ts`
 - `pending` · `contract` · fix(chat): delete a chat's scratch folder and unused attachments

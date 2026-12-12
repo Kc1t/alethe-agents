@@ -61,6 +61,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Ctrl+W closes the pane you are working in instead of the first pane of the project, and focus
+  moves to the terminal next to it. Closing a pane any other way (its button, a menu) also moves
+  focus to a neighbouring terminal instead of leaving it nowhere.
 - Restarting the selected agent from the keyboard is now Ctrl+Shift+R, and works from inside the
   terminal too. A bare R no longer restarts it (it did so with no confirmation whenever focus was
   outside a text field), and Ctrl+Shift+R no longer reloads the whole app.

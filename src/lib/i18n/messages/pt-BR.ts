@@ -636,7 +636,7 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.shortcutAddContent': 'Adicionar ao canvas',
   'prefs.shortcutAddContentDesc': 'Escolhe um pane de README ou site.',
   'prefs.shortcutClosePane': 'Fechar pane',
-  'prefs.shortcutClosePaneDesc': 'Oculta o primeiro pane do container ativo.',
+  'prefs.shortcutClosePaneDesc': 'Fecha o pane em foco e passa para o pane ao lado.',
   'prefs.shortcutFindJump': 'Buscar e ir',
   'prefs.shortcutFindJumpDesc': 'Busca projetos, terminais e grupos.',
   'prefs.shortcutNewProject': 'Novo projeto',

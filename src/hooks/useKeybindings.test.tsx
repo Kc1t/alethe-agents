@@ -120,3 +120,41 @@ describe('restart shortcut', () => {
     }
   })
 })
+
+describe('close pane shortcut', () => {
+  it('closes the focused pane, not the first one, and selects its neighbour', () => {
+    const project = store().createProject({ name: 'App' })
+    const ids = ['One', 'Two', 'Three'].map((name) => {
+      const terminal = shellTerminal(project.id, name)
+      store().addTerminalToWorkspace(project.id, terminal.id)
+      return terminal.id
+    })
+    useUiStore.getState().setActiveTerminal(project.id, ids[1])
+    renderHook(() => useKeybindings())
+
+    fireEvent.keyDown(document.body, { key: 'w', ctrlKey: true })
+
+    const container = store().workspace.containers.find((item) => item.projectId === project.id)
+    expect(container?.paneIds).toEqual([ids[0], ids[2]])
+    expect(useUiStore.getState().activeTerminal).toEqual({
+      projectId: project.id,
+      terminalId: ids[2],
+    })
+    expect(useUiStore.getState().focusRequest?.terminalId).toBe(ids[2])
+  })
+
+  it('closes nothing when no pane is focused', () => {
+    const project = store().createProject({ name: 'App' })
+    const terminal = shellTerminal(project.id, 'One')
+    store().addTerminalToWorkspace(project.id, terminal.id)
+    useProjectsStore.setState((state) => ({
+      workspace: { ...state.workspace, focusedTerminalId: null },
+    }))
+    renderHook(() => useKeybindings())
+
+    fireEvent.keyDown(document.body, { key: 'w', ctrlKey: true })
+
+    const container = store().workspace.containers.find((item) => item.projectId === project.id)
+    expect(container?.paneIds).toEqual([terminal.id])
+  })
+})

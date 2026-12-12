@@ -554,7 +554,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.shortcutAddContent': '添加到画布',
   'prefs.shortcutAddContentDesc': '选择一个 README 或网站面板。',
   'prefs.shortcutClosePane': '关闭窗格',
-  'prefs.shortcutClosePaneDesc': '隐藏活动容器中的第一个窗格。',
+  'prefs.shortcutClosePaneDesc': '关闭当前聚焦的窗格，并切换到相邻窗格。',
   'prefs.shortcutFindJump': '找到并跳',
   'prefs.shortcutFindJumpDesc': '搜索项目、终端和群组。',
   'prefs.shortcutNewProject': '新项目',
