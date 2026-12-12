@@ -44,6 +44,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/resources.rs`
 - `pending` · `backend` · perf(resources): read the runtime snapshot off the main thread
   - Files: `src-tauri/src/resources.rs`
+- `skip` (Windows only) · `platform` · perf(windows): keep the main window unlayered at full opacity
+  - Files: `src-tauri/src/lib.rs`
 - `pending` · `backend` · perf(pty): resolve the scrollback path once per spawn and profile switch
   - Files: `src-tauri/src/pty.rs`, `src-tauri/src/paths.rs`, `src-tauri/src/profiles.rs`
 - `pending` · `backend` · perf(pty): emit a lone output chunk at once and batch only bursts

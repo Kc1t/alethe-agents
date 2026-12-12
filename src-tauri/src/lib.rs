@@ -107,23 +107,74 @@ use crate::pty::{PtySession, PtySessions};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+/// What the opacity setting does to the main window's extended style. A layered window is composed
+/// by DWM through an extra copy with per-window alpha, which also covers the WebView2 surface, so it
+/// costs on every frame even at full opacity. The style is therefore only added below 100 %, and
+/// taken off again only when this setting was what added it.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, PartialEq, Eq)]
+enum LayeredChange {
+    /// Make the window layered (if it is not yet) and set this alpha.
+    Translucent(u8),
+    /// Full opacity after a translucent setting: drop the layered style.
+    Restore,
+    /// Full opacity and the setting never made the window layered: leave it alone.
+    Untouched,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn layered_change(opacity: f64, made_layered: bool) -> LayeredChange {
+    let alpha = (opacity.clamp(0.6, 1.0) * 255.0).round() as u8;
+    match (alpha, made_layered) {
+        (u8::MAX, true) => LayeredChange::Restore,
+        (u8::MAX, false) => LayeredChange::Untouched,
+        (alpha, _) => LayeredChange::Translucent(alpha),
+    }
+}
+
+#[cfg(windows)]
+static OPACITY_MADE_LAYERED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 #[cfg(windows)]
 #[tauri::command]
 fn set_window_opacity(window: tauri::WebviewWindow, opacity: f64) -> Result<(), String> {
+    use std::sync::atomic::Ordering;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongW, SetLayeredWindowAttributes, SetWindowLongW, GWL_EXSTYLE, LWA_ALPHA,
+        GetWindowLongW, SetLayeredWindowAttributes, SetWindowLongW, SetWindowPos, GWL_EXSTYLE,
+        LWA_ALPHA, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
         WS_EX_LAYERED,
     };
 
-    let opacity = opacity.clamp(0.6, 1.0);
-    let alpha = (opacity * 255.0).round() as u8;
     let hwnd = window.hwnd().map_err(|error| error.to_string())?.0;
+    let made_layered = OPACITY_MADE_LAYERED.load(Ordering::SeqCst);
 
     unsafe {
         let style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-        SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED as i32);
-        if SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA) == 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        match layered_change(opacity, made_layered) {
+            LayeredChange::Untouched => {}
+            LayeredChange::Restore => {
+                SetWindowLongW(hwnd, GWL_EXSTYLE, style & !(WS_EX_LAYERED as i32));
+                // Windows asks for a frame refresh after the style is removed, or the last
+                // translucent frame can linger until the next repaint.
+                SetWindowPos(
+                    hwnd,
+                    std::ptr::null_mut(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                );
+                OPACITY_MADE_LAYERED.store(false, Ordering::SeqCst);
+            }
+            LayeredChange::Translucent(alpha) => {
+                SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED as i32);
+                OPACITY_MADE_LAYERED.store(true, Ordering::SeqCst);
+                if SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA) == 0 {
+                    return Err(std::io::Error::last_os_error().to_string());
+                }
+            }
         }
     }
     Ok(())
@@ -809,6 +860,24 @@ fn quit_app(app: tauri::AppHandle, sessions: tauri::State<'_, PtySessions>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_opacity_leaves_the_window_unlayered() {
+        assert_eq!(layered_change(1.0, false), LayeredChange::Untouched);
+        assert_eq!(layered_change(1.4, false), LayeredChange::Untouched);
+        assert_eq!(layered_change(0.999, false), LayeredChange::Untouched);
+    }
+
+    #[test]
+    fn going_back_to_full_opacity_drops_the_layered_style() {
+        assert_eq!(layered_change(1.0, true), LayeredChange::Restore);
+    }
+
+    #[test]
+    fn translucency_is_clamped_like_before() {
+        assert_eq!(layered_change(0.8, false), LayeredChange::Translucent(204));
+        assert_eq!(layered_change(0.2, true), LayeredChange::Translucent(153));
+    }
 
     #[test]
     fn only_destroying_the_main_window_exits() {
