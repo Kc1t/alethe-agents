@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(agent-cost): skip lines without usage, evict by LRU and keep the OpenCode db path
+  - Files: `src-tauri/src/agent_cost/mod.rs`, `src-tauri/src/agent_cost/tally.rs`, `src-tauri/src/agent_cost/transcript_lines.rs`
 - `pending` · `backend` · perf(agent-events): cut oversized hook tool responses and keep the event log open
   - Files: `src-tauri/src/agent_events/hook_payload.rs`, `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/logging.rs`
 - `skip` (CSS animation cost in the web view; nothing to port) · `ui` · perf(terminals): animate the working dot without repainting the pane header

@@ -149,6 +149,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- The token cost shown for Claude and Codex sessions takes less work to keep current: transcript
+  lines that cannot hold token counts are skipped without being parsed, opening many old transcripts
+  no longer makes the live sessions' costs be recounted from the start, and the OpenCode database
+  location is looked up once instead of starting the `opencode` command on every refresh.
 - Busy agents weigh less on the window: when a hook reports a tool result, a result larger than
   16 KB (a whole file read or long command output) is cut down before it reaches the window instead
   of being passed on whole, and the app's event log keeps its file open instead of reopening it for
