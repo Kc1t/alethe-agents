@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
+import { listenPtyOutput } from './ptyOutput'
+import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
 export type SpawnPtyArgs = {
   cols: number
@@ -82,11 +84,11 @@ export async function setPtyReadState(id: string, active: boolean): Promise<void
 
 /** Resolves false when the PTY was not registered yet, so the output gate kept its old value. */
 export async function setPtyVisible(id: string, visible: boolean): Promise<boolean> {
-  return invoke<boolean>('set_pty_visible', { id, visible })
+  return invoke<boolean>('set_pty_visible', { id, visible, stamp: nextPtyVisibilityStamp() })
 }
 
 export async function resumePtyOutput(id: string): Promise<string | null> {
-  return invoke<string | null>('resume_pty_output', { id })
+  return invoke<string | null>('resume_pty_output', { id, stamp: nextPtyVisibilityStamp() })
 }
 
 export async function setPtyPriority(id: string, active: boolean): Promise<void> {
@@ -166,7 +168,7 @@ export async function listPtyProcesses(): Promise<PtyProcessSnapshot[]> {
 }
 
 export function listenPtyData(id: string, handler: (chunk: string) => void): Promise<UnlistenFn> {
-  return listen<string>(`pty://data/${id}`, (event) => handler(event.payload))
+  return listenPtyOutput(id, handler)
 }
 
 export function listenPtyActivity(

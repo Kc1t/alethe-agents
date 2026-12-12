@@ -171,6 +171,15 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is slow to answer. Both refresh every few seconds; while one read is still running, the next one
   now waits for it and uses its result instead of starting more git processes on a PC that is
   already busy.
+- A terminal tab left out of sight for five minutes now gives back the memory of its scrollback, often 8 to 15 MB for a long agent session, and rebuilds its screen from the saved history when you open it again.
+- A resumed Codex terminal stops checking its output for a busy-session error once Codex has been running for 15 seconds, instead of re-reading the last 8 KB of output on every update for the rest of the session.
+- Typing and busy output in a terminal no longer make the window recompute its layout on every keystroke and every frame just to keep the pane from scrolling sideways.
+- Terminal output now reaches the window as raw bytes on a channel per terminal instead of as JSON text, so busy agent screens with many color codes send up to three times less data and the window spends less time unpacking it.
+- Switching tabs and showing or hiding terminals no longer queues on the window's main thread: the
+  small terminal commands behind them run in the background, and a late visibility report can no
+  longer undo a newer show or hide.
+- Linux: a terminal that runs one command and ends, such as an agent install, now waits for that
+  command to exit instead of checking on it four times a second, and reports the end right away.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running

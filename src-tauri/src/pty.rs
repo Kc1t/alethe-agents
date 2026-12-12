@@ -15,6 +15,9 @@ use crate::diagnostics::append_spawn_log;
 use crate::paths::{scrollback_dir, scrollback_path};
 use crate::process_tree;
 use crate::provider_common::now_ms;
+use crate::pty_gate::{accept_visibility_stamp, VisibilityStamp};
+use crate::pty_output::{self, Utf8Stream};
+use crate::pty_wait::block_until_child_exits;
 
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
 pub const SCROLLBACK_FLUSH_INTERVAL_MS: u128 = 250;
@@ -29,6 +32,8 @@ const TEARDOWN_SUSPENDED: u8 = 2;
 const TEARDOWN_RESTARTED: u8 = 3;
 const TEARDOWN_SHUTDOWN: u8 = 4;
 const CHILD_EXIT_POLL_MS: u64 = 150;
+// Fallback poll for one-shot PTYs where no blocking wait for the child exists.
+const ONE_SHOT_EXIT_POLL_MS: u64 = 250;
 const CHILD_EXIT_GRACE_MS: u128 = 500;
 
 fn watcher_should_close(child_exited: bool, elapsed_since_exit_ms: u128) -> bool {
@@ -44,33 +49,6 @@ fn exit_reason(teardown: u8) -> &'static str {
         _ => "exited",
     }
 }
-
-fn block_until_child_exits(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) {
-    let pid = child.lock().ok().and_then(|child| child.process_id());
-    if let Some(pid) = pid {
-        wait_for_process_exit(pid);
-    }
-}
-
-// Safe against PID reuse: portable-pty keeps the child's handle open while the session holds it.
-#[cfg(windows)]
-fn wait_for_process_exit(pid: u32) {
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{
-        OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
-    };
-    unsafe {
-        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
-        if process.is_null() {
-            return;
-        }
-        WaitForSingleObject(process, INFINITE);
-        CloseHandle(process);
-    }
-}
-
-#[cfg(not(windows))]
-fn wait_for_process_exit(_pid: u32) {}
 
 fn child_has_exited(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) -> bool {
     match child.lock() {
@@ -173,13 +151,6 @@ fn env_preview(value: &str, max_chars: usize) -> String {
     value.chars().take(max_chars).collect()
 }
 
-fn valid_utf8_prefix_len(buf: &[u8]) -> usize {
-    match std::str::from_utf8(buf) {
-        Ok(s) => s.len(),
-        Err(error) => error.valid_up_to(),
-    }
-}
-
 /// `from_utf8_lossy` seguinte.
 pub(crate) fn align_to_char_boundary(slice: &[u8], start: usize) -> usize {
     let mut start = start.min(slice.len());
@@ -262,6 +233,7 @@ const HIDDEN_OUTPUT_CAP: usize = 1024 * 1024;
 pub struct HiddenOutput {
     text: String,
     complete: bool,
+    stamp: Option<VisibilityStamp>,
 }
 
 impl HiddenOutput {
@@ -278,18 +250,34 @@ impl HiddenOutput {
     }
 }
 
-fn set_output_visible(visible: &AtomicBool, hidden: &Mutex<HiddenOutput>, next: bool) -> bool {
+/// The previous value, or `None` when `stamp` is older than the last change and nothing applied.
+fn set_output_visible(
+    visible: &AtomicBool,
+    hidden: &Mutex<HiddenOutput>,
+    next: bool,
+    stamp: Option<VisibilityStamp>,
+) -> Option<bool> {
     let mut hidden = hidden.lock().unwrap_or_else(|p| p.into_inner());
+    if !accept_visibility_stamp(&mut hidden.stamp, stamp) {
+        return None;
+    }
     let was = visible.swap(next, Ordering::SeqCst);
     if was != next {
         hidden.text.clear();
         hidden.complete = !next;
     }
-    was
+    Some(was)
 }
 
-fn resume_hidden_output(visible: &AtomicBool, hidden: &Mutex<HiddenOutput>) -> Option<String> {
+fn resume_hidden_output(
+    visible: &AtomicBool,
+    hidden: &Mutex<HiddenOutput>,
+    stamp: Option<VisibilityStamp>,
+) -> Option<String> {
     let mut hidden = hidden.lock().unwrap_or_else(|p| p.into_inner());
+    if !accept_visibility_stamp(&mut hidden.stamp, stamp) {
+        return None;
+    }
     let was = visible.swap(true, Ordering::SeqCst);
     let text = std::mem::take(&mut hidden.text);
     let complete = !was && hidden.complete;
@@ -298,12 +286,12 @@ fn resume_hidden_output(visible: &AtomicBool, hidden: &Mutex<HiddenOutput>) -> O
 }
 
 impl PtySession {
-    pub fn set_visible(&self, visible: bool) -> bool {
-        set_output_visible(&self.visible, &self.hidden_output, visible)
+    pub fn set_visible(&self, visible: bool, stamp: Option<VisibilityStamp>) -> Option<bool> {
+        set_output_visible(&self.visible, &self.hidden_output, visible, stamp)
     }
 
-    pub fn resume_output(&self) -> Option<String> {
-        resume_hidden_output(&self.visible, &self.hidden_output)
+    pub fn resume_output(&self, stamp: Option<VisibilityStamp>) -> Option<String> {
+        resume_hidden_output(&self.visible, &self.hidden_output, stamp)
     }
 }
 
@@ -391,14 +379,6 @@ pub struct PtyProcessSnapshot {
     pub cmdline: Option<String>,
     pub memory_mb: f64,
     pub alive: bool,
-}
-
-#[tauri::command]
-pub fn pty_exists(sessions: State<'_, PtySessions>, id: String) -> Result<bool, String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    Ok(sessions.contains_key(&id))
 }
 
 #[tauri::command]
@@ -560,7 +540,6 @@ pub async fn spawn_pty(
         let boot_nudge_lock = Arc::clone(&opencode_nudge_lock);
         let debug_app = app.clone();
         let debug_id = id.clone();
-        let event_name = format!("pty://data/{id}");
         let activity_event_name = format!("pty://activity/{id}");
         let exit_event_name = format!("pty://exit/{id}");
         let event_app = app.clone();
@@ -631,23 +610,26 @@ pub async fn spawn_pty(
             }
         });
 
-        let mut carry: Vec<u8> = Vec::new();
+        let mut utf8 = Utf8Stream::default();
         let mut batch: Vec<u8> = Vec::new();
         let mut last_activity_emit: Option<Instant> = None;
         let mut activity_pending = String::new();
 
         // The throttle accumulates into `activity_pending` instead of dropping output.
-        let mut emit_data_or_activity = |text: &str| {
-            remote_hub.publish(&remote_pty_id, || {
-                serde_json::json!({ "type": "pty_output", "ptyId": &remote_pty_id, "text": text })
-            });
+        // The view gets the raw bytes; `text` (whole characters only) feeds the other consumers.
+        let mut emit_data_or_activity = |bytes: &[u8], text: &str| {
+            if !text.is_empty() {
+                remote_hub.publish(&remote_pty_id, || {
+                    serde_json::json!({ "type": "pty_output", "ptyId": &remote_pty_id, "text": text })
+                });
+            }
             {
                 let mut hidden = thread_hidden_output.lock().unwrap_or_else(|p| p.into_inner());
                 if thread_visible.load(Ordering::SeqCst) {
                     if !activity_pending.is_empty() {
                         activity_pending.clear();
                     }
-                    let _ = event_app.emit(&event_name, text);
+                    pty_output::send(&remote_pty_id, bytes);
                     return;
                 }
                 hidden.record(text);
@@ -661,7 +643,7 @@ pub async fn spawn_pty(
         };
 
         if let Some(warning) = initial_warning {
-            let _ = event_app.emit(&event_name, &warning);
+            pty_output::send(&scrollback_id, warning.as_bytes());
             let _ = push_scrollback(
                 &scrollback_app,
                 &scrollback_id,
@@ -755,42 +737,15 @@ pub async fn spawn_pty(
                 }
             }
 
-            let count = batch.len();
             let _ = push_scrollback(&scrollback_app, &scrollback_id, &thread_scrollback, &batch);
-
-            if carry.is_empty() {
-                let valid = valid_utf8_prefix_len(&batch);
-                if valid > 0 {
-                    let text = unsafe { std::str::from_utf8_unchecked(&batch[..valid]) };
-                    emit_data_or_activity(text);
-                }
-                if valid < count {
-                    carry.extend_from_slice(&batch[valid..]);
-                }
-            } else {
-                carry.extend_from_slice(&batch);
-                let valid = valid_utf8_prefix_len(&carry);
-                if valid > 0 {
-                    let text = unsafe { std::str::from_utf8_unchecked(&carry[..valid]) };
-                    emit_data_or_activity(text);
-                    carry.drain(..valid);
-                }
-            }
-
-            if carry.len() > 3 {
-                let lossy = String::from_utf8_lossy(&carry).into_owned();
-                emit_data_or_activity(lossy.as_str());
-                carry.clear();
-            }
-
+            let text = utf8.push(&batch);
+            emit_data_or_activity(&batch, &text);
             batch.clear();
             last_emit = Some(Instant::now());
         }
 
-        // Flush any remaining tail at the end of the stream.
-        if !carry.is_empty() {
-            let lossy = String::from_utf8_lossy(&carry).into_owned();
-            let _ = event_app.emit(&event_name, lossy.as_str());
+        // The view already has these bytes; remote viewers get them as text.
+        if let Some(lossy) = utf8.finish() {
             remote_hub.publish(&scrollback_id, || {
                 serde_json::json!({ "type": "pty_output", "ptyId": &scrollback_id, "text": lossy })
             });
@@ -903,8 +858,12 @@ pub async fn spawn_pty(
             let watch_id = id.clone();
             thread::spawn(move || {
                 block_until_child_exits(&watch_child);
+                let mut first_check = true;
                 loop {
-                    thread::sleep(Duration::from_millis(250));
+                    // The blocking wait already ran, so the first check needs no sleep.
+                    if !std::mem::take(&mut first_check) {
+                        thread::sleep(Duration::from_millis(ONE_SHOT_EXIT_POLL_MS));
+                    }
                     let exited = watch_child
                         .lock()
                         .ok()
@@ -1469,58 +1428,6 @@ pub async fn get_pty_cwd(
     .await
     .unwrap_or(None);
     Ok(result)
-}
-
-#[tauri::command]
-pub fn set_pty_read_state(
-    sessions: State<'_, PtySessions>,
-    id: String,
-    active: bool,
-) -> Result<(), String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    if let Some(session) = sessions.get(&id) {
-        let (lock, cvar) = &*session.read_active;
-        if let Ok(mut read_active) = lock.lock() {
-            *read_active = active;
-            if active {
-                cvar.notify_all();
-            }
-        }
-    }
-    Ok(())
-}
-
-#[tauri::command]
-/// Returns whether the flag was applied. `false` means the session was not there to receive it —
-/// the caller must not assume the stream is now on, because output gating stays as it was.
-pub fn set_pty_visible(
-    sessions: State<'_, PtySessions>,
-    id: String,
-    visible: bool,
-) -> Result<bool, String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    match sessions.get(&id) {
-        Some(session) => {
-            session.set_visible(visible);
-            Ok(true)
-        }
-        None => Ok(false),
-    }
-}
-
-#[tauri::command]
-pub fn resume_pty_output(
-    sessions: State<'_, PtySessions>,
-    id: String,
-) -> Result<Option<String>, String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    Ok(sessions.get(&id).and_then(PtySession::resume_output))
 }
 
 #[tauri::command]
@@ -2173,45 +2080,45 @@ mod tests {
     #[test]
     fn resume_returns_exactly_what_was_missed_while_hidden() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "one ");
         record(&hidden, "two");
         assert_eq!(
-            resume_hidden_output(&visible, &hidden).as_deref(),
+            resume_hidden_output(&visible, &hidden, None).as_deref(),
             Some("one two")
         );
         assert!(visible.load(Ordering::SeqCst));
-        assert_eq!(resume_hidden_output(&visible, &hidden), None);
+        assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 
     #[test]
     fn resume_gives_up_when_another_path_showed_the_pane_first() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "missed");
-        set_output_visible(&visible, &hidden, true);
-        assert_eq!(resume_hidden_output(&visible, &hidden), None);
+        set_output_visible(&visible, &hidden, true, None);
+        assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 
     #[test]
     fn resume_gives_up_when_the_backlog_overflowed() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, &"x".repeat(HIDDEN_OUTPUT_CAP));
         record(&hidden, "y");
-        assert_eq!(resume_hidden_output(&visible, &hidden), None);
+        assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 
     #[test]
     fn hiding_again_starts_a_fresh_backlog() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "old");
-        set_output_visible(&visible, &hidden, true);
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, true, None);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "new");
         assert_eq!(
-            resume_hidden_output(&visible, &hidden).as_deref(),
+            resume_hidden_output(&visible, &hidden, None).as_deref(),
             Some("new")
         );
     }
@@ -2559,27 +2466,6 @@ mod tests {
     }
 
     #[test]
-    fn valid_utf8_prefix_passes_complete_ascii_and_multibyte() {
-        assert_eq!(valid_utf8_prefix_len(b"hello"), 5);
-
-        let cafe = "café".as_bytes();
-        assert_eq!(valid_utf8_prefix_len(cafe), cafe.len());
-        // Box-drawing "─" (3 bytes) complete.
-        let line = "─".as_bytes();
-        assert_eq!(valid_utf8_prefix_len(line), 3);
-    }
-
-    #[test]
-    fn valid_utf8_prefix_stops_before_split_multibyte() {
-        assert_eq!(valid_utf8_prefix_len(&[0xC3]), 0);
-
-        assert_eq!(valid_utf8_prefix_len(&[b'a', 0xC3]), 1);
-
-        let grin = "😀".as_bytes();
-        assert_eq!(valid_utf8_prefix_len(&grin[..2]), 0);
-    }
-
-    #[test]
     fn deque_tail_copies_across_the_ring_seam() {
         // push_front on a ring that starts at slot 0 wraps it, so the bytes sit in two slices.
         let mut data: VecDeque<u8> = VecDeque::new();
@@ -2661,17 +2547,5 @@ mod tests {
             Some(stale),
             PTY_ACTIVITY_EMIT_INTERVAL_MS
         ));
-    }
-
-    #[test]
-    fn valid_utf8_prefix_carry_reassembles_split_char() {
-        let full = "xé".as_bytes(); // [b'x', 0xC3, 0xA9]
-        let first = &full[..2]; // "x" + 0xC3
-        let valid = valid_utf8_prefix_len(first);
-        assert_eq!(valid, 1);
-
-        let mut carry = first[valid..].to_vec();
-        carry.extend_from_slice(&full[2..]); // + 0xA9
-        assert_eq!(valid_utf8_prefix_len(&carry), carry.len());
     }
 }

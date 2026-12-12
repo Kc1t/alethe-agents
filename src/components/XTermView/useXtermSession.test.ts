@@ -21,6 +21,7 @@ import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import type { AgentHookPayload } from '../../stores/agentCanvasStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
+import { HIDDEN_PANE_RELEASE_MS } from './hiddenPaneRelease'
 import { useXtermSession } from './useXtermSession'
 
 const hooks = vi.hoisted(() => new Set<(event: { payload: AgentHookPayload }) => void>())
@@ -436,6 +437,23 @@ describe('pane visibility', () => {
     expect(tauri.attachPty).not.toHaveBeenCalled()
   })
 
+  it('drops a pane hidden for minutes and rebuilds it from the replay when shown', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const view = await hiddenLivePane()
+      // The backend has no backlog to hand back, so only a rebuild can fill the screen.
+      vi.mocked(tauri.resumePtyOutput).mockResolvedValueOnce('')
+      vi.mocked(tauri.attachPty).mockResolvedValueOnce('rebuilt history')
+      act(() => vi.advanceTimersByTime(HIDDEN_PANE_RELEASE_MS))
+      pane.visible = true
+      view.rerender()
+      await waitFor(() => expect(pane.written.join('')).toContain('rebuilt history'))
+      expect(tauri.resumePtyOutput).toHaveBeenCalledWith('pty-0')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('restores the reading position after replay and live output have both been parsed', async () => {
     useTerminalsStore.getState().registerPty('pty-0')
     const input = params()
@@ -575,6 +593,34 @@ describe('fullscreen terminal lifecycle', () => {
 
     await waitFor(() => expect(terminal.writes.join('')).toContain('\x1b[?1049l\x1b[?1000l'))
   })
+
+  it.each([
+    [1_000, true],
+    [20_000, false],
+  ])(
+    'treats a Codex resume conflict %i ms after the first output as busy: %s',
+    async (delay, opensFresh) => {
+      const data = new Map<string, (chunk: string) => void>()
+      vi.mocked(tauri.listenPtyData).mockImplementation(async (id, handler) => {
+        data.set(id, handler as (chunk: string) => void)
+        return () => {}
+      })
+      vi.mocked(tauri.snapshotCodexSessions).mockResolvedValueOnce([{ id: 'bananas' }] as never)
+      const input = { ...params(), command: 'codex' }
+      renderHook(() => useXtermSession(input))
+      await waitFor(() => expect(data.has('pty-0') && input.usedResumeRef.current).toBe(true))
+      const start = Date.now()
+      const now = vi.spyOn(Date, 'now').mockReturnValue(start)
+      try {
+        act(() => data.get('pty-0')?.('codex booting'))
+        now.mockReturnValue(start + delay)
+        act(() => data.get('pty-0')?.('thread/resume failed'))
+        expect(input.forceFreshRef.current).toBe(opensFresh)
+      } finally {
+        now.mockRestore()
+      }
+    },
+  )
 
   it('frees a pane whose fullscreen modes were still queued when the session exited', async () => {
     const data = new Map<string, (chunk: string) => void>()

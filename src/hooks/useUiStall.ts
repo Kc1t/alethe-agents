@@ -1,7 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { busiestTerminalOutput } from '../components/XTermView/terminalOutputScheduler'
-import { createUiStallMonitor, UI_STALL_SHOW_MS, type UiStall } from '../lib/responsiveness/uiStallMonitor'
+import {
+  createUiStallMonitor,
+  UI_STALL_SHOW_MS,
+  type UiStall,
+} from '../lib/responsiveness/uiStallMonitor'
 import { recordAppEvent } from '../lib/tauri'
 
 /** Stalls are written to the app log at most this often, so a slow hour does not flood it. */
