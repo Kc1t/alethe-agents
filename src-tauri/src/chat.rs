@@ -1,3 +1,5 @@
+use crate::chat_history::read_history;
+use serde::de::IgnoredAny;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
@@ -691,7 +693,7 @@ fn store_path(app: &AppHandle) -> Result<PathBuf, String> {
 pub fn chat_store_load(app: AppHandle) -> Result<Option<String>, String> {
     let path = store_path(&app)?;
     match fs::read_to_string(&path) {
-        Ok(contents) if serde_json::from_str::<Value>(&contents).is_ok() => Ok(Some(contents)),
+        Ok(contents) if serde_json::from_str::<IgnoredAny>(&contents).is_ok() => Ok(Some(contents)),
         Ok(_) => {
             // Set the unreadable file aside so the next save cannot erase the history in it
             let stamp = std::time::SystemTime::now()
@@ -709,7 +711,7 @@ pub fn chat_store_load(app: AppHandle) -> Result<Option<String>, String> {
 
 #[tauri::command(async)]
 pub fn chat_store_save(app: AppHandle, contents: String) -> Result<(), String> {
-    serde_json::from_str::<Value>(&contents).map_err(|error| error.to_string())?;
+    serde_json::from_str::<IgnoredAny>(&contents).map_err(|error| error.to_string())?;
     let path = store_path(&app)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error| error.to_string())?;
@@ -717,27 +719,6 @@ pub fn chat_store_save(app: AppHandle, contents: String) -> Result<(), String> {
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, contents).map_err(|error| error.to_string())?;
     fs::rename(&tmp, &path).map_err(|error| error.to_string())
-}
-
-const HISTORY_LINE_LIMIT: usize = 4000;
-
-fn read_history(path: &Path) -> Result<Vec<Value>, String> {
-    let file = fs::File::open(path).map_err(|error| error.to_string())?;
-    let mut lines: Vec<Value> = BufReader::new(file)
-        .lines()
-        .map_while(Result::ok)
-        .filter_map(|line| serde_json::from_str::<Value>(&line).ok())
-        .filter(|entry| {
-            matches!(
-                entry.get("type").and_then(Value::as_str),
-                Some("user" | "assistant")
-            ) && entry.get("isSidechain").and_then(Value::as_bool) != Some(true)
-        })
-        .collect();
-    if lines.len() > HISTORY_LINE_LIMIT {
-        lines.drain(..lines.len() - HISTORY_LINE_LIMIT);
-    }
-    Ok(lines)
 }
 
 #[tauri::command]

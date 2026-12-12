@@ -149,6 +149,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Opening a long Claude session in the chat no longer loads the whole transcript into memory first:
+  only the newest 4000 messages, the ones the chat shows, are kept while reading. Saving and loading
+  the chat history checks the file without building a second full copy of it in memory, and a
+  hidden terminal that printed more than 1 MB gives that buffer back instead of holding it.
 - Each terminal keeps less of its output in memory: 1 MB of recent output instead of up to 8 MB
   (the 4 MB ring grew to twice its size once full), so 20 open terminals hold about 140 MB less.
   Panes and remote viewers still replay the same last 512 KB, and the full history stays on disk.

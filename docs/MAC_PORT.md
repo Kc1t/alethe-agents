@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(chat): read session history and check the chat store without a full copy in memory
+  - Files: `src-tauri/src/chat_history.rs`, `src-tauri/src/chat.rs`, `src-tauri/src/pty.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · perf(pty): keep 1 MB of each terminal's output in memory instead of up to 8 MB
   - Files: `src-tauri/src/pty_scrollback.rs`, `src-tauri/src/pty.rs`, `src-tauri/src/remote/pty_bridge.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · perf(session-watcher): seed known Codex rollouts from recent day folders only

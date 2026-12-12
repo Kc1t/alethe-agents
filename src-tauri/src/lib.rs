@@ -13,6 +13,7 @@ mod browser_pane;
 mod browser_session;
 mod cdp;
 mod chat;
+mod chat_history;
 mod child_env;
 mod claude_sessions;
 mod claude_usage;

@@ -218,7 +218,7 @@ impl HiddenOutput {
             return;
         }
         if self.text.len() + text.len() > HIDDEN_OUTPUT_CAP {
-            self.text.clear();
+            self.text = String::new();
             self.complete = false;
             return;
         }
@@ -239,7 +239,7 @@ fn set_output_visible(
     }
     let was = visible.swap(next, Ordering::SeqCst);
     if was != next {
-        hidden.text.clear();
+        hidden.text = String::new();
         hidden.complete = !next;
     }
     Some(was)
