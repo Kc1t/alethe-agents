@@ -61,6 +61,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- While a dialog is open, app shortcuts such as Ctrl+T and Ctrl+P no longer replace it and lose what
+  you had entered; only Esc and zoom work. Shift+Tab moves focus backwards again in dialogs, menus
+  and the sidebar instead of jumping to the next terminal; cycling terminals is Ctrl+PageUp and
+  Ctrl+PageDown.
 - A double Ctrl+C in a shell or in Claude Code no longer force-kills the terminal and wipes its
   session. The second press shows a dim hint, "Press Ctrl+C again to force-stop this terminal", and
   only a third press within 2 seconds of the first kills the process.

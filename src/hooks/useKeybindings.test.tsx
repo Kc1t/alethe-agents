@@ -265,3 +265,63 @@ describe('shortcuts shared with terminal programs', () => {
     expect(useUiStore.getState().openModal).toBe('newProject')
   })
 })
+
+describe('while a dialog is open', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('does not replace the open modal with another one', () => {
+    workspaceWithTerminal()
+    useUiStore.getState().openModal_('preferences')
+    renderHook(() => useKeybindings())
+    const event = new KeyboardEvent('keydown', {
+      key: 't',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    document.body.dispatchEvent(event)
+    expect(useUiStore.getState().openModal).toBe('preferences')
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('leaves shortcuts typed inside dialog content alone', () => {
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    const button = document.createElement('button')
+    dialog.append(button)
+    document.body.append(dialog)
+    renderHook(() => useKeybindings())
+    fireEvent.keyDown(button, { key: 'p', ctrlKey: true })
+    expect(useUiStore.getState().openModal).toBeNull()
+  })
+})
+
+describe('terminal cycling', () => {
+  it('leaves plain Shift+Tab to the focused control', () => {
+    workspaceWithTerminal()
+    renderHook(() => useKeybindings())
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    document.body.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('moves to the next terminal on Ctrl+PageDown', () => {
+    const project = store().createProject({ name: 'App' })
+    const ids = ['One', 'Two'].map((name) => {
+      const terminal = shellTerminal(project.id, name)
+      store().addTerminalToWorkspace(project.id, terminal.id)
+      return terminal.id
+    })
+    useUiStore.getState().setActiveTerminal(project.id, ids[0])
+    renderHook(() => useKeybindings())
+    fireEvent.keyDown(document.body, { key: 'PageDown', ctrlKey: true })
+    expect(useUiStore.getState().activeTerminal?.terminalId).toBe(ids[1])
+  })
+})

@@ -108,6 +108,8 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
   the exceptions. While you type in a terminal, plain `Ctrl+B`, `Ctrl+N`, `Ctrl+T`, `Ctrl+P` and
   `Ctrl+W` go to the program running in it (readline, Claude Code); add `Shift` to run the app
   action from anywhere. A key the app handles is never also sent to the terminal.
+  While a dialog is open, only `Esc` and zoom work globally, so a shortcut never replaces it and
+  `Tab` / `Shift+Tab` move through its controls.
 
   | Shortcut | Action |
   | --- | --- |
@@ -123,7 +125,7 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
   | `Ctrl+Shift+H` | Toggle between Home and the workspace |
   | `Ctrl+1` … `Ctrl+9` | Jump to the Nth project in sidebar order |
   | `Alt+Left` / `Alt+Right` | Navigate persistent workspace history |
-  | `Shift+Tab` | Focus the next terminal in the current group/project |
+  | `Ctrl+PageUp` / `Ctrl+PageDown` | Focus the previous / next terminal in the current group/project |
   | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Cycle project tabs without reordering them |
   | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | UI zoom in, out, reset (numpad variants included) |
   | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy the selection / paste, in a terminal (`Ctrl+Shift+C` never interrupts) |

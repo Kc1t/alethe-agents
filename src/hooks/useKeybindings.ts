@@ -5,7 +5,7 @@ import { focusEmphasisApplies } from '../lib/focusEmphasis'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
 import { matchesSharedShortcut, TERMINAL_SHARED_SHORTCUT_KEYS } from '../lib/keyboard/appShortcuts'
-import { dropdownMenuOpen, isInsideTerminal } from '../lib/keyboard/focusTargets'
+import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
@@ -60,6 +60,13 @@ export function useKeybindings() {
           const direction = isZoomInKey(e) ? 1 : -1
           projects.setUiZoom(current + direction * UI_ZOOM_LIMITS.step)
         }
+        return
+      }
+
+      // While a dialog is open only Escape (and zoom, above) is global: shortcuts would replace
+      // the dialog and lose its state, and Tab belongs to its own controls.
+      if (useUiStore.getState().openModal || isInsideModal(e.target)) {
+        if (ctrl && e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) e.preventDefault()
         return
       }
 
@@ -238,14 +245,14 @@ export function useKeybindings() {
         return
       }
 
+      // Ctrl+PageUp / Ctrl+PageDown cycle terminals. Plain Shift+Tab used to as well, which broke
+      // reverse Tab in menus and the sidebar; it is left to the browser now.
       const cycleTerminalDirection =
         ctrl && !e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')
           ? e.key === 'PageUp'
             ? -1
             : 1
-          : !ctrl && e.shiftKey && !e.altKey && e.key === 'Tab'
-            ? 1
-            : 0
+          : 0
       if (cycleTerminalDirection !== 0) {
         e.preventDefault()
         const projects = useProjectsStore.getState()

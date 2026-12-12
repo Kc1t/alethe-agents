@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(keys): keep global shortcuts out of open dialogs and give Shift+Tab back
+  - Files: `src/hooks/useKeybindings.ts`, `src/lib/keyboard/focusTargets.ts`
 - `pending` · `ui` · fix(terminals): force-stop a terminal only on a third Ctrl+C
   - Files: `src/components/XTermView/ctrlCEscalation.ts`, `src/components/XTermView/terminalKeyHandler.ts`
 - `pending` · `ui` · fix(keys): leave Ctrl+B/N/T/P/W to the program in a focused terminal
