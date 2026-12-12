@@ -542,8 +542,8 @@ pub async fn spawn_pty(
         let thread_hidden_output = Arc::clone(&hidden_output);
         let remote_pty_id = id.clone();
 
-        // Output is batched: one IPC event and one scrollback push per batch.
-        let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(1024);
+        // Batched output; at most 64 reads (2 MB) wait here before the reader blocks on the pty.
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(64);
         let watch_child_exit = wsl_target.is_some();
         let child_gone = Arc::new(tokio::sync::Notify::new());
         if watch_child_exit {

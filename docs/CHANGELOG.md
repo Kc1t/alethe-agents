@@ -16,6 +16,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   them, instead of for as long as they stay among the two most recent. After that they work like any
   older hidden tab: their output waits, their terminal memory is freed 5 minutes later, and coming
   back redraws them from the saved output.
+- A terminal printing faster than Alethe can show holds at most about 2 MB of unread output before
+  the program waits, instead of up to 32 MB.
 
 ## [1.7.8] — 2026-12-12
 
