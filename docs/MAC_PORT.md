@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view React code; nothing to port) · `ui` · perf(chat): render a streaming reply's markdown about ten times a second
+  - Files: `src/components/ChatView/ChatMarkdown.tsx`, `src/hooks/useThrottledValue.ts`
 - `skip` (web view terminal code; nothing to port) · `ui` · perf(terminals): fit the terminal once the divider is released
   - Files: `src/components/XTermView/useXtermSession.ts`
 - `pending` · `backend` · feat(window): reopen the main window where it was left

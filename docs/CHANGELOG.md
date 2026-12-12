@@ -49,6 +49,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   ignored.
 - Dragging a divider next to a terminal no longer reflows the terminal each time the drag pauses; it
   fits once, when you let go.
+- A streaming chat reply re-renders its markdown about ten times a second instead of on every token,
+  and always ends on the full text.
 
 ## [1.7.8] — 2026-12-12
 
