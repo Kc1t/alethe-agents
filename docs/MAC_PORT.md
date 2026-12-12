@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(crash): offer to resume the agents that were working when Alethe crashed
+  - Files: `src/lib/crashResume/workingAgents.ts`, `src/lib/crashResume/resumeAgents.ts`, `src/components/CrashResumeModal/index.tsx`
 - `skip` (Linux only; the Mac app ends its own process trees) · `platform` · perf(process-tree): end processes with kill(2) on Linux instead of spawning kill
   - Files: `src-tauri/src/process_tree.rs`
 - `pending` · `backend` · perf(process-tree): write the PTY roots registry once per burst of changes

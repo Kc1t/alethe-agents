@@ -2584,6 +2584,21 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'crash.uncleanBody': '最后一次读取前死亡：{total} MB · {procs} 个进程 · {time}',
   'crash.uncleanBodyWithOrphans':
     '死亡前的最后一次读取：{total} MB · {procs} 个进程 · {time}。清理了 {orphans} 个剩余的孤立进程。',
+  'crash.resumeAgentsTitle': '恢复被中断的智能体',
+  'crash.resumeStatusFailed': '失败',
+  'crash.resumeStatusSent': '已通知',
+  'crash.resumeStatusSending': '发送中',
+  'crash.resumeStatusQueued': '排队中',
+  'crash.resumeAgentsRunning': '正在恢复智能体：已完成 {done}/{total}。',
+  'crash.resumeAgentsIntro':
+    'Alethe 在这些智能体工作时关闭了。恢复会逐个向它们发送下面的消息：Alethe 打开智能体，等待其对话加载完成后再发送。每个智能体需要几秒钟。',
+  'crash.resumeAgentsAction': '恢复 {count} 个智能体',
+  'crash.resumeAgentsDismiss': '暂不',
+  'crash.resumeAgentsMessage': 'Alethe 在你工作时意外关闭。请从中断的地方继续任务。',
+  'crash.resumeAgentsDoneTitle': '智能体已恢复',
+  'crash.resumeAgentsDoneBody': '已向 {sent} 个智能体发送恢复消息。',
+  'crash.resumeAgentsPartialBody':
+    '已向 {total} 个智能体中的 {sent} 个发送恢复消息。请手动打开其余的智能体继续。',
   /* ---- app update ---- */
   'update.chipLabel': '有更新可用',
   'update.chipTitle': '版本 {version} 可用 — 点击更新',

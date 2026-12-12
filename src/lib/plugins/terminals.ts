@@ -10,6 +10,7 @@ import { computeVisibleFocusedPtyIds } from '../ptyVisibility'
 import { inSidebarOrder } from '../sidebarOrder'
 import { lastPtySize, listenPtyData, listenPtyExit, writePty } from '../tauri'
 import { isShellAgentType, type Project, type SubTab, type Terminal } from '../types'
+import { focusAgentTab } from '../workspace/focusAgentTab'
 import type {
   Disposable,
   PluginTerminals,
@@ -145,17 +146,6 @@ function signature(sessions: TerminalSession[]): string {
   return JSON.stringify(sessions)
 }
 
-function focusSession({ project, terminal, tab }: Located) {
-  const projects = useProjectsStore.getState()
-  projects.setActiveProjectOnly(project.id)
-  projects.focusWorkspaceTerminal(project.id, terminal.id)
-  projects.setActiveTab(project.id, terminal.id, tab.id)
-  const ui = useUiStore.getState()
-  ui.setActiveView('workspace')
-  ui.setActiveTerminal(project.id, terminal.id)
-  ui.requestPaneFocus(terminal.id)
-}
-
 export function createPluginTerminals(
   require: (capability: string) => void,
   subscriptions: Disposable[],
@@ -275,7 +265,11 @@ export function createPluginTerminals(
     focus: async (sessionId) => {
       require('terminal.write')
       const located = locateSession(sessionId)
-      focusSession(located)
+      focusAgentTab({
+        projectId: located.project.id,
+        terminalId: located.terminal.id,
+        tabId: located.tab.id,
+      })
       if (!(await waitForAgentInput(located.ptyId))) throw submitError('not_mounted')
       useUiStore.getState().requestPaneFocus(located.terminal.id)
     },

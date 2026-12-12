@@ -2961,6 +2961,22 @@ export const ptBR: Record<MessageKey, string> = {
   'crash.uncleanBody': 'Última leitura antes de cair: {total} MB · {procs} processos · {time}',
   'crash.uncleanBodyWithOrphans':
     'Última leitura antes de cair: {total} MB · {procs} processos · {time}. Limpamos {orphans} processo(s) órfão(s) que ficaram rodando.',
+  'crash.resumeAgentsTitle': 'Retomar agentes interrompidos',
+  'crash.resumeStatusFailed': 'Falhou',
+  'crash.resumeStatusSent': 'Avisado',
+  'crash.resumeStatusSending': 'Enviando',
+  'crash.resumeStatusQueued': 'Na fila',
+  'crash.resumeAgentsRunning': 'Retomando agentes: {done} de {total} concluídos.',
+  'crash.resumeAgentsIntro':
+    'O Alethe fechou enquanto estes agentes trabalhavam. Retomar envia a mensagem abaixo para cada um, um de cada vez: o Alethe abre o agente, espera a conversa carregar e envia. Leva alguns segundos por agente.',
+  'crash.resumeAgentsAction': 'Retomar {count} agente(s)',
+  'crash.resumeAgentsDismiss': 'Agora não',
+  'crash.resumeAgentsMessage':
+    'O Alethe fechou de repente enquanto você trabalhava. Continue a tarefa de onde parou.',
+  'crash.resumeAgentsDoneTitle': 'Agentes retomados',
+  'crash.resumeAgentsDoneBody': 'Mensagem de retomada enviada a {sent} agente(s).',
+  'crash.resumeAgentsPartialBody':
+    'Mensagem de retomada enviada a {sent} de {total} agentes. Abra os outros para continuar manualmente.',
 
   /* ---- app update ---- */
   'update.chipLabel': 'Atualização disponível',

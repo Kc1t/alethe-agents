@@ -8,6 +8,7 @@ import homeBackground from './assets/home-bg-right.png'
 import { AgentSandbox } from './components/AgentSandbox'
 import { ContributedModals } from './components/ContributedModals'
 import { ContributedOverlays } from './components/ContributedOverlays'
+import { CrashResumeModal } from './components/CrashResumeModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
 import { GsdSyncActivityView } from './components/GsdSyncActivityView'
@@ -50,6 +51,7 @@ import { useCliOpenRequests } from './hooks/useCliOpenRequests'
 import { useCloseConfirmation } from './hooks/useCloseConfirmation'
 import { useCloudSync } from './hooks/useCloudSync'
 import { useCodexSessionBridge } from './hooks/useCodexSessionBridge'
+import { useCrashRecovery } from './hooks/useCrashRecovery'
 import { useDiscordPresence } from './hooks/useDiscordPresence'
 import { useKeybindings } from './hooks/useKeybindings'
 import { useOpenRouterUsage } from './hooks/useOpenRouterUsage'
@@ -64,20 +66,17 @@ import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
 import { rememberBootAppearance } from './lib/bootAppearance'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
-import { intlLocale, translate, useT } from './lib/i18n'
+import { intlLocale, useT } from './lib/i18n'
 import { applyLegacyPluginMigrations } from './lib/plugins'
 import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebarPanelState'
 import { setMaxConcurrentSpawns } from './lib/spawnQueue'
 import { setWindowOpacity, setWslIntegrationEnabled } from './lib/tauri'
-import {
-  getLastCrashReport,
-  orchestratorDefaultRuleSets,
-  orchestratorSetRuleSets,
-} from './lib/tauri'
+import { orchestratorDefaultRuleSets, orchestratorSetRuleSets } from './lib/tauri'
 import { loadThemeIconBytes } from './lib/themeIcons'
 import { useAppliedTheme } from './lib/themes'
 import { checkForUpdate } from './lib/updater'
 import { useSidebarViews } from './lib/viewPlacement'
+import { CRASH_RESUME_MODAL } from './stores/crashResumeStore'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
@@ -166,7 +165,7 @@ function LoadingScreen({ reducedMotion = false }: { reducedMotion?: boolean }) {
         <div className={styles.loadingWordmark}>Alethe</div>
         <div className={styles.loadingConsole}>
           <span className={styles.loadingPrompt} aria-hidden="true">
-            ›
+            â€º
           </span>
           <span>{t('loading.initializing')}</span>
           <span className={styles.loadingCursor} aria-hidden="true" />
@@ -320,7 +319,7 @@ export default function App() {
   }, [hydrated, windowOpacity])
 
   // Dragging a separator until the sidebar collapses gives it `pointer-events: none`, so
-  // its own pointerup never fires and the flag would stay on for the rest of the session —
+  // its own pointerup never fires and the flag would stay on for the rest of the session â€”
   // after which any reflow that momentarily reports 0px is persisted as "user closed it".
   useEffect(() => {
     const clearResizeFlags = () => {
@@ -353,7 +352,7 @@ export default function App() {
 
   // A collapsible panel auto-collapses whenever the group squeezes it below `minSize`,
   // which is what a minimize or a narrow window does to both sidebars at once. Nothing
-  // brought them back, because the effects below only run when the preference changes —
+  // brought them back, because the effects below only run when the preference changes â€”
   // so the panels stayed shut while the stored preference still said "visible".
   useEffect(() => {
     if (!hydrated) return
@@ -477,7 +476,7 @@ export default function App() {
   const storedRuleSets = useProjectsStore((state) => state.preferences.workerRuleSets)
   const rulesPublishTokenRef = useRef(0)
 
-  // The core composes the block at delegation time, so it needs the person's list — and a fresh one
+  // The core composes the block at delegation time, so it needs the person's list â€” and a fresh one
   // whenever they edit it, not only at startup. Two quick edits can otherwise resolve out of order
   // over IPC, so a monotonic token makes the last one win instead of whichever lands last.
   useEffect(() => {
@@ -496,27 +495,7 @@ export default function App() {
     )
   }, [hydrated, storedRuleSets])
 
-  useEffect(() => {
-    if (!hydrated) return
-    void getLastCrashReport()
-      .then((report) => {
-        if (!report) return
-        const { session, orphans_reaped: orphansReaped } = report
-        const lang = useProjectsStore.getState().preferences.language
-        const when = new Date(session.last_heartbeat_ms || session.started_at_ms)
-        const bodyKey = orphansReaped > 0 ? 'crash.uncleanBodyWithOrphans' : 'crash.uncleanBody'
-        useUiStore.getState().pushToast({
-          title: translate(lang, 'crash.uncleanTitle'),
-          body: translate(lang, bodyKey, {
-            total: Math.round(session.total_mb),
-            procs: session.process_count,
-            time: when.toLocaleTimeString(intlLocale(lang)),
-            orphans: orphansReaped,
-          }),
-        })
-      })
-      .catch(() => {})
-  }, [hydrated])
+  useCrashRecovery(hydrated)
 
   if (!hydrated) {
     // Persisted preferences are not known yet, so keep startup decorative motion static.
@@ -755,6 +734,7 @@ export default function App() {
         ) : null}
         {openModal === 'recentChats' ? <RecentChatsModal /> : null}
         {openModal === 'handoff' ? <HandoffModal /> : null}
+        {openModal === CRASH_RESUME_MODAL ? <CrashResumeModal /> : null}
         <McpManagerModal />
         <ContributedModals />
         <McpIntroModal />
