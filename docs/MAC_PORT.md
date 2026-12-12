@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view CSS and canvas timing; nothing to port) · `ui` · perf(ui): cheaper spinners, stepped edge animations and a Home effect that pauses on blur
+  - Files: `src/components/ui/DotmCircular2.module.css`, `src/components/OrchestratorPane/OrchestratorPane.module.css`, `src/components/ui/ascii-effect.tsx`
 - `pending` · `ui` · perf(git): read git status with one process and poll slower while unfocused
   - Files: `src-tauri/src/git_status_branch.rs`, `src/hooks/useGitStatusPolling.ts`, `src/plugins/git-control/GitControl.tsx`
 - `skip` (Tauri event throttle; the Mac app reads PTY output natively) · `backend` · perf(pty): report hidden terminal output once a second with a 4 KB tail

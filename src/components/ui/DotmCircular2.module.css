@@ -25,11 +25,13 @@
   animation-delay: calc(var(--ring-order) * -0.05s / var(--dot-speed));
 }
 
-.bloom {
+/* Filters sit on each dot, not the slot: a filter on the slot is redrawn every step of the
+   dots' animation, while a dot's own filter is drawn once and the compositor animates it. */
+.bloom .dot {
   filter: drop-shadow(0 0 2px var(--dot-color));
 }
 
-.muted {
+.muted .dot {
   filter: saturate(0.45);
 }
 

@@ -428,7 +428,7 @@
   stroke: var(--status-working);
   stroke-width: 1.6;
   stroke-dasharray: 7 5;
-  animation: edge-flow 600ms linear infinite;
+  animation: edge-flow 600ms steps(6) infinite;
 }
 
 .edge[data-lane='failed'] {

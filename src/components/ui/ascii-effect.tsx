@@ -165,6 +165,7 @@ export function AsciiEffect({
       !isMotionReduced() &&
       variant !== 'image' &&
       document.visibilityState !== 'hidden' &&
+      document.hasFocus() &&
       isIntersecting
 
     const refreshColors = () => {
@@ -414,6 +415,9 @@ export function AsciiEffect({
       attributeFilter: ['data-theme'],
     })
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    // A window behind another app stays "visible" on Windows: hold the last frame until focus.
+    window.addEventListener('focus', handleVisibilityChange)
+    window.addEventListener('blur', handleVisibilityChange)
     motionQuery.addEventListener('change', handleMotionChange)
 
     return () => {
@@ -422,6 +426,8 @@ export function AsciiEffect({
       intersectionObserver?.disconnect()
       themeObserver.disconnect()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleVisibilityChange)
+      window.removeEventListener('blur', handleVisibilityChange)
       motionQuery.removeEventListener('change', handleMotionChange)
       image.onload = null
       pointerState.active = false

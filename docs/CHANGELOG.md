@@ -149,6 +149,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Busy-agent spinners, orchestrator edges and the Home background cost less to animate: spinner glows no longer redraw each step, dashed edges move in small steps instead of every frame, and the Home effect holds still while another app has focus.
 - Reading git status spawns one git process instead of four, and the git panel and file explorer poll every 15 s instead of every 3 s while another app has focus.
 - Hidden terminals report their output to the window once a second instead of every 450 ms, with a 4 KB tail instead of 8 KB, so many busy background agents queue fewer scripts on the Windows UI thread.
 - Claude agents no longer wait on the window after each tool call: Alethe now answers a tool hook

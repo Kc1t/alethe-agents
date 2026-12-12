@@ -11,6 +11,7 @@ describe('AsciiEffect scheduling', () => {
   let motionMatches: boolean
   let motionListener: ((event: MediaQueryListEvent) => void) | null
   let visibility: DocumentVisibilityState
+  let focused: boolean
   let rectWidth: number
   let resizeCallback: ResizeObserverCallback | null
   let intersectionCallback: IntersectionObserverCallback | null
@@ -31,6 +32,7 @@ describe('AsciiEffect scheduling', () => {
     motionMatches = false
     motionListener = null
     visibility = 'visible'
+    focused = true
     rectWidth = 120
     resizeCallback = null
     intersectionCallback = null
@@ -39,6 +41,7 @@ describe('AsciiEffect scheduling', () => {
       configurable: true,
       get: () => visibility,
     })
+    vi.spyOn(document, 'hasFocus').mockImplementation(() => focused)
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
       () =>
         ({
@@ -227,6 +230,19 @@ describe('AsciiEffect scheduling', () => {
 
     visibility = 'visible'
     document.dispatchEvent(new Event('visibilitychange'))
+    expect(frameCallbacks.size).toBe(1)
+  })
+
+  it('holds the last frame while another app has focus', () => {
+    render(<AsciiEffect imageSrc="background.png" variant="flow" />)
+    expect(frameCallbacks.size).toBe(1)
+
+    focused = false
+    window.dispatchEvent(new Event('blur'))
+    expect(frameCallbacks.size).toBe(0)
+
+    focused = true
+    window.dispatchEvent(new Event('focus'))
     expect(frameCallbacks.size).toBe(1)
   })
 
