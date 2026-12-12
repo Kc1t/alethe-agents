@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web terminal view only; the Mac app draws its own terminal) · `ui` · perf(terminals): keep retrying WebGL after lost contexts and on window focus
+  - Files: `src/components/XTermView/terminalWebgl.ts`
 - `skip` (Tauri main-thread scheduling; the Mac app has its own threading) · `backend` · perf(ipc): run agent setup, clipboard reads and other slow commands off the main thread
   - Files: `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/ai_memory.rs`, `src-tauri/src/orchestrator.rs`, `src-tauri/src/orchestrator_setup.rs`, `src-tauri/src/diagnostics.rs`, `src-tauri/src/logging.rs` and 9 more
 - `pending` · `ui` · perf(terminals): drop hidden panes' buffers at once when memory runs low

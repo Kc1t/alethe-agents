@@ -7,8 +7,15 @@ export const MAX_WEBGL_TERMINALS = 8
  * nothing, where releasing at once would rebuild the shaders and the glyph atlas.
  */
 export const WEBGL_RELEASE_DELAY_MS = 3000
-/** A lost context is tried again once, after this, before the terminal stays on the DOM renderer. */
-export const WEBGL_RETRY_AFTER_LOSS_MS = 1000
+/**
+ * Waits before each new try after a lost context. WebView2 drops every context at once when the
+ * display sleeps, the session locks or the GPU driver resets, so one retry is not enough.
+ */
+export const WEBGL_RETRY_DELAYS_MS = [1000, 5000, 30_000] as const
+/** A context that lived this long starts the retry schedule over when it is lost. */
+export const WEBGL_STABLE_AFTER_MS = 30_000
+/** Load failures (WebGL missing, not a lost context) after which a terminal stops trying. */
+export const WEBGL_MAX_LOAD_FAILURES = 3
 
 export type TerminalWebglRenderer = {
   setActive: (active: boolean) => void
@@ -21,6 +28,9 @@ type Slot = {
 }
 
 let activeWebglTerminals = 0
+/** Terminals that gave up on WebGL; each entry clears its failure and asks for a slot again. */
+const failedRenderers = new Set<() => void>()
+let reviveListenersInstalled = false
 /** On-screen terminals that found every slot taken, in the order they asked. */
 const waiting = new Set<Slot>()
 /** Off-screen terminals still holding a context until their release delay runs out. */
@@ -32,6 +42,23 @@ export function activeWebglTerminalCount() {
 
 export function waitingWebglTerminalCount() {
   return waiting.size
+}
+
+/**
+ * Gives terminals that fell back to the DOM renderer another try at WebGL. Runs when the window
+ * gets focus or becomes visible again, which is when a GPU that dropped its contexts is back.
+ */
+export function retryFailedWebglRenderers(): void {
+  for (const revive of [...failedRenderers]) revive()
+}
+
+function installReviveListeners(): void {
+  if (reviveListenersInstalled || typeof window === 'undefined') return
+  reviveListenersInstalled = true
+  window.addEventListener('focus', retryFailedWebglRenderers)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') retryFailedWebglRenderers()
+  })
 }
 
 /** Hands freed slots to the terminals that waited longest. */
@@ -54,7 +81,9 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
   let active = false
   let disposed = false
   let failed = false
-  let retriedAfterLoss = false
+  let lossCount = 0
+  let loadFailures = 0
+  let attachedAt = 0
   let releaseTimer: ReturnType<typeof setTimeout> | null = null
   let retryTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -69,6 +98,21 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
     if (retryTimer === null) return
     clearTimeout(retryTimer)
     retryTimer = null
+  }
+
+  const revive = () => {
+    failedRenderers.delete(revive)
+    if (disposed) return
+    failed = false
+    lossCount = 0
+    request()
+  }
+
+  const fail = () => {
+    failed = true
+    if (loadFailures >= WEBGL_MAX_LOAD_FAILURES) return
+    failedRenderers.add(revive)
+    installReviveListeners()
   }
 
   function release() {
@@ -89,24 +133,28 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
         terminal.loadAddon(candidate)
       } catch (error) {
         candidate.dispose()
-        failed = true
+        loadFailures += 1
+        fail()
         if (import.meta.env.DEV) console.warn('[Alethe][xterm] WebGL unavailable, using DOM', error)
         return
       }
       addon = candidate
+      attachedAt = Date.now()
       activeWebglTerminals += 1
       candidate.onContextLoss(() => {
         if (addon !== candidate) return
         release()
-        if (retriedAfterLoss) {
-          failed = true
+        if (Date.now() - attachedAt >= WEBGL_STABLE_AFTER_MS) lossCount = 0
+        const delay = WEBGL_RETRY_DELAYS_MS[lossCount]
+        if (delay === undefined) {
+          fail()
           return
         }
-        retriedAfterLoss = true
+        lossCount += 1
         retryTimer = setTimeout(() => {
           retryTimer = null
           request()
-        }, WEBGL_RETRY_AFTER_LOSS_MS)
+        }, delay)
       })
     },
   }
@@ -148,6 +196,7 @@ export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRe
       disposed = true
       active = false
       waiting.delete(slot)
+      failedRenderers.delete(revive)
       clearRetryTimer()
       release()
     },

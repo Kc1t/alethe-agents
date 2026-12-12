@@ -149,6 +149,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Terminals get their fast renderer back after the PC sleeps, the screen locks or the graphics driver
+  resets. Windows drops every terminal's GPU context at once in those moments; a terminal used to
+  retry once and then stay on the much slower fallback renderer for the rest of the session. It now
+  retries after 1, 5 and 30 seconds, starts over when a context had lived a while, and tries again
+  whenever the window gets focus.
 - The window no longer freezes while a new Claude, Codex or OpenCode terminal sets up its hooks,
   MCP and AI memory configuration, while a paste reads the clipboard (images included), or while
   sync, Tailscale, plan and memory status checks read the disk or start a helper program. These

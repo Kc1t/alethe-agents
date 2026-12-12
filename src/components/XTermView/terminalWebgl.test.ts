@@ -26,10 +26,13 @@ import {
   activeWebglTerminalCount,
   createTerminalWebglRenderer,
   MAX_WEBGL_TERMINALS,
+  retryFailedWebglRenderers,
   type TerminalWebglRenderer,
   waitingWebglTerminalCount,
+  WEBGL_MAX_LOAD_FAILURES,
   WEBGL_RELEASE_DELAY_MS,
-  WEBGL_RETRY_AFTER_LOSS_MS,
+  WEBGL_RETRY_DELAYS_MS,
+  WEBGL_STABLE_AFTER_MS,
 } from './terminalWebgl'
 
 const terminalLoading = (load: () => void = () => {}) =>
@@ -95,23 +98,49 @@ describe('terminal WebGL renderer', () => {
     expect(activeWebglTerminalCount()).toBe(0)
   })
 
-  it('tries again once after the context is lost, then stays on the DOM renderer', () => {
+  it('tries again with a growing delay after lost contexts, then waits for focus', () => {
     const terminal = terminalLoading()
     const renderer = track(createTerminalWebglRenderer(terminal))
     renderer.setActive(true)
 
-    addons[0].loseContext()
-    expect(addons[0].disposed).toBe(true)
+    WEBGL_RETRY_DELAYS_MS.forEach((delay, index) => {
+      addons[index].loseContext()
+      expect(activeWebglTerminalCount()).toBe(0)
+      vi.advanceTimersByTime(delay)
+      expect(terminal.loadAddon).toHaveBeenCalledTimes(index + 2)
+      expect(activeWebglTerminalCount()).toBe(1)
+    })
+
+    addons[WEBGL_RETRY_DELAYS_MS.length].loseContext()
+    vi.advanceTimersByTime((WEBGL_RETRY_DELAYS_MS.at(-1) ?? 0) * 2)
     expect(activeWebglTerminalCount()).toBe(0)
 
-    vi.advanceTimersByTime(WEBGL_RETRY_AFTER_LOSS_MS)
-    expect(terminal.loadAddon).toHaveBeenCalledTimes(2)
+    window.dispatchEvent(new Event('focus'))
     expect(activeWebglTerminalCount()).toBe(1)
+  })
 
-    addons[1].loseContext()
-    vi.advanceTimersByTime(WEBGL_RETRY_AFTER_LOSS_MS * 5)
-    expect(terminal.loadAddon).toHaveBeenCalledTimes(2)
-    expect(activeWebglTerminalCount()).toBe(0)
+  it('starts the retry schedule over after a context that lived a while', () => {
+    const terminal = terminalLoading()
+    const renderer = track(createTerminalWebglRenderer(terminal))
+    renderer.setActive(true)
+
+    for (let round = 0; round < WEBGL_RETRY_DELAYS_MS.length + 2; round += 1) {
+      vi.advanceTimersByTime(WEBGL_STABLE_AFTER_MS)
+      addons.at(-1)?.loseContext()
+      vi.advanceTimersByTime(WEBGL_RETRY_DELAYS_MS[0])
+      expect(activeWebglTerminalCount()).toBe(1)
+    }
+  })
+
+  it('stops reviving a terminal whose WebGL keeps failing to load', () => {
+    const terminal = terminalLoading(() => {
+      throw new Error('WebGL2 not supported')
+    })
+    track(createTerminalWebglRenderer(terminal)).setActive(true)
+
+    for (let index = 0; index < WEBGL_MAX_LOAD_FAILURES + 2; index += 1) retryFailedWebglRenderers()
+
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(WEBGL_MAX_LOAD_FAILURES)
   })
 
   it('keeps terminals beyond the WebGL cap on the DOM renderer', () => {
