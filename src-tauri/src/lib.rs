@@ -816,6 +816,7 @@ pub fn run() {
                 EXIT_REQUESTED.store(true, std::sync::atomic::Ordering::SeqCst);
                 agent_events::release_all_permissions(_app_handle);
                 agent_events::cleanup_settings_files();
+                activity_stats::flush_pending();
                 pty::kill_all_sessions_background(&sessions_for_exit);
                 chat::stop_all(&_app_handle.state::<chat::ChatState>());
                 browser_session::kill_running_session(

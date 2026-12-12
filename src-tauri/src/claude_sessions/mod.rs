@@ -1,4 +1,8 @@
 use crate::provider_common::run_blocking;
+
+mod daily_counts;
+
+use daily_counts::count_messages_per_day;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -638,97 +642,6 @@ fn get_claude_activity_inner(days: usize) -> Result<Vec<ActivityDay>, String> {
     }
 
     Ok(build_activity_window(days, &counts))
-}
-
-#[derive(Deserialize)]
-struct ActivityRecord {
-    #[serde(rename = "type", default)]
-    entry_type: Option<String>,
-    #[serde(default)]
-    timestamp: Option<String>,
-}
-
-struct CachedDailyCounts {
-    len: u64,
-    modified: SystemTime,
-    counts: HashMap<String, usize>,
-}
-
-fn daily_counts_cache() -> &'static Mutex<HashMap<PathBuf, CachedDailyCounts>> {
-    static CACHE: OnceLock<Mutex<HashMap<PathBuf, CachedDailyCounts>>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-fn count_messages_per_day(path: &PathBuf, counts: &mut HashMap<String, usize>) {
-    let stamp = fs::metadata(path)
-        .ok()
-        .and_then(|metadata| Some((metadata.len(), metadata.modified().ok()?)));
-
-    if let Some((len, modified)) = stamp {
-        if let Ok(cache) = daily_counts_cache().lock() {
-            if let Some(cached) = cache.get(path) {
-                if cached.len == len && cached.modified == modified {
-                    merge_daily_counts(counts, &cached.counts);
-                    return;
-                }
-            }
-        }
-    }
-
-    let Some(file_counts) = parse_daily_counts(path) else {
-        return;
-    };
-    merge_daily_counts(counts, &file_counts);
-
-    if let Some((len, modified)) = stamp {
-        if let Ok(mut cache) = daily_counts_cache().lock() {
-            cache.insert(
-                path.clone(),
-                CachedDailyCounts {
-                    len,
-                    modified,
-                    counts: file_counts,
-                },
-            );
-        }
-    }
-}
-
-fn merge_daily_counts(counts: &mut HashMap<String, usize>, file_counts: &HashMap<String, usize>) {
-    for (date, count) in file_counts {
-        *counts.entry(date.clone()).or_insert(0) += count;
-    }
-}
-
-fn parse_daily_counts(path: &PathBuf) -> Option<HashMap<String, usize>> {
-    let file = fs::File::open(path).ok()?;
-    let reader = BufReader::new(file);
-    let mut counts = HashMap::new();
-    for line in reader.lines().map_while(Result::ok) {
-        if line.is_empty() {
-            continue;
-        }
-        let Ok(record) = serde_json::from_str::<ActivityRecord>(&line) else {
-            continue;
-        };
-        let entry_type = record.entry_type.as_deref().unwrap_or("");
-        if entry_type != "user" && entry_type != "assistant" {
-            continue;
-        }
-        let Some(timestamp) = record.timestamp.as_deref() else {
-            continue;
-        };
-        // ISO8601: "2026-05-10T14:23:45.123Z" → the first 10 chars are the UTC date
-        let Some(date) = timestamp.get(..10) else {
-            continue;
-        };
-
-        if date.as_bytes().get(4) != Some(&b'-') || date.as_bytes().get(7) != Some(&b'-') {
-            continue;
-        }
-        *counts.entry(date.to_string()).or_insert(0) += 1;
-    }
-    Some(counts)
 }
 
 #[tauri::command]

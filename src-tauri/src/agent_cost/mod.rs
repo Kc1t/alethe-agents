@@ -2,10 +2,14 @@
 
 use serde::Serialize;
 use std::collections::HashMap;
-use std::fs;
-use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
+
+mod tally;
+mod transcript_lines;
+
+use tally::TallyCache;
+use transcript_lines::{add_claude_line, add_codex_line};
 
 /// Anthropic pricing, checked against the current claude-api model table.
 struct Pricing {
@@ -18,11 +22,27 @@ struct Pricing {
 
 ///
 
+/// The database path `opencode db path` printed, kept while it still names a file: starting the
+/// CLI takes hundreds of milliseconds, and the cost HUD and the activity heatmap ask on every poll.
+/// A failed lookup is not kept, so an OpenCode installed later is still found.
+static OPENCODE_DB_FROM_CLI: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 pub(crate) fn opencode_db_path() -> Option<PathBuf> {
-    if let Some(path) = opencode_db_path_from_cli() {
+    if let Some(path) = cached_opencode_db_path_from_cli() {
         return Some(path);
     }
     opencode_db_path_fallback_guess()
+}
+
+fn cached_opencode_db_path_from_cli() -> Option<PathBuf> {
+    let mut cached = OPENCODE_DB_FROM_CLI
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if let Some(path) = cached.as_ref().filter(|path| path.is_file()) {
+        return Some(path.clone());
+    }
+    *cached = opencode_db_path_from_cli();
+    cached.clone()
 }
 
 fn opencode_db_path_from_cli() -> Option<PathBuf> {
@@ -128,149 +148,19 @@ impl ModelCost {
     }
 }
 
-const MAX_TRACKED_TRANSCRIPTS: usize = 256;
-
-#[derive(Default)]
-struct TranscriptTally<T> {
-    offset: u64,
-    totals: T,
-}
-
 type ClaudeTotals = HashMap<String, ModelCost>;
 
-static CLAUDE_TALLIES: LazyLock<Mutex<HashMap<PathBuf, TranscriptTally<ClaudeTotals>>>> =
-    LazyLock::new(Mutex::default);
-static CODEX_TALLIES: LazyLock<Mutex<HashMap<PathBuf, TranscriptTally<ModelCost>>>> =
-    LazyLock::new(Mutex::default);
-
-// Transcripts are append-only JSONL, so each poll only parses the lines written since the last one.
-fn tally_transcript<T: Default + Clone>(
-    tallies: &Mutex<HashMap<PathBuf, TranscriptTally<T>>>,
-    path: &Path,
-    apply: impl FnMut(&mut T, &str),
-) -> T {
-    let mut tally = tallies
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .remove(path)
-        .unwrap_or_default();
-    read_appended_lines(path, &mut tally, apply);
-    let totals = tally.totals.clone();
-    let mut tallies = tallies.lock().unwrap_or_else(PoisonError::into_inner);
-    if tallies.len() >= MAX_TRACKED_TRANSCRIPTS {
-        tallies.clear();
-    }
-    tallies.insert(path.to_path_buf(), tally);
-    totals
-}
-
-fn read_appended_lines<T: Default>(
-    path: &Path,
-    tally: &mut TranscriptTally<T>,
-    mut apply: impl FnMut(&mut T, &str),
-) {
-    let Ok(mut file) = fs::File::open(path) else {
-        *tally = TranscriptTally::default();
-        return;
-    };
-    let len = file.metadata().map(|meta| meta.len()).unwrap_or(0);
-    if len < tally.offset {
-        *tally = TranscriptTally::default();
-    }
-    if file.seek(SeekFrom::Start(tally.offset)).is_err() {
-        return;
-    }
-    let mut reader = BufReader::new(file);
-    let mut line = String::new();
-    loop {
-        line.clear();
-        let Ok(read) = reader.read_line(&mut line) else {
-            return;
-        };
-        if read == 0 || !line.ends_with('\n') {
-            return;
-        }
-        tally.offset += read as u64;
-        let trimmed = line.trim_end();
-        if !trimmed.is_empty() {
-            apply(&mut tally.totals, trimmed);
-        }
-    }
-}
+static CLAUDE_TALLIES: LazyLock<TallyCache<ClaudeTotals>> = LazyLock::new(TallyCache::default);
+static CODEX_TALLIES: LazyLock<TallyCache<ModelCost>> = LazyLock::new(TallyCache::default);
 
 fn parse_claude_cost(path: &Path) -> ClaudeTotals {
-    tally_transcript(&CLAUDE_TALLIES, path, add_claude_line)
-}
-
-fn add_claude_line(by_model: &mut ClaudeTotals, line: &str) {
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
-        return;
-    };
-    let Some(message) = value.get("message") else {
-        return;
-    };
-    let Some(usage) = message.get("usage") else {
-        return;
-    };
-    let model = message
-        .get("model")
-        .and_then(|v| v.as_str())
-        .unwrap_or("unknown")
-        .to_string();
-    let entry = by_model.entry(model.clone()).or_insert_with(|| ModelCost {
-        model,
-        ..Default::default()
-    });
-    let u = |k: &str| usage.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
-    entry.input += u("input_tokens");
-    entry.output += u("output_tokens");
-    entry.cache_read += u("cache_read_input_tokens");
-    // The 5m/1h breakdown comes in cache_creation; fall back to cache_creation_input_tokens as 5m.
-    let cc = usage.get("cache_creation");
-    let cc5 = cc
-        .and_then(|c| c.get("ephemeral_5m_input_tokens"))
-        .and_then(|v| v.as_u64());
-    let cc1 = cc
-        .and_then(|c| c.get("ephemeral_1h_input_tokens"))
-        .and_then(|v| v.as_u64());
-    match (cc5, cc1) {
-        (Some(a), Some(b)) => {
-            entry.cache_write_5m += a;
-            entry.cache_write_1h += b;
-        }
-        _ => {
-            entry.cache_write_5m += u("cache_creation_input_tokens");
-        }
-    }
+    CLAUDE_TALLIES.tally(path, add_claude_line)
 }
 
 fn parse_codex_cost(path: &Path) -> ModelCost {
-    let mut cost = tally_transcript(&CODEX_TALLIES, path, add_codex_line);
+    let mut cost = CODEX_TALLIES.tally(path, add_codex_line);
     cost.model = "codex".to_string();
     cost
-}
-
-fn add_codex_line(cost: &mut ModelCost, line: &str) {
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
-        return;
-    };
-    let payload = value.get("payload");
-    let is_token_count =
-        payload.and_then(|p| p.get("type")).and_then(|v| v.as_str()) == Some("token_count");
-    if !is_token_count {
-        return;
-    }
-    let Some(total) = payload
-        .and_then(|p| p.get("info"))
-        .and_then(|i| i.get("total_token_usage"))
-    else {
-        return;
-    };
-    let u = |k: &str| total.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
-
-    cost.input = u("input_tokens");
-    cost.output = u("output_tokens");
-    cost.cache_read = u("cached_input_tokens");
 }
 
 #[tauri::command]
@@ -577,6 +467,7 @@ fn get_opencode_usage_summary_inner(hours: u32) -> Result<OpenCodeUsageSummary, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn temp_transcript(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!("alethe-cost-{name}-{}.jsonl", nanoid::nanoid!(8)))

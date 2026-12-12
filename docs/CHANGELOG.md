@@ -149,6 +149,22 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Watching for new Codex sessions no longer lists and remembers every rollout Codex ever wrote at
+  startup: only the last few days of rollout folders are listed, and writes to older ones (a
+  resumed session) are ignored as before.
+- Usage time tracking reads its file once and writes it at most once a minute (and on exit), instead
+  of reading and rewriting the whole history every 30 seconds. A Cloud sync pull or backup import
+  that replaces the file is picked up, with the last minute of tracked time kept on top of it.
+- The activity heatmap opens faster after a long working day: a Claude conversation that grew since
+  the last look is read from where that look stopped instead of from its first line.
+- The token cost shown for Claude and Codex sessions takes less work to keep current: transcript
+  lines that cannot hold token counts are skipped without being parsed, opening many old transcripts
+  no longer makes the live sessions' costs be recounted from the start, and the OpenCode database
+  location is looked up once instead of starting the `opencode` command on every refresh.
+- Busy agents weigh less on the window: when a hook reports a tool result, a result larger than
+  16 KB (a whole file read or long command output) is cut down before it reaches the window instead
+  of being passed on whole, and the app's event log keeps its file open instead of reopening it for
+  every line.
 - Smoother terminals while an agent works: the pulsing "working" dot in a terminal's header no
   longer repaints the header on every animation frame, so many busy panes cost less to draw.
 - Faster startup: the Portuguese and Chinese translations load only when one of them is the app

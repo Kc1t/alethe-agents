@@ -36,6 +36,16 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(session-watcher): seed known Codex rollouts from recent day folders only
+  - Files: `src-tauri/src/session_watcher.rs`
+- `pending` · `backend` · perf(activity-stats): keep the stats in memory and write them once a minute
+  - Files: `src-tauri/src/activity_stats/store.rs`, `src-tauri/src/activity_stats/mod.rs`, `src-tauri/src/lib.rs`
+- `pending` · `backend` · perf(sessions): count heatmap messages only in what a transcript appended
+  - Files: `src-tauri/src/claude_sessions/daily_counts.rs`, `src-tauri/src/claude_sessions/mod.rs`
+- `pending` · `backend` · perf(agent-cost): skip lines without usage, evict by LRU and keep the OpenCode db path
+  - Files: `src-tauri/src/agent_cost/mod.rs`, `src-tauri/src/agent_cost/tally.rs`, `src-tauri/src/agent_cost/transcript_lines.rs`
+- `pending` · `backend` · perf(agent-events): cut oversized hook tool responses and keep the event log open
+  - Files: `src-tauri/src/agent_events/hook_payload.rs`, `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/logging.rs`
 - `skip` (CSS animation cost in the web view; nothing to port) · `ui` · perf(terminals): animate the working dot without repainting the pane header
   - Files: `src/components/TerminalPane/TerminalPane.module.css`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(i18n): load the Portuguese and Chinese catalogues only when they are the active language

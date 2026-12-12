@@ -461,7 +461,7 @@ published Agent Voice plugin.
 
 | API | Capability | Contract |
 |---|---|---|
-| `context.agents.onHook(handler)` | `agent.observe` | tracked `agent-hook` listener; replaces the internal `plannerId` with opaque `sessionId`, drops events outside live tabs, and retains hook fields such as `hook_event_name`, `session_id`, `tool_name`, `tool_input`, `permissionRequestId` |
+| `context.agents.onHook(handler)` | `agent.observe` | tracked `agent-hook` listener; replaces the internal `plannerId` with opaque `sessionId`, drops events outside live tabs, and retains hook fields such as `hook_event_name`, `session_id`, `tool_name`, `tool_input`, `permissionRequestId`; a `tool_response` over 16 KB arrives cut down to its top-level scalars (long strings shortened) with `toolResponseTruncated: true` |
 | `context.agents.transcript(sessionId, cursor?)` | `agent.observe` | Claude/Codex `agent_transcript_snapshot` for the session's cwd and known conversation id; pass `revision` back as the numeric cursor |
 | `context.agents.decidePermission(requestId, behavior, message?)` | `agent.approve` | `agent_permission_decide`: `allow`, `deny`, or `defer`; optional denial explanation; backend rejects expired/already-decided requests |
 | `context.agents.onPermissionReleased(handler)` | `agent.approve` | tracked `agent-permission://released` listener: `{ requestId, reason }` |
