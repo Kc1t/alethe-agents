@@ -54,9 +54,11 @@ export function useKeybindings() {
         return
       }
 
-      if (!ctrl && inEditable) return
-
-      if (!ctrl && !e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+      // Ctrl+Shift+R restarts the active agent. A bare R used to, which restarted it with no
+      // confirmation whenever focus sat outside a text field. The default is always prevented so
+      // the webview never turns the combination into a hard reload of the whole app.
+      if (ctrl && e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+        e.preventDefault()
         const projects = useProjectsStore.getState()
         const selected = useUiStore.getState().activeTerminal
         const project = selected
@@ -71,7 +73,6 @@ export function useKeybindings() {
         ) {
           return
         }
-        e.preventDefault()
         window.dispatchEvent(
           new CustomEvent('alethe:terminal-restart-request', {
             detail: { terminalId: selected.terminalId },
@@ -79,6 +80,8 @@ export function useKeybindings() {
         )
         return
       }
+
+      if (!ctrl && inEditable) return
 
       if (ctrl && !e.shiftKey && !e.altKey && (e.key === 'b' || e.key === 'B')) {
         e.preventDefault()

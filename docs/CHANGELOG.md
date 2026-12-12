@@ -61,6 +61,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Restarting the selected agent from the keyboard is now Ctrl+Shift+R, and works from inside the
+  terminal too. A bare R no longer restarts it (it did so with no confirmation whenever focus was
+  outside a text field), and Ctrl+Shift+R no longer reloads the whole app.
 - Deleting a chat now also deletes its scratch folder and the attachments no other chat uses, and
   attachments no chat has used for 30 days are cleared at startup, so they no longer pile up on disk.
 - A terminal whose agent CLI is missing no longer forgets the conversation it was resuming. It now

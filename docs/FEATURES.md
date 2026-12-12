@@ -122,7 +122,7 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
   | `Shift+Tab` | Focus the next terminal in the current group/project |
   | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Cycle project tabs without reordering them |
   | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | UI zoom in, out, reset (numpad variants included) |
-  | `R` | Restart the selected terminal when focus is on the UI, not inside the terminal |
+  | `Ctrl+Shift+R` | Restart the selected terminal, from the UI or from inside the terminal |
   | `Esc` | Close the open modal, or leave fullscreen |
 
 ## System Integration
