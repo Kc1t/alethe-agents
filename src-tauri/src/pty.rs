@@ -193,6 +193,17 @@ fn pty_debug_enabled() -> bool {
     std::env::var("ALETHE_PTY_DEBUG").as_deref() == Ok("1")
 }
 
+/// Window used to coalesce PTY output into one event, and the most one event carries.
+const PTY_BATCH_WINDOW: Duration = Duration::from_millis(16);
+const PTY_BATCH_MAX_BYTES: usize = 64 * 1024;
+
+/// Whether the output stream is in a burst. Only then is the batching window worth its latency: a
+/// lone chunk (a keystroke echo, a prompt) is emitted at once. A burst is more output already
+/// queued, or output arriving within one window of the previous emit.
+fn pty_stream_is_busy(more_queued: bool, since_last_emit: Option<Duration>) -> bool {
+    more_queued || since_last_emit.is_some_and(|elapsed| elapsed < PTY_BATCH_WINDOW)
+}
+
 fn activity_emit_due(last_activity_emit: Option<Instant>, interval_ms: u128) -> bool {
     match last_activity_emit {
         None => true,
@@ -645,6 +656,7 @@ pub async fn spawn_pty(
         }
 
         let mut sent_boot_nudge = false;
+        let mut last_emit: Option<Instant> = None;
 
         loop {
             let received = tokio::select! {
@@ -700,18 +712,31 @@ pub async fn spawn_pty(
             }
 
             let batch_started = Instant::now();
-            while batch.len() < 64 * 1024 {
-                let remaining =
-                    Duration::from_millis(16).saturating_sub(batch_started.elapsed());
-                if remaining.is_zero() {
-                    break;
-                }
-                match tokio::time::timeout(remaining, rx.recv()).await {
-                    Ok(Some(chunk)) => batch.extend_from_slice(&chunk),
-                    // None = channel closed; the accumulated batch is still emitted.
-                    Ok(None) => break,
-                    // The 16ms timeout elapsed.
+            // Take what is already queued without waiting. An empty or closed channel ends the
+            // drain; a closed one is seen by the next `recv`.
+            let mut more_queued = false;
+            while batch.len() < PTY_BATCH_MAX_BYTES {
+                match rx.try_recv() {
+                    Ok(chunk) => {
+                        batch.extend_from_slice(&chunk);
+                        more_queued = true;
+                    }
                     Err(_) => break,
+                }
+            }
+            if pty_stream_is_busy(more_queued, last_emit.map(|at| at.elapsed())) {
+                while batch.len() < PTY_BATCH_MAX_BYTES {
+                    let remaining = PTY_BATCH_WINDOW.saturating_sub(batch_started.elapsed());
+                    if remaining.is_zero() {
+                        break;
+                    }
+                    match tokio::time::timeout(remaining, rx.recv()).await {
+                        Ok(Some(chunk)) => batch.extend_from_slice(&chunk),
+                        // None = channel closed; the accumulated batch is still emitted.
+                        Ok(None) => break,
+                        // The window elapsed.
+                        Err(_) => break,
+                    }
                 }
             }
 
@@ -744,8 +769,7 @@ pub async fn spawn_pty(
             }
 
             batch.clear();
-
-            tokio::time::sleep(Duration::from_millis(2)).await;
+            last_emit = Some(Instant::now());
         }
 
         // Flush any remaining tail at the end of the stream.
@@ -2172,6 +2196,26 @@ mod tests {
             body.contains("child_has_exited"),
             "the gated block must be the one that polls the child"
         );
+    }
+
+    #[test]
+    fn a_lone_chunk_is_emitted_without_waiting_for_the_window() {
+        assert!(!pty_stream_is_busy(false, None));
+        assert!(!pty_stream_is_busy(false, Some(Duration::from_millis(500))));
+    }
+
+    #[test]
+    fn a_burst_waits_for_the_window() {
+        assert!(pty_stream_is_busy(true, None));
+        assert!(pty_stream_is_busy(false, Some(Duration::from_millis(3))));
+        assert!(!pty_stream_is_busy(false, Some(PTY_BATCH_WINDOW)));
+    }
+
+    #[test]
+    fn the_batch_loop_does_not_sleep_between_emits() {
+        let source = include_str!("pty.rs");
+        let needle = ["tokio::time::sleep(Duration::from_millis(", "2))"].concat();
+        assert!(!source.contains(&needle));
     }
 
     #[test]

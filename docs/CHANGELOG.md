@@ -144,6 +144,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Terminals feel quicker to type in: a keystroke echo or a short reply now shows at once instead of
+  after a fixed 16 ms wait, while busy output is still batched.
 - Lower CPU use with many terminals streaming: each terminal works out where its scrollback file
   lives once (and again after a profile switch) instead of on every save.
 - Chat: the offer to continue in a new chat no longer asks for permission first and shows below the

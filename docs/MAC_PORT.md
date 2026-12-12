@@ -38,6 +38,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `pending` · `backend` · perf(pty): resolve the scrollback path once per spawn and profile switch
   - Files: `src-tauri/src/pty.rs`, `src-tauri/src/paths.rs`, `src-tauri/src/profiles.rs`
+- `pending` · `backend` · perf(pty): emit a lone output chunk at once and batch only bursts
+  - Files: `src-tauri/src/pty.rs`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
