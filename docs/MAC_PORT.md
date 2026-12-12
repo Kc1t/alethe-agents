@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (CSS animation cost in the web view; nothing to port) · `ui` · perf(terminals): animate the working dot without repainting the pane header
+  - Files: `src/components/TerminalPane/TerminalPane.module.css`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(i18n): load the Portuguese and Chinese catalogues only when they are the active language
   - Files: `src/lib/i18n/dictionaries.ts`, `src/lib/i18n/index.ts`, `src/stores/projectsStore.slices.ts`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(app): load and mount each dialog the first time it opens

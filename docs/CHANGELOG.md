@@ -149,6 +149,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Smoother terminals while an agent works: the pulsing "working" dot in a terminal's header no
+  longer repaints the header on every animation frame, so many busy panes cost less to draw.
 - Faster startup: the Portuguese and Chinese translations load only when one of them is the app
   language, instead of both shipping with every launch (about 510 KB less script to parse at
   startup). Picking a language in Preferences switches as soon as its translation has loaded.
