@@ -1,5 +1,4 @@
 import { listen } from '@tauri-apps/api/event'
-import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
@@ -45,6 +44,8 @@ import {
   noteCodexPaneInput,
   onCodexSessionAdopted,
 } from '../../lib/codexSessionTracking'
+import { onAgentHook } from '../../lib/events/agentHookEvents'
+import { isDragOver, onWebviewDragDrop } from '../../lib/events/webviewDragDrop'
 import { getLocale, translate } from '../../lib/i18n'
 import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
 import { isWindows } from '../../lib/platform'
@@ -112,7 +113,6 @@ import {
   type Theme,
 } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
-import type { AgentHookPayload } from '../../stores/agentCanvasStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -656,31 +656,20 @@ export function useXtermSession(params: {
       }
     }
 
-    const isOverThisPane = (pos: { x: number; y: number }) => {
-      const dpr = window.devicePixelRatio || 1
-      const el = document.elementFromPoint(pos.x / dpr, pos.y / dpr)
-      return !!el && container.contains(el)
-    }
-    void getCurrentWebview()
-      .onDragDropEvent((event) => {
-        const p = event.payload
-        if (p.type === 'enter' || p.type === 'over') {
-          setDropActive(isOverThisPane(p.position))
-        } else if (p.type === 'leave') {
-          setDropActive(false)
-        } else if (p.type === 'drop') {
-          setDropActive(false)
-          if (isOverThisPane(p.position) && p.paths.length > 0) {
-            pasteText(formatDroppedPaths(p.paths))
-            terminal.focus()
-          }
+    unlistenDragDrop = onWebviewDragDrop((event) => {
+      const p = event.payload
+      if (p.type === 'enter' || p.type === 'over') {
+        setDropActive(isDragOver(event, container))
+      } else if (p.type === 'leave') {
+        setDropActive(false)
+      } else if (p.type === 'drop') {
+        setDropActive(false)
+        if (isDragOver(event, container) && p.paths.length > 0) {
+          pasteText(formatDroppedPaths(p.paths))
+          terminal.focus()
         }
-      })
-      .then((un) => {
-        if (disposed) un()
-        else unlistenDragDrop = un
-      })
-      .catch(() => {})
+      }
+    })
 
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.type !== 'keydown') return true
@@ -1235,9 +1224,9 @@ export function useXtermSession(params: {
         // Subscribe before either spawning or attaching. A SessionStart can arrive
         // before spawnPty resolves, and remounting a live PTY must restore tracking.
         if (command === 'claude' && !readOnly) {
-          const off = await listen<AgentHookPayload>('agent-hook', (event) => {
-            if (event.payload.plannerId !== attachedPtyId) return
-            const reported = claudeSessionFromHook(event.payload)
+          const off = await onAgentHook((payload) => {
+            if (payload.plannerId !== attachedPtyId) return
+            const reported = claudeSessionFromHook(payload)
             if (reported) adoptSession(reported)
           })
           if (disposed) {

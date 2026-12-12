@@ -38,6 +38,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   theme's background, so resizing no longer flashes white at the edges.
 - The built-in terminal font ships as WOFF2 instead of TTF, so the app is about 6 MB smaller and the
   font loads faster. The glyphs are the same.
+- Each terminal no longer opens its own native listeners for file drops and Claude hooks; all panes
+  share one, so opening many terminals adds less work per drag and per hook.
 
 ## [1.7.8] — 2026-12-12
 

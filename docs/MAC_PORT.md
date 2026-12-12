@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view event wiring; nothing to port) · `ui` · perf(terminals): share one drop listener and one hook listener across terminals
+  - Files: `src/components/XTermView/useXtermSession.ts`, `src/lib/events/webviewDragDrop.ts`, `src/lib/events/agentHookEvents.ts`
 - `skip` (web view font format; the Mac app bundles its own font) · `ui` · perf(fonts): ship the terminal font as WOFF2
   - Files: `src/styles/theme.css`, `src/assets/fonts/`, `src-tauri/src/remote/http.rs`
 - `skip` (Tauri window background; the Mac app draws its own window) · `ui` · fix(window): paint the window with the theme background instead of white
