@@ -40,6 +40,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   font loads faster. The glyphs are the same.
 - Each terminal no longer opens its own native listeners for file drops and Claude hooks; all panes
   share one, so opening many terminals adds less work per drag and per hook.
+- Saving telemetry events no longer re-checks the log folder and file size and reopens the file for
+  every event; the log stays open and is checked again once a minute.
 
 ## [1.7.8] — 2026-12-12
 
