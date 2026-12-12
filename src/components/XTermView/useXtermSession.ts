@@ -124,6 +124,7 @@ import {
   TERMINAL_FONT_SIZE,
   terminalFontsReady,
 } from './terminalFont'
+import { guardHorizontalScroll } from './terminalHorizontalScroll'
 import {
   formatDroppedPaths,
   getTerminalScrollbackRows,
@@ -451,15 +452,7 @@ export function useXtermSession(params: {
       ? keepTerminalTextareaClean(terminal.textarea)
       : () => {}
     terminalRef.current = terminal
-    const clampHorizontalScroll = () => {
-      container.scrollLeft = 0
-      const xterm = container.querySelector<HTMLElement>('.xterm')
-      const viewport = container.querySelector<HTMLElement>('.xterm-viewport')
-      const screen = container.querySelector<HTMLElement>('.xterm-screen')
-      if (xterm) xterm.scrollLeft = 0
-      if (viewport) viewport.scrollLeft = 0
-      if (screen) screen.style.maxWidth = '100%'
-    }
+    const horizontalScroll = guardHorizontalScroll(container)
     linkProviderDisposable = terminal.registerLinkProvider({
       provideLinks: (bufferLineNumber, callback) => {
         const logicalLine = getLogicalTerminalLine(terminal.buffer.active, bufferLineNumber)
@@ -511,7 +504,6 @@ export function useXtermSession(params: {
               }
             : undefined,
         )
-        clampHorizontalScroll()
       } catch {
         /* The terminal may have been disposed before the queued write. */
       }
@@ -932,7 +924,7 @@ export function useXtermSession(params: {
           if (import.meta.env.DEV) console.error('[Alethe][xterm] refresh failed', error)
         }
       }
-      clampHorizontalScroll()
+      horizontalScroll.reset()
       const force = forceNextResize
       forceNextResize = false
       if (!force && terminal.cols === lastCols && terminal.rows === lastRows) {
@@ -1215,8 +1207,7 @@ export function useXtermSession(params: {
       const startsNewSession = recordPromptInput(data)
       recordAgentInput(id, data)
       if (sessionDiscovery && data.includes('\r')) sessionDiscovery.wake()
-      if (container.scrollWidth > container.clientWidth + 2) scheduleResize(true)
-      clampHorizontalScroll()
+      if (horizontalScroll.overflowsAfterKeystroke()) scheduleResize(true)
       queueInput(id, data)
       if (startsNewSession && command && !isShellAgentType(command)) {
         pendingWrites = []
@@ -1994,6 +1985,7 @@ export function useXtermSession(params: {
       window.removeEventListener('alethe:terminal-font-changed', onFontChanged)
       window.removeEventListener('alethe:terminal-resize-request', onResizeRequest)
       ro.disconnect()
+      horizontalScroll.dispose()
       if (resizeTimer !== null) window.clearTimeout(resizeTimer)
       outputRegistration.dispose()
       pendingWrites = []
