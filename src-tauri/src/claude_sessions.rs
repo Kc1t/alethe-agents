@@ -2,7 +2,7 @@ use crate::provider_common::run_blocking;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -91,14 +91,22 @@ pub(crate) fn read_capped_line(
     reader: &mut impl BufRead,
     buf: &mut Vec<u8>,
 ) -> std::io::Result<bool> {
+    Ok(read_capped_line_counted(reader, buf)?.is_some())
+}
+
+/// `read_capped_line` that also reports how many bytes the line took in the file, newline
+/// included, and whether it ended with a newline (a line without one may still be being written).
+fn read_capped_line_counted(
+    reader: &mut impl BufRead,
+    buf: &mut Vec<u8>,
+) -> std::io::Result<Option<(u64, bool)>> {
     buf.clear();
-    let mut consumed_any = false;
+    let mut consumed: u64 = 0;
     loop {
         let available = reader.fill_buf()?;
         if available.is_empty() {
-            return Ok(consumed_any);
+            return Ok((consumed > 0).then_some((consumed, false)));
         }
-        consumed_any = true;
         let newline = available.iter().position(|byte| *byte == b'\n');
         let chunk_len = newline.unwrap_or(available.len());
         if buf.len() < MAX_LINE_BYTES {
@@ -108,11 +116,13 @@ pub(crate) fn read_capped_line(
         match newline {
             Some(index) => {
                 reader.consume(index + 1);
-                return Ok(true);
+                consumed += index as u64 + 1;
+                return Ok(Some((consumed, true)));
             }
             None => {
                 let len = available.len();
                 reader.consume(len);
+                consumed += len as u64;
             }
         }
     }
@@ -183,63 +193,149 @@ fn prompt_title(text: &str) -> Option<String> {
     Some(cleaned.to_string())
 }
 
-fn parse_session_file(
-    id: String,
-    path: PathBuf,
-    metadata: &fs::Metadata,
-) -> Option<ClaudeSessionMeta> {
-    let file = fs::File::open(&path).ok()?;
-    let mut reader = BufReader::with_capacity(64 * 1024, file);
+/// What a scan of one transcript found, and where it stopped. Transcripts are append-only, so a
+/// later scan only reads what was written after `offset`.
+#[derive(Clone, Default)]
+struct SessionScan {
+    title: Option<String>,
+    first_user_prompt: Option<String>,
+    message_count: usize,
+    prompts_seen: usize,
+    /// End of the last complete line read.
+    offset: u64,
+    /// File state when `offset` reached the end, for the no-change fast path.
+    len: u64,
+    modified: Option<SystemTime>,
+}
 
-    let mut title: Option<String> = None;
-    let mut first_user_prompt: Option<String> = None;
-    let mut message_count: usize = 0;
-    let mut prompts_seen: usize = 0;
-    let mut buf: Vec<u8> = Vec::with_capacity(8 * 1024);
-
-    while read_capped_line(&mut reader, &mut buf).unwrap_or(false) {
-        if buf.is_empty() {
-            continue;
-        }
-        let Ok(line) = std::str::from_utf8(&buf) else {
-            continue;
-        };
+impl SessionScan {
+    fn read_line(&mut self, line: &str) {
         let Ok(header) = serde_json::from_str::<RecordHeader>(line) else {
-            continue;
+            return;
         };
         match header.entry_type.as_deref().unwrap_or("") {
             "ai-title" => {
-                if title.is_none() {
-                    title = header
+                if self.title.is_none() {
+                    self.title = header
                         .ai_title
                         .map(|value| value.trim().to_string())
                         .filter(|value| !value.is_empty());
                 }
             }
             "user" => {
-                message_count += 1;
+                self.message_count += 1;
                 // Only the first user record needs its payload, so this is the
                 // one line per file that still pays for a full value tree.
-                if first_user_prompt.is_none() && prompts_seen < PROMPT_SCAN_LIMIT {
-                    prompts_seen += 1;
-                    first_user_prompt = first_text_block(line)
+                if self.first_user_prompt.is_none() && self.prompts_seen < PROMPT_SCAN_LIMIT {
+                    self.prompts_seen += 1;
+                    self.first_user_prompt = first_text_block(line)
                         .as_deref()
                         .and_then(prompt_title)
                         .map(|s| truncate_chars(&s, 240));
                 }
             }
             "assistant" => {
-                message_count += 1;
+                self.message_count += 1;
             }
             _ => {}
         }
     }
 
+    fn is_current(&self, metadata: &fs::Metadata) -> bool {
+        self.offset == metadata.len()
+            && self.len == metadata.len()
+            && self.modified.is_some()
+            && self.modified == metadata.modified().ok()
+    }
+}
+
+const MAX_CACHED_SCANS: usize = 4096;
+
+fn session_scans() -> &'static Mutex<HashMap<PathBuf, SessionScan>> {
+    static SCANS: OnceLock<Mutex<HashMap<PathBuf, SessionScan>>> = OnceLock::new();
+    SCANS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn cached_scan(path: &PathBuf) -> Option<SessionScan> {
+    session_scans()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .get(path)
+        .cloned()
+}
+
+/// Scans `path` from where the last scan stopped, or from the start when the file shrank. With
+/// `until_title`, stops at the first `ai-title` record: the cached offset lets a later full scan
+/// pick up from there. A last line without a newline is counted in the result but not cached,
+/// since it may still be being written.
+fn scan_session(path: &PathBuf, metadata: &fs::Metadata, until_title: bool) -> Option<SessionScan> {
+    let cached = cached_scan(path);
+    if let Some(scan) = &cached {
+        if scan.is_current(metadata) || (until_title && scan.title.is_some()) {
+            return cached;
+        }
+    }
+    let mut scan = cached
+        .filter(|scan| scan.offset <= metadata.len())
+        .unwrap_or_default();
+
+    let mut file = fs::File::open(path).ok()?;
+    if scan.offset > 0 && file.seek(SeekFrom::Start(scan.offset)).is_err() {
+        scan = SessionScan::default();
+        file.seek(SeekFrom::Start(0)).ok()?;
+    }
+    let mut reader = BufReader::with_capacity(64 * 1024, file);
+    let mut buf: Vec<u8> = Vec::with_capacity(8 * 1024);
+    let mut partial: Option<SessionScan> = None;
+
+    while let Ok(Some((consumed, complete))) = read_capped_line_counted(&mut reader, &mut buf) {
+        if !complete {
+            let mut with_tail = scan.clone();
+            if let Ok(line) = std::str::from_utf8(&buf) {
+                with_tail.read_line(line);
+            }
+            partial = Some(with_tail);
+            break;
+        }
+        scan.offset += consumed;
+        if !buf.is_empty() {
+            if let Ok(line) = std::str::from_utf8(&buf) {
+                scan.read_line(line);
+            }
+        }
+        if until_title && scan.title.is_some() {
+            break;
+        }
+    }
+
+    if scan.offset == metadata.len() {
+        scan.len = metadata.len();
+        scan.modified = metadata.modified().ok();
+    } else {
+        scan.len = 0;
+        scan.modified = None;
+    }
+    {
+        let mut scans = session_scans().lock().unwrap_or_else(|p| p.into_inner());
+        if scans.len() >= MAX_CACHED_SCANS && !scans.contains_key(path) {
+            scans.clear();
+        }
+        scans.insert(path.clone(), scan.clone());
+    }
+    Some(partial.unwrap_or(scan))
+}
+
+fn parse_session_file(
+    id: String,
+    path: PathBuf,
+    metadata: &fs::Metadata,
+) -> Option<ClaudeSessionMeta> {
+    let scan = scan_session(&path, metadata, false)?;
     Some(ClaudeSessionMeta {
         id,
-        title,
-        first_user_prompt,
-        message_count,
+        title: scan.title,
+        first_user_prompt: scan.first_user_prompt,
+        message_count: scan.message_count,
         modified_at_ms: file_modified_ms(metadata),
         size_bytes: metadata.len(),
     })
@@ -471,10 +567,10 @@ fn get_claude_session_title_inner(
         let Ok(metadata) = fs::metadata(&path) else {
             continue;
         };
-        let Some(meta) = parse_session_file(session_id.clone(), path, &metadata) else {
+        let Some(scan) = scan_session(&path, &metadata, true) else {
             continue;
         };
-        return Ok(meta.title.or(meta.first_user_prompt));
+        return Ok(scan.title.or(scan.first_user_prompt));
     }
     Ok(None)
 }
@@ -839,6 +935,88 @@ mod tests {
         let header = serde_json::from_str::<RecordHeader>(line).unwrap();
         assert_eq!(header.entry_type.as_deref(), Some("user"));
         assert_eq!(first_text_block(line).as_deref(), Some("oi"));
+    }
+}
+
+#[cfg(test)]
+mod scan_cache_tests {
+    use super::{cached_scan, scan_session};
+    use std::fs;
+    use std::io::Write;
+    use std::path::PathBuf;
+
+    const USER: &str = r#"{"type":"user","message":{"content":"fix the build"}}"#;
+    const ASSISTANT: &str = r#"{"type":"assistant","message":{"content":"done"}}"#;
+    const TITLE: &str = r#"{"type":"ai-title","aiTitle":"Fix the build"}"#;
+
+    fn transcript(name: &str, lines: &[&str]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("alethe-scan-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("{name}.jsonl"));
+        let body: String = lines.iter().map(|line| format!("{line}\n")).collect();
+        fs::write(&path, body).unwrap();
+        path
+    }
+
+    fn append(path: &PathBuf, text: &str) {
+        let mut file = fs::OpenOptions::new().append(true).open(path).unwrap();
+        file.write_all(text.as_bytes()).unwrap();
+    }
+
+    fn scan(path: &PathBuf, until_title: bool) -> super::SessionScan {
+        scan_session(path, &fs::metadata(path).unwrap(), until_title).unwrap()
+    }
+
+    #[test]
+    fn a_grown_transcript_is_read_from_where_the_last_scan_stopped() {
+        let path = transcript("grown", &[USER, ASSISTANT]);
+        let first = scan(&path, false);
+        assert_eq!(first.message_count, 2);
+        assert_eq!(first.first_user_prompt.as_deref(), Some("fix the build"));
+        assert_eq!(first.offset, fs::metadata(&path).unwrap().len());
+
+        append(&path, &format!("{TITLE}\n{ASSISTANT}\n"));
+        let second = scan(&path, false);
+        assert_eq!(second.message_count, 3);
+        assert_eq!(second.title.as_deref(), Some("Fix the build"));
+        assert_eq!(second.offset, fs::metadata(&path).unwrap().len());
+    }
+
+    #[test]
+    fn a_line_still_being_written_counts_but_is_read_again_later() {
+        let path = transcript("partial", &[USER]);
+        append(&path, ASSISTANT);
+        let partial = scan(&path, false);
+        assert_eq!(partial.message_count, 2);
+        let cached = cached_scan(&path).unwrap();
+        assert_eq!(cached.message_count, 1);
+        assert!(cached.offset < fs::metadata(&path).unwrap().len());
+
+        append(&path, "\n");
+        let finished = scan(&path, false);
+        assert_eq!(finished.message_count, 2);
+        assert_eq!(finished.offset, fs::metadata(&path).unwrap().len());
+    }
+
+    #[test]
+    fn a_title_lookup_stops_at_the_title_and_a_full_scan_picks_up_from_there() {
+        let path = transcript("title-first", &[TITLE, USER, ASSISTANT, USER]);
+        let title_only = scan(&path, true);
+        assert_eq!(title_only.title.as_deref(), Some("Fix the build"));
+        assert_eq!(title_only.message_count, 0);
+        assert_eq!(title_only.offset, TITLE.len() as u64 + 1);
+
+        let full = scan(&path, false);
+        assert_eq!(full.message_count, 3);
+        assert_eq!(full.title.as_deref(), Some("Fix the build"));
+    }
+
+    #[test]
+    fn a_transcript_that_shrank_is_scanned_again_from_the_start() {
+        let path = transcript("shrank", &[USER, ASSISTANT, ASSISTANT]);
+        assert_eq!(scan(&path, false).message_count, 3);
+        fs::write(&path, format!("{USER}\n")).unwrap();
+        assert_eq!(scan(&path, false).message_count, 1);
     }
 }
 

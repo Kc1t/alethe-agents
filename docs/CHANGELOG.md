@@ -156,6 +156,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   visibility change is logged without holding up keystrokes in other terminals.
 - Windows: at 100 % window opacity the main window is no longer drawn as a translucent (layered)
   window, which cost an extra copy of every frame; lowering the opacity works as before.
+- Lower CPU and disk use with Claude sessions: a pane's title and the session history list no longer
+  re-read whole Claude transcripts each time. Each transcript is read once and then only from where
+  the last read stopped, and a title lookup stops at the title.
 - Lower CPU use with OpenCode and Antigravity panes: a new pane no longer runs the agent's CLI every
   15 seconds for as long as it is open to find its conversation. It looks for about two and a half
   minutes, not while the pane is hidden, and again for a short while after you send a prompt. The GSD

@@ -64,6 +64,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/codex_sessions.rs`, `src-tauri/src/agent_cost.rs`, `src-tauri/src/handoff.rs`
 - `pending` · `ui` · perf(terminals): bound OpenCode and Antigravity session discovery and pause it while hidden
   - Files: `src/lib/sessionDiscoveryPolling.ts`, `src/components/XTermView/useXtermSession.ts`, `src/components/GsdSyncActivityView/index.tsx`
+- `pending` · `backend` · perf(sessions): read Claude transcripts incrementally for titles and the history list
+  - Files: `src-tauri/src/claude_sessions.rs`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
