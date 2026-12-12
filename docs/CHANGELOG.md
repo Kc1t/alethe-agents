@@ -18,6 +18,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   back redraws them from the saved output.
 - A terminal printing faster than Alethe can show holds at most about 2 MB of unread output before
   the program waits, instead of up to 32 MB.
+- A detached orchestration board's live copy of the subagent canvas stops being sent, and is freed,
+  once the last board window is closed. Detaching a board again starts it over.
 
 ## [1.7.8] — 2026-12-12
 

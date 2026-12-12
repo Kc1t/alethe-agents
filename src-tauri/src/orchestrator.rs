@@ -10,8 +10,8 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::cli_resolver;
 use crate::orchestrator_core::{Core, Launcher, OrchestrationSettings, Planner};
+use crate::{agent_events::canvas_mirror::ORCHESTRATION_WINDOW_PREFIX, cli_resolver};
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
 const JOB_ACTIVITY_EVENT: &str = "orchestrator://job-activity";
@@ -511,7 +511,7 @@ fn orchestration_window_label(terminal_id: &str) -> String {
             }
         })
         .collect();
-    format!("orchestration-{safe}")
+    format!("{ORCHESTRATION_WINDOW_PREFIX}{safe}")
 }
 
 /// Opens an orchestration pane's board in its own window, or brings back the one already open.
