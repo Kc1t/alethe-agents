@@ -90,6 +90,16 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/pty.rs`
 - `pending` · `backend` · perf(pty): keep one scrollback file open per terminal and compact it atomically
   - Files: `src-tauri/src/pty.rs`
+- `pending` · `ui` · perf(workspace): skip re-marking a pane as used on every click
+  - Files: `src/lib/terminals/terminalUsage.ts`, `src/stores/projectsStore.terminalSlices.ts`
+- `skip` (React-only subscription plumbing) · `ui` · perf(terminals): share one visibility subscription across every pane
+  - Files: `src/lib/ptyVisibility.ts`
+- `skip` (React-only event plumbing) · `ui` · perf(events): share one drag-drop and one agent-hook listener across panes
+  - Files: `src/lib/events/sharedListener.ts`, `src/lib/events/webviewDragDrop.ts`, `src/lib/events/agentHookEvents.ts`
+- `pending` · `ui` · perf(agents): keep at most 200 finished nodes on the agent canvas
+  - Files: `src/stores/agentCanvasStore.prune.ts`, `src/stores/agentCanvasStore.ts`
+- `pending` · `ui` · perf(agents): stop polling a finished node's cost once it settles
+  - Files: `src/stores/nodeCostStore.ts`, `src/lib/agentCanvasConfig.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

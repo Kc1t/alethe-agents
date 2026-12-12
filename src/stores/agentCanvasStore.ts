@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 import { basename } from '../lib/paths'
+import { installCanvasNodePruning } from './agentCanvasStore.prune'
 
 export type AgentHookPayload = {
   hook_event_name?: string
@@ -566,3 +567,5 @@ export const useAgentCanvasStore = create<AgentCanvasState>((set, get) => ({
       incarnations: {},
     }),
 }))
+
+installCanvasNodePruning(useAgentCanvasStore)

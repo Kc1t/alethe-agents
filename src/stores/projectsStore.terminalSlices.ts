@@ -19,6 +19,7 @@ import {
   touchTerminalUsage,
 } from '../lib/terminalFactory'
 import { cleanupPtys } from '../lib/terminalLifecycle'
+import { isTerminalUsageFresh } from '../lib/terminals/terminalUsage'
 import { isShellAgentType, type Terminal } from '../lib/types'
 import { sanitizeWorkspaceSnapshot } from '../lib/workspaceNavigation'
 import type { ProjectsState } from './projectsStore'
@@ -746,8 +747,10 @@ export function createTerminalsSlice({
     setTerminalRemoteShared: (projectId, terminalId, shared) =>
       updateTerminal(projectId, terminalId, (t) => ({ ...t, remoteShared: shared })),
 
-    markTerminalUsed: (projectId, terminalId) =>
-      updateTerminal(projectId, terminalId, (t) => touchTerminalUsage(t)),
+    markTerminalUsed: (projectId, terminalId) => {
+      if (isTerminalUsageFresh(get().projects, terminalId, Date.now())) return
+      updateTerminal(projectId, terminalId, (t) => touchTerminalUsage(t))
+    },
 
     /* ------------ workspace containers ------------ */
   }

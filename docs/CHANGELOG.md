@@ -235,6 +235,21 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is remembered instead of searched for again, lowering CPU and disk use in long sessions.
 - Installing ai-memory or a catalog plugin, and starting the browser session, no longer stall other
   app requests while they run.
+- Clicking inside a pane you are already working in no longer rewrites the project list and
+  schedules a save each time: a pane is marked as used again only after 30 seconds, or when another
+  pane was used in between.
+- Lower CPU use with many terminals open: panes share one watch on which terminals are on screen,
+  and it only re-checks when the workspace view, the panes shown or the focused pane change, instead
+  of on any change to app state.
+- Dragging files over the window and agent hook events cost less with many panes open: chat panes,
+  the side panel and the agents board share one listener for each, and the element under the
+  pointer is looked up once per drag event instead of once per pane.
+- The orchestration board and the agents panel keep the 200 most recently finished subagents and
+  background shells; older finished ones are dropped so long sessions no longer grow memory without
+  limit. Running agents, teammates and the selected node always stay.
+- Lower CPU and disk use on the orchestration board and the agents panel: a finished subagent's
+  cost is read for a few more seconds and then no longer every 4 seconds for as long as the board
+  is open.
 
 ### Removed
 

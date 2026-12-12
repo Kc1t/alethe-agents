@@ -27,6 +27,9 @@ export const USAGE_POLL_MS = 60_000
 
 export const COST_POLL_MS = 4_000
 
+/** How long after a node finishes its cost is still polled, for the transcript's last writes. */
+export const COST_SETTLE_MS = 10_000
+
 export const ZOOM_MIN = 0.4
 export const ZOOM_MAX = 1.4
 export const ZOOM_STEP = 0.1
