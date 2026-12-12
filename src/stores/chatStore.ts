@@ -8,7 +8,6 @@ import {
   applyCodexEvent,
   applyProcessExit,
   type ChatLive,
-  closeOpenTurns,
   codexCommandText,
   codexTurnsToMessages,
   handoffContext,
@@ -35,8 +34,6 @@ import {
   chatSessionHistory,
   chatStart,
   chatStop,
-  chatStoreLoad,
-  chatStoreSave,
   chatWrite,
   type ClaudeCatalog,
   codexMcpConfigWrite,
@@ -54,12 +51,18 @@ import type {
   ChatPermissionMode,
   ChatQuestion,
 } from '../lib/types'
+import {
+  loadConversations,
+  messagesLoader,
+  messagesOnDisk,
+  saveConversations,
+  withoutSavedMessages,
+} from './chatStore.persistence'
 import { withoutKey } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
-const STORE_VERSION = 1
 const SAVE_DEBOUNCE_MS = 500
 const SAVE_MAX_WAIT_MS = 5000
 const API_IMAGE_LIMIT = 5 * 1024 * 1024
@@ -384,7 +387,8 @@ function codexThreadParams(conv: ChatConversation): Record<string, unknown> {
 
 const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 'claude'
 
-export const useChatStore = create<ChatState>((set, get) => {
+export const useChatStore = create<ChatState>((set, get, api) => {
+  const diskMessages = messagesLoader<ChatState>(set)
   const scheduleSave = () => {
     if (!get().loaded || saveBlocked) return
     if (saveTimer) {
@@ -396,11 +400,9 @@ export const useChatStore = create<ChatState>((set, get) => {
     }
     saveTimer = setTimeout(() => {
       saveTimer = null
-      const contents = JSON.stringify({
-        version: STORE_VERSION,
-        conversations: get().conversations,
-      })
-      void chatStoreSave(contents).catch((error) => console.warn('[chat] save failed', error))
+      void saveConversations(() => get().conversations).then(() =>
+        set((state) => withoutSavedMessages(state) ?? state),
+      )
     }, SAVE_DEBOUNCE_MS)
   }
 
@@ -408,6 +410,8 @@ export const useChatStore = create<ChatState>((set, get) => {
     id: string,
     change: (conv: ChatConversation, live: ChatLive) => { conv: ChatConversation; live: ChatLive },
   ) => {
+    if (messagesOnDisk(id))
+      return void diskMessages.show(id).then(() => !messagesOnDisk(id) && update(id, change))
     let finished = false
     set((state) => {
       const conv = state.conversations.find((item) => item.id === id)
@@ -939,12 +943,8 @@ export const useChatStore = create<ChatState>((set, get) => {
     load: () => {
       loading ??= (async () => {
         try {
-          const raw = await chatStoreLoad()
-          const parsed = raw ? (JSON.parse(raw) as { conversations?: ChatConversation[] }) : null
-          const conversations = Array.isArray(parsed?.conversations)
-            ? parsed.conversations.map(closeOpenTurns)
-            : []
-          set({ conversations, loaded: true })
+          api.subscribe(diskMessages.showShown)
+          set({ conversations: await loadConversations(), loaded: true })
         } catch (error) {
           console.warn('[chat] load failed; saving is off until the next launch', error)
           saveBlocked = true

@@ -1,5 +1,4 @@
 use crate::chat_history::read_history;
-use serde::de::IgnoredAny;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
@@ -15,6 +14,8 @@ use crate::cli_resolver;
 
 #[path = "chat_lifecycle.rs"]
 mod lifecycle;
+#[path = "chat_store.rs"]
+pub mod store;
 use lifecycle::{forget_exited, stop_process};
 
 const PERMISSION_MODES: [&str; 4] = ["default", "acceptEdits", "plan", "bypassPermissions"];
@@ -674,42 +675,6 @@ pub fn chat_scratch_dir(app: AppHandle, id: String) -> Result<String, String> {
         .join(&id);
     fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     Ok(dir.to_string_lossy().into_owned())
-}
-
-fn store_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(crate::paths::app_data_dir(app)?.join("chats.json"))
-}
-
-#[tauri::command(async)]
-pub fn chat_store_load(app: AppHandle) -> Result<Option<String>, String> {
-    let path = store_path(&app)?;
-    match fs::read_to_string(&path) {
-        Ok(contents) if serde_json::from_str::<IgnoredAny>(&contents).is_ok() => Ok(Some(contents)),
-        Ok(_) => {
-            // Set the unreadable file aside so the next save cannot erase the history in it
-            let stamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_millis())
-                .unwrap_or_default();
-            fs::rename(&path, path.with_extension(format!("json.corrupt-{stamp}")))
-                .map_err(|error| error.to_string())?;
-            Ok(None)
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error.to_string()),
-    }
-}
-
-#[tauri::command(async)]
-pub fn chat_store_save(app: AppHandle, contents: String) -> Result<(), String> {
-    serde_json::from_str::<IgnoredAny>(&contents).map_err(|error| error.to_string())?;
-    let path = store_path(&app)?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, contents).map_err(|error| error.to_string())?;
-    fs::rename(&tmp, &path).map_err(|error| error.to_string())
 }
 
 #[tauri::command]

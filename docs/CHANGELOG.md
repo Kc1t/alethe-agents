@@ -20,6 +20,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   the program waits, instead of up to 32 MB.
 - A detached orchestration board's live copy of the subagent canvas stops being sent, and is freed,
   once the last board window is closed. Detaching a board again starts it over.
+- The chat reads a conversation's messages only when you open it, and frees them from memory once
+  it is saved and no pane shows it. Saved chats move to one file per conversation on the first
+  launch; the previous `chats.json` is kept as `chats.v1.json`.
 
 ## [1.7.8] — 2026-12-12
 
