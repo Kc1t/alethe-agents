@@ -2638,6 +2638,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ws.containerExpandHint': '{name} (clique pra expandir)',
   'ws.dragToReorderContainer': 'Arrastar pra reordenar container',
   'ws.paneGroup.title': 'Panes agrupados',
+  'ws.paneLoading': 'Carregando…',
   'ws.paneLoadingGraph': 'Carregando grafo...',
   'ws.viewFailed': '{name} não conseguiu iniciar, então este painel está indisponível.',
   'ws.paneUnavailable': 'Nenhum provedor para panes "{kind}". O plugin pode estar desativado.',

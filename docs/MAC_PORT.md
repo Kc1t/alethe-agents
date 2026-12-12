@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web bundle splitting; nothing to port) · `ui` · perf(startup): load the heavier panes and the board window on first use
+  - Files: `src/components/WorkspaceView/corePanes.tsx`, `src/components/WorkspaceView/corePaneChunks.ts`, `src/components/WorkspaceView/corePaneViews.tsx`, `src/windowRoots.tsx`, `src/main.tsx`
 - `skip` (web view font loading; the Mac app bundles its font natively) · `ui` · perf(terminals): load the terminal font while the workspace hydrates
   - Files: `src/main.tsx`, `src/components/XTermView/terminalFont.ts`
 - `skip` (web view CSS only; nothing to port) · `ui` · perf(orchestration): pan and zoom the board without a transform transition

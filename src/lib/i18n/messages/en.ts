@@ -2598,6 +2598,7 @@ export const en = {
   'ws.containerExpandHint': '{name} (click to expand)',
   'ws.dragToReorderContainer': 'Drag to reorder container',
   'ws.paneGroup.title': 'Grouped panes',
+  'ws.paneLoading': 'Loading…',
   'ws.paneLoadingGraph': 'Loading graph...',
   'ws.viewFailed': '{name} could not start, so this panel is unavailable.',
   'ws.paneUnavailable': 'No provider for "{kind}" panes. Its plugin may be disabled.',

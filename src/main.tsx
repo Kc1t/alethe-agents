@@ -16,8 +16,8 @@ import { initPluginHost } from './lib/plugins'
 import { recordFrontendError } from './lib/tauri'
 import { watchPluginThemeStyles } from './lib/themeTokens'
 import { isVoiceHudWindow } from './lib/voice/hudWindow'
-import { OrchestrationWindow } from './OrchestrationWindow'
 import { setProjectsReadOnly } from './stores/projectsStore'
+import { OrchestrationWindowRoot } from './windowRoots'
 
 // Capture uncaught errors that React boundaries cannot handle, such as PTY callbacks.
 let lastErrorAt = 0
@@ -78,6 +78,12 @@ if (voiceHud || boardPane) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {voiceHud ? <VoiceHud /> : boardPane ? <OrchestrationWindow terminalId={boardPane} /> : <App />}
+    {voiceHud ? (
+      <VoiceHud />
+    ) : boardPane ? (
+      <OrchestrationWindowRoot terminalId={boardPane} />
+    ) : (
+      <App />
+    )}
   </React.StrictMode>,
 )

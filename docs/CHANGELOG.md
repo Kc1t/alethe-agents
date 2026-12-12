@@ -28,6 +28,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - Panning and zooming the orchestration board follows the pointer at once instead of easing behind it.
 - The terminal font starts loading as soon as the window opens, so the first terminal no longer waits
   for it after the workspace appears.
+- The app starts with less code to read: the orchestration board, worker, web, video and chat panes,
+  and the detached board window, load the first time they are used (about 175 KB less at startup).
 
 ## [1.7.8] — 2026-12-12
 

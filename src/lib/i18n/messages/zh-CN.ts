@@ -2276,6 +2276,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ws.containerExpandHint': '{name}（点击展开）',
   'ws.dragToReorderContainer': '拖动以重新排列容器',
   'ws.paneGroup.title': '分组窗格',
+  'ws.paneLoading': '加载中…',
   'ws.paneLoadingGraph': '正在加载图表...',
   'ws.viewFailed': '{name} 无法启动，因此此面板不可用。',
   'ws.paneUnavailable': '没有“{kind}”窗格的提供者。其插件可能已被禁用。',
