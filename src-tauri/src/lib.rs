@@ -69,6 +69,7 @@ mod project_detector;
 mod projects;
 mod provider_common;
 mod pty;
+mod pty_wait;
 mod release_install;
 mod remote;
 mod resource_manager;

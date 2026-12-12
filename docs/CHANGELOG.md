@@ -162,6 +162,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is slow to answer. Both refresh every few seconds; while one read is still running, the next one
   now waits for it and uses its result instead of starting more git processes on a PC that is
   already busy.
+- Linux: a terminal that runs one command and ends, such as an agent install, now waits for that
+  command to exit instead of checking on it four times a second, and reports the end right away.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running

@@ -15,6 +15,7 @@ use crate::diagnostics::append_spawn_log;
 use crate::paths::{scrollback_dir, scrollback_path};
 use crate::process_tree;
 use crate::provider_common::now_ms;
+use crate::pty_wait::block_until_child_exits;
 
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
 pub const SCROLLBACK_FLUSH_INTERVAL_MS: u128 = 250;
@@ -29,6 +30,8 @@ const TEARDOWN_SUSPENDED: u8 = 2;
 const TEARDOWN_RESTARTED: u8 = 3;
 const TEARDOWN_SHUTDOWN: u8 = 4;
 const CHILD_EXIT_POLL_MS: u64 = 150;
+// Fallback poll for one-shot PTYs where no blocking wait for the child exists.
+const ONE_SHOT_EXIT_POLL_MS: u64 = 250;
 const CHILD_EXIT_GRACE_MS: u128 = 500;
 
 fn watcher_should_close(child_exited: bool, elapsed_since_exit_ms: u128) -> bool {
@@ -44,33 +47,6 @@ fn exit_reason(teardown: u8) -> &'static str {
         _ => "exited",
     }
 }
-
-fn block_until_child_exits(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) {
-    let pid = child.lock().ok().and_then(|child| child.process_id());
-    if let Some(pid) = pid {
-        wait_for_process_exit(pid);
-    }
-}
-
-// Safe against PID reuse: portable-pty keeps the child's handle open while the session holds it.
-#[cfg(windows)]
-fn wait_for_process_exit(pid: u32) {
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{
-        OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
-    };
-    unsafe {
-        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
-        if process.is_null() {
-            return;
-        }
-        WaitForSingleObject(process, INFINITE);
-        CloseHandle(process);
-    }
-}
-
-#[cfg(not(windows))]
-fn wait_for_process_exit(_pid: u32) {}
 
 fn child_has_exited(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) -> bool {
     match child.lock() {
@@ -903,8 +879,12 @@ pub async fn spawn_pty(
             let watch_id = id.clone();
             thread::spawn(move || {
                 block_until_child_exits(&watch_child);
+                let mut first_check = true;
                 loop {
-                    thread::sleep(Duration::from_millis(250));
+                    // The blocking wait already ran, so the first check needs no sleep.
+                    if !std::mem::take(&mut first_check) {
+                        thread::sleep(Duration::from_millis(ONE_SHOT_EXIT_POLL_MS));
+                    }
                     let exited = watch_child
                         .lock()
                         .ok()
