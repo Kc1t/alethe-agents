@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · perf(git): share one in-flight git status read per repository
+  - Files: `src/lib/tauri/coalesceByKey.ts`, `src/lib/tauri/git.ts`
 - `pending` · `ui` · feat(titlebar): show when the interface froze and which terminal flooded it
   - Files: `src/lib/responsiveness/uiStallMonitor.ts`, `src/hooks/useUiStall.ts`, `src/components/TitleBar/UiStallPill.tsx`, `src/components/TitleBar/index.tsx`
 - `pending` · `ui` · perf(terminals): share one output budget across terminals and yield to input

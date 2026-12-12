@@ -158,6 +158,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   9router status check moved off the window's thread too. These used to run on the same thread that
   handles scrolling, clicks and tab switches, so a slow `npm test` or a slow `git` on a busy PC
   froze the whole app until it finished.
+- The file explorer and the Git panel no longer queue `git status` behind each other when a repository
+  is slow to answer. Both refresh every few seconds; while one read is still running, the next one
+  now waits for it and uses its result instead of starting more git processes on a PC that is
+  already busy.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running
