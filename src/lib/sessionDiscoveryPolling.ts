@@ -57,7 +57,7 @@ export function startSessionDiscoveryPolling(
       return
     }
     inFlight = true
-    let found = false
+    let found: boolean
     try {
       found = await options.check()
     } catch {
