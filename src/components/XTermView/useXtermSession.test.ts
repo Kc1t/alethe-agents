@@ -576,6 +576,34 @@ describe('fullscreen terminal lifecycle', () => {
     await waitFor(() => expect(terminal.writes.join('')).toContain('\x1b[?1049l\x1b[?1000l'))
   })
 
+  it.each([
+    [1_000, true],
+    [20_000, false],
+  ])(
+    'treats a Codex resume conflict %i ms after the first output as busy: %s',
+    async (delay, opensFresh) => {
+      const data = new Map<string, (chunk: string) => void>()
+      vi.mocked(tauri.listenPtyData).mockImplementation(async (id, handler) => {
+        data.set(id, handler as (chunk: string) => void)
+        return () => {}
+      })
+      vi.mocked(tauri.snapshotCodexSessions).mockResolvedValueOnce([{ id: 'bananas' }] as never)
+      const input = { ...params(), command: 'codex' }
+      renderHook(() => useXtermSession(input))
+      await waitFor(() => expect(data.has('pty-0') && input.usedResumeRef.current).toBe(true))
+      const start = Date.now()
+      const now = vi.spyOn(Date, 'now').mockReturnValue(start)
+      try {
+        act(() => data.get('pty-0')?.('codex booting'))
+        now.mockReturnValue(start + delay)
+        act(() => data.get('pty-0')?.('thread/resume failed'))
+        expect(input.forceFreshRef.current).toBe(opensFresh)
+      } finally {
+        now.mockRestore()
+      }
+    },
+  )
+
   it('frees a pane whose fullscreen modes were still queued when the session exited', async () => {
     const data = new Map<string, (chunk: string) => void>()
     vi.mocked(tauri.listenPtyData).mockImplementation(async (id, handler) => {

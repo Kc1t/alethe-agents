@@ -153,6 +153,8 @@ import { getMinimumContrastRatio, getXtermTheme, type LinkActionState } from './
 
 // Early exits trigger a single fresh-session retry.
 const EARLY_EXIT_MS = 4000
+// Codex reports a resume conflict while it boots; after this long from its first output, stop looking.
+const CODEX_RESUME_CONFLICT_WINDOW_MS = 15_000
 
 const PANEL_RESYNC_DEBOUNCE_MS = 80
 
@@ -1743,10 +1745,15 @@ export function useXtermSession(params: {
           if (disposed) return
         }
 
+        let resumeCheckUntil: number | null = null
         const inspectResumeConflict = (chunk: string) => {
           if (command !== 'codex' || !usedResumeRef.current || resumeConflictHandled) return
-          // PTY events can split the bootstrap error between chunks, so keep
-          // a bounded rolling buffer instead of matching each chunk alone.
+          resumeCheckUntil ??= Date.now() + CODEX_RESUME_CONFLICT_WINDOW_MS
+          if (Date.now() > resumeCheckUntil) {
+            resumeErrorBuffer = '' // Booted cleanly: stop scanning every chunk.
+            return
+          }
+          // Chunks can split the error, so match a bounded rolling buffer.
           resumeErrorBuffer = `${resumeErrorBuffer}${chunk}`.slice(-8192)
           if (/already has an active writer|thread\/resume failed/i.test(resumeErrorBuffer)) {
             handleResumeConflict()

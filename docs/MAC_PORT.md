@@ -46,6 +46,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/hooks/useGsdSyncSessions.ts`
 - `pending` · `backend` · perf(ipc): run validation, merge analysis, planning git reads and the 9router probe off the main thread
   - Files: `src-tauri/src/validation.rs`, `src-tauri/src/merge_analyzer.rs`, `src-tauri/src/planning.rs`, `src-tauri/src/planning_gate.rs`, `src-tauri/src/router9.rs`, `src-tauri/src/conflict_resolution.rs`
+- `skip` (web terminal view only; the Mac app draws its own terminal) · `ui` · perf(terminal): stop looking for a Codex resume conflict once Codex has booted
+  - Files: `src/components/XTermView/useXtermSession.ts`
 - `skip` (web terminal view only; the Mac app draws its own terminal) · `ui` · perf(terminal): stop forcing a layout on every flush and keystroke to block sideways scroll
   - Files: `src/components/XTermView/terminalHorizontalScroll.ts`, `src/components/XTermView/useXtermSession.ts`
 - `pending` · `backend` · perf(pty): send terminal output to the window as raw bytes on a channel
