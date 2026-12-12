@@ -220,6 +220,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - The orchestration board and the agents panel keep the 200 most recently finished subagents and
   background shells; older finished ones are dropped so long sessions no longer grow memory without
   limit. Running agents, teammates and the selected node always stay.
+- Lower CPU and disk use on the orchestration board and the agents panel: a finished subagent's
+  cost is read for a few more seconds and then no longer every 4 seconds for as long as the board
+  is open.
 
 ### Removed
 

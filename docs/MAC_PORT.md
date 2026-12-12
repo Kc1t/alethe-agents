@@ -80,6 +80,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/events/sharedListener.ts`, `src/lib/events/webviewDragDrop.ts`, `src/lib/events/agentHookEvents.ts`
 - `pending` · `ui` · perf(agents): keep at most 200 finished nodes on the agent canvas
   - Files: `src/stores/agentCanvasStore.prune.ts`, `src/stores/agentCanvasStore.ts`
+- `pending` · `ui` · perf(agents): stop polling a finished node's cost once it settles
+  - Files: `src/stores/nodeCostStore.ts`, `src/lib/agentCanvasConfig.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

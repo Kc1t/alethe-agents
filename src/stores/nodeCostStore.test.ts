@@ -105,4 +105,46 @@ describe('useNodeCostPolling', () => {
     expect(getTranscriptCost).not.toHaveBeenCalled()
     unmount()
   })
+
+  it('stops polling a finished node once its cost has settled', async () => {
+    const endedAt = Date.now()
+    const nodes = [
+      { id: 'done', transcriptPath: '/done.jsonl', status: 'done', endedAt },
+      { id: 'live', transcriptPath: '/live.jsonl', status: 'running', endedAt: null },
+    ]
+    const { unmount } = renderHook(() => useNodeCostPolling(nodes))
+    const reads = (path: string) =>
+      getTranscriptCost.mock.calls.filter(([called]) => called === path).length
+
+    // Still read while the transcript may get its last lines.
+    await vi.advanceTimersByTimeAsync(8_000)
+    expect(reads('/done.jsonl')).toBe(3)
+    // The read at 12 s comes after the settle delay: it is the last one.
+    await vi.advanceTimersByTimeAsync(4_000)
+    const settledReads = reads('/done.jsonl')
+    await vi.advanceTimersByTimeAsync(16_000)
+
+    expect(reads('/done.jsonl')).toBe(settledReads)
+    expect(reads('/live.jsonl')).toBeGreaterThan(settledReads)
+    expect(useNodeCostStore.getState().byNodeId.done.total_tokens).toBe(10)
+    unmount()
+  })
+
+  it('polls a teammate again when it starts another turn', async () => {
+    const endedAt = Date.now() - 60_000
+    const { rerender, unmount } = renderHook(({ nodes }) => useNodeCostPolling(nodes), {
+      initialProps: {
+        nodes: [{ id: 'mate', transcriptPath: '/mate.jsonl', status: 'idle', endedAt }],
+      },
+    })
+    await vi.advanceTimersByTimeAsync(8_000)
+    expect(getTranscriptCost).toHaveBeenCalledTimes(1)
+
+    rerender({
+      nodes: [{ id: 'mate', transcriptPath: '/mate.jsonl', status: 'running', endedAt }],
+    })
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(getTranscriptCost.mock.calls.length).toBeGreaterThan(1)
+    unmount()
+  })
 })
