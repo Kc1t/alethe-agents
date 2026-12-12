@@ -15,6 +15,7 @@ use crate::diagnostics::append_spawn_log;
 use crate::paths::{scrollback_dir, scrollback_path};
 use crate::process_tree;
 use crate::provider_common::now_ms;
+use crate::pty_gate::{accept_visibility_stamp, VisibilityStamp};
 use crate::pty_wait::block_until_child_exits;
 
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
@@ -238,6 +239,7 @@ const HIDDEN_OUTPUT_CAP: usize = 1024 * 1024;
 pub struct HiddenOutput {
     text: String,
     complete: bool,
+    stamp: Option<VisibilityStamp>,
 }
 
 impl HiddenOutput {
@@ -254,18 +256,34 @@ impl HiddenOutput {
     }
 }
 
-fn set_output_visible(visible: &AtomicBool, hidden: &Mutex<HiddenOutput>, next: bool) -> bool {
+/// The previous value, or `None` when `stamp` is older than the last change and nothing applied.
+fn set_output_visible(
+    visible: &AtomicBool,
+    hidden: &Mutex<HiddenOutput>,
+    next: bool,
+    stamp: Option<VisibilityStamp>,
+) -> Option<bool> {
     let mut hidden = hidden.lock().unwrap_or_else(|p| p.into_inner());
+    if !accept_visibility_stamp(&mut hidden.stamp, stamp) {
+        return None;
+    }
     let was = visible.swap(next, Ordering::SeqCst);
     if was != next {
         hidden.text.clear();
         hidden.complete = !next;
     }
-    was
+    Some(was)
 }
 
-fn resume_hidden_output(visible: &AtomicBool, hidden: &Mutex<HiddenOutput>) -> Option<String> {
+fn resume_hidden_output(
+    visible: &AtomicBool,
+    hidden: &Mutex<HiddenOutput>,
+    stamp: Option<VisibilityStamp>,
+) -> Option<String> {
     let mut hidden = hidden.lock().unwrap_or_else(|p| p.into_inner());
+    if !accept_visibility_stamp(&mut hidden.stamp, stamp) {
+        return None;
+    }
     let was = visible.swap(true, Ordering::SeqCst);
     let text = std::mem::take(&mut hidden.text);
     let complete = !was && hidden.complete;
@@ -274,12 +292,12 @@ fn resume_hidden_output(visible: &AtomicBool, hidden: &Mutex<HiddenOutput>) -> O
 }
 
 impl PtySession {
-    pub fn set_visible(&self, visible: bool) -> bool {
-        set_output_visible(&self.visible, &self.hidden_output, visible)
+    pub fn set_visible(&self, visible: bool, stamp: Option<VisibilityStamp>) -> Option<bool> {
+        set_output_visible(&self.visible, &self.hidden_output, visible, stamp)
     }
 
-    pub fn resume_output(&self) -> Option<String> {
-        resume_hidden_output(&self.visible, &self.hidden_output)
+    pub fn resume_output(&self, stamp: Option<VisibilityStamp>) -> Option<String> {
+        resume_hidden_output(&self.visible, &self.hidden_output, stamp)
     }
 }
 
@@ -367,14 +385,6 @@ pub struct PtyProcessSnapshot {
     pub cmdline: Option<String>,
     pub memory_mb: f64,
     pub alive: bool,
-}
-
-#[tauri::command]
-pub fn pty_exists(sessions: State<'_, PtySessions>, id: String) -> Result<bool, String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    Ok(sessions.contains_key(&id))
 }
 
 #[tauri::command]
@@ -1452,58 +1462,6 @@ pub async fn get_pty_cwd(
 }
 
 #[tauri::command]
-pub fn set_pty_read_state(
-    sessions: State<'_, PtySessions>,
-    id: String,
-    active: bool,
-) -> Result<(), String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    if let Some(session) = sessions.get(&id) {
-        let (lock, cvar) = &*session.read_active;
-        if let Ok(mut read_active) = lock.lock() {
-            *read_active = active;
-            if active {
-                cvar.notify_all();
-            }
-        }
-    }
-    Ok(())
-}
-
-#[tauri::command]
-/// Returns whether the flag was applied. `false` means the session was not there to receive it —
-/// the caller must not assume the stream is now on, because output gating stays as it was.
-pub fn set_pty_visible(
-    sessions: State<'_, PtySessions>,
-    id: String,
-    visible: bool,
-) -> Result<bool, String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    match sessions.get(&id) {
-        Some(session) => {
-            session.set_visible(visible);
-            Ok(true)
-        }
-        None => Ok(false),
-    }
-}
-
-#[tauri::command]
-pub fn resume_pty_output(
-    sessions: State<'_, PtySessions>,
-    id: String,
-) -> Result<Option<String>, String> {
-    let sessions = sessions
-        .lock()
-        .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-    Ok(sessions.get(&id).and_then(PtySession::resume_output))
-}
-
-#[tauri::command]
 pub async fn set_pty_priority(
     _sessions: State<'_, PtySessions>,
     _id: String,
@@ -2153,45 +2111,45 @@ mod tests {
     #[test]
     fn resume_returns_exactly_what_was_missed_while_hidden() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "one ");
         record(&hidden, "two");
         assert_eq!(
-            resume_hidden_output(&visible, &hidden).as_deref(),
+            resume_hidden_output(&visible, &hidden, None).as_deref(),
             Some("one two")
         );
         assert!(visible.load(Ordering::SeqCst));
-        assert_eq!(resume_hidden_output(&visible, &hidden), None);
+        assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 
     #[test]
     fn resume_gives_up_when_another_path_showed_the_pane_first() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "missed");
-        set_output_visible(&visible, &hidden, true);
-        assert_eq!(resume_hidden_output(&visible, &hidden), None);
+        set_output_visible(&visible, &hidden, true, None);
+        assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 
     #[test]
     fn resume_gives_up_when_the_backlog_overflowed() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, &"x".repeat(HIDDEN_OUTPUT_CAP));
         record(&hidden, "y");
-        assert_eq!(resume_hidden_output(&visible, &hidden), None);
+        assert_eq!(resume_hidden_output(&visible, &hidden, None), None);
     }
 
     #[test]
     fn hiding_again_starts_a_fresh_backlog() {
         let (visible, hidden) = output_gate();
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "old");
-        set_output_visible(&visible, &hidden, true);
-        set_output_visible(&visible, &hidden, false);
+        set_output_visible(&visible, &hidden, true, None);
+        set_output_visible(&visible, &hidden, false, None);
         record(&hidden, "new");
         assert_eq!(
-            resume_hidden_output(&visible, &hidden).as_deref(),
+            resume_hidden_output(&visible, &hidden, None).as_deref(),
             Some("new")
         );
     }

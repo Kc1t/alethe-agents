@@ -69,6 +69,7 @@ mod project_detector;
 mod projects;
 mod provider_common;
 mod pty;
+mod pty_gate;
 mod pty_wait;
 mod release_install;
 mod remote;
@@ -486,7 +487,7 @@ pub fn run() {
             filesystem::ensure_todo_template,
             filesystem::watch_file,
             filesystem::unwatch_file,
-            pty::pty_exists,
+            pty_gate::pty_exists,
             pty::spawn_pty,
             pty::attach_pty,
             pty::clear_pty_scrollback,
@@ -510,9 +511,9 @@ pub fn run() {
             pty::kill_ptys,
             pty::suspend_pty,
             pty::get_pty_cwd,
-            pty::set_pty_read_state,
-            pty::set_pty_visible,
-            pty::resume_pty_output,
+            pty_gate::set_pty_read_state,
+            pty_gate::set_pty_visible,
+            pty_gate::resume_pty_output,
             pty::set_pty_priority,
             pty::list_pty_processes,
             resource_manager::get_resource_metrics,

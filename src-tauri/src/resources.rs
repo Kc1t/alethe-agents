@@ -572,13 +572,13 @@ pub fn set_resource_policy(
     state.policy = policy.normalized();
 }
 
-// Stays on the main thread on purpose: it reconciles each pane's visibility, and running it
-// beside `set_pty_visible` (also main thread) could let an older report undo a newer show.
-#[tauri::command]
+// Off the main thread like `set_pty_visible`; its stamp drops a report older than a newer change.
+#[tauri::command(async)]
 pub fn update_pty_runtime_meta(
     sessions: State<'_, PtySessions>,
     supervisor: State<'_, std::sync::Arc<ResourceSupervisor>>,
     metas: Vec<PtyRuntimeMeta>,
+    stamp: Option<crate::pty_gate::VisibilityStamp>,
 ) {
     // Visibility is reconciled from this report instead of relying only on set_pty_visible.
     // That call is a no-op when it lands while the session is still spawning or restarting, and
@@ -588,7 +588,7 @@ pub fn update_pty_runtime_meta(
     if let Ok(sessions) = sessions.lock() {
         for meta in &metas {
             if let Some(session) = sessions.get(&meta.id) {
-                if session.set_visible(meta.visible) != meta.visible {
+                if session.set_visible(meta.visible, stamp) == Some(!meta.visible) {
                     flipped.push(meta);
                 }
             }
