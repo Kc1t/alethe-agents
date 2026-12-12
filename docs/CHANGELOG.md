@@ -149,6 +149,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- The resource sampler measures only Alethe's own process tree every 5 seconds instead of reading memory and CPU for every process on the machine; on Windows the tree comes from one Toolhelp snapshot, and closing a terminal finds its child processes the same way.
 - Terminal and chat panes and sidebar rows no longer re-render on every orchestrator board push; each reads only its own planner's worker counts.
 - On Windows, the programs Alethe starts in the background (git, gh, where, wsl, node and others) no longer flash a console window on screen. The git calls behind agent handoffs were the ones still missing the hidden-window flag.
 - Busy-agent spinners, orchestrator edges and the Home background cost less to animate: spinner glows no longer redraw each step, dashed edges move in small steps instead of every frame, and the Home effect holds still while another app has focus.

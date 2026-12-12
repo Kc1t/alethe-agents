@@ -46,9 +46,7 @@ fn get_parent_map() -> HashMap<u32, Vec<u32>> {
             return map.clone();
         }
     }
-    let mut sys = System::new();
-    refresh_identities(&mut sys, ProcessesToUpdate::All);
-    let fresh = parent_map_of(&sys);
+    let fresh = crate::resources::process_parents::parent_map();
     *guard = Some((Instant::now(), fresh.clone()));
     fresh
 }
@@ -478,9 +476,8 @@ pub fn kill_pty_tree(pty_id: &str) -> Result<KilledTree, String> {
 
 #[cfg(windows)]
 pub fn kill_tree_by_root(root: u32) {
-    let mut sys = System::new();
-    refresh_identities(&mut sys, ProcessesToUpdate::All);
-    let mut pids = collect_descendants(root, &parent_map_of(&sys));
+    let parent_map = crate::resources::process_parents::parent_map();
+    let mut pids = collect_descendants(root, &parent_map);
     pids.reverse();
     pids.push(root);
     for pid in pids {

@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `ported` · `platform` · Resource sampler measures only Alethe's process tree; Windows reads parents from Toolhelp
+  - Files: src-tauri/src/process_parents.rs, src-tauri/src/resources.rs, src-tauri/src/process_tree.rs
 - `ported` · `ui` · Planner badges read only their worker counts from the orchestrator feed
   - Files: src/hooks/usePlannerJobs.ts, src/hooks/usePlannerJobs.test.ts
 - `skip` (Windows console windows only) · `platform` · fix(windows): start every background process without a console window

@@ -2,12 +2,15 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::Duration;
-use sysinfo::{Pid, System};
+use sysinfo::Pid;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::provider_common::now_ms;
 use crate::pty::{self, PtySessions};
 use crate::stats::MemoryStats;
+#[path = "process_parents.rs"]
+pub(crate) mod process_parents;
+use process_parents::{descendants, TreeSampler};
 
 const SAMPLE_INTERVAL: Duration = Duration::from_secs(5);
 const META_STALE_MS: u64 = 30_000;
@@ -144,7 +147,7 @@ struct ResourceState {
 
 pub struct ResourceSupervisor {
     state: Mutex<ResourceState>,
-    system: Mutex<System>,
+    sampler: Mutex<TreeSampler>,
 }
 
 impl Default for ResourceSupervisor {
@@ -157,7 +160,7 @@ impl Default for ResourceSupervisor {
                 last_level: "normal",
                 last_log_at_ms: 0,
             }),
-            system: Mutex::new(System::new()),
+            sampler: Mutex::new(TreeSampler::default()),
         }
     }
 }
@@ -223,20 +226,6 @@ pub(crate) fn process_private_commit_bytes(pid: u32, fallback: u64) -> u64 {
     fallback
 }
 
-fn descendants(root: u32, children: &HashMap<u32, Vec<u32>>) -> HashSet<u32> {
-    let mut result = HashSet::new();
-    let mut stack = vec![root];
-    while let Some(pid) = stack.pop() {
-        if !result.insert(pid) {
-            continue;
-        }
-        if let Some(next) = children.get(&pid) {
-            stack.extend(next.iter().copied());
-        }
-    }
-    result
-}
-
 impl ResourceSupervisor {
     fn collect(&self, sessions: &PtySessions) -> RuntimeSnapshot {
         let roots = sessions
@@ -263,28 +252,11 @@ impl ResourceSupervisor {
             })
             .unwrap_or_default();
 
-        let mut system = self.system.lock().unwrap_or_else(|p| p.into_inner());
-        system.refresh_processes_specifics(
-            sysinfo::ProcessesToUpdate::All,
-            sysinfo::ProcessRefreshKind::new().with_memory().with_cpu(),
-        );
-        system.refresh_memory();
-
-        let mut children = HashMap::<u32, Vec<u32>>::new();
-        for (pid, process) in system.processes() {
-            // Skip threads: sysinfo lists them as processes on Linux.
-            if process.thread_kind().is_some() {
-                continue;
-            }
-            if let Some(parent) = process.parent() {
-                children
-                    .entry(parent.as_u32())
-                    .or_default()
-                    .push(pid.as_u32());
-            }
-        }
-
         let app_pid = std::process::id();
+        let mut sampler = self.sampler.lock().unwrap_or_else(|p| p.into_inner());
+        let pty_roots = roots.iter().filter_map(|(_, pid, _, _)| *pid);
+        let children = sampler.refresh(std::iter::once(app_pid).chain(pty_roots));
+        let system = sampler.system();
         let app_tree = descendants(app_pid, &children);
         let mut app_bytes = 0_u64;
         let mut webview_bytes = 0_u64;
