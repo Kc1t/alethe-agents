@@ -44,6 +44,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   every event; the log stays open and is checked again once a minute.
 - Hover and state changes across the interface respond at once instead of easing in over 0.18 s.
   Colours still fade when you change the theme. Elements with their own animation keep it.
+- The main window now opens with the size, position and maximized state it had when you closed it,
+  instead of 1280×800 every time. A position on a monitor that is no longer connected is
+  ignored.
 
 ## [1.7.8] — 2026-12-12
 

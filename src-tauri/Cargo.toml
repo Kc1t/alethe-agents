@@ -31,6 +31,8 @@ tauri-plugin-global-shortcut = "~2.3"
 tauri-plugin-notification = "2.3.3"
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
+# ~2.4: 2.5 needs Tauri 2.13. Remembers the main window's size, position and maximized state.
+tauri-plugin-window-state = "~2.4"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "net", "time", "process", "io-util", "macros", "fs"] }
 tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
 tokio-tungstenite = "0.26"

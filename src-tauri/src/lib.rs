@@ -29,6 +29,8 @@ mod contract_check;
 mod crash_watch;
 mod cursor_sessions;
 mod custom_agent_icons;
+#[cfg(desktop)]
+mod desktop_window;
 mod diagnostics;
 mod discord_presence;
 mod economy_agents;
@@ -318,9 +320,7 @@ pub fn run() {
 
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            cli_launch::handle_second_instance(app, argv, cwd);
-        }));
+        builder = desktop_window::with_desktop_plugins(builder);
     }
 
     builder
