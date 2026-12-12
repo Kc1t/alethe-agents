@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web bundle splitting; nothing to port) · `ui` · perf(i18n): load the Portuguese and Chinese catalogues only when they are the active language
+  - Files: `src/lib/i18n/dictionaries.ts`, `src/lib/i18n/index.ts`, `src/stores/projectsStore.slices.ts`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(app): load and mount each dialog the first time it opens
   - Files: `src/components/modals/AppModals.tsx`, `src/components/modals/ModalSlot.tsx`, `src/App.tsx`
 - `skip` (React mount timing before hydration; nothing to port) · `ui` · fix(onboarding): wait for the saved preferences before detecting agent CLIs

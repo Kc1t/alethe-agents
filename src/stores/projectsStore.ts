@@ -3,7 +3,7 @@ import { create } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
 import { syncCustomAgentProviders } from '../lib/agentProviders'
-import { getLocale, translate } from '../lib/i18n'
+import { getLocale, translate, withLocaleLoaded } from '../lib/i18n'
 import { DEFAULT_GRID_ID, normalizeProjectGrids, selectProjectGrid } from '../lib/projectGrids'
 import type { ProjectMergePlan } from '../lib/projectSync'
 import { setStorageNamespace } from '../lib/storageNamespace'
@@ -803,7 +803,7 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
           return
         }
         const parsed = JSON.parse(raw)
-        const migrated = migrate(parsed)
+        const migrated = await withLocaleLoaded(migrate(parsed))
         set({
           ...migrated,
           hydrated: true,

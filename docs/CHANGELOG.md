@@ -149,6 +149,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Faster startup: the Portuguese and Chinese translations load only when one of them is the app
+  language, instead of both shipping with every launch (about 510 KB less script to parse at
+  startup). Picking a language in Preferences switches as soon as its translation has loaded.
 - Faster startup: dialogs (new project, edit project, MCP manager, onboarding and the rest) load the
   first time you open them instead of with the app, which cuts the code the app parses at launch by
   about 190 KB of script and 110 KB of styles. Opening or closing a dialog no longer re-renders the

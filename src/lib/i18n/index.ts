@@ -1,13 +1,10 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { useProjectsStore } from '../../stores/projectsStore'
+import { type Dictionary, dictionaryFor, loadLocale, type Locale } from './dictionaries'
 import { en, type MessageKey } from './messages/en'
-import { ptBR } from './messages/pt-BR'
-import { zhCN } from './messages/zh-CN'
 
-export type { MessageKey }
-
-export type Locale = 'en' | 'pt-BR' | 'zh-CN'
+export type { Locale, MessageKey }
 
 export const DEFAULT_LOCALE: Locale = 'en'
 
@@ -24,12 +21,6 @@ export const LOCALES: LocaleMeta[] = [
   { id: 'pt-BR', nativeName: 'Português', intl: 'pt-BR' },
   { id: 'zh-CN', nativeName: '中文', intl: 'zh-CN' },
 ]
-
-const DICTIONARIES: Record<Locale, Record<string, string>> = {
-  en,
-  'pt-BR': ptBR,
-  'zh-CN': zhCN,
-}
 
 /**
  * Messages contributed at runtime by plugins. Kept apart from DICTIONARIES so
@@ -79,8 +70,37 @@ export function registerMessages(locale: Locale, messages: Record<string, string
   }
 }
 
+/**
+ * Makes `locale`'s catalogue available and re-renders translated views once it arrives. Until
+ * then, lookups for that locale fall back to English. Never rejects.
+ */
+export async function ensureLocale(locale: Locale): Promise<void> {
+  if (await loadLocale(locale)) notifyRuntimeMessages()
+}
+
+/** Resolves `file` once the catalogue of its language has loaded, so hydration never shows English first. */
+export async function withLocaleLoaded<T extends { preferences: { language: Locale } }>(
+  file: T,
+): Promise<T> {
+  await ensureLocale(file.preferences.language)
+  return file
+}
+
+/**
+ * Loads the catalogue of the language in the preferences now and whenever it changes, whichever
+ * path changed it (the language picker, hydration, a published HUD state). Returns the unsubscribe.
+ */
+export function watchActiveLocale(): () => void {
+  void ensureLocale(getLocale())
+  return useProjectsStore.subscribe((state, previous) => {
+    if (state.preferences.language !== previous.preferences.language) {
+      void ensureLocale(state.preferences.language)
+    }
+  })
+}
+
 function lookup(locale: Locale, key: string): string | undefined {
-  const dict = DICTIONARIES[locale] ?? en
+  const dict: Dictionary = dictionaryFor(locale) ?? en
   return (
     dict[key] ??
     RUNTIME_MESSAGES[locale]?.get(key)?.value ??
