@@ -1,4 +1,4 @@
-//! Grant microphone capture inside the embedded webview.
+//! Webview setup for the main window: microphone capture on Linux, memory target on Windows.
 //!
 //! On Linux, WebKitGTK ships with media-stream disabled and denies any
 //! `permission-request` the embedder does not handle — so `getUserMedia`
@@ -6,8 +6,16 @@
 
 use tauri::WebviewWindow;
 
+mod memory_target;
+
+/// Everything the main window's webview needs once it exists.
+pub fn prepare_main_window(window: &WebviewWindow) {
+    grant_media_permissions(window);
+    memory_target::lower_when_minimized(window);
+}
+
 #[cfg(target_os = "linux")]
-pub fn grant_media_permissions(window: &WebviewWindow) {
+fn grant_media_permissions(window: &WebviewWindow) {
     let label = window.label().to_string();
     let result = window.with_webview(move |webview| {
         use webkit2gtk::{PermissionRequestExt, SettingsExt, WebViewExt};
@@ -34,4 +42,4 @@ pub fn grant_media_permissions(window: &WebviewWindow) {
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn grant_media_permissions(_window: &WebviewWindow) {}
+fn grant_media_permissions(_window: &WebviewWindow) {}

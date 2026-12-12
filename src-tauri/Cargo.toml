@@ -85,6 +85,9 @@ tauri-plugin-single-instance = "2"
 # Linux, so they sit behind `cfg(windows)`; the code that uses them is gated too.
 [target.'cfg(windows)'.dependencies]
 winreg = "0.52"
+# WebView2 COM interfaces (already pulled in by tauri/wry) for the memory target on minimize.
+webview2-com = "0.38"
+windows-core = "0.61"
 # Windows Credential Manager backend.
 keyring = { version = "3", default-features = false, features = ["windows-native"] }
 windows-sys = { version = "0.61", features = [

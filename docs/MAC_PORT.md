@@ -38,6 +38,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `ported` · `ui` · Chat orchestration views keep their job list until their own workers change
   - Files: src/hooks/useFeedJobs.ts, src/components/ChatView/ChatOrchestration.tsx, src/components/ChatView/ChatToolsPanel.tsx
+- `skip` (WebView2 is Windows only; the chat and PTY maps are web-view state) · `platform` · perf(windows): lower WebView2's memory target while minimized and drop leftovers of deleted chats
+  - Files: `src-tauri/src/webview_media/memory_target.rs`, `src-tauri/src/webview_media.rs`, `src/stores/chatStore.ts`
 - `ported` · `ui` · Overlay presence scans the document only for mutations that can change it
   - Files: src/lib/overlayPresence.ts, src/lib/overlayPresence.test.ts
 - `ported` · `backend` · Skip unchanged projects writes, cache the active profile directory, remote info off the window thread

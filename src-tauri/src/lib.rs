@@ -344,12 +344,12 @@ pub fn run() {
                     Err(error) => eprintln!("[icon] could not decode the embedded icon: {error}"),
                 }
                 // Required for getUserMedia / voice dictation on WebKitGTK.
-                webview_media::grant_media_permissions(&window);
+                webview_media::prepare_main_window(&window);
             }
 
             #[cfg(not(target_os = "linux"))]
             if let Some(window) = app.get_webview_window("main") {
-                webview_media::grant_media_permissions(&window);
+                webview_media::prepare_main_window(&window);
             }
             logging::set_logs_dir(app.handle());
             if let Ok(dir) = paths::profile_data_dir(app.handle()) {

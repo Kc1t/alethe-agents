@@ -72,10 +72,13 @@ export async function resizePty(id: string, cols: number, rows: number): Promise
 
 export async function killPty(id: string): Promise<void> {
   await invoke('kill_pty', { id })
+  ptySizes.delete(id)
 }
 
 export async function killPtys(ids: string[]): Promise<string[]> {
-  return invoke<string[]>('kill_ptys', { ids })
+  const killed = await invoke<string[]>('kill_ptys', { ids })
+  for (const id of ids) ptySizes.delete(id)
+  return killed
 }
 
 export async function setPtyReadState(id: string, active: boolean): Promise<void> {

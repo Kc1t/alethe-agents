@@ -54,6 +54,7 @@ import type {
   ChatPermissionMode,
   ChatQuestion,
 } from '../lib/types'
+import { withoutKey } from './chatStore.records'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
@@ -1133,17 +1134,16 @@ export const useChatStore = create<ChatState>((set, get) => {
         detach(id)
         void chatStop(id)
       }
-      set((state) => {
-        const { [id]: _gone, ...live } = state.live
-        return {
-          conversations: state.conversations.filter((conv) => conv.id !== id),
-          panes: state.panes.map((pane) => (pane === id ? null : pane)),
-          gridPanes: Object.fromEntries(
-            Object.entries(state.gridPanes).map(([key, pane]) => [key, pane === id ? null : pane]),
-          ),
-          live,
-        }
-      })
+      set((state) => ({
+        conversations: state.conversations.filter((conv) => conv.id !== id),
+        panes: state.panes.map((pane) => (pane === id ? null : pane)),
+        gridPanes: Object.fromEntries(
+          Object.entries(state.gridPanes).map(([key, pane]) => [key, pane === id ? null : pane]),
+        ),
+        live: withoutKey(state.live, id),
+        approvals: withoutKey(state.approvals, id),
+        queued: withoutKey(state.queued, id),
+      }))
       scheduleSave()
     },
 
