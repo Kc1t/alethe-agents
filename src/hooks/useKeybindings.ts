@@ -4,6 +4,7 @@ import { APP_SHELL_ID } from '../lib/appShell'
 import { focusEmphasisApplies } from '../lib/focusEmphasis'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
+import { matchesSharedShortcut, TERMINAL_SHARED_SHORTCUT_KEYS } from '../lib/keyboard/appShortcuts'
 import { dropdownMenuOpen, isInsideTerminal } from '../lib/keyboard/focusTargets'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
@@ -91,7 +92,13 @@ export function useKeybindings() {
 
       if (!ctrl && inEditable) return
 
-      if (ctrl && !e.shiftKey && !e.altKey && (e.key === 'b' || e.key === 'B')) {
+      // Plain Ctrl+B/N/T/P/W belong to the program in a focused terminal (readline, Claude
+      // Code); Ctrl+Shift with the same letter runs the app action everywhere.
+      const inTerminal = isInsideTerminal(e.target)
+      const shared = (letter: (typeof TERMINAL_SHARED_SHORTCUT_KEYS)[number]) =>
+        matchesSharedShortcut(e, letter, inTerminal)
+
+      if (shared('b')) {
         e.preventDefault()
         const projects = useProjectsStore.getState()
         projects.setPreferences({
@@ -100,7 +107,7 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && !e.shiftKey && !e.altKey && (e.key === 't' || e.key === 'T')) {
+      if (shared('t')) {
         e.preventDefault()
         const project = selectActiveProject(useProjectsStore.getState())
         if (!project) return
@@ -111,13 +118,7 @@ export function useKeybindings() {
       }
 
       // In the chat view Ctrl+N belongs to its own conversation list.
-      if (
-        ctrl &&
-        !e.shiftKey &&
-        !e.altKey &&
-        (e.key === 'n' || e.key === 'N') &&
-        useUiStore.getState().activeView !== 'chat'
-      ) {
+      if (shared('n') && useUiStore.getState().activeView !== 'chat') {
         e.preventDefault()
         const project = selectActiveProject(useProjectsStore.getState())
         if (project) openChatPane(project.id)
@@ -173,7 +174,8 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && e.shiftKey && (e.key === 'T' || e.key === 't')) {
+      // Ctrl+Alt+Shift+T reopens the last closed tab; Ctrl+Shift+T opens a new terminal.
+      if (ctrl && e.altKey && e.shiftKey && (e.key === 'T' || e.key === 't')) {
         e.preventDefault()
         useProjectsStore.getState().reopenClosedWorkspaceTab()
         return
@@ -187,20 +189,20 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && !e.shiftKey && (e.key === 'w' || e.key === 'W')) {
+      if (shared('w')) {
         e.preventDefault()
         closeFocusedPane()
         return
       }
 
-      // Ctrl+P → busca/jump (find)
-      if (ctrl && !e.shiftKey && (e.key === 'p' || e.key === 'P')) {
+      // Ctrl+P / Ctrl+Shift+P: find and jump (also runs commands).
+      if (shared('p')) {
         e.preventDefault()
         useUiStore.getState().openModal_('findJump')
         return
       }
 
-      if (ctrl && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
+      if (ctrl && e.altKey && !e.shiftKey && (e.key === 'P' || e.key === 'p')) {
         e.preventDefault()
         useUiStore.getState().openModal_('newProject')
         return

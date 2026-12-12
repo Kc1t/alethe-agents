@@ -961,7 +961,7 @@ function NoWorkspace({
         : []),
       {
         label: t('ws.emptyNewProject'),
-        shortcut: 'Ctrl+Shift+P',
+        shortcut: 'Ctrl+Alt+P',
         onClick: () => openModal('newProject', { groupId: group.id }),
       },
       {

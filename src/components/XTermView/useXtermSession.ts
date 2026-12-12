@@ -134,6 +134,7 @@ import {
   normalizePastedText,
   resolveWheelTarget,
 } from './terminalInput'
+import { createTerminalKeyHandler } from './terminalKeyHandler'
 import {
   type DetectedTerminalLink,
   detectTerminalLinks,
@@ -670,106 +671,29 @@ export function useXtermSession(params: {
       }
     })
 
-    terminal.attachCustomKeyEventHandler((event) => {
-      if (event.type !== 'keydown') return true
-      // xterm.js sends a bare \r for Shift+Enter, so it submitted instead of
-      // adding a line. ESC+CR is what Claude Code's /terminal-setup binds: both
-      // Claude Code and Codex read it as a newline, and line editors ignore it.
-      if (
-        (command === 'claude' || command === 'codex') &&
-        event.key === 'Enter' &&
-        event.shiftKey &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !event.isComposing
-      ) {
-        event.preventDefault()
-        const id = ptyIdRef.current
-        if (!readOnly && id) queueInput(id, '\x1b\r')
-        return false
-      }
-      const ctrl = event.ctrlKey || event.metaKey
-      // Ctrl/Cmd+Enter sends right away, like Warp: in Claude Code that is its
-      // ctrl+x ctrl+s "send now", which submits the typed text whether the
-      // agent is idle or mid-turn (where a plain Enter only queues it).
-      if (
-        ctrl &&
-        event.key === 'Enter' &&
-        !event.shiftKey &&
-        !event.altKey &&
-        !event.isComposing &&
-        command === 'claude'
-      ) {
-        event.preventDefault()
-        const id = ptyIdRef.current
-        if (!readOnly && id) {
-          queueInput(id, '\x18')
-          window.setTimeout(() => queueInput(id, '\x13'), 60)
-        }
-        return false
-      }
-      // App shortcuts like Ctrl+Alt+F are handled on window first; the shell must not also get them
-      if (ctrl && event.altKey && event.defaultPrevented) return false
-      if (!ctrl || event.altKey) return true
-
-      const key = event.key.toLowerCase()
-
-      if (
-        key === '+' ||
-        key === '=' ||
-        key === '-' ||
-        key === '_' ||
-        key === '0' ||
-        event.code === 'NumpadAdd' ||
-        event.code === 'NumpadSubtract' ||
-        event.code === 'Numpad0'
-      ) {
-        return false
-      }
-
-      if (key === 'c' && terminal.hasSelection()) {
-        const selection = terminal.getSelection()
-        if (selection) {
+    terminal.attachCustomKeyEventHandler(
+      createTerminalKeyHandler({
+        terminal,
+        command,
+        readOnly: Boolean(readOnly),
+        ptyIdRef,
+        lastCtrlCRef,
+        queueInput: (id, data) => queueInput(id, data),
+        copySelection: (selection) => {
           void writeClipboardText(selection).catch(() => navigator.clipboard?.writeText(selection))
-          terminal.clearSelection()
-          return false
-        }
-      }
-      if (key === 'c' && !readOnly) {
-        const now = Date.now()
-        const id = ptyIdRef.current
-        if (id && now - lastCtrlCRef.current < 1500) {
-          lastCtrlCRef.current = 0
-          terminal.write('\r\n\x1b[33m[force kill — PTY terminated]\x1b[0m\r\n')
-          void killPty(id)
-          return false
-        }
-        lastCtrlCRef.current = now
-      }
-
-      if (key === 'v' && !readOnly) {
-        event.preventDefault()
-        void resolveClipboardPaste()
-          .catch(() => navigator.clipboard?.readText() ?? '')
-          .then(pasteText)
-          .catch(() => {
-            terminal.focus()
-          })
-        return false
-      }
-
-      // Ctrl+B toggles the left sidebar; the shell must not also receive it.
-      if (key === 'b' && !event.shiftKey) return false
-      if (key === 'n' && !event.shiftKey) return false
-      if (event.shiftKey && (key === 'd' || key === 'r')) return false
-
-      if (!readOnly && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-        navigateHistory(event.key === 'ArrowUp' ? 'up' : 'down')
-        return false
-      }
-      return true
-    })
+        },
+        pasteClipboard: () => {
+          void resolveClipboardPaste()
+            .catch(() => navigator.clipboard?.readText() ?? '')
+            .then(pasteText)
+            .catch(() => {
+              terminal.focus()
+            })
+        },
+        killPty: (id) => void killPty(id),
+        navigateHistory,
+      }),
+    )
 
     let shouldRestoreTerminalFocus = false
     const focusTerminal = () => {

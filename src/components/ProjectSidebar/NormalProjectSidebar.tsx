@@ -472,7 +472,7 @@ export function NormalProjectSidebar() {
                   className={styles.iconBtn}
                   onClick={() => openModal('newProject')}
                   title={t('ui.sidebar.newProjectTitle', {
-                    shortcut: 'Ctrl+Shift+P',
+                    shortcut: 'Ctrl+Alt+P',
                   })}
                   aria-label={t('ui.sidebar.newProject')}
                 >

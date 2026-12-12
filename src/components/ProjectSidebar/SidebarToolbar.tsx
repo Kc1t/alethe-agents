@@ -89,7 +89,7 @@ export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | 
           type="button"
           className={`${styles.toolbarButton} ${styles.toolbarCreateButton}`}
           onClick={() => openModal('newProject')}
-          title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Shift+P' })}
+          title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Alt+P' })}
           aria-label={t('ui.sidebar.newProject')}
         >
           <Plus size={15} />

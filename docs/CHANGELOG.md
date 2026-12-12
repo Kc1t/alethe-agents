@@ -61,6 +61,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Programs in a terminal get their own keys back: while you type in a terminal, Ctrl+B, Ctrl+N,
+  Ctrl+T, Ctrl+P and Ctrl+W go to the program (readline, Claude Code's background task and todo
+  list) instead of the app, and a shortcut the app handles is never also typed into the terminal.
+  The app actions also work with Ctrl+Shift and the same letter everywhere, and the plain Ctrl
+  version still works outside terminals. To make room, Find is also Ctrl+Shift+P, New project moves
+  to Ctrl+Alt+P, and Reopen closed tab moves to Ctrl+Alt+Shift+T. Ctrl+Shift+C in a terminal only
+  copies and no longer interrupts the program.
 - Esc typed into a terminal in fullscreen goes only to the program (Claude Code's interrupt key)
   instead of also leaving fullscreen. With a dropdown menu open inside a dialog, Esc closes the menu
   instead of the whole dialog.

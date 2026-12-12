@@ -203,3 +203,65 @@ describe('Escape', () => {
     expect(useUiStore.getState().openModal).toBeNull()
   })
 })
+
+describe('shortcuts shared with terminal programs', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  function terminalInput(): HTMLTextAreaElement {
+    const xterm = document.createElement('div')
+    xterm.className = 'xterm'
+    const textarea = document.createElement('textarea')
+    xterm.append(textarea)
+    document.body.append(xterm)
+    return textarea
+  }
+
+  const press = (target: EventTarget, key: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it('leaves plain Ctrl+B to the program in a terminal', () => {
+    workspaceWithTerminal()
+    const input = terminalInput()
+    renderHook(() => useKeybindings())
+    const visible = store().preferences.leftSidebarVisible
+
+    const plain = press(input, 'b', { ctrlKey: true })
+    expect(plain.defaultPrevented).toBe(false)
+    expect(store().preferences.leftSidebarVisible).toBe(visible)
+
+    const chord = press(input, 'B', { ctrlKey: true, shiftKey: true })
+    expect(chord.defaultPrevented).toBe(true)
+    expect(store().preferences.leftSidebarVisible).toBe(!visible)
+  })
+
+  it('keeps plain Ctrl+T working outside terminals', () => {
+    workspaceWithTerminal()
+    renderHook(() => useKeybindings())
+    press(document.body, 't', { ctrlKey: true })
+    expect(useUiStore.getState().openModal).toBe('newTerminal')
+  })
+
+  it('opens the new-terminal picker on Ctrl+Shift+T from a terminal', () => {
+    workspaceWithTerminal()
+    const input = terminalInput()
+    renderHook(() => useKeybindings())
+    expect(press(input, 't', { ctrlKey: true }).defaultPrevented).toBe(false)
+    expect(useUiStore.getState().openModal).toBeNull()
+    press(input, 'T', { ctrlKey: true, shiftKey: true })
+    expect(useUiStore.getState().openModal).toBe('newTerminal')
+  })
+
+  it('opens find on Ctrl+Shift+P and a new project on Ctrl+Alt+P', () => {
+    renderHook(() => useKeybindings())
+    press(document.body, 'P', { ctrlKey: true, shiftKey: true })
+    expect(useUiStore.getState().openModal).toBe('findJump')
+    useUiStore.getState().closeModal()
+    press(document.body, 'p', { ctrlKey: true, altKey: true })
+    expect(useUiStore.getState().openModal).toBe('newProject')
+  })
+})

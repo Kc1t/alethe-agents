@@ -509,7 +509,7 @@ export function HomeView() {
             <ActionCard
               icon={<FolderPlus size={14} />}
               label={t('home.newProject')}
-              shortcut="Ctrl+Shift+P"
+              shortcut="Ctrl+Alt+P"
               onClick={() => openModal('newProject')}
             />
             <ActionCard
