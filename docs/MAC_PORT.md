@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view font loading; the Mac app bundles its font natively) · `ui` · perf(terminals): load the terminal font while the workspace hydrates
+  - Files: `src/main.tsx`, `src/components/XTermView/terminalFont.ts`
 - `skip` (web view CSS only; nothing to port) · `ui` · perf(orchestration): pan and zoom the board without a transform transition
   - Files: `src/components/OrchestratorPane/OrchestratorPane.module.css`
 - `skip` (React render batching; the Mac app draws its chat natively) · `ui` · perf(chat): apply streamed tokens once per frame and redraw only the pane that changed

@@ -26,6 +26,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - A streaming chat reply updates the window at most once per frame instead of once per token, and
   other chat panes no longer redraw while one of them streams.
 - Panning and zooming the orchestration board follows the pointer at once instead of easing behind it.
+- The terminal font starts loading as soon as the window opens, so the first terminal no longer waits
+  for it after the workspace appears.
 
 ## [1.7.8] — 2026-12-12
 
