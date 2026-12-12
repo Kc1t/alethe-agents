@@ -12,6 +12,7 @@ pub(super) const TOOL_RESPONSE_EMIT_LIMIT: usize = 16 * 1024;
 const TRUNCATED_STRING_CHARS: usize = 1024;
 const TOOL_RESPONSE_FIELD: &str = "tool_response";
 const EVENT_NAME_FIELD: &str = "hook_event_name";
+const AGENT_HOOK_EVENT: &str = "agent-hook";
 /// Set on a payload whose `tool_response` was cut down, so a listener can tell.
 pub(super) const TOOL_RESPONSE_TRUNCATED_FIELD: &str = "toolResponseTruncated";
 
@@ -93,6 +94,17 @@ fn compact_scalar_or_string(raw: &str) -> Option<Box<RawValue>> {
         return None;
     }
     RawValue::from_string(raw.to_string()).ok()
+}
+
+/// Emits a hook to the window, logging when the window cannot take it.
+pub(super) fn emit(app: &tauri::AppHandle, payload: &HookPayload) {
+    use tauri::Emitter;
+    if app.emit(AGENT_HOOK_EVENT, payload).is_err() {
+        let _ = crate::logging::record_app_event(
+            "agent.hook".to_string(),
+            "could not emit agent-hook".to_string(),
+        );
+    }
 }
 
 #[cfg(test)]

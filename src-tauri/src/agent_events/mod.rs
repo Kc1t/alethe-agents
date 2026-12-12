@@ -1490,21 +1490,15 @@ pub fn start_listener(app: AppHandle) {
                                 Instant::now(),
                             );
                             payload.insert("permissionRequestId", &id);
-                            if app.emit("agent-hook", &payload).is_err() {
-                                let _ = crate::logging::record_app_event(
-                                    "agent.hook".to_string(),
-                                    "could not emit agent-hook".to_string(),
-                                );
-                            }
+                            hook_payload::emit(&app, &payload);
                             continue;
                         }
                     }
-                    if app.emit("agent-hook", &payload).is_err() {
-                        let _ = crate::logging::record_app_event(
-                            "agent.hook".to_string(),
-                            "could not emit agent-hook".to_string(),
-                        );
-                    }
+                    // Claude waits for this reply before it goes on, so it goes out before the
+                    // window, which may be busy, gets the event.
+                    let _ = request.respond(tiny_http::Response::empty(200));
+                    hook_payload::emit(&app, &payload);
+                    continue;
                 }
                 Err(_) => {
                     let _ = crate::logging::record_app_event(

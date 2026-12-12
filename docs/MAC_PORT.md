@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Tauri hook relay order; the Mac app relays hooks natively) · `backend` · perf(hooks): answer agent hooks before passing them to the window
+  - Files: `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/agent_events/hook_payload.rs`
 - `skip` (web view CSS only; nothing to port) · `ui` · perf(workspace): skip style and layout for background tabs and inside terminals
   - Files: `src/components/WorkspaceView/WorkspaceView.module.css`, `src/styles/theme.css`
 - `skip` (web terminal view only; the Mac app draws its own terminal) · `ui` · perf(terminals): keep retrying WebGL after lost contexts and on window focus

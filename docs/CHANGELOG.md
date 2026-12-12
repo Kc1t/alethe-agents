@@ -149,6 +149,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Claude agents no longer wait on the window after each tool call: Alethe now answers a tool hook
+  before passing it to the window, so a window busy drawing other terminals no longer holds every
+  agent's next step.
 - Terminals in background workspace tabs that keep streaming no longer make the window restyle and
   relayout their hidden screens on every write, and terminal text no longer runs the app's color
   fade on each repaint. Several agents printing in other tabs now cost far less on the tab you are
