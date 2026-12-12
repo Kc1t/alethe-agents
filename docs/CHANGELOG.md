@@ -30,6 +30,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   for it after the workspace appears.
 - The app starts with less code to read: the orchestration board, worker, web, video and chat panes,
   and the detached board window, load the first time they are used (about 175 KB less at startup).
+- Home, Chat, Settings and the heavier panes are fetched in idle moments after startup, so opening
+  them the first time no longer waits for their code. Switching to a view that is still loading leaves
+  the main area blank for that moment instead of showing the full-screen startup animation, and a
+  window set to start on Home no longer shows the workspace for a frame first.
 
 ## [1.7.8] — 2026-12-12
 

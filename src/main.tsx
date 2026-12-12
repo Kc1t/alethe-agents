@@ -13,6 +13,7 @@ import { loadTerminalFonts } from './components/XTermView/terminalFont'
 import { watchActiveLocale } from './lib/i18n'
 import { orchestrationWindowPane } from './lib/orchestrationWindow'
 import { initPluginHost } from './lib/plugins'
+import { chooseStartViewOnHydration } from './lib/startup/startView'
 import { recordFrontendError } from './lib/tauri'
 import { watchPluginThemeStyles } from './lib/themeTokens'
 import { isVoiceHudWindow } from './lib/voice/hudWindow'
@@ -74,6 +75,7 @@ if (voiceHud || boardPane) {
   void initPluginHost()
   // Fetch the terminal font while the workspace hydrates, so the first terminal does not wait on it.
   void loadTerminalFonts()
+  chooseStartViewOnHydration()
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

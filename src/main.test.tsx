@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   initPluginHost: vi.fn(async () => undefined),
   setProjectsReadOnly: vi.fn(),
   loadTerminalFonts: vi.fn(async () => undefined),
+  chooseStartViewOnHydration: vi.fn(),
 }))
 
 vi.mock('./bootstrap', () => ({}))
@@ -28,6 +29,9 @@ vi.mock('./lib/themeTokens', () => ({ watchPluginThemeStyles: vi.fn() }))
 vi.mock('./stores/projectsStore', () => ({ setProjectsReadOnly: mocks.setProjectsReadOnly }))
 vi.mock('./components/XTermView/terminalFont', () => ({
   loadTerminalFonts: mocks.loadTerminalFonts,
+}))
+vi.mock('./lib/startup/startView', () => ({
+  chooseStartViewOnHydration: mocks.chooseStartViewOnHydration,
 }))
 
 async function boot(label: string): Promise<string> {
@@ -56,5 +60,6 @@ describe('window entry', () => {
     expect(mocks.setProjectsReadOnly).not.toHaveBeenCalled()
     expect(mocks.initPluginHost).toHaveBeenCalledTimes(1)
     expect(mocks.loadTerminalFonts).toHaveBeenCalledTimes(1)
+    expect(mocks.chooseStartViewOnHydration).toHaveBeenCalledTimes(1)
   })
 })

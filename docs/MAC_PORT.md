@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web bundle prefetch and React view switch; nothing to port) · `ui` · perf(startup): fetch views and panes ahead while idle and open on the right view
+  - Files: `src/lib/startup/idlePrefetch.ts`, `src/lib/startup/startView.ts`, `src/hooks/usePrefetchWhenIdle.ts`, `src/App.tsx`, `src/main.tsx`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(startup): load the heavier panes and the board window on first use
   - Files: `src/components/WorkspaceView/corePanes.tsx`, `src/components/WorkspaceView/corePaneChunks.ts`, `src/components/WorkspaceView/corePaneViews.tsx`, `src/windowRoots.tsx`, `src/main.tsx`
 - `skip` (web view font loading; the Mac app bundles its font natively) · `ui` · perf(terminals): load the terminal font while the workspace hydrates
