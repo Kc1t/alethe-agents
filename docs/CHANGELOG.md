@@ -149,6 +149,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Hidden terminals report their output to the window once a second instead of every 450 ms, with a 4 KB tail instead of 8 KB, so many busy background agents queue fewer scripts on the Windows UI thread.
 - Claude agents no longer wait on the window after each tool call: Alethe now answers a tool hook
   before passing it to the window, so a window busy drawing other terminals no longer holds every
   agent's next step.

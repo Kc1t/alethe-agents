@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Tauri event throttle; the Mac app reads PTY output natively) · `backend` · perf(pty): report hidden terminal output once a second with a 4 KB tail
+  - Files: `src-tauri/src/pty.rs`
 - `skip` (Tauri hook relay order; the Mac app relays hooks natively) · `backend` · perf(hooks): answer agent hooks before passing them to the window
   - Files: `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/agent_events/hook_payload.rs`
 - `skip` (web view CSS only; nothing to port) · `ui` · perf(workspace): skip style and layout for background tabs and inside terminals

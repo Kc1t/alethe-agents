@@ -27,7 +27,7 @@ pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
 // Compact the scrollback file once it grows to twice the cap.
 pub const SCROLLBACK_COMPACT_BYTES: u64 = SCROLLBACK_CAP_BYTES as u64 * 2;
 
-pub const PTY_ACTIVITY_EMIT_INTERVAL_MS: u128 = 450;
+pub const PTY_ACTIVITY_EMIT_INTERVAL_MS: u128 = 1000;
 const TEARDOWN_NORMAL: u8 = 0;
 const TEARDOWN_KILLED: u8 = 1;
 const TEARDOWN_SUSPENDED: u8 = 2;
@@ -140,10 +140,10 @@ fn pty_debug_enabled() -> bool {
     std::env::var("ALETHE_PTY_DEBUG").as_deref() == Ok("1")
 }
 
-/// The most a `pty://activity` event carries. A hidden pane is not drawn: its listeners (the
-/// completion monitor, the resume-error check) only look at recent output, and the screen is
-/// rebuilt from the replay or the scrollback when the pane is shown again.
-const ACTIVITY_TAIL_BYTES: usize = 8 * 1024;
+/// The most a `pty://activity` event carries; each one is a script run on the UI thread. A hidden
+/// pane is not drawn: its listeners (completion monitor, resume-error check) only need recent
+/// output, and the screen is rebuilt from the replay or the scrollback when it is shown again.
+const ACTIVITY_TAIL_BYTES: usize = 4 * 1024;
 
 /// Appends `text` to the pending activity payload and keeps only its last `cap` bytes, cut at a
 /// character boundary.
