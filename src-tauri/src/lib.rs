@@ -345,12 +345,13 @@ pub fn run() {
             if let Ok(dir) = paths::profile_data_dir(app.handle()) {
                 process_tree::set_roots_file_dir(dir);
             }
+            crash_watch::start(app.handle().clone());
             let startup_app = app.handle().clone();
             let _ = std::thread::Builder::new()
                 .name("alethe-startup-housekeeping".to_string())
                 .spawn(move || {
+                    crash_watch::check_previous_session();
                     pty::cleanup_orphan_scrollback(&startup_app);
-                    let _ = process_tree::sweep_orphans_from_previous_session();
                     process_tree::start_orphan_sweeper();
                     // Keep the terminal launcher available after installation.
                     #[cfg(not(debug_assertions))]
@@ -361,7 +362,6 @@ pub fn run() {
             cli_launch::capture_cold_start(app.handle());
             event_bus::set_app_handle(app.handle().clone());
 
-            crash_watch::start(app.handle().clone());
             resources::start(
                 app.handle().clone(),
                 Arc::clone(&sessions_for_resources),

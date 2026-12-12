@@ -2,9 +2,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Sender};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{atomic::Ordering, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+
+#[path = "process_tree_exit.rs"]
+mod exit;
+pub use exit::forget_roots_file_on_exit;
 
 static PTY_ROOTS: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
 
@@ -302,7 +306,8 @@ fn persist_roots_in_background() {
 }
 
 fn persist_roots() {
-    let Some(path) = roots_file_path() else {
+    let Some(path) = roots_file_path().filter(|_| !exit::ROOTS_CLOSED.load(Ordering::SeqCst))
+    else {
         return;
     };
     let root_pids: Vec<u32> = {

@@ -12,6 +12,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- After a crash, the next start no longer scans every process on the system before the window
+  appears: the check and the orphan cleanup run in the background, and the crash notice shows once
+  they finish. A clean exit with no terminal left also removes its process registry, so the next
+  start skips that scan.
 - The window paints sooner after launch: the saved workspace is read and parsed once, off the main
   thread, instead of two or three times on it, and the orchestration history, 9router and
   ai-memory autostart and a few other startup reads no longer hold up the first frame.

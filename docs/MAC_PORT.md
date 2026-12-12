@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(startup): check the previous session and sweep orphans off the main thread
+  - Files: `src-tauri/src/crash_watch.rs`, `src-tauri/src/process_tree_exit.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · fix(security): load .env only in development builds
   - Files: `src-tauri/src/child_env.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · fix(logs): cap the app, resource, spawn and 9router logs at 5 MB
