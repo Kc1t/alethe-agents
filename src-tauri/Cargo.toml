@@ -23,7 +23,7 @@ portable-pty = "0.8"
 serde = { version = "1", features = ["derive"] }
 # preserve_order keeps a round-tripped Value in file order. Without it, rewriting one
 # key of ~/.claude.json would alphabetise its other 80+ top-level keys.
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 tauri = { version = "2", features = ["image-png", "unstable"] }
 tauri-plugin-dialog = "2"
 # ~2.3: 2.4 needs Tauri 2.12 and rustc 1.90.

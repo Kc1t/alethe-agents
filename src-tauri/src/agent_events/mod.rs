@@ -1,6 +1,8 @@
 // Receives agent hooks and orchestration requests over authenticated local HTTP.
 
 use crate::provider_common::run_blocking;
+
+mod hook_payload;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU16, Ordering};
@@ -1442,7 +1444,7 @@ pub fn start_listener(app: AppHandle) {
                 continue;
             }
 
-            match serde_json::from_str::<serde_json::Value>(&body) {
+            match hook_payload::HookPayload::parse(&body) {
                 Ok(mut payload) => {
                     // Which Claude terminal this fired from, so the frontend can hang the subagent
                     // off the same planner tree as its Codex delegations.
@@ -1451,13 +1453,8 @@ pub fn start_listener(app: AppHandle) {
                         .iter()
                         .find(|h| h.field.equiv("X-Alethe-Planner"))
                         .map(|h| h.value.as_str().to_string());
-                    if let Some(planner) = planner.clone() {
-                        if let Some(object) = payload.as_object_mut() {
-                            object.insert(
-                                "plannerId".to_string(),
-                                serde_json::Value::String(planner),
-                            );
-                        }
+                    if let Some(planner) = &planner {
+                        payload.insert("plannerId", planner);
                     }
 
                     // Which CLI's own subagent mechanism fired this — Claude's http hook carries no
@@ -1468,28 +1465,17 @@ pub fn start_listener(app: AppHandle) {
                         .find(|h| h.field.equiv("X-Alethe-Agent"))
                         .map(|h| h.value.as_str().to_string())
                         .unwrap_or_else(|| "claude".to_string());
-                    if let Some(object) = payload.as_object_mut() {
-                        object.insert(
-                            "sourceAgent".to_string(),
-                            serde_json::Value::String(source_agent),
-                        );
-                    }
+                    payload.insert("sourceAgent", &source_agent);
 
                     if request
                         .headers()
                         .iter()
                         .any(|h| h.field.equiv("X-Alethe-Voice-Only"))
                     {
-                        if let Some(object) = payload.as_object_mut() {
-                            object.insert("voiceOnly".to_string(), serde_json::Value::Bool(true));
-                        }
+                        payload.insert("voiceOnly", &true);
                     }
 
-                    let event_name = payload
-                        .get("hook_event_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
+                    let event_name = payload.event_name();
                     let _ = crate::logging::record_app_event(
                         "agent.hook".to_string(),
                         hook_log_line(&body),
@@ -1503,12 +1489,7 @@ pub fn start_listener(app: AppHandle) {
                                 Box::new(request),
                                 Instant::now(),
                             );
-                            if let Some(object) = payload.as_object_mut() {
-                                object.insert(
-                                    "permissionRequestId".to_string(),
-                                    serde_json::Value::String(id),
-                                );
-                            }
+                            payload.insert("permissionRequestId", &id);
                             if app.emit("agent-hook", &payload).is_err() {
                                 let _ = crate::logging::record_app_event(
                                     "agent.hook".to_string(),

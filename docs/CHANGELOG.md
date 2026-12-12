@@ -149,6 +149,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Busy agents weigh less on the window: when a hook reports a tool result, a result larger than
+  16 KB (a whole file read or long command output) is cut down before it reaches the window instead
+  of being passed on whole, and the app's event log keeps its file open instead of reopening it for
+  every line.
 - Smoother terminals while an agent works: the pulsing "working" dot in a terminal's header no
   longer repaints the header on every animation frame, so many busy panes cost less to draw.
 - Faster startup: the Portuguese and Chinese translations load only when one of them is the app

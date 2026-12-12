@@ -4,7 +4,7 @@ use std::fs;
 use std::io::Write;
 use std::panic;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::{AppHandle, Manager};
@@ -15,6 +15,13 @@ use crate::resources::RuntimeSnapshot;
 const MAX_FILES_PER_PREFIX: usize = 20;
 
 static LOGS_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+const APP_EVENTS_LOG: &str = "app-events.log";
+
+/// `app-events.log`, opened once and kept: hooks, lifecycle events and frontend breadcrumbs write
+/// to it often, some from the main thread, and reopening it (and creating its folder) per line
+/// cost more than the write. Each line is still one write, so a crash keeps what came before it.
+static APP_EVENTS_FILE: Mutex<Option<fs::File>> = Mutex::new(None);
 
 fn unix_secs() -> u64 {
     SystemTime::now()
@@ -164,13 +171,53 @@ pub fn record_app_event(kind: String, message: String) -> Result<(), String> {
         .take(64)
         .collect();
     let safe_message = message.replace(['\r', '\n'], " ");
-    append_log(
-        &dir.join("app-events.log"),
-        &format!(
-            "[{}] {}",
-            safe_kind,
-            safe_message.chars().take(512).collect::<String>()
-        ),
+    let line = format!(
+        "[{}] [{}] {}\n",
+        timestamp_ms(),
+        safe_kind,
+        safe_message.chars().take(512).collect::<String>()
     );
+    write_app_event_line(dir, &line);
     Ok(())
+}
+
+/// Appends one line through the kept handle, reopening it once if a write fails (for example
+/// after the folder was removed).
+fn write_app_event_line(dir: &Path, line: &str) {
+    let mut file = APP_EVENTS_FILE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    for _ in 0..2 {
+        if file.is_none() {
+            let _ = fs::create_dir_all(dir);
+            *file = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join(APP_EVENTS_LOG))
+                .ok();
+        }
+        let Some(handle) = file.as_mut() else {
+            return;
+        };
+        if handle.write_all(line.as_bytes()).is_ok() {
+            return;
+        }
+        *file = None;
+    }
+}
+
+#[cfg(test)]
+mod app_event_log_tests {
+    use super::{write_app_event_line, APP_EVENTS_LOG};
+
+    #[test]
+    fn lines_are_appended_in_order_through_the_kept_handle() {
+        let dir = std::env::temp_dir().join(format!("alethe-app-events-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        write_app_event_line(&dir, "first\n");
+        write_app_event_line(&dir, "second\n");
+        let written = std::fs::read_to_string(dir.join(APP_EVENTS_LOG)).unwrap();
+        assert_eq!(written, "first\nsecond\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

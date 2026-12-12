@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(agent-events): cut oversized hook tool responses and keep the event log open
+  - Files: `src-tauri/src/agent_events/hook_payload.rs`, `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/logging.rs`
 - `skip` (CSS animation cost in the web view; nothing to port) · `ui` · perf(terminals): animate the working dot without repainting the pane header
   - Files: `src/components/TerminalPane/TerminalPane.module.css`
 - `skip` (web bundle splitting; nothing to port) · `ui` · perf(i18n): load the Portuguese and Chinese catalogues only when they are the active language
