@@ -259,12 +259,16 @@ fn handle_http(
             "font/woff2",
             include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-Italic.woff2"),
         ),
-        "/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2" => respond_immutable_asset_bytes(
-            stream,
-            200,
-            "font/woff2",
-            include_bytes!("../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2"),
-        ),
+        "/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2" => {
+            respond_immutable_asset_bytes(
+                stream,
+                200,
+                "font/woff2",
+                include_bytes!(
+                    "../../../src/assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2"
+                ),
+            )
+        }
         "/manifest.webmanifest" => respond(
             stream,
             200,

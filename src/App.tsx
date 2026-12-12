@@ -42,6 +42,7 @@ import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { startActivityTracker } from './lib/activityTracker'
 import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
+import { markThemeSwitch } from './lib/appearance/themeSwitch'
 import { APP_SHELL_ID } from './lib/appShell'
 import { rememberBootAppearance } from './lib/bootAppearance'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
@@ -204,6 +205,9 @@ export default function App() {
   useEffect(() => {
     // Before hydration the preferences are defaults; keep the boot theme applied.
     if (!hydrated) return
+    const root = document.documentElement
+    if (root.dataset.theme !== appliedTheme || root.dataset.visualStyle !== visualStyle)
+      markThemeSwitch(root)
     document.documentElement.dataset.theme = appliedTheme
     document.documentElement.dataset.visualStyle = visualStyle
     rememberBootAppearance({ theme: appliedTheme, visualStyle })

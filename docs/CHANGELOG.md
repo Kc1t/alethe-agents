@@ -42,6 +42,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   share one, so opening many terminals adds less work per drag and per hook.
 - Saving telemetry events no longer re-checks the log folder and file size and reopens the file for
   every event; the log stays open and is checked again once a minute.
+- Hover and state changes across the interface respond at once instead of easing in over 0.18 s.
+  Colours still fade when you change the theme. Elements with their own animation keep it.
 
 ## [1.7.8] — 2026-12-12
 

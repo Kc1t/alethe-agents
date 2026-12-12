@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view CSS only; nothing to port) · `ui` · perf(ui): ease colours only while the theme changes, not on every element
+  - Files: `src/styles/theme.css`, `src/lib/appearance/themeSwitch.ts`, `src/App.tsx`
 - `pending` · `backend` · perf(telemetry): keep the telemetry log open between events
   - Files: `src-tauri/src/telemetry.rs`
 - `skip` (web view event wiring; nothing to port) · `ui` · perf(terminals): share one drop listener and one hook listener across terminals
