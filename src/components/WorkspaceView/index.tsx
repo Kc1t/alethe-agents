@@ -37,6 +37,7 @@ import { AgentIcon } from '../icons/AgentIcons'
 import { PaneArea } from './PaneArea'
 import { PersistentPanelGroup as PanelGroup } from './PersistentPanelGroup'
 import { ProjectContainer } from './ProjectContainer'
+import { useKeptAlivePaneIds } from './streamingBackgroundTabs'
 import { type WorkspaceEmptyAction, WorkspaceEmptyState } from './WorkspaceEmptyState'
 import { WorkspaceSurfaceProvider } from './workspaceSurface'
 import styles from './WorkspaceView.module.css'
@@ -53,12 +54,11 @@ function resolveGroup(project: Project, groupsById: Map<string, Group>): Group |
  * tab reachable with Ctrl+Tab stays mounted, or cycling through projects evicts them in a loop.
  * The cost is memory for the hidden terminals.
  *
- * STREAMING: on top of that, this many of the most recent hidden tabs keep receiving output from
- * their PTYs. Beyond them, hidden panes stop streaming and resync when they come back — a redraw,
- * not a restart. This bounds the IPC traffic of a large workspace.
+ * STREAMING: on top of that, the two most recent hidden tabs keep receiving output from their PTYs
+ * for five minutes (streamingBackgroundTabs.ts). Beyond that, hidden panes stop streaming and resync
+ * when they come back, a redraw and not a restart. This bounds IPC traffic and terminal memory.
  */
 const MAX_LIVE_WORKSPACE_TABS = MAX_WORKSPACE_TABS
-const MAX_STREAMING_BACKGROUND_TABS = 2
 
 type WorkspaceSurface = {
   key: string
@@ -216,16 +216,7 @@ export function WorkspaceView() {
     [surfaces],
   )
 
-  const keptAlivePaneIds = useMemo(
-    () =>
-      surfaces
-        .filter((surface) => !surface.active)
-        .slice(0, MAX_STREAMING_BACKGROUND_TABS)
-        .flatMap((surface) =>
-          surface.containers.filter((c) => !c.collapsed).flatMap((c) => c.paneIds),
-        ),
-    [surfaces],
-  )
+  const keptAlivePaneIds = useKeptAlivePaneIds(surfaces)
 
   const mountedPaneIds = useMemo(
     () =>

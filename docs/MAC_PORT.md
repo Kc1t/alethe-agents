@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · perf(workspace): stop streaming a hidden tab's terminals 5 minutes after it was left
+  - Files: `src/components/WorkspaceView/streamingBackgroundTabs.ts`, `src/components/WorkspaceView/index.tsx`
 - `pending` · `ui` · `0083dde8` Blocked dots pulse via transform/opacity instead of box-shadow; focus-mode terminal and markdown panes drop backdrop-filter blur (background 94% opaque)
   - Files: src/components/OrchestratorPane/OrchestratorPane.module.css, src/components/WorkerPane/WorkerPane.module.css, src/components/TerminalPane/TerminalPane.module.css, src/components/MarkdownPane/MarkdownPane.module.css
 - `ported` · `ui` · `6ba06277` Chat orchestration views keep their job list until their own workers change
