@@ -59,6 +59,10 @@ import {
   registerSessionClaim,
   releaseSessionClaim,
 } from '../../lib/sessionDiscovery'
+import {
+  type SessionDiscoveryPolling,
+  startSessionDiscoveryPolling,
+} from '../../lib/sessionDiscoveryPolling'
 import { buildAgentLaunch } from '../../lib/sessionLaunch'
 import {
   peekSession,
@@ -303,6 +307,7 @@ export function useXtermSession(params: {
     }
 
     let disposed = false
+    let sessionDiscovery: SessionDiscoveryPolling | null = null
     // Keep lifecycle callbacks bound to this XTermView instance. The parent updates the refs on
     // every render, but a late async launch result must never write a session into a different tab
     // after the active tab has changed.
@@ -1236,6 +1241,7 @@ export function useXtermSession(params: {
       useTerminalsStore.getState().recordIo(id)
       const startsNewSession = recordPromptInput(data)
       recordAgentInput(id, data)
+      if (sessionDiscovery && data.includes('\r')) sessionDiscovery.wake()
       if (container.scrollWidth > container.clientWidth + 2) scheduleResize(true)
       clampHorizontalScroll()
       queueInput(id, data)
@@ -1689,15 +1695,18 @@ export function useXtermSession(params: {
             cwd &&
             discoveredSessionsBeforePromise
           ) {
-            const detectCreatedSession = async () => {
-              const before = new Set((await discoveredSessionsBeforePromise).map((s) => s.id))
+            const beforePromise = discoveredSessionsBeforePromise.then((sessions) => {
+              const before = new Set(sessions.map((s) => s.id))
               if (launch.sessionId) before.add(launch.sessionId)
-
-              let attempt = 0
-              while (!disposed) {
-                const delayMs = attempt < 10 ? 3000 : 15000
-                await new Promise((resolve) => setTimeout(resolve, delayMs))
-                if (disposed) return
+              return before
+            })
+            // Each scan runs the agent's CLI: bounded, paused while the pane is hidden, and woken
+            // again by a submitted prompt (see onData), which is what creates the conversation.
+            sessionDiscovery = startSessionDiscoveryPolling({
+              isActive: () => isPanelVisibleRef.current && document.visibilityState !== 'hidden',
+              check: async () => {
+                if (disposed) return true
+                const before = await beforePromise
                 const sessions =
                   command === 'antigravity'
                     ? await snapshotAntigravitySessions(cwd).catch(() => [])
@@ -1710,7 +1719,7 @@ export function useXtermSession(params: {
                   if (gsdChildId) filteredSessions = sessions.filter((s) => s.id !== gsdChildId)
                 }
 
-                if (disposed) return
+                if (disposed) return true
                 const newSession = claimDiscoveredSession(
                   command,
                   cwd,
@@ -1718,14 +1727,11 @@ export function useXtermSession(params: {
                   filteredSessions,
                   sessionPersistenceKey,
                 )
-                if (newSession) {
-                  adoptSession(newSession.id)
-                  return
-                }
-                attempt += 1
-              }
-            }
-            void detectCreatedSession()
+                if (!newSession) return false
+                adoptSession(newSession.id)
+                return true
+              },
+            })
           }
         }
 
@@ -1996,6 +2002,8 @@ export function useXtermSession(params: {
         })
       }
       disposed = true
+      sessionDiscovery?.stop()
+      sessionDiscovery = null
       unregisterAgentInput?.()
       unregisterAgentInput = null
       spawnQueueAbort.abort()
