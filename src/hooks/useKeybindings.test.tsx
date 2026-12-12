@@ -158,3 +158,48 @@ describe('close pane shortcut', () => {
     expect(container?.paneIds).toEqual([terminal.id])
   })
 })
+
+describe('Escape', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  function fullscreen() {
+    const { projectId } = workspaceWithTerminal()
+    store().setFullscreenContainer(projectId)
+    return projectId
+  }
+
+  it('leaves fullscreen from the UI but not from inside a terminal', () => {
+    const projectId = fullscreen()
+    const xterm = document.createElement('div')
+    xterm.className = 'xterm'
+    const textarea = document.createElement('textarea')
+    xterm.append(textarea)
+    document.body.append(xterm)
+    renderHook(() => useKeybindings())
+
+    const typed = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    textarea.dispatchEvent(typed)
+    expect(typed.defaultPrevented).toBe(false)
+    expect(store().preferences.fullscreenContainerId).toBe(projectId)
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(store().preferences.fullscreenContainerId).toBeNull()
+  })
+
+  it('lets an open dropdown menu close before the modal', () => {
+    useUiStore.getState().openModal_('preferences')
+    const menu = document.createElement('div')
+    menu.setAttribute('data-alethe-dropdown-menu', '')
+    document.body.append(menu)
+    renderHook(() => useKeybindings())
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(useUiStore.getState().openModal).toBe('preferences')
+
+    menu.remove()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(useUiStore.getState().openModal).toBeNull()
+  })
+})

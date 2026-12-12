@@ -61,6 +61,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Esc typed into a terminal in fullscreen goes only to the program (Claude Code's interrupt key)
+  instead of also leaving fullscreen. With a dropdown menu open inside a dialog, Esc closes the menu
+  instead of the whole dialog.
 - Ctrl+W closes the pane you are working in instead of the first pane of the project, and focus
   moves to the terminal next to it. Closing a pane any other way (its button, a menu) also moves
   focus to a neighbouring terminal instead of leaving it nowhere.

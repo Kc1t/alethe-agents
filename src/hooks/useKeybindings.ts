@@ -4,6 +4,7 @@ import { APP_SHELL_ID } from '../lib/appShell'
 import { focusEmphasisApplies } from '../lib/focusEmphasis'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
+import { dropdownMenuOpen, isInsideTerminal } from '../lib/keyboard/focusTargets'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
@@ -24,6 +25,8 @@ export function useKeybindings() {
     const onKey = (e: KeyboardEvent) => {
       if (keybindingsSuspended()) return
       if (e.key === 'Escape') {
+        // An open menu (also one inside a modal) closes first, on its own listener.
+        if (dropdownMenuOpen()) return
         const ui = useUiStore.getState()
         if (ui.openModal) {
           e.preventDefault()
@@ -31,7 +34,9 @@ export function useKeybindings() {
           return
         }
         const projects = useProjectsStore.getState()
-        if (projects.preferences.fullscreenContainerId) {
+        // Escape typed into a terminal is the program's (Claude Code's interrupt key), so it
+        // must not also leave fullscreen.
+        if (projects.preferences.fullscreenContainerId && !isInsideTerminal(e.target)) {
           e.preventDefault()
           projects.setFullscreenContainer(null)
           return
