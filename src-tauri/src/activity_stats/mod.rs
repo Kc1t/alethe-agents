@@ -1,12 +1,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::paths::activity_stats_file_path;
+
+mod store;
+
+use store::{StatsStore, WRITE_DEBOUNCE};
+
+/// The current profile's stats, kept in memory between the window's 30 s samples.
+static STATS: LazyLock<StatsStore> = LazyLock::new(StatsStore::default);
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -240,7 +247,13 @@ fn write_stats(path: &Path, stats: &ActivityStatsFile) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|error| error.to_string())
 }
 
-static STATS_WRITE_LOCK: Mutex<()> = Mutex::new(());
+fn apply_samples(stats: &mut ActivityStatsFile, samples: &[ActivitySample]) {
+    for sample in samples {
+        if sample.date.len() == 10 {
+            apply_sample(stats.days.entry(sample.date.clone()).or_default(), sample);
+        }
+    }
+}
 
 #[tauri::command]
 pub async fn record_activity_samples(
@@ -257,16 +270,22 @@ pub async fn record_activity_samples(
 }
 
 fn record_activity_samples_inner(path: &Path, samples: &[ActivitySample]) -> Result<(), String> {
-    let _guard = STATS_WRITE_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    let mut stats = read_stats(path)?;
-    for sample in samples {
-        if sample.date.len() == 10 {
-            apply_sample(stats.days.entry(sample.date.clone()).or_default(), sample);
-        }
+    if STATS.record(path, samples)? {
+        std::thread::spawn(|| {
+            std::thread::sleep(WRITE_DEBOUNCE);
+            if let Err(error) = STATS.flush() {
+                eprintln!("[activity_stats] write failed: {error}");
+            }
+        });
     }
-    write_stats(path, &stats)
+    Ok(())
+}
+
+/// Writes samples still held in memory. Called on exit.
+pub fn flush_pending() {
+    if let Err(error) = STATS.flush() {
+        eprintln!("[activity_stats] write on exit failed: {error}");
+    }
 }
 
 #[tauri::command]
@@ -285,27 +304,31 @@ fn get_activity_summary_inner(
     path: PathBuf,
     dates: Vec<String>,
 ) -> Result<ActivitySummary, String> {
-    let stats = read_stats(&path)?;
     let filter: BTreeSet<String> = dates.into_iter().collect();
+    STATS.read(&path, |stats| summarize(stats, &filter))
+}
+
+fn summarize(stats: &ActivityStatsFile, filter: &BTreeSet<String>) -> ActivitySummary {
     let mut summary = ActivitySummary::default();
-    for (date, day) in stats.days {
-        if !filter.is_empty() && !filter.contains(&date) {
+    for (date, day) in &stats.days {
+        if !filter.is_empty() && !filter.contains(date) {
             continue;
         }
         add_time_totals(&mut summary.totals, &day.totals);
-        for (key, value) in day.agents {
-            add_agent_totals(summary.agents.entry(key).or_default(), &value);
+        for (key, value) in &day.agents {
+            add_agent_totals(summary.agents.entry(key.clone()).or_default(), value);
         }
-        for (key, value) in day.projects {
-            add_project_totals(summary.projects.entry(key).or_default(), &value);
+        for (key, value) in &day.projects {
+            add_project_totals(summary.projects.entry(key.clone()).or_default(), value);
         }
     }
-    Ok(summary)
+    summary
 }
 
 #[tauri::command]
 pub fn clear_activity_stats(app: AppHandle) -> Result<(), String> {
     let path = activity_stats_file_path(&app)?;
+    STATS.forget();
     if path.exists() {
         fs::remove_file(path).map_err(|error| error.to_string())?;
     }

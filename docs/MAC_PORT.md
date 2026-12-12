@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(activity-stats): keep the stats in memory and write them once a minute
+  - Files: `src-tauri/src/activity_stats/store.rs`, `src-tauri/src/activity_stats/mod.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · perf(sessions): count heatmap messages only in what a transcript appended
   - Files: `src-tauri/src/claude_sessions/daily_counts.rs`, `src-tauri/src/claude_sessions/mod.rs`
 - `pending` · `backend` · perf(agent-cost): skip lines without usage, evict by LRU and keep the OpenCode db path

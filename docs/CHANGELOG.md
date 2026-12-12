@@ -149,6 +149,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Usage time tracking reads its file once and writes it at most once a minute (and on exit), instead
+  of reading and rewriting the whole history every 30 seconds. A Cloud sync pull or backup import
+  that replaces the file is picked up, with the last minute of tracked time kept on top of it.
 - The activity heatmap opens faster after a long working day: a Claude conversation that grew since
   the last look is read from where that look stopped instead of from its first line.
 - The token cost shown for Claude and Codex sessions takes less work to keep current: transcript
