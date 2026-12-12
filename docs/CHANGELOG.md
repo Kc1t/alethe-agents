@@ -149,6 +149,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Faster startup: dialogs (new project, edit project, MCP manager, onboarding and the rest) load the
+  first time you open them instead of with the app, which cuts the code the app parses at launch by
+  about 190 KB of script and 110 KB of styles. Opening or closing a dialog no longer re-renders the
+  whole window.
 - **Terminals stay responsive when the PC is busy.** Output from every terminal now shares one
   per-frame budget that shrinks while frames run late, serves the pane you are typing in first and
   steps aside for a moment whenever you scroll, click or type. Scrolling and switching tabs no longer

@@ -6,7 +6,6 @@ import { Group as PanelGroup, Panel, Separator, usePanelRef } from 'react-resiza
 import styles from './App.module.css'
 import homeBackground from './assets/home-bg-right.png'
 import { AgentSandbox } from './components/AgentSandbox'
-import { ContributedModals } from './components/ContributedModals'
 import { ContributedOverlays } from './components/ContributedOverlays'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
@@ -14,29 +13,7 @@ import { GsdSyncActivityView } from './components/GsdSyncActivityView'
 import { InAppNotifications } from './components/InAppNotifications'
 import { LinkViewerOverlay } from './components/LinkViewerOverlay'
 import { MainMenu } from './components/MainMenu'
-import { AddBrowserModal } from './components/modals/AddBrowserModal'
-import { AddContentModal } from './components/modals/AddContentModal'
-import { AiUsageModal } from './components/modals/AiUsageModal'
-import { EditGroupModal } from './components/modals/EditGroupModal'
-import { EditProjectModal } from './components/modals/EditProjectModal'
-import { FindJumpModal } from './components/modals/FindJumpModal'
-import { HandoffModal } from './components/modals/HandoffModal'
-import { McpIntroModal } from './components/modals/McpIntroModal'
-import { McpManagerModal } from './components/modals/McpManagerModal'
-import { NewGroupModal } from './components/modals/NewGroupModal'
-import { NewProjectModal } from './components/modals/NewProjectModal'
-import { NewSubTabModal } from './components/modals/NewSubTabModal'
-import { NewTerminalModal } from './components/modals/NewTerminalModal'
-import { OnboardingModal } from './components/modals/OnboardingModal'
-import { ProfilesModal } from './components/modals/ProfilesModal'
-import { ProjectGridModal } from './components/modals/ProjectGridModal'
-import { RecentChatsModal } from './components/modals/RecentChatsModal'
-import { ResetCreditModal } from './components/modals/ResetCreditModal'
-import { SuspendGroupModal } from './components/modals/SuspendGroupModal'
-import { ThemePickerModal } from './components/modals/ThemePickerModal'
-import { TopbarSettingsModal } from './components/modals/TopbarSettingsModal'
-import { UpdateModal } from './components/modals/UpdateModal'
-import { WelcomeModal } from './components/modals/WelcomeModal'
+import { AppModals } from './components/modals/AppModals'
 import { ProjectSidebar as ProjectSidebarView } from './components/ProjectSidebar'
 import { RightSidebar as RightSidebarView } from './components/RightSidebar'
 import { TitleBar as TitleBarView } from './components/TitleBar'
@@ -86,45 +63,6 @@ const ChatView = lazy(() =>
 )
 const HomeView = lazy(() =>
   import('./components/HomeView').then((module) => ({ default: module.HomeView })),
-)
-const LayoutDesignerModal = lazy(() =>
-  import('./components/modals/LayoutDesignerModal').then((module) => ({
-    default: module.LayoutDesignerModal,
-  })),
-)
-const MemoryAnalyticsModal = lazy(() =>
-  import('./components/modals/MemoryAnalyticsModal').then((module) => ({
-    default: module.MemoryAnalyticsModal,
-  })),
-)
-const AuditModal = lazy(() =>
-  import('./components/modals/AuditModal').then((module) => ({ default: module.AuditModal })),
-)
-const FsBrowserModal = lazy(() =>
-  import('./components/modals/FsBrowserModal').then((module) => ({
-    default: module.FsBrowserModal,
-  })),
-)
-const PluginMarketplaceModal = lazy(() =>
-  import('./components/modals/PluginMarketplaceModal').then((module) => ({
-    default: module.PluginMarketplaceModal,
-  })),
-)
-const PreferencesModal = lazy(() =>
-  import('./components/modals/PreferencesModal').then((module) => ({
-    default: module.PreferencesModal,
-  })),
-)
-const RemoteControlModal = lazy(() =>
-  import('./components/modals/RemoteControlModal').then((module) => ({
-    default: module.RemoteControlModal,
-  })),
-)
-const SyncModal = lazy(() =>
-  import('./components/modals/SyncModal').then((module) => ({ default: module.SyncModal })),
-)
-const WhatsNewModal = lazy(() =>
-  import('./components/modals/WhatsNewModal').then((module) => ({ default: module.WhatsNewModal })),
 )
 
 const TitleBar = memo(TitleBarView)
@@ -194,7 +132,6 @@ export default function App() {
   const language = useProjectsStore((s) => s.preferences.language)
   const spawnConcurrency = useProjectsStore((s) => s.preferences.spawnConcurrency)
   const activeView = useUiStore((s) => s.activeView)
-  const openModal = useUiStore((s) => s.openModal)
   const restoreMarkdownSidebarHistory = useUiStore((s) => s.restoreMarkdownSidebarHistory)
   const activeProfileId = useProjectsStore((s) => s.activeProfileId)
   const leftSidebarVisible = useProjectsStore((s) => s.preferences.leftSidebarVisible)
@@ -703,77 +640,7 @@ export default function App() {
       <LinkViewerOverlay />
       <ContributedOverlays />
       <MainMenu />
-      <ErrorBoundary label="modals">
-        <NewProjectModal />
-        <NewGroupModal />
-        <EditGroupModal />
-        <EditProjectModal />
-        {openModal === 'newTerminal' ? <NewTerminalModal /> : null}
-        <AddContentModal />
-        <AddBrowserModal />
-        <NewSubTabModal />
-        {openModal === 'preferences' ? (
-          <Suspense fallback={null}>
-            <PreferencesModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'pluginMarketplace' ? (
-          <Suspense fallback={null}>
-            <PluginMarketplaceModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'profiles' ? <ProfilesModal /> : null}
-        {openModal === 'sync' ? (
-          <Suspense fallback={null}>
-            <SyncModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'findJump' ? <FindJumpModal /> : null}
-        <OnboardingModal />
-        <WelcomeModal />
-        {openModal === 'layoutDesigner' ? (
-          <Suspense fallback={null}>
-            <LayoutDesignerModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'suspendGroup' ? <SuspendGroupModal /> : null}
-        <ProjectGridModal />
-        <ResetCreditModal />
-        {openModal === 'memoryAnalytics' ? (
-          <Suspense fallback={null}>
-            <MemoryAnalyticsModal />
-          </Suspense>
-        ) : null}
-        <ThemePickerModal />
-        <TopbarSettingsModal />
-        <AiUsageModal />
-        <UpdateModal />
-        {openModal === 'whatsNew' ? (
-          <Suspense fallback={null}>
-            <WhatsNewModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'recentChats' ? <RecentChatsModal /> : null}
-        {openModal === 'handoff' ? <HandoffModal /> : null}
-        <McpManagerModal />
-        <ContributedModals />
-        <McpIntroModal />
-        {openModal === 'remoteControl' ? (
-          <Suspense fallback={null}>
-            <RemoteControlModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'audit' ? (
-          <Suspense fallback={null}>
-            <AuditModal />
-          </Suspense>
-        ) : null}
-        {openModal === 'fsBrowser' ? (
-          <Suspense fallback={null}>
-            <FsBrowserModal />
-          </Suspense>
-        ) : null}
-      </ErrorBoundary>
+      <AppModals />
       <InAppNotifications />
     </>
   )
