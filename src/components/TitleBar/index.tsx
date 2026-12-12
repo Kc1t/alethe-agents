@@ -44,6 +44,7 @@ import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/Agent
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { NotificationHistory } from './NotificationHistory'
 import styles from './TitleBar.module.css'
+import { UiStallPill } from './UiStallPill'
 
 const CLAUDE_POLL_INTERVAL_MS = 5 * 60_000
 const REMOTE_CONTROL_POLL_INTERVAL_MS = 2_000
@@ -966,6 +967,7 @@ export function TitleBar() {
                 </div>
               </div>
             ) : null}
+            <UiStallPill />
             {preferences.topbarShowMemory && ramMb !== null ? (
               <MemoryPillButton ramMb={ramMb} />
             ) : null}

@@ -2228,6 +2228,11 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.unpinTab': 'Desafixar tab',
   'ui.titlebar.pinnedTab': 'Fixada',
   'ui.titlebar.openMemoryAnalytics': 'Abrir analytics de memória',
+  'ui.titlebar.stallPill': 'Travou {seconds} s',
+  'ui.titlebar.stallFlooding':
+    'A interface parou de responder por {seconds} s enquanto {terminal} imprimia {rate} por segundo. Clique para ver CPU e memória por processo.',
+  'ui.titlebar.stallMachine':
+    'A interface parou de responder por {seconds} s e nenhum terminal imprimia muito, então o PC provavelmente está ocupado com outra coisa. Clique para ver CPU e memória por processo.',
   'ui.titlebar.customize': 'Personalizar topbar',
   'ui.titlebar.customizeTitle': 'Personalizar topbar',
   'ui.titlebar.customizeDescription': 'Escolha quais indicadores aparecem na topbar.',

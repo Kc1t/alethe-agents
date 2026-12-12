@@ -2192,6 +2192,11 @@ export const en = {
   'ui.titlebar.unpinTab': 'Unpin tab',
   'ui.titlebar.pinnedTab': 'Pinned',
   'ui.titlebar.openMemoryAnalytics': 'Open memory analytics',
+  'ui.titlebar.stallPill': 'Froze {seconds} s',
+  'ui.titlebar.stallFlooding':
+    'The interface stopped answering for {seconds} s while {terminal} was printing {rate} per second. Click to see CPU and memory per process.',
+  'ui.titlebar.stallMachine':
+    'The interface stopped answering for {seconds} s and no terminal was printing much, so the PC is likely busy with something else. Click to see CPU and memory per process.',
   'ui.titlebar.customize': 'Customize topbar',
   'ui.titlebar.customizeTitle': 'Customize topbar',
   'ui.titlebar.customizeDescription': 'Choose which indicators appear in the topbar.',

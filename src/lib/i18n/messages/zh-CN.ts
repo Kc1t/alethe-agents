@@ -1918,6 +1918,11 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.titlebar.unpinTab': '取消固定标签',
   'ui.titlebar.pinnedTab': '已固定',
   'ui.titlebar.openMemoryAnalytics': '打开内存分析',
+  'ui.titlebar.stallPill': '卡顿 {seconds} 秒',
+  'ui.titlebar.stallFlooding':
+    '界面有 {seconds} 秒无响应，当时 {terminal} 每秒输出 {rate}。点击查看各进程的 CPU 和内存。',
+  'ui.titlebar.stallMachine':
+    '界面有 {seconds} 秒无响应，且没有终端大量输出，电脑可能正忙于其他任务。点击查看各进程的 CPU 和内存。',
   'ui.titlebar.customize': '自定义顶部栏',
   'ui.titlebar.customizeTitle': '自定义顶部栏',
   'ui.titlebar.customizeDescription': '选择哪些指标显示在顶部栏。',

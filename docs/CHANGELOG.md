@@ -12,6 +12,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **See when the interface froze and why.** If the window stops answering for more than a moment
+  (a scroll or a tab switch that did not happen), the top bar shows how long it froze for about 15
+  seconds. Hover it to see whether a terminal was flooding the interface with output, and which one,
+  or whether no terminal was busy and the PC was likely loaded by something else; click it for CPU
+  and memory per process. Each freeze is also written to the app log, at most once a minute.
 - **Side topics move to a new chat.** When a chat that orchestrates drifts into a separate topic that
   needs its own long back-and-forth, the agent can offer to continue it elsewhere: a card in the chat
   shows why and what it would send, and Open new chat starts a chat in the same folder next to this
