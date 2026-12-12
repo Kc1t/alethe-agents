@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
@@ -47,6 +47,34 @@ pub fn profile_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((generation, dir.clone()));
     Ok(dir)
+}
+
+/// The active profile's id, read from the cached profile directory instead of `profiles.json`.
+pub fn active_profile_id(app: &AppHandle) -> Result<String, String> {
+    let dir = profile_data_dir(app)?;
+    dir.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .ok_or_else(|| "profile directory has no name".to_string())
+}
+
+/// The profile generation at which every profile's directory was last created.
+static PROFILE_DIRS_ENSURED_AT: AtomicU64 = AtomicU64::new(u64::MAX);
+
+/// Creates every profile's directory only when the index changed since the last time, or the
+/// active one went missing. Doing it on every `ensure_profiles_index` call cost one
+/// `create_dir_all` per profile on each projects load and save.
+pub fn ensure_profile_dirs_when_stale(
+    root: &Path,
+    index: &crate::profiles::ProfilesIndex,
+) -> Result<(), String> {
+    let generation = profile_generation();
+    let active = root.join(PROFILES_DIR_NAME).join(&index.active_profile_id);
+    if PROFILE_DIRS_ENSURED_AT.load(Ordering::SeqCst) == generation && active.is_dir() {
+        return Ok(());
+    }
+    crate::profiles::ensure_profile_dirs(root, index)?;
+    PROFILE_DIRS_ENSURED_AT.store(generation, Ordering::SeqCst);
+    Ok(())
 }
 
 pub fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {

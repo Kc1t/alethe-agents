@@ -217,7 +217,9 @@ pub fn router9_uninstall_command(app: AppHandle) -> Result<String, String> {
     ))
 }
 
-#[tauri::command]
+/// Off the main thread: the port probe can wait up to `PORT_PROBE_TIMEOUT_MS`, and autostart
+/// calls this while the window first paints.
+#[tauri::command(async)]
 pub fn router9_start(
     app: AppHandle,
     state: tauri::State<'_, Router9Process>,

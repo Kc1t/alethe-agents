@@ -448,7 +448,7 @@ pub fn plugins_list(
 
 /// Disabled ids for every plugin, including bundled ones that have no directory
 /// on disk. The frontend needs this before it decides what to activate.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugins_disabled(app: AppHandle) -> Result<Vec<String>, String> {
     let root = plugins_root(&app)?;
     Ok(read_state(&root).disabled.into_iter().collect())
@@ -535,7 +535,7 @@ fn storage_write_in(root: &Path, id: &str, body: Option<&str>) -> Result<(), Str
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugin_storage_read(app: AppHandle, id: String) -> Result<Option<String>, String> {
     storage_read_in(&plugin_data_root(&app)?, &id)
 }

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(startup): read projects and restore orchestration off the main thread
+  - Files: `src-tauri/src/projects.rs`, `src-tauri/src/orchestrator.rs`, `src-tauri/src/orchestrator_setup.rs`
+  - Contract: `orchestrator_apply_settings` takes an optional `sequence` (a rising stamp); a call older than the last one applied is dropped
 - `skip` (web view React code; nothing to port) · `ui` · perf(chat): render a streaming reply's markdown about ten times a second
   - Files: `src/components/ChatView/ChatMarkdown.tsx`, `src/hooks/useThrottledValue.ts`
 - `skip` (web view terminal code; nothing to port) · `ui` · perf(terminals): fit the terminal once the divider is released

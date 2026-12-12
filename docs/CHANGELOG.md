@@ -12,6 +12,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- The window paints sooner after launch: the saved workspace is read and parsed once, off the main
+  thread, instead of two or three times on it, and the orchestration history, 9router and
+  ai-memory autostart and a few other startup reads no longer hold up the first frame.
 - The two most recent hidden workspace tabs keep their terminals live for 5 minutes after you leave
   them, instead of for as long as they stay among the two most recent. After that they work like any
   older hidden tab: their output waits, their terminal memory is freed 5 minutes later, and coming
