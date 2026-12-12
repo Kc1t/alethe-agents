@@ -162,6 +162,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is slow to answer. Both refresh every few seconds; while one read is still running, the next one
   now waits for it and uses its result instead of starting more git processes on a PC that is
   already busy.
+- Terminal output now reaches the window as raw bytes on a channel per terminal instead of as JSON text, so busy agent screens with many color codes send up to three times less data and the window spends less time unpacking it.
 - Switching tabs and showing or hiding terminals no longer queues on the window's main thread: the
   small terminal commands behind them run in the background, and a late visibility report can no
   longer undo a newer show or hide.

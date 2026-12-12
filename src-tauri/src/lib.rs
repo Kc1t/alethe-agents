@@ -70,6 +70,7 @@ mod projects;
 mod provider_common;
 mod pty;
 mod pty_gate;
+mod pty_output;
 mod pty_wait;
 mod release_install;
 mod remote;
@@ -514,6 +515,8 @@ pub fn run() {
             pty_gate::set_pty_read_state,
             pty_gate::set_pty_visible,
             pty_gate::resume_pty_output,
+            pty_output::connect_pty_output,
+            pty_output::disconnect_pty_output,
             pty::set_pty_priority,
             pty::list_pty_processes,
             resource_manager::get_resource_metrics,

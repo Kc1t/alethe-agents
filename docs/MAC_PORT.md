@@ -46,6 +46,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/hooks/useGsdSyncSessions.ts`
 - `pending` · `backend` · perf(ipc): run validation, merge analysis, planning git reads and the 9router probe off the main thread
   - Files: `src-tauri/src/validation.rs`, `src-tauri/src/merge_analyzer.rs`, `src-tauri/src/planning.rs`, `src-tauri/src/planning_gate.rs`, `src-tauri/src/router9.rs`, `src-tauri/src/conflict_resolution.rs`
+- `pending` · `backend` · perf(pty): send terminal output to the window as raw bytes on a channel
+  - Files: `src-tauri/src/pty_output.rs`, `src-tauri/src/pty.rs`, `src/lib/tauri/ptyOutput.ts`, `src/lib/tauri/pty.ts`
 - `pending` · `backend` · perf(pty): run the small PTY commands off the main thread in order
   - Files: `src-tauri/src/pty_gate.rs`, `src-tauri/src/resources.rs`, `src/lib/tauri/ptyVisibilityStamp.ts`
 - `skip` (Linux only; the Mac app waits on its own child processes) · `platform` · perf(pty): wait for one-shot PTYs to exit without polling on Linux

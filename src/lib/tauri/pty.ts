@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
+import { listenPtyOutput } from './ptyOutput'
 import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
 export type SpawnPtyArgs = {
@@ -167,7 +168,7 @@ export async function listPtyProcesses(): Promise<PtyProcessSnapshot[]> {
 }
 
 export function listenPtyData(id: string, handler: (chunk: string) => void): Promise<UnlistenFn> {
-  return listen<string>(`pty://data/${id}`, (event) => handler(event.payload))
+  return listenPtyOutput(id, handler)
 }
 
 export function listenPtyActivity(

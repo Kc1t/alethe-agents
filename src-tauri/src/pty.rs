@@ -16,6 +16,7 @@ use crate::paths::{scrollback_dir, scrollback_path};
 use crate::process_tree;
 use crate::provider_common::now_ms;
 use crate::pty_gate::{accept_visibility_stamp, VisibilityStamp};
+use crate::pty_output::{self, Utf8Stream};
 use crate::pty_wait::block_until_child_exits;
 
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
@@ -148,13 +149,6 @@ fn scrollback_target(
 
 fn env_preview(value: &str, max_chars: usize) -> String {
     value.chars().take(max_chars).collect()
-}
-
-fn valid_utf8_prefix_len(buf: &[u8]) -> usize {
-    match std::str::from_utf8(buf) {
-        Ok(s) => s.len(),
-        Err(error) => error.valid_up_to(),
-    }
 }
 
 /// `from_utf8_lossy` seguinte.
@@ -546,7 +540,6 @@ pub async fn spawn_pty(
         let boot_nudge_lock = Arc::clone(&opencode_nudge_lock);
         let debug_app = app.clone();
         let debug_id = id.clone();
-        let event_name = format!("pty://data/{id}");
         let activity_event_name = format!("pty://activity/{id}");
         let exit_event_name = format!("pty://exit/{id}");
         let event_app = app.clone();
@@ -617,23 +610,26 @@ pub async fn spawn_pty(
             }
         });
 
-        let mut carry: Vec<u8> = Vec::new();
+        let mut utf8 = Utf8Stream::default();
         let mut batch: Vec<u8> = Vec::new();
         let mut last_activity_emit: Option<Instant> = None;
         let mut activity_pending = String::new();
 
         // The throttle accumulates into `activity_pending` instead of dropping output.
-        let mut emit_data_or_activity = |text: &str| {
-            remote_hub.publish(&remote_pty_id, || {
-                serde_json::json!({ "type": "pty_output", "ptyId": &remote_pty_id, "text": text })
-            });
+        // The view gets the raw bytes; `text` (whole characters only) feeds the other consumers.
+        let mut emit_data_or_activity = |bytes: &[u8], text: &str| {
+            if !text.is_empty() {
+                remote_hub.publish(&remote_pty_id, || {
+                    serde_json::json!({ "type": "pty_output", "ptyId": &remote_pty_id, "text": text })
+                });
+            }
             {
                 let mut hidden = thread_hidden_output.lock().unwrap_or_else(|p| p.into_inner());
                 if thread_visible.load(Ordering::SeqCst) {
                     if !activity_pending.is_empty() {
                         activity_pending.clear();
                     }
-                    let _ = event_app.emit(&event_name, text);
+                    pty_output::send(&remote_pty_id, bytes);
                     return;
                 }
                 hidden.record(text);
@@ -647,7 +643,7 @@ pub async fn spawn_pty(
         };
 
         if let Some(warning) = initial_warning {
-            let _ = event_app.emit(&event_name, &warning);
+            pty_output::send(&scrollback_id, warning.as_bytes());
             let _ = push_scrollback(
                 &scrollback_app,
                 &scrollback_id,
@@ -741,42 +737,15 @@ pub async fn spawn_pty(
                 }
             }
 
-            let count = batch.len();
             let _ = push_scrollback(&scrollback_app, &scrollback_id, &thread_scrollback, &batch);
-
-            if carry.is_empty() {
-                let valid = valid_utf8_prefix_len(&batch);
-                if valid > 0 {
-                    let text = unsafe { std::str::from_utf8_unchecked(&batch[..valid]) };
-                    emit_data_or_activity(text);
-                }
-                if valid < count {
-                    carry.extend_from_slice(&batch[valid..]);
-                }
-            } else {
-                carry.extend_from_slice(&batch);
-                let valid = valid_utf8_prefix_len(&carry);
-                if valid > 0 {
-                    let text = unsafe { std::str::from_utf8_unchecked(&carry[..valid]) };
-                    emit_data_or_activity(text);
-                    carry.drain(..valid);
-                }
-            }
-
-            if carry.len() > 3 {
-                let lossy = String::from_utf8_lossy(&carry).into_owned();
-                emit_data_or_activity(lossy.as_str());
-                carry.clear();
-            }
-
+            let text = utf8.push(&batch);
+            emit_data_or_activity(&batch, &text);
             batch.clear();
             last_emit = Some(Instant::now());
         }
 
-        // Flush any remaining tail at the end of the stream.
-        if !carry.is_empty() {
-            let lossy = String::from_utf8_lossy(&carry).into_owned();
-            let _ = event_app.emit(&event_name, lossy.as_str());
+        // The view already has these bytes; remote viewers get them as text.
+        if let Some(lossy) = utf8.finish() {
             remote_hub.publish(&scrollback_id, || {
                 serde_json::json!({ "type": "pty_output", "ptyId": &scrollback_id, "text": lossy })
             });
@@ -2497,27 +2466,6 @@ mod tests {
     }
 
     #[test]
-    fn valid_utf8_prefix_passes_complete_ascii_and_multibyte() {
-        assert_eq!(valid_utf8_prefix_len(b"hello"), 5);
-
-        let cafe = "café".as_bytes();
-        assert_eq!(valid_utf8_prefix_len(cafe), cafe.len());
-        // Box-drawing "─" (3 bytes) complete.
-        let line = "─".as_bytes();
-        assert_eq!(valid_utf8_prefix_len(line), 3);
-    }
-
-    #[test]
-    fn valid_utf8_prefix_stops_before_split_multibyte() {
-        assert_eq!(valid_utf8_prefix_len(&[0xC3]), 0);
-
-        assert_eq!(valid_utf8_prefix_len(&[b'a', 0xC3]), 1);
-
-        let grin = "😀".as_bytes();
-        assert_eq!(valid_utf8_prefix_len(&grin[..2]), 0);
-    }
-
-    #[test]
     fn deque_tail_copies_across_the_ring_seam() {
         // push_front on a ring that starts at slot 0 wraps it, so the bytes sit in two slices.
         let mut data: VecDeque<u8> = VecDeque::new();
@@ -2599,17 +2547,5 @@ mod tests {
             Some(stale),
             PTY_ACTIVITY_EMIT_INTERVAL_MS
         ));
-    }
-
-    #[test]
-    fn valid_utf8_prefix_carry_reassembles_split_char() {
-        let full = "xé".as_bytes(); // [b'x', 0xC3, 0xA9]
-        let first = &full[..2]; // "x" + 0xC3
-        let valid = valid_utf8_prefix_len(first);
-        assert_eq!(valid, 1);
-
-        let mut carry = first[valid..].to_vec();
-        carry.extend_from_slice(&full[2..]); // + 0xA9
-        assert_eq!(valid_utf8_prefix_len(&carry), carry.len());
     }
 }
