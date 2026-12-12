@@ -5,6 +5,9 @@ use std::process::{Command, Output};
 use std::thread::sleep;
 use std::time::Duration;
 
+#[path = "git_status_branch.rs"]
+mod status_branch;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GitFileChange {
@@ -411,37 +414,11 @@ fn parse_porcelain(
     (staged, changes, untracked, conflicts)
 }
 
-fn branch_info(root: &Path) -> Result<(String, bool, u32, u32), String> {
-    let symbolic = git_command(root, &["symbolic-ref", "--short", "-q", "HEAD"])?;
-    let (branch, detached) = if symbolic.status.success() {
-        (
-            String::from_utf8_lossy(&symbolic.stdout).trim().to_string(),
-            false,
-        )
-    } else {
-        let short = checked_output(root, &["rev-parse", "--short", "HEAD"])
-            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
-            .unwrap_or_else(|_| "HEAD".to_string());
-        (short, true)
-    };
-
-    let divergence = git_command(
-        root,
-        &["rev-list", "--left-right", "--count", "HEAD...@{upstream}"],
-    )?;
-    let (ahead, behind) = if divergence.status.success() {
-        let values = String::from_utf8_lossy(&divergence.stdout)
-            .split_whitespace()
-            .filter_map(|value| value.parse::<u32>().ok())
-            .collect::<Vec<_>>();
-        (
-            values.first().copied().unwrap_or(0),
-            values.get(1).copied().unwrap_or(0),
-        )
-    } else {
-        (0, 0)
-    };
-    Ok((branch, detached, ahead, behind))
+/// The short commit id shown as the branch name while HEAD is detached.
+fn detached_head_name(root: &Path) -> String {
+    checked_output(root, &["rev-parse", "--short", "HEAD"])
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .unwrap_or_else(|_| "HEAD".to_string())
 }
 
 const GITIGNORE_SEED: &str = "\
@@ -521,12 +498,20 @@ pub async fn git_init(path: String) -> Result<String, String> {
 
 fn git_status_inner(path: String) -> Result<GitRepositoryStatus, String> {
     let root = repository_root(&path)?;
-    let status = checked_output(
-        &root,
-        &["status", "--porcelain=v1", "-z", "--untracked-files=all"],
-    )?;
-    let (staged, changes, untracked, conflicts) = parse_porcelain(&status.stdout);
-    let (branch, detached, ahead, behind) = branch_info(&root)?;
+    let args = [
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--branch",
+        "--untracked-files=all",
+    ];
+    let status = checked_output(&root, &args)?;
+    let (header, entries) = status_branch::split_header(&status.stdout);
+    let (staged, changes, untracked, conflicts) = parse_porcelain(entries);
+    let header = header.unwrap_or_default();
+    let detached = header.name.is_none();
+    let branch = header.name.unwrap_or_else(|| detached_head_name(&root));
+    let (ahead, behind) = (header.ahead, header.behind);
     Ok(GitRepositoryStatus {
         repo_root: frontend_path(&root),
         branch,

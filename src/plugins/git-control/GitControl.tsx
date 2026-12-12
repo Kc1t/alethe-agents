@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
 import { type MessageKey, useT } from '../../lib/i18n'
 import {
@@ -113,17 +114,11 @@ export function GitControl({ projectId, cwd, ptyId, terminalName }: GitControlPr
 
   useEffect(() => {
     void refresh()
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh(true)
-    }, 3000)
-    const onFocus = () => void refresh(true)
-    window.addEventListener('focus', onFocus)
     return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', onFocus)
       requestId.current += 1
     }
   }, [refresh])
+  useGitStatusPolling(refresh, lastAutoRefreshRef)
 
   const run = async (action: () => Promise<unknown>, success?: string) => {
     if (busy) return

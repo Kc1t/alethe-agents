@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · perf(git): read git status with one process and poll slower while unfocused
+  - Files: `src-tauri/src/git_status_branch.rs`, `src/hooks/useGitStatusPolling.ts`, `src/plugins/git-control/GitControl.tsx`
 - `skip` (Tauri event throttle; the Mac app reads PTY output natively) · `backend` · perf(pty): report hidden terminal output once a second with a 4 KB tail
   - Files: `src-tauri/src/pty.rs`
 - `skip` (Tauri hook relay order; the Mac app relays hooks natively) · `backend` · perf(hooks): answer agent hooks before passing them to the window
