@@ -328,8 +328,21 @@
   cursor: help;
 }
 .status_working {
+  position: relative;
   background: var(--status-working);
-  animation: glowPulse 2s infinite ease-in-out;
+  animation: workingDotPulse 2s infinite ease-in-out;
+}
+/* The glow is a ring on its own layer that only changes transform and
+   opacity, so the compositor animates it without repainting the header. */
+.status_working::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--status-working-soft);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: workingRingPulse 2s infinite ease-in-out;
 }
 .status_waiting {
   background: var(--status-waiting);
@@ -344,19 +357,25 @@
   background: var(--status-offline);
 }
 
-@keyframes glowPulse {
+@keyframes workingDotPulse {
   0%,
   100% {
-    box-shadow:
-      0 0 0 0px var(--status-working-soft),
-      0 0 4px var(--status-working);
     opacity: 1;
   }
   50% {
-    box-shadow:
-      0 0 0 5px rgba(16, 185, 129, 0),
-      0 0 8px var(--status-working);
     opacity: 0.8;
+  }
+}
+
+@keyframes workingRingPulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: scale(2.25);
+    opacity: 0;
   }
 }
 

@@ -1,4 +1,3 @@
-import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import {
   ArrowRightLeft,
@@ -19,8 +18,10 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { useShallow } from 'zustand/react/shallow'
 
 import { usePlannerJobs } from '../../hooks/usePlannerJobs'
+import { useWebviewDragDrop } from '../../hooks/useWebviewDragDrop'
 import { conversationMarkdown, currentTodos, IDLE_LIVE, modelLabel } from '../../lib/chatStream'
 import { saveFile } from '../../lib/dialog'
+import { isDragOver } from '../../lib/events/webviewDragDrop'
 import { useT } from '../../lib/i18n'
 import {
   type ClaudeSessionMeta,
@@ -304,40 +305,21 @@ export function ChatPane({
     }
   }, [conv?.id])
 
-  useEffect(() => {
-    let disposed = false
-    let unlisten: (() => void) | undefined
-    const isOverPane = (position: { x: number; y: number }) => {
-      const dpr = window.devicePixelRatio || 1
-      const element = document.elementFromPoint(position.x / dpr, position.y / dpr)
-      return Boolean(element && rootRef.current?.contains(element))
+  useWebviewDragDrop((event) => {
+    const payload = event.payload
+    if (payload.type === 'enter' || payload.type === 'over') {
+      setDropping(isDragOver(event, rootRef.current))
+    } else if (payload.type === 'leave') {
+      setDropping(false)
+    } else {
+      setDropping(false)
+      if (isDragOver(event, rootRef.current) && payload.paths.length > 0) {
+        void attachmentsFromPaths(payload.paths).then((added) =>
+          setAttachments((current) => mergeAttachments(current, added)),
+        )
+      }
     }
-    void getCurrentWebview()
-      .onDragDropEvent((event) => {
-        const payload = event.payload
-        if (payload.type === 'enter' || payload.type === 'over') {
-          setDropping(isOverPane(payload.position))
-        } else if (payload.type === 'leave') {
-          setDropping(false)
-        } else {
-          setDropping(false)
-          if (isOverPane(payload.position) && payload.paths.length > 0) {
-            void attachmentsFromPaths(payload.paths).then((added) =>
-              setAttachments((current) => mergeAttachments(current, added)),
-            )
-          }
-        }
-      })
-      .then((dispose) => {
-        if (disposed) dispose()
-        else unlisten = dispose
-      })
-      .catch(() => undefined)
-    return () => {
-      disposed = true
-      unlisten?.()
-    }
-  }, [])
+  })
 
   const project = conv?.projectId ? projects.find((item) => item.id === conv.projectId) : undefined
   const knownSessions = new Set(

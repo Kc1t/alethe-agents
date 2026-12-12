@@ -67,26 +67,85 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
   return { visible, onScreen, focused }
 }
 
-function subscribePtyVisibility(callback: () => void): () => void {
-  const unsubProjects = useProjectsStore.subscribe(() => {
-    cached = null
-    callback()
+type ProjectsState = ReturnType<typeof useProjectsStore.getState>
+type UiState = ReturnType<typeof useUiStore.getState>
+
+/** The parts of the projects store that `computeVisibleFocusedPtyIds` reads. */
+function projectsInputsChanged(next: ProjectsState, prev: ProjectsState): boolean {
+  return (
+    next.projects !== prev.projects ||
+    next.workspace.containers !== prev.workspace.containers ||
+    next.preferences.isolatedPaneId !== prev.preferences.isolatedPaneId
+  )
+}
+
+/** The parts of the UI store that `computeVisibleFocusedPtyIds` reads. */
+function uiInputsChanged(next: UiState, prev: UiState): boolean {
+  return (
+    next.activeView !== prev.activeView ||
+    next.focusedTerminalId !== prev.focusedTerminalId ||
+    next.activeTerminal?.terminalId !== prev.activeTerminal?.terminalId ||
+    next.keptAlivePaneIds !== prev.keptAlivePaneIds ||
+    next.inspectorPtyId !== prev.inspectorPtyId
+  )
+}
+
+function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false
+  for (const id of a) if (!b.has(id)) return false
+  return true
+}
+
+function sameSets(a: PtyVisibilitySets, b: PtyVisibilitySets): boolean {
+  return (
+    sameIds(a.visible, b.visible) &&
+    sameIds(a.onScreen, b.onScreen) &&
+    sameIds(a.focused, b.focused)
+  )
+}
+
+// One pair of store subscriptions serves every pane: each pane used to add its own pair, and any
+// change to either store, relevant or not, threw the cached sets away.
+const listeners = new Set<() => void>()
+let cached: PtyVisibilitySets | null = null
+let unsubscribeStores: (() => void) | null = null
+
+function recompute(): void {
+  const next = computeVisibleFocusedPtyIds()
+  if (cached && sameSets(cached, next)) return
+  cached = next
+  for (const listener of [...listeners]) listener()
+}
+
+function startStoreSubscriptions(): () => void {
+  cached = computeVisibleFocusedPtyIds()
+  const unsubProjects = useProjectsStore.subscribe((next, prev) => {
+    if (projectsInputsChanged(next, prev)) recompute()
   })
-  const unsubUi = useUiStore.subscribe(() => {
-    cached = null
-    callback()
+  const unsubUi = useUiStore.subscribe((next, prev) => {
+    if (uiInputsChanged(next, prev)) recompute()
   })
   return () => {
     unsubProjects()
     unsubUi()
+    cached = null
   }
 }
 
-let cached: PtyVisibilitySets | null = null
+function subscribePtyVisibility(callback: () => void): () => void {
+  listeners.add(callback)
+  unsubscribeStores ??= startStoreSubscriptions()
+  return () => {
+    listeners.delete(callback)
+    if (listeners.size > 0 || !unsubscribeStores) return
+    unsubscribeStores()
+    unsubscribeStores = null
+  }
+}
 
 function visibilitySets(): PtyVisibilitySets {
-  if (!cached) cached = computeVisibleFocusedPtyIds()
-  return cached
+  // Without a live subscription nothing keeps a cache current, so read the stores directly.
+  return cached ?? computeVisibleFocusedPtyIds()
 }
 
 export function usePtyPanelVisible(ptyId: string | undefined): boolean {

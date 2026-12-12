@@ -36,6 +36,14 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (CSS animation cost in the web view; nothing to port) · `ui` · perf(terminals): animate the working dot without repainting the pane header
+  - Files: `src/components/TerminalPane/TerminalPane.module.css`
+- `skip` (web bundle splitting; nothing to port) · `ui` · perf(i18n): load the Portuguese and Chinese catalogues only when they are the active language
+  - Files: `src/lib/i18n/dictionaries.ts`, `src/lib/i18n/index.ts`, `src/stores/projectsStore.slices.ts`
+- `skip` (web bundle splitting; nothing to port) · `ui` · perf(app): load and mount each dialog the first time it opens
+  - Files: `src/components/modals/AppModals.tsx`, `src/components/modals/ModalSlot.tsx`, `src/App.tsx`
+- `skip` (React mount timing before hydration; nothing to port) · `ui` · fix(onboarding): wait for the saved preferences before detecting agent CLIs
+  - Files: `src/components/modals/OnboardingModal.tsx`
 - `pending` · `ui` · perf(git): share one in-flight git status read per repository
   - Files: `src/lib/tauri/coalesceByKey.ts`, `src/lib/tauri/git.ts`
 - `pending` · `ui` · feat(titlebar): show when the interface froze and which terminal flooded it
@@ -94,6 +102,16 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/pty.rs`
 - `pending` · `backend` · perf(pty): keep one scrollback file open per terminal and compact it atomically
   - Files: `src-tauri/src/pty.rs`
+- `pending` · `ui` · perf(workspace): skip re-marking a pane as used on every click
+  - Files: `src/lib/terminals/terminalUsage.ts`, `src/stores/projectsStore.terminalSlices.ts`
+- `skip` (React-only subscription plumbing) · `ui` · perf(terminals): share one visibility subscription across every pane
+  - Files: `src/lib/ptyVisibility.ts`
+- `skip` (React-only event plumbing) · `ui` · perf(events): share one drag-drop and one agent-hook listener across panes
+  - Files: `src/lib/events/sharedListener.ts`, `src/lib/events/webviewDragDrop.ts`, `src/lib/events/agentHookEvents.ts`
+- `pending` · `ui` · perf(agents): keep at most 200 finished nodes on the agent canvas
+  - Files: `src/stores/agentCanvasStore.prune.ts`, `src/stores/agentCanvasStore.ts`
+- `pending` · `ui` · perf(agents): stop polling a finished node's cost once it settles
+  - Files: `src/stores/nodeCostStore.ts`, `src/lib/agentCanvasConfig.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

@@ -9,6 +9,7 @@ import ReactDOM from 'react-dom/client'
 
 import App from './App'
 import { VoiceHud } from './components/VoiceHud'
+import { watchActiveLocale } from './lib/i18n'
 import { orchestrationWindowPane } from './lib/orchestrationWindow'
 import { initPluginHost } from './lib/plugins'
 import { recordFrontendError } from './lib/tauri'
@@ -49,6 +50,7 @@ window.addEventListener('unhandledrejection', (event) => {
 })
 
 watchPluginThemeStyles()
+watchActiveLocale()
 
 function currentWindowLabel(): string | null {
   try {

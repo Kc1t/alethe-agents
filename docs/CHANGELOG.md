@@ -149,6 +149,15 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Smoother terminals while an agent works: the pulsing "working" dot in a terminal's header no
+  longer repaints the header on every animation frame, so many busy panes cost less to draw.
+- Faster startup: the Portuguese and Chinese translations load only when one of them is the app
+  language, instead of both shipping with every launch (about 510 KB less script to parse at
+  startup). Picking a language in Preferences switches as soon as its translation has loaded.
+- Faster startup: dialogs (new project, edit project, MCP manager, onboarding and the rest) load the
+  first time you open them instead of with the app, which cuts the code the app parses at launch by
+  about 190 KB of script and 110 KB of styles. Opening or closing a dialog no longer re-renders the
+  whole window.
 - **Terminals stay responsive when the PC is busy.** Output from every terminal now shares one
   per-frame budget that shrinks while frames run late, serves the pane you are typing in first and
   steps aside for a moment whenever you scroll, click or type. Scrolling and switching tabs no longer
@@ -235,6 +244,21 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is remembered instead of searched for again, lowering CPU and disk use in long sessions.
 - Installing ai-memory or a catalog plugin, and starting the browser session, no longer stall other
   app requests while they run.
+- Clicking inside a pane you are already working in no longer rewrites the project list and
+  schedules a save each time: a pane is marked as used again only after 30 seconds, or when another
+  pane was used in between.
+- Lower CPU use with many terminals open: panes share one watch on which terminals are on screen,
+  and it only re-checks when the workspace view, the panes shown or the focused pane change, instead
+  of on any change to app state.
+- Dragging files over the window and agent hook events cost less with many panes open: chat panes,
+  the side panel and the agents board share one listener for each, and the element under the
+  pointer is looked up once per drag event instead of once per pane.
+- The orchestration board and the agents panel keep the 200 most recently finished subagents and
+  background shells; older finished ones are dropped so long sessions no longer grow memory without
+  limit. Running agents, teammates and the selected node always stay.
+- Lower CPU and disk use on the orchestration board and the agents panel: a finished subagent's
+  cost is read for a few more seconds and then no longer every 4 seconds for as long as the board
+  is open.
 
 ### Removed
 
@@ -245,6 +269,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Starting the app no longer checks every agent CLI on the machine before your workspace loads.
+  The first-launch setup ran its agent detection (finding each CLI, asking its version and looking
+  up the latest release) on every launch, even after setup was done.
 - Agent terminals are watched by one completion monitor instead of two, and text that plugins type
   into an agent now reaches the monitor that sends the "agent finished" notification.
 - The post-merge health check no longer crashes when the server's output has an accented or other

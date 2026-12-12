@@ -20,6 +20,7 @@ vi.mock('./components/VoiceHud', () => ({ VoiceHud: function VoiceHud() {} }))
 vi.mock('./OrchestrationWindow', () => ({
   OrchestrationWindow: function OrchestrationWindow() {},
 }))
+vi.mock('./lib/i18n', () => ({ watchActiveLocale: vi.fn() }))
 vi.mock('./lib/plugins', () => ({ initPluginHost: mocks.initPluginHost }))
 vi.mock('./lib/tauri', () => ({ recordFrontendError: vi.fn() }))
 vi.mock('./lib/themeTokens', () => ({ watchPluginThemeStyles: vi.fn() }))
