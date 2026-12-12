@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { releaseHiddenPanesNow } from '../components/XTermView/hiddenPaneRelease'
 import { getLocale, translate } from '../lib/i18n'
 import { ptyLastIoAt } from '../lib/ptyIoClock'
 import { computeVisibleFocusedPtyIds } from '../lib/ptyVisibility'
@@ -169,6 +170,7 @@ export function useResourceSupervisor(hydrated: boolean): void {
     const onRelief = (level: MemoryReliefLevel) => {
       if (cancelled || level === 'low') return
       clearAllTtlCaches()
+      releaseHiddenPanesNow()
       if (level !== 'critical') return
       // A freeze with no warning is the part that costs the user work; rate-limit but do tell them.
       const now = Date.now()

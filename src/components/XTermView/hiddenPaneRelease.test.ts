@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createHiddenPaneRelease, HIDDEN_PANE_RELEASE_MS } from './hiddenPaneRelease'
+import {
+  createHiddenPaneRelease,
+  HIDDEN_PANE_RELEASE_MS,
+  releaseHiddenPanesNow,
+} from './hiddenPaneRelease'
 
 describe('createHiddenPaneRelease', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -41,5 +45,22 @@ describe('createHiddenPaneRelease', () => {
     pane.dispose()
     vi.advanceTimersByTime(HIDDEN_PANE_RELEASE_MS)
     expect(release).not.toHaveBeenCalled()
+  })
+
+  it('releases panes counting down at once under memory pressure, and only those', () => {
+    const waiting = vi.fn()
+    const shown = vi.fn()
+    const disposed = vi.fn()
+    const pending = createHiddenPaneRelease(true, waiting)
+    const back = createHiddenPaneRelease(true, shown)
+    back.shown()
+    createHiddenPaneRelease(true, disposed).dispose()
+    releaseHiddenPanesNow()
+    expect(waiting).toHaveBeenCalledTimes(1)
+    expect(shown).not.toHaveBeenCalled()
+    expect(disposed).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(HIDDEN_PANE_RELEASE_MS)
+    expect(waiting).toHaveBeenCalledTimes(1)
+    expect(pending.shown()).toBe(true)
   })
 })

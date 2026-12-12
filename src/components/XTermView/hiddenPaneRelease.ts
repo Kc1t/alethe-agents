@@ -14,6 +14,17 @@ export type HiddenPaneRelease = {
   dispose: () => void
 }
 
+/** Releases of every pane whose countdown is running, so memory pressure can run them early. */
+const pendingReleases = new Set<() => void>()
+
+/**
+ * Drops the buffers of all panes that are waiting out their countdown now, as if it had ended.
+ * Called when the machine runs low on memory; the panes rebuild from the replay when shown.
+ */
+export function releaseHiddenPanesNow(): void {
+  for (const fire of [...pendingReleases]) fire()
+}
+
 /** `startHidden` starts the countdown for a pane that mounts out of sight. */
 export function createHiddenPaneRelease(
   startHidden: boolean,
@@ -25,14 +36,17 @@ export function createHiddenPaneRelease(
   const cancel = () => {
     if (timer !== null) clearTimeout(timer)
     timer = null
+    pendingReleases.delete(fire)
+  }
+  const fire = () => {
+    cancel()
+    released = true
+    release()
   }
   const hidden = () => {
     if (timer !== null || released) return
-    timer = setTimeout(() => {
-      timer = null
-      released = true
-      release()
-    }, delay)
+    timer = setTimeout(fire, delay)
+    pendingReleases.add(fire)
   }
   if (startHidden) hidden()
   return {

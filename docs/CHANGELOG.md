@@ -149,6 +149,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- When the computer runs low on memory (under 1 GB free), terminals that are out of sight drop their
+  output buffer right away instead of 5 minutes after they were hidden. Showing one rebuilds it from
+  the saved output, as it already did after 5 minutes.
 - Opening a long Claude session in the chat no longer loads the whole transcript into memory first:
   only the newest 4000 messages, the ones the chat shows, are kept while reading. Saving and loading
   the chat history checks the file without building a second full copy of it in memory, and a
