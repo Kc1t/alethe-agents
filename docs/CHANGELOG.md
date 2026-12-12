@@ -149,6 +149,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Watching for new Codex sessions no longer lists and remembers every rollout Codex ever wrote at
+  startup: only the last few days of rollout folders are listed, and writes to older ones (a
+  resumed session) are ignored as before.
 - Usage time tracking reads its file once and writes it at most once a minute (and on exit), instead
   of reading and rewriting the whole history every 30 seconds. A Cloud sync pull or backup import
   that replaces the file is picked up, with the last minute of tracked time kept on top of it.

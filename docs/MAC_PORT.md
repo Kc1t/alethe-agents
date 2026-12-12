@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(session-watcher): seed known Codex rollouts from recent day folders only
+  - Files: `src-tauri/src/session_watcher.rs`
 - `pending` · `backend` · perf(activity-stats): keep the stats in memory and write them once a minute
   - Files: `src-tauri/src/activity_stats/store.rs`, `src-tauri/src/activity_stats/mod.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · perf(sessions): count heatmap messages only in what a transcript appended
