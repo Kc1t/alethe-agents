@@ -150,6 +150,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   lives once (and again after a profile switch) instead of on every save.
 - Lower CPU use with many terminals streaming: terminal output no longer refreshes app-wide state
   several times a second, so the rest of the window stops re-checking itself on every output event.
+- Lower CPU use with many workers delegated: the orchestration board, the agents panel and worker
+  panes now get at most about five updates a second from the delegation core, instead of a full
+  refresh of every job on each worker event.
 - Chat: the offer to continue in a new chat no longer asks for permission first and shows below the
   reply once it ends as a suggested fork: the agent's note on why, how much context it saves (this
   chat's tokens against the brief's), and "Start a frontend agent in another chat" with the agent's

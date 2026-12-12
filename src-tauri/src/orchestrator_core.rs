@@ -10,7 +10,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
+use std::sync::mpsc::{channel, RecvTimeoutError};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -41,6 +41,9 @@ const DEFAULT_OUTPUT_LINES: usize = 40;
 const MAX_OUTPUT_LINES: usize = 200;
 /// Enough scrollback to hold `MAX_OUTPUT_LINES` of ordinary output.
 const OUTPUT_BYTES: usize = 64 * 1024;
+/// The quietest the jobs feed gets while workers stream. A change after a quiet spell goes out at
+/// once; changes that follow it within this window share one snapshot.
+const SNAPSHOT_EVERY: Duration = Duration::from_millis(200);
 
 pub const STATUS_QUEUED: &str = "queued";
 pub const STATUS_RUNNING: &str = "running";
@@ -1083,6 +1086,44 @@ impl Inner {
     }
 }
 
+/// Tells the snapshot thread that the jobs changed. Its lock is never held while the core lock is
+/// taken, so `notify` may mark a change from under the core lock without risking a deadlock.
+#[derive(Default)]
+struct SnapshotPump {
+    state: Mutex<PumpState>,
+    wake: Condvar,
+}
+
+#[derive(Default)]
+struct PumpState {
+    started: bool,
+    changed: bool,
+}
+
+impl SnapshotPump {
+    fn mark_changed(&self) {
+        let mut state = guard(&self.state);
+        if state.started && !state.changed {
+            state.changed = true;
+            self.wake.notify_one();
+        }
+    }
+
+    fn wait_for_change(&self) {
+        let mut state = guard(&self.state);
+        while !state.changed {
+            state = self
+                .wake
+                .wait(state)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+    }
+
+    fn take_change(&self) {
+        guard(&self.state).changed = false;
+    }
+}
+
 #[derive(Clone)]
 pub struct Core {
     inner: Arc<Mutex<Inner>>,
@@ -1094,7 +1135,7 @@ pub struct Core {
     /// the usage commands live in the full crate and this module is deliberately Tauri-free.
     fitness: Arc<Mutex<HashMap<String, Value>>>,
     observer: Arc<Mutex<Option<Observer>>>,
-    dispatch: Arc<Mutex<Option<Sender<Value>>>>,
+    snapshots: Arc<SnapshotPump>,
     store: Arc<Mutex<Option<PathBuf>>>,
     /// Runs shells for planners. Set by the desktop app; the standalone binary has none.
     shell_host: Arc<Mutex<Option<Arc<dyn ShellHost>>>>,
@@ -1119,7 +1160,7 @@ impl Default for Core {
             launchers: Arc::new(Mutex::new(HashMap::new())),
             fitness: Arc::new(Mutex::new(HashMap::new())),
             observer: Arc::new(Mutex::new(None)),
-            dispatch: Arc::new(Mutex::new(None)),
+            snapshots: Arc::default(),
             store: Arc::new(Mutex::new(None)),
             shell_host: Arc::new(Mutex::new(None)),
             rule_sets: Arc::new(Mutex::new(Vec::new())),
@@ -2278,14 +2319,36 @@ impl Core {
     }
 
     pub fn set_observer(&self, observer: Observer) {
-        *guard(&self.observer) = Some(observer.clone());
-        let (sender, receiver) = channel::<Value>();
-        *guard(&self.dispatch) = Some(sender);
-        thread::spawn(move || {
-            while let Ok(snapshot) = receiver.recv() {
+        *guard(&self.observer) = Some(observer);
+        if std::mem::replace(&mut guard(&self.snapshots.state).started, true) {
+            return;
+        }
+        let core = self.clone();
+        thread::spawn(move || core.deliver_snapshots());
+    }
+
+    /// Builds the snapshot here rather than in `notify`, so a burst of changes under the core lock
+    /// costs one snapshot instead of one each. Only the latest state matters to the feed.
+    fn deliver_snapshots(&self) {
+        let mut last_sent: Option<Instant> = None;
+        loop {
+            self.snapshots.wait_for_change();
+            if let Some(sent) = last_sent {
+                let since = sent.elapsed();
+                if since < SNAPSHOT_EVERY {
+                    thread::sleep(SNAPSHOT_EVERY - since);
+                }
+            }
+            // Cleared before reading the state, so a change made while this snapshot is built
+            // marks it again and is sent next round.
+            self.snapshots.take_change();
+            let snapshot = guard(&self.inner).snapshot();
+            let observer = guard(&self.observer).clone();
+            if let Some(observer) = observer {
                 observer(snapshot);
             }
-        });
+            last_sent = Some(Instant::now());
+        }
     }
 
     pub fn set_concurrency_limit(&self, limit: usize) {
@@ -2421,14 +2484,13 @@ impl Core {
         (inner.running(), inner.queued())
     }
 
-    /// Every caller holds the lock, so the observer must not run here: it belongs to the app layer
-    /// and whatever it does - emitting to a webview, in practice - would block every other job for
-    /// as long as it took. Snapshots go to a channel instead, and one thread delivers them in order.
-    fn notify(&self, inner: &Inner) {
-        let sender = guard(&self.dispatch).clone();
-        if let Some(sender) = sender {
-            let _ = sender.send(inner.snapshot());
-        }
+    /// Every caller holds the lock, so neither the snapshot nor the observer runs here: the observer
+    /// belongs to the app layer, and whatever it does - emitting to a webview, in practice - would
+    /// block every other job for as long as it took. This only marks the state changed; the thread
+    /// started by `set_observer` builds and delivers the snapshot once the caller has let go. The
+    /// guard is taken only to keep every caller marking the change while it still holds the lock.
+    fn notify(&self, _locked: &Inner) {
+        self.snapshots.mark_changed();
     }
 
     fn spawn_worker(&self, job_id: &str) {
@@ -3453,6 +3515,47 @@ fn first_turn_for(sets: &[RuleSet], job: &Job) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_burst_of_changes_reaches_the_observer_as_a_few_snapshots_ending_in_the_latest() {
+        let core = Core::default();
+        let seen = Arc::new(Mutex::new(Vec::<Value>::new()));
+        let recorder = Arc::clone(&seen);
+        core.set_observer(Arc::new(move |snapshot| {
+            recorder.lock().expect("seen").push(snapshot);
+        }));
+
+        // After a quiet spell the first change goes out at once, not a window later.
+        let started = Instant::now();
+        core.set_concurrency_limit(2);
+        while seen.lock().expect("seen").is_empty() && started.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert!(
+            started.elapsed() < SNAPSHOT_EVERY,
+            "the first change waited for the window"
+        );
+
+        for round in 0..200 {
+            core.set_concurrency_limit(1 + round % 16);
+        }
+        core.set_concurrency_limit(7);
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let latest = seen.lock().expect("seen").last().cloned();
+            if latest.is_some_and(|snapshot| snapshot["concurrencyLimit"] == json!(7)) {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the latest change never reached the observer"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+        let delivered = seen.lock().expect("seen").len();
+        assert!(delivered < 20, "{delivered} snapshots for 202 changes");
+    }
 
     #[test]
     fn a_first_turn_carries_the_rules_then_the_task() {

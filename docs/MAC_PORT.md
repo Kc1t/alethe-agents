@@ -46,6 +46,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/agentCompletionMonitor.ts`, `src/lib/activityTracker.ts`, `src/components/XTermView/useXtermSession.ts`
 - `pending` · `backend` · fix(health-probe): trim captured output at a character boundary
   - Files: `src-tauri/src/health_probe.rs`
+- `pending` · `backend` · perf(orchestrator): send at most one jobs snapshot every 200 ms
+  - Files: `src-tauri/src/orchestrator_core.rs`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
