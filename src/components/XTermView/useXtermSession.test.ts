@@ -21,6 +21,7 @@ import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import type { AgentHookPayload } from '../../stores/agentCanvasStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
+import { HIDDEN_PANE_RELEASE_MS } from './hiddenPaneRelease'
 import { useXtermSession } from './useXtermSession'
 
 const hooks = vi.hoisted(() => new Set<(event: { payload: AgentHookPayload }) => void>())
@@ -434,6 +435,23 @@ describe('pane visibility', () => {
     view.rerender()
     await waitFor(() => expect(pane.written.join('')).toContain('missed live'))
     expect(tauri.attachPty).not.toHaveBeenCalled()
+  })
+
+  it('drops a pane hidden for minutes and rebuilds it from the replay when shown', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const view = await hiddenLivePane()
+      // The backend has no backlog to hand back, so only a rebuild can fill the screen.
+      vi.mocked(tauri.resumePtyOutput).mockResolvedValueOnce('')
+      vi.mocked(tauri.attachPty).mockResolvedValueOnce('rebuilt history')
+      act(() => vi.advanceTimersByTime(HIDDEN_PANE_RELEASE_MS))
+      pane.visible = true
+      view.rerender()
+      await waitFor(() => expect(pane.written.join('')).toContain('rebuilt history'))
+      expect(tauri.resumePtyOutput).toHaveBeenCalledWith('pty-0')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('restores the reading position after replay and live output have both been parsed', async () => {

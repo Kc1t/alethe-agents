@@ -116,6 +116,7 @@ import type { AgentHookPayload } from '../../stores/agentCanvasStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { createHiddenPaneRelease } from './hiddenPaneRelease'
 import { keepTerminalTextareaClean } from './terminalComposition'
 import {
   loadTerminalFonts,
@@ -148,7 +149,12 @@ import {
   viewportDistanceFromBottom,
 } from './terminalViewport'
 import { createTerminalWebglRenderer, type TerminalWebglRenderer } from './terminalWebgl'
-import { trimPendingWrites, writePtyChunked, writePtyWithTimeout } from './terminalWrite'
+import {
+  trimPendingWrites,
+  writePtyChunked,
+  writePtyWithTimeout,
+  writeReplayAtOnce,
+} from './terminalWrite'
 import { getMinimumContrastRatio, getXtermTheme, type LinkActionState } from './xtermThemes'
 
 // Early exits trigger a single fresh-session retry.
@@ -280,6 +286,7 @@ export function useXtermSession(params: {
   const panelSyncRef = useRef<{
     catchUp: () => Promise<boolean>
     resync: () => Promise<void>
+    hidden: () => void
   } | null>(null)
   const webglRendererRef = useRef<TerminalWebglRenderer | null>(null)
 
@@ -550,24 +557,6 @@ export function useXtermSession(params: {
         queueTerminalWrite(chunk)
       })
     }
-
-    // Replay history in one write; an optional callback restores the reader instead of the bottom.
-    const writeReplayAtOnce = (replay: string, afterReplay?: () => void): Promise<void> =>
-      new Promise((resolve) => {
-        try {
-          terminal.write(replay, () => {
-            try {
-              if (afterReplay) afterReplay()
-              else terminal.scrollToBottom()
-            } catch {
-              /* The terminal may have been disposed before scrolling. */
-            }
-            resolve()
-          })
-        } catch {
-          resolve()
-        }
-      })
 
     const getTerminalLineHeight = () => {
       const row = container.querySelector<HTMLElement>('.xterm-rows > div')
@@ -1002,7 +991,7 @@ export function useXtermSession(params: {
         pendingWrites = []
         pendingWriteLength = 0
         // ADR-014: hold live output until replay parsing finishes, then restore after both drain.
-        if (replay) await writeReplayAtOnce(replay, () => {})
+        if (replay) await writeReplayAtOnce(terminal, replay, () => {})
         resyncCaptureRef = null
         if (disposed) return
         for (const chunk of arrivedDuringReplay) queueTerminalWrite(chunk)
@@ -1020,9 +1009,19 @@ export function useXtermSession(params: {
         for (const chunk of arrivedDuringReplay) queueTerminalWrite(chunk)
       }
     }
+    const paneRelease = createHiddenPaneRelease(!isPanelVisibleRef.current, () => {
+      terminal.reset()
+      pendingWrites = []
+      pendingWriteLength = 0
+    })
     const catchUpHiddenOutput = async (): Promise<boolean> => {
+      const released = paneRelease.shown()
       const id = ptyIdRef.current
       if (!id || disposed) return true
+      if (released) {
+        await resumePtyOutput(id).catch(() => null)
+        return doResync().then(() => true)
+      }
       const held: string[] = []
       heldLiveOutput = held
       const missed = await resumePtyOutput(id).catch(() => null)
@@ -1037,7 +1036,7 @@ export function useXtermSession(params: {
       })
       return missed !== null
     }
-    const panelSync = { catchUp: catchUpHiddenOutput, resync: doResync }
+    const panelSync = { catchUp: catchUpHiddenOutput, resync: doResync, hidden: paneRelease.hidden }
     panelSyncRef.current = panelSync
 
     // Separate rendered data from lightweight activity updates.
@@ -1153,7 +1152,7 @@ export function useXtermSession(params: {
       if (isPanelVisibleRef.current) {
         const replay = await attachPty(existingId)
         if (disposed) return
-        if (replay) await writeReplayAtOnce(replay)
+        if (replay) await writeReplayAtOnce(terminal, replay)
         if (disposed) return
       }
 
@@ -1993,6 +1992,7 @@ export function useXtermSession(params: {
       window.removeEventListener('alethe:terminal-resize-request', onResizeRequest)
       ro.disconnect()
       horizontalScroll.dispose()
+      paneRelease.dispose()
       if (resizeTimer !== null) window.clearTimeout(resizeTimer)
       outputRegistration.dispose()
       pendingWrites = []
@@ -2047,6 +2047,7 @@ export function useXtermSession(params: {
     if (!isPanelVisible) lastIoWhenHiddenRef.current = ioAtNow()
 
     const panelSync = panelSyncRef.current
+    if (!isPanelVisible) panelSync?.hidden()
     if (isPanelVisible && !wasVisible && panelSync) {
       void panelSync.catchUp().then((caughtUp) => {
         if (caughtUp || cancelled) return

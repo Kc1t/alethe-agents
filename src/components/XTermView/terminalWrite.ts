@@ -1,3 +1,5 @@
+import type { Terminal } from '@xterm/xterm'
+
 import { readScopedStorage } from '../../lib/storageNamespace'
 import { writePty } from '../../lib/tauri'
 
@@ -156,4 +158,27 @@ export async function writePtyChunked(id: string, text: string, bracketed: boole
     }
   }
   if (failure !== null) throw failure
+}
+
+/** Replays history in one write; `afterReplay` restores the reader instead of the bottom. */
+export function writeReplayAtOnce(
+  terminal: Pick<Terminal, 'write' | 'scrollToBottom'>,
+  replay: string,
+  afterReplay?: () => void,
+): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      terminal.write(replay, () => {
+        try {
+          if (afterReplay) afterReplay()
+          else terminal.scrollToBottom()
+        } catch {
+          /* The terminal may have been disposed before scrolling. */
+        }
+        resolve()
+      })
+    } catch {
+      resolve()
+    }
+  })
 }
