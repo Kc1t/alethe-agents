@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 
 import { TIER_NAMES } from '../../../../lib/playbooks/catalog'
 import { allLowOptions, tierLabel } from '../../../../lib/playbooks/labels'
-import { type Phase, profileNow, quotaNow,type QuotaRule } from '../../../../lib/playbooks/state'
+import { type Phase, profileNow, quotaNow, type QuotaRule } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
 import { Field, Hint, NumberField, PanelHead, Row, Section, Select } from './fields'
 import styles from './Playbooks.module.css'
