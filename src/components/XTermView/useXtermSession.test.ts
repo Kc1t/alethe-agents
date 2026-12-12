@@ -182,7 +182,7 @@ function params(): Parameters<typeof useXtermSession>[0] {
     containerRef: ref(document.createElement('div')),
     terminalRef: ref(null),
     ptyIdRef: ref(null),
-    lastCtrlCRef: ref(0),
+    ctrlCStreakRef: ref({ firstAt: 0, count: 0 }),
     linkActionsRef: ref(null),
     spawnedAtRef: ref(0),
     usedResumeRef: ref(false),

@@ -1996,6 +1996,8 @@ export const en = {
   'term.newPlannerTitle': 'New planner',
   'term.newTerminalDescription': 'Choose a terminal and folder to start quickly.',
   'term.repeatCreationFailed': 'Could not repeat the last terminal',
+  'term.ctrlCForceStopHint': 'Press Ctrl+C again to force-stop this terminal',
+  'term.ctrlCForceStopped': '[force-stopped: the terminal process was killed]',
   'term.browse': 'Browse',
   'term.advancedOptions': 'Advanced',
   'term.advancedHint': 'permissions, runtime, folder path',

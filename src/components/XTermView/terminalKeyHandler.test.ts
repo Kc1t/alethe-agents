@@ -13,7 +13,7 @@ function setup(overrides: Partial<TerminalKeyHandlerDeps> = {}) {
     command: 'claude',
     readOnly: false,
     ptyIdRef: { current: 'pty-1' },
-    lastCtrlCRef: { current: 0 },
+    ctrlCStreakRef: { current: { firstAt: 0, count: 0 } },
     queueInput: vi.fn(),
     copySelection: vi.fn(),
     pasteClipboard: vi.fn(),
@@ -52,7 +52,7 @@ describe('terminal key handler', () => {
   it('copies on Ctrl+Shift+C and never interrupts with it', () => {
     const { deps, handle } = setup()
     expect(handle(keydown('C', { ctrlKey: true, shiftKey: true }))).toBe(false)
-    expect(deps.lastCtrlCRef.current).toBe(0)
+    expect(deps.ctrlCStreakRef.current.count).toBe(0)
 
     const selected = setup({
       terminal: {
@@ -71,5 +71,18 @@ describe('terminal key handler', () => {
     expect(handle(keydown('v', { ctrlKey: true }))).toBe(false)
     expect(handle(keydown('V', { ctrlKey: true, shiftKey: true }))).toBe(false)
     expect(deps.pasteClipboard).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Ctrl+C in the terminal', () => {
+  it('interrupts twice with a hint, and force-kills on the third press', () => {
+    const { deps, handle } = setup()
+    expect(handle(keydown('c', { ctrlKey: true }))).toBe(true)
+    expect(deps.terminal.write).not.toHaveBeenCalled()
+    expect(handle(keydown('c', { ctrlKey: true }))).toBe(true)
+    expect(deps.terminal.write).toHaveBeenCalledTimes(1)
+    expect(deps.killPty).not.toHaveBeenCalled()
+    expect(handle(keydown('c', { ctrlKey: true }))).toBe(false)
+    expect(deps.killPty).toHaveBeenCalledWith('pty-1')
   })
 })

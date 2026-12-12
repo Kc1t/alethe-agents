@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(terminals): force-stop a terminal only on a third Ctrl+C
+  - Files: `src/components/XTermView/ctrlCEscalation.ts`, `src/components/XTermView/terminalKeyHandler.ts`
 - `pending` · `ui` · fix(keys): leave Ctrl+B/N/T/P/W to the program in a focused terminal
   - Files: `src/hooks/useKeybindings.ts`, `src/components/XTermView/terminalKeyHandler.ts`, `src/lib/keyboard/appShortcuts.ts`
 - `pending` · `ui` · fix(keys): keep Escape for the terminal and for open menus

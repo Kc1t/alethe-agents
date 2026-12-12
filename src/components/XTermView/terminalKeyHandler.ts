@@ -1,11 +1,11 @@
 import type { Terminal } from '@xterm/xterm'
 import type { MutableRefObject } from 'react'
 
+import { getLocale, translate } from '../../lib/i18n'
 import { isAppCtrlShiftChord } from '../../lib/keyboard/appShortcuts'
 import type { AgentType } from '../../lib/types'
+import { type CtrlCStreak, nextCtrlCStreak } from './ctrlCEscalation'
 
-/** Two Ctrl+C presses closer than this force-kill the PTY. */
-const CTRL_C_FORCE_KILL_WINDOW_MS = 1500
 /** Delay between Claude Code's Ctrl+X and Ctrl+S when Ctrl+Enter sends right away. */
 const CLAUDE_SEND_NOW_GAP_MS = 60
 
@@ -14,7 +14,7 @@ export type TerminalKeyHandlerDeps = {
   command: AgentType | null | undefined
   readOnly: boolean
   ptyIdRef: MutableRefObject<string | null>
-  lastCtrlCRef: MutableRefObject<number>
+  ctrlCStreakRef: MutableRefObject<CtrlCStreak>
   queueInput: (id: string, data: string) => void
   copySelection: (text: string) => void
   pasteClipboard: () => void
@@ -37,7 +37,7 @@ function isZoomKey(key: string, code: string): boolean {
  * with defaultPrevented and is never also typed into the program.
  */
 export function createTerminalKeyHandler(deps: TerminalKeyHandlerDeps) {
-  const { terminal, command, readOnly, ptyIdRef, lastCtrlCRef, queueInput } = deps
+  const { terminal, command, readOnly, ptyIdRef, ctrlCStreakRef, queueInput } = deps
 
   return (event: KeyboardEvent): boolean => {
     if (event.type !== 'keydown') return true
@@ -94,16 +94,20 @@ export function createTerminalKeyHandler(deps: TerminalKeyHandlerDeps) {
     }
     // Ctrl+Shift+C is copy only: with nothing selected it does nothing rather than interrupt.
     if (key === 'c' && event.shiftKey) return false
-    if (key === 'c' && !readOnly) {
-      const now = Date.now()
-      const id = ptyIdRef.current
-      if (id && now - lastCtrlCRef.current < CTRL_C_FORCE_KILL_WINDOW_MS) {
-        lastCtrlCRef.current = 0
-        terminal.write('\r\n\x1b[33m[force kill — PTY terminated]\x1b[0m\r\n')
+    const id = ptyIdRef.current
+    if (key === 'c' && !readOnly && id) {
+      const { streak, action } = nextCtrlCStreak(ctrlCStreakRef.current, Date.now())
+      ctrlCStreakRef.current = streak
+      const locale = getLocale()
+      if (action === 'kill') {
+        terminal.write(`\r\n\x1b[33m${translate(locale, 'term.ctrlCForceStopped')}\x1b[0m\r\n`)
         deps.killPty(id)
         return false
       }
-      lastCtrlCRef.current = now
+      // Dim, on its own line; the Ctrl+C itself still reaches the program.
+      if (action === 'hint') {
+        terminal.write(`\r\n\x1b[2m${translate(locale, 'term.ctrlCForceStopHint')}\x1b[22m\r\n`)
+      }
     }
 
     if (key === 'v' && !readOnly) {

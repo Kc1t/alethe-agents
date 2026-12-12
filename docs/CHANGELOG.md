@@ -61,6 +61,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- A double Ctrl+C in a shell or in Claude Code no longer force-kills the terminal and wipes its
+  session. The second press shows a dim hint, "Press Ctrl+C again to force-stop this terminal", and
+  only a third press within 2 seconds of the first kills the process.
 - Programs in a terminal get their own keys back: while you type in a terminal, Ctrl+B, Ctrl+N,
   Ctrl+T, Ctrl+P and Ctrl+W go to the program (readline, Claude Code's background task and todo
   list) instead of the app, and a shortcut the app handles is never also typed into the terminal.

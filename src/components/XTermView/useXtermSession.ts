@@ -134,7 +134,7 @@ import {
   normalizePastedText,
   resolveWheelTarget,
 } from './terminalInput'
-import { createTerminalKeyHandler } from './terminalKeyHandler'
+import { createTerminalKeyHandler, type TerminalKeyHandlerDeps } from './terminalKeyHandler'
 import {
   type DetectedTerminalLink,
   detectTerminalLinks,
@@ -203,7 +203,7 @@ export function useXtermSession(params: {
   containerRef: MutableRefObject<HTMLDivElement | null>
   terminalRef: MutableRefObject<Terminal | null>
   ptyIdRef: MutableRefObject<string | null>
-  lastCtrlCRef: MutableRefObject<number>
+  ctrlCStreakRef: TerminalKeyHandlerDeps['ctrlCStreakRef']
   linkActionsRef: MutableRefObject<LinkActionState | null>
   spawnedAtRef: MutableRefObject<number>
   usedResumeRef: MutableRefObject<boolean>
@@ -249,7 +249,7 @@ export function useXtermSession(params: {
     containerRef,
     terminalRef,
     ptyIdRef,
-    lastCtrlCRef,
+    ctrlCStreakRef,
     linkActionsRef,
     spawnedAtRef,
     usedResumeRef,
@@ -677,7 +677,7 @@ export function useXtermSession(params: {
         command,
         readOnly: Boolean(readOnly),
         ptyIdRef,
-        lastCtrlCRef,
+        ctrlCStreakRef,
         queueInput: (id, data) => queueInput(id, data),
         copySelection: (selection) => {
           void writeClipboardText(selection).catch(() => navigator.clipboard?.writeText(selection))

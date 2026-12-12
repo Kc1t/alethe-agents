@@ -1699,6 +1699,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'term.newPlannerTitle': '新计划本',
   'term.newTerminalDescription': '选择一个终端和文件夹以快速开始。',
   'term.repeatCreationFailed': '无法重复上一个终端',
+  'term.ctrlCForceStopHint': '再次按 Ctrl+C 可强制停止此终端',
+  'term.ctrlCForceStopped': '[已强制停止：终端进程已被终止]',
   'term.browse': '浏览',
   'term.advancedOptions': '高级',
   'term.advancedHint': '权限，运行时，文件夹路径',

@@ -2029,6 +2029,8 @@ export const ptBR: Record<MessageKey, string> = {
   'term.newPlannerTitle': 'Novo planner',
   'term.newTerminalDescription': 'Escolha um terminal e uma pasta para começar rapidamente.',
   'term.repeatCreationFailed': 'Não foi possível repetir o último terminal',
+  'term.ctrlCForceStopHint': 'Pressione Ctrl+C de novo para forçar a parada deste terminal',
+  'term.ctrlCForceStopped': '[parada forçada: o processo do terminal foi encerrado]',
   'term.browse': 'Procurar',
   'term.advancedOptions': 'Avançado',
   'term.advancedHint': 'permissões, runtime, caminho da pasta',
