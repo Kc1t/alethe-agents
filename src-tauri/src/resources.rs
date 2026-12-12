@@ -290,14 +290,17 @@ impl ResourceSupervisor {
         let mut webview_bytes = 0_u64;
         let mut pty_bytes = 0_u64;
         let mut private_total = 0_u64;
+        // Private memory costs an OpenProcess + GetProcessMemoryInfo on Windows and a read of
+        // /proc/<pid>/smaps_rollup on Linux, and every PTY process is also in the app tree, so
+        // each PID is measured once per sample and reused below.
+        let mut private_by_pid = HashMap::<u32, u64>::with_capacity(app_tree.len());
         for pid in &app_tree {
             let Some(process) = system.process(Pid::from_u32(*pid)) else {
                 continue;
             };
             let working = process.memory();
-
-            // processos.
             let private = process_private_commit_bytes(*pid, working);
+            private_by_pid.insert(*pid, private);
             private_total += private;
             let name = process.name().to_string_lossy().to_ascii_lowercase();
             if *pid == app_pid || name.contains("alethe") {
@@ -337,7 +340,10 @@ impl ResourceSupervisor {
                     .filter_map(|pid| {
                         let process = system.process(Pid::from_u32(*pid))?;
                         let process_working = process.memory();
-                        let process_private = process_private_commit_bytes(*pid, process_working);
+                        let process_private = private_by_pid
+                            .get(pid)
+                            .copied()
+                            .unwrap_or_else(|| process_private_commit_bytes(*pid, process_working));
                         working += process_working;
                         private += process_private;
                         Some(RuntimeProcess {
@@ -660,6 +666,15 @@ mod tests {
                 last_suspended_id: None,
             },
         }
+    }
+
+    #[test]
+    fn a_sample_measures_this_process_and_its_children() {
+        let sessions: crate::pty::PtySessions = std::sync::Arc::new(Mutex::new(HashMap::new()));
+        let snapshot = ResourceSupervisor::default().collect(&sessions);
+        assert!(snapshot.memory.process_count >= 1);
+        assert!(snapshot.private_commit_mb > 0.0);
+        assert!(snapshot.ptys.is_empty());
     }
 
     #[test]

@@ -149,6 +149,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running
   terminals kept for crash recovery is written once per burst of changes instead of once per
   terminal, where each write scanned every process on the system.
+- Lower CPU use from the memory sampler on Windows and Linux: each process behind a terminal is
+  measured once per five-second sample instead of twice.
 - Terminals feel quicker to type in: a keystroke echo or a short reply now shows at once instead of
   after a fixed 16 ms wait, while busy output is still batched.
 - Lower CPU use with many terminals streaming: each terminal works out where its scrollback file
