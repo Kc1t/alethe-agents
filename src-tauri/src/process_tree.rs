@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::mpsc::{channel, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -242,24 +243,55 @@ fn still_running(sys: &System, recorded: &PersistedRoot) -> bool {
         .unwrap_or(false)
 }
 
-static PERSIST_LOCK: Mutex<()> = Mutex::new(());
+/// How long the writer waits after a change for more to arrive before it writes the registry once.
+const PERSIST_DEBOUNCE: Duration = Duration::from_millis(200);
 
+static PERSIST_REQUESTS: OnceLock<Option<Sender<()>>> = OnceLock::new();
+
+/// Starts a thread that runs `job` once per burst of requests: after the first one it waits
+/// `delay`, drops whatever else arrived meanwhile, and runs `job`. `None` if the thread could not
+/// start.
+fn spawn_coalescing_worker(
+    name: &str,
+    delay: Duration,
+    job: impl Fn() + Send + 'static,
+) -> Option<Sender<()>> {
+    let (sender, requests) = channel::<()>();
+    std::thread::Builder::new()
+        .name(name.to_string())
+        .spawn(move || {
+            while requests.recv().is_ok() {
+                std::thread::sleep(delay);
+                while requests.try_recv().is_ok() {}
+                job();
+            }
+        })
+        .ok()
+        .map(|_| sender)
+}
+
+/// One worker writes the registry. Restoring a workspace registers dozens of PTYs at once, and
+/// every write lists all processes on the system (sysinfo enumerates them all even when asked for
+/// a few PIDs, on Windows and on Linux), so a thread per change ran that many full scans at once.
 fn persist_roots_in_background() {
     if ROOTS_DIR.get().is_none() {
         return;
     }
-    let _ = std::thread::Builder::new()
-        .name("alethe-pty-roots-persist".to_string())
-        .spawn(persist_roots);
+    let worker = PERSIST_REQUESTS.get_or_init(|| {
+        spawn_coalescing_worker("alethe-pty-roots-persist", PERSIST_DEBOUNCE, persist_roots)
+    });
+    match worker {
+        Some(requests) => {
+            let _ = requests.send(());
+        }
+        None => persist_roots(),
+    }
 }
 
 fn persist_roots() {
     let Some(path) = roots_file_path() else {
         return;
     };
-    let _serialized = PERSIST_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let root_pids: Vec<u32> = {
         let Ok(guard) = roots().lock() else { return };
         guard.values().copied().collect()
@@ -471,6 +503,33 @@ pub async fn kill_pty_tree_cmd(pty_id: String) -> Result<Vec<u32>, String> {
 #[cfg(test)]
 mod tests {
     use super::is_roots_registry_name;
+
+    #[test]
+    fn the_registry_writer_runs_once_per_burst_of_changes() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        use std::time::Duration;
+
+        let runs = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&runs);
+        let requests = super::spawn_coalescing_worker(
+            "coalescing-worker-test",
+            Duration::from_millis(100),
+            move || {
+                counted.fetch_add(1, Ordering::SeqCst);
+            },
+        )
+        .expect("worker thread");
+        for _ in 0..30 {
+            requests.send(()).expect("worker is listening");
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(runs.load(Ordering::SeqCst), 1);
+
+        requests.send(()).expect("worker is listening");
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(runs.load(Ordering::SeqCst), 2);
+    }
 
     #[cfg(not(windows))]
     #[test]
