@@ -19,9 +19,9 @@ describe('videoEmbed', () => {
 
   it('reads Vimeo and Loom and ignores other links', () => {
     expect(videoEmbed('https://vimeo.com/76979871')?.provider).toBe('vimeo')
-    expect(videoEmbed('https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184')?.provider).toBe(
-      'loom',
-    )
+    expect(
+      videoEmbed('https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184')?.provider,
+    ).toBe('loom')
     expect(videoEmbed('https://example.com/watch?v=dQw4w9WgXcQ')).toBeNull()
     expect(videoEmbed('javascript:alert(1)')).toBeNull()
   })
