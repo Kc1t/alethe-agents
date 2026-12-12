@@ -1,16 +1,14 @@
 import { Bot, Network, Workflow } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { openPlannerActivity } from '../../hooks/usePlannerJobs'
 import { DIAGRAM_STYLES, type DiagramStyle } from '../../lib/chatOrchestration'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation, ChatToolBlock } from '../../lib/types'
 import { chatPlannerId } from '../../stores/chatStore'
-import {
-  retainOrchestratorFeed,
-  useOrchestratorFeedStore,
-} from '../../stores/orchestratorFeedStore'
+import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import { useWorkerActivity } from '../WorkerPane/useWorkerActivity'
 import { ChatAgentIcon } from './ChatAgentIcon'
@@ -47,14 +45,13 @@ function firstLine(text: string, max: number): string {
 
 function useRunJobs(conversationId: string, runId: string | null): OrchestratorJob[] {
   useEffect(() => (runId ? retainOrchestratorFeed() : undefined), [runId])
-  const snapshot = useOrchestratorFeedStore((s) => s.snapshot)
-  return useMemo(() => {
-    if (!runId) return []
+  const filter = useMemo(() => {
+    if (!runId) return null
     const planner = chatPlannerId(conversationId)
-    return (snapshot?.jobs ?? []).filter(
-      (job) => job.runId === runId && job.plannerId === planner && !job.supersededBy,
-    )
-  }, [snapshot, runId, conversationId])
+    return (job: OrchestratorJob) =>
+      job.runId === runId && job.plannerId === planner && !job.supersededBy
+  }, [runId, conversationId])
+  return useFeedJobs(filter)
 }
 
 function WorkerIcon({ agent }: { agent: string }) {

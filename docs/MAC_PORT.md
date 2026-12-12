@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `ported` · `ui` · Chat orchestration views keep their job list until their own workers change
+  - Files: src/hooks/useFeedJobs.ts, src/components/ChatView/ChatOrchestration.tsx, src/components/ChatView/ChatToolsPanel.tsx
 - `ported` · `ui` · Overlay presence scans the document only for mutations that can change it
   - Files: src/lib/overlayPresence.ts, src/lib/overlayPresence.test.ts
 - `ported` · `backend` · Skip unchanged projects writes, cache the active profile directory, remote info off the window thread

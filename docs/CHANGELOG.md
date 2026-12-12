@@ -149,6 +149,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- A chat's orchestration cards and its tools panel re-render only when one of their own workers changes, not on every orchestrator board push.
 - The overlay watcher that hides native surfaces under dialogs and menus scans the document only for DOM changes that can add or remove an overlay, not for every terminal row a DOM-rendered terminal rewrites.
 - Saving projects skips rewriting projects.json and the external todo file when their content is unchanged, the active profile's directory is resolved once per profile change instead of on every call, and the title bar's 2-second remote control check no longer runs on the window thread.
 - The resource sampler measures only Alethe's own process tree every 5 seconds instead of reading memory and CPU for every process on the machine; on Windows the tree comes from one Toolhelp snapshot, and closing a terminal finds its child processes the same way.
