@@ -61,6 +61,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Ctrl+1 to Ctrl+9 open the projects in the order the sidebar lists them (groups and your
+  drag-and-drop order included) instead of the order they were stored in.
 - While a dialog is open, app shortcuts such as Ctrl+T and Ctrl+P no longer replace it and lose what
   you had entered; only Esc and zoom work. Shift+Tab moves focus backwards again in dialogs, menus
   and the sidebar instead of jumping to the next terminal; cycling terminals is Ctrl+PageUp and

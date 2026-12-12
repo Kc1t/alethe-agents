@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(keys): number Ctrl+1..9 in sidebar order
+  - Files: `src/hooks/useKeybindings.ts`, `src/lib/sidebarOrder.ts`
 - `pending` · `ui` · fix(keys): keep global shortcuts out of open dialogs and give Shift+Tab back
   - Files: `src/hooks/useKeybindings.ts`, `src/lib/keyboard/focusTargets.ts`
 - `pending` · `ui` · fix(terminals): force-stop a terminal only on a third Ctrl+C

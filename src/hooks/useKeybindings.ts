@@ -7,6 +7,7 @@ import { keybindingsSuspended } from '../lib/keybindingSuspension'
 import { matchesSharedShortcut, TERMINAL_SHARED_SHORTCUT_KEYS } from '../lib/keyboard/appShortcuts'
 import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
+import { inSidebarOrder } from '../lib/sidebarOrder'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
   MAX_RECENT_PROJECT_TABS,
@@ -232,7 +233,13 @@ export function useKeybindings() {
         e.preventDefault()
         const idx = Number(e.key) - 1
         const projects = useProjectsStore.getState()
-        const target = projects.projects[idx]
+        // Number the projects as the sidebar lists them, not in storage order.
+        const target = inSidebarOrder(
+          projects.projects.filter((project) => !project.archived),
+          projects.groups,
+          projects.ungroupedOrder,
+          projects.rootOrder,
+        )[idx]
         if (target) projects.openProjectWorkspace(target.id)
         return
       }

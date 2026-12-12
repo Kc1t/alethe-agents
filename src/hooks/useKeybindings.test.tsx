@@ -325,3 +325,29 @@ describe('terminal cycling', () => {
     expect(useUiStore.getState().activeTerminal?.terminalId).toBe(ids[1])
   })
 })
+
+describe('Ctrl+1..9', () => {
+  it('jumps to projects in sidebar order, not storage order', () => {
+    const first = store().createProject({ name: 'Stored first' })
+    const second = store().createProject({ name: 'Stored second' })
+    const group = store().createGroup('Group')
+    // The group sits above ungrouped projects, so its project is number 1 in the sidebar.
+    store().moveProjectToGroup(second.id, group.id)
+    useProjectsStore.setState({ rootOrder: [`group:${group.id}`, `project:${first.id}`] })
+    const opened: string[] = []
+    const openProjectWorkspace = store().openProjectWorkspace
+    useProjectsStore.setState({
+      openProjectWorkspace: (projectId: string) => {
+        opened.push(projectId)
+      },
+    })
+    try {
+      renderHook(() => useKeybindings())
+      fireEvent.keyDown(document.body, { key: '1', ctrlKey: true })
+      fireEvent.keyDown(document.body, { key: '2', ctrlKey: true })
+      expect(opened).toEqual([second.id, first.id])
+    } finally {
+      useProjectsStore.setState({ openProjectWorkspace })
+    }
+  })
+})
