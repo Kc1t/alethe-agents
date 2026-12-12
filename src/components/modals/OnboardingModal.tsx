@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Github, Loader2 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 
 import { resolveAgentCliCommand } from '../../lib/agentProviders'
 import { latestVersionFor } from '../../lib/agentVersions'
@@ -67,7 +67,19 @@ const AGENTS: { id: CodingAgent; label: string }[] = ALL_AGENT_TYPES.filter(
   (id): id is Exclude<BuiltinAgentType, 'shell' | 'wsl'> => !isShellAgentType(id),
 ).map((id) => ({ id, label: AGENT_TYPE_LABELS[id] }))
 
-export function OnboardingModal() {
+/**
+ * Mounts the first-launch flow only once `projects.json` has loaded and says onboarding is not
+ * done. Before hydration the store holds the defaults, where `onboardingDone` is false, so a flow
+ * mounted then started agent CLI detection, version checks and registry lookups on every launch.
+ */
+export function OnboardingModal(): ReactElement | null {
+  const hydrated = useProjectsStore((s) => s.hydrated)
+  const onboardingDone = useProjectsStore((s) => s.preferences.onboardingDone)
+  if (!hydrated || onboardingDone) return null
+  return <OnboardingFlow />
+}
+
+function OnboardingFlow() {
   const t = useT()
   const preferences = useProjectsStore((s) => s.preferences)
   const setPreferences = useProjectsStore((s) => s.setPreferences)

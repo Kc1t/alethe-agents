@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (React mount timing before hydration; nothing to port) · `ui` · fix(onboarding): wait for the saved preferences before detecting agent CLIs
+  - Files: `src/components/modals/OnboardingModal.tsx`
 - `pending` · `ui` · perf(git): share one in-flight git status read per repository
   - Files: `src/lib/tauri/coalesceByKey.ts`, `src/lib/tauri/git.ts`
 - `pending` · `ui` · feat(titlebar): show when the interface froze and which terminal flooded it
