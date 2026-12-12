@@ -72,6 +72,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/pty.rs`
 - `pending` · `backend` · perf(pty): keep one scrollback file open per terminal and compact it atomically
   - Files: `src-tauri/src/pty.rs`
+- `pending` · `ui` · perf(workspace): skip re-marking a pane as used on every click
+  - Files: `src/lib/terminals/terminalUsage.ts`, `src/stores/projectsStore.terminalSlices.ts`
 
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 

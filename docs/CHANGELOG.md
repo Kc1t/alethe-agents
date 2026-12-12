@@ -208,6 +208,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is remembered instead of searched for again, lowering CPU and disk use in long sessions.
 - Installing ai-memory or a catalog plugin, and starting the browser session, no longer stall other
   app requests while they run.
+- Clicking inside a pane you are already working in no longer rewrites the project list and
+  schedules a save each time: a pane is marked as used again only after 30 seconds, or when another
+  pane was used in between.
 
 ### Removed
 
