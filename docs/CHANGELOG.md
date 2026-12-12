@@ -144,6 +144,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Linux: closing a terminal or an agent that started many child processes is quicker, since each
+  process is now ended directly instead of through a separate `kill` command per process.
 - Terminals feel quicker to type in: a keystroke echo or a short reply now shows at once instead of
   after a fixed 16 ms wait, while busy output is still batched.
 - Lower CPU use with many terminals streaming: each terminal works out where its scrollback file

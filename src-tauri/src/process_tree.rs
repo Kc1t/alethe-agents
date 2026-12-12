@@ -385,27 +385,6 @@ pub fn get_pty_tree(pty_id: &str) -> Option<PtyTreeInfo> {
     })
 }
 
-#[cfg(not(windows))]
-fn run_with_timeout(mut command: std::process::Command, timeout: Duration) {
-    let Ok(mut child) = command.spawn() else {
-        return;
-    };
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => return,
-            Ok(None) => {
-                if started.elapsed() >= timeout {
-                    let _ = child.kill();
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(50));
-            }
-            Err(_) => return,
-        }
-    }
-}
-
 #[cfg(windows)]
 pub fn kill_pid(pid: u32) {
     use windows_sys::Win32::Foundation::CloseHandle;
@@ -420,13 +399,21 @@ pub fn kill_pid(pid: u32) {
     }
 }
 
+/// The `kill(2)` target for a single process. 0 and 1 are refused: 0 means "our own process
+/// group" and 1 is init.
+#[cfg(not(windows))]
+fn signal_target(pid: u32) -> Option<i32> {
+    i32::try_from(pid).ok().filter(|&pid| pid > 1)
+}
+
+/// Signals with kill(2) instead of spawning the `kill` binary. The binary cost a fork, an exec
+/// and at least one 50 ms poll per process, so closing an agent with a dozen descendants took
+/// most of a second.
 #[cfg(not(windows))]
 pub fn kill_pid(pid: u32) {
-    let mut command = std::process::Command::new("kill");
-    command.args(["-9", &pid.to_string()]);
-    command.stdout(std::process::Stdio::null());
-    command.stderr(std::process::Stdio::null());
-    run_with_timeout(command, Duration::from_secs(3));
+    if let Some(target) = signal_target(pid) {
+        unsafe { libc::kill(target, libc::SIGKILL) };
+    }
 }
 
 pub struct KilledTree {
@@ -484,6 +471,29 @@ pub async fn kill_pty_tree_cmd(pty_id: String) -> Result<Vec<u32>, String> {
 #[cfg(test)]
 mod tests {
     use super::is_roots_registry_name;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn refuses_signal_targets_that_mean_a_group_or_init() {
+        use super::signal_target;
+        assert_eq!(signal_target(0), None);
+        assert_eq!(signal_target(1), None);
+        assert_eq!(signal_target(u32::MAX), None);
+        assert_eq!(signal_target(4242), Some(4242));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn kill_pid_ends_the_process_without_spawning_kill() {
+        let mut child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .expect("spawn sleep");
+        super::kill_pid(child.id());
+        let status = child.wait().expect("wait for sleep");
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(status.signal(), Some(libc::SIGKILL));
+    }
 
     #[test]
     fn discovers_legacy_and_per_instance_root_registries_only() {
