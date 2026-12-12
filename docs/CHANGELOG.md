@@ -156,6 +156,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   visibility change is logged without holding up keystrokes in other terminals.
 - Windows: at 100 % window opacity the main window is no longer drawn as a translucent (layered)
   window, which cost an extra copy of every frame; lowering the opacity works as before.
+- Terminal scrollback is written through one open file per terminal; queued writes to the same file are merged, the queue is bounded so a slow disk no longer grows memory without limit, and compaction reads only the tail and replaces the file atomically.
 - Restoring many terminals at once no longer holds up typing in the others: a terminal's saved output
   is copied without blocking the rest, and only the part that is shown is read from disk.
 - Lower CPU and memory use with hidden terminals: a terminal you are not looking at sends the app at

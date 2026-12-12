@@ -1692,12 +1692,31 @@ fn lossy_from_char_boundary(bytes: &[u8]) -> String {
 }
 
 enum ScrollbackWrite {
-    Append { path: PathBuf, bytes: Vec<u8> },
+    Append {
+        path: PathBuf,
+        bytes: Vec<u8>,
+    },
 
-    Overwrite { path: PathBuf, bytes: Vec<u8> },
+    Overwrite {
+        path: PathBuf,
+        bytes: Vec<u8>,
+    },
+
+    /// Drops queued appends and the open file of a scrollback that is about to be deleted.
+    Forget {
+        path: PathBuf,
+    },
 
     Barrier(std::sync::mpsc::Sender<()>),
 }
+
+/// Bound of the writer's queue. Appends that do not fit stay in the PTY's pending buffer and go
+/// with its next flush, so a slow disk holds memory per PTY instead of in an unbounded queue.
+const SCROLLBACK_QUEUE_LEN: usize = 256;
+/// Most messages taken from the queue in one pass; appends to one file within it are merged.
+const SCROLLBACK_WRITE_BATCH: usize = 512;
+/// Most scrollback files kept open at once; the least recently written one is closed past it.
+const MAX_OPEN_SCROLLBACKS: usize = 64;
 
 /// Runs `write` and, only when the folder is missing (deleted while the PTY was running), creates
 /// it and tries once more. The folder is normally created once, when the path is resolved.
@@ -1716,45 +1735,167 @@ fn with_scrollback_dir<T>(
     }
 }
 
-fn append_and_maybe_compact(path: &Path, bytes: &[u8]) {
-    let open = || fs::OpenOptions::new().create(true).append(true).open(path);
-    let mut file = match with_scrollback_dir(path, open) {
-        Ok(file) => file,
-        Err(_) => return,
-    };
-    if file.write_all(bytes).is_err() {
-        return;
+fn scrollback_tmp_path(path: &Path) -> PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".tmp");
+    path.with_file_name(name)
+}
+
+/// Writes `bytes` to a temporary file beside `path` and renames it over `path`, so a crash or a
+/// full disk mid-write leaves the previous scrollback instead of a truncated one.
+fn write_scrollback_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let tmp = scrollback_tmp_path(path);
+    let result = with_scrollback_dir(path, || {
+        let mut file = fs::File::create(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()
+    })
+    .and_then(|_| fs::rename(&tmp, path));
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
     }
-    let len = file.metadata().map(|m| m.len()).unwrap_or(0);
-    drop(file);
-    if len > SCROLLBACK_COMPACT_BYTES {
-        if let Ok(all) = fs::read(path) {
-            if all.len() > SCROLLBACK_CAP_BYTES {
-                let tail = &all[all.len() - SCROLLBACK_CAP_BYTES..];
-                let _ = fs::write(path, tail);
+    result
+}
+
+struct OpenScrollback {
+    file: fs::File,
+    len: u64,
+    last_used: u64,
+}
+
+/// The writer thread's state: one open append handle per scrollback file instead of reopening the
+/// file for every flush.
+#[derive(Default)]
+struct ScrollbackFiles {
+    open: HashMap<PathBuf, OpenScrollback>,
+    clock: u64,
+}
+
+impl ScrollbackFiles {
+    fn append(&mut self, path: &Path, bytes: &[u8]) {
+        self.clock += 1;
+        if !self.open.contains_key(path) {
+            let open = || fs::OpenOptions::new().create(true).append(true).open(path);
+            let Ok(file) = with_scrollback_dir(path, open) else {
+                return;
+            };
+            let len = file.metadata().map(|m| m.len()).unwrap_or(0);
+            self.evict_if_full();
+            self.open.insert(
+                path.to_path_buf(),
+                OpenScrollback {
+                    file,
+                    len,
+                    last_used: 0,
+                },
+            );
+        }
+        let Some(entry) = self.open.get_mut(path) else {
+            return;
+        };
+        entry.last_used = self.clock;
+        if entry.file.write_all(bytes).is_err() {
+            // Reopened on the next append, in case the file or its folder went away.
+            self.open.remove(path);
+            return;
+        }
+        entry.len += bytes.len() as u64;
+        if entry.len > SCROLLBACK_COMPACT_BYTES {
+            self.open.remove(path);
+            compact_scrollback(path);
+        }
+    }
+
+    fn overwrite(&mut self, path: &Path, bytes: &[u8]) {
+        self.open.remove(path);
+        let _ = write_scrollback_atomically(path, bytes);
+    }
+
+    fn close(&mut self, path: &Path) {
+        self.open.remove(path);
+    }
+
+    fn evict_if_full(&mut self) {
+        if self.open.len() < MAX_OPEN_SCROLLBACKS {
+            return;
+        }
+        let oldest = self
+            .open
+            .iter()
+            .min_by_key(|(_, entry)| entry.last_used)
+            .map(|(path, _)| path.clone());
+        if let Some(path) = oldest {
+            self.open.remove(&path);
+        }
+    }
+
+    /// Applies one pass of queued writes. Appends to the same file are merged into one write,
+    /// and appends queued before an overwrite or a forget of their file are dropped, since the
+    /// file ends up replaced or deleted anyway.
+    fn apply(&mut self, batch: Vec<ScrollbackWrite>) {
+        let mut appends: Vec<(PathBuf, Vec<u8>)> = Vec::new();
+        for write in batch {
+            match write {
+                ScrollbackWrite::Append { path, bytes } => {
+                    match appends.iter_mut().find(|(queued, _)| *queued == path) {
+                        Some((_, queued)) => queued.extend_from_slice(&bytes),
+                        None => appends.push((path, bytes)),
+                    }
+                }
+                ScrollbackWrite::Overwrite { path, bytes } => {
+                    appends.retain(|(queued, _)| *queued != path);
+                    self.overwrite(&path, &bytes);
+                }
+                ScrollbackWrite::Forget { path } => {
+                    appends.retain(|(queued, _)| *queued != path);
+                    self.close(&path);
+                }
+                ScrollbackWrite::Barrier(done) => {
+                    self.flush_appends(&mut appends);
+                    let _ = done.send(());
+                }
             }
+        }
+        self.flush_appends(&mut appends);
+    }
+
+    fn flush_appends(&mut self, appends: &mut Vec<(PathBuf, Vec<u8>)>) {
+        for (path, bytes) in appends.drain(..) {
+            self.append(&path, &bytes);
         }
     }
 }
 
-fn scrollback_writer() -> &'static std::sync::mpsc::Sender<ScrollbackWrite> {
-    static WRITER: std::sync::OnceLock<std::sync::mpsc::Sender<ScrollbackWrite>> =
+/// Keeps the last `SCROLLBACK_CAP_BYTES` of a file that grew past the compaction size, reading
+/// only that tail and replacing the file atomically.
+fn compact_scrollback(path: &Path) {
+    let Ok(len) = fs::metadata(path).map(|m| m.len()) else {
+        return;
+    };
+    if len <= SCROLLBACK_CAP_BYTES as u64 {
+        return;
+    }
+    if let Ok(tail) = read_file_tail(path, SCROLLBACK_CAP_BYTES) {
+        let _ = write_scrollback_atomically(path, &tail);
+    }
+}
+
+fn scrollback_writer() -> &'static std::sync::mpsc::SyncSender<ScrollbackWrite> {
+    static WRITER: std::sync::OnceLock<std::sync::mpsc::SyncSender<ScrollbackWrite>> =
         std::sync::OnceLock::new();
     WRITER.get_or_init(|| {
-        let (tx, rx) = std::sync::mpsc::channel::<ScrollbackWrite>();
+        let (tx, rx) = std::sync::mpsc::sync_channel::<ScrollbackWrite>(SCROLLBACK_QUEUE_LEN);
         thread::spawn(move || {
-            while let Ok(msg) = rx.recv() {
-                match &msg {
-                    ScrollbackWrite::Append { path, bytes } => {
-                        append_and_maybe_compact(path, bytes);
-                    }
-                    ScrollbackWrite::Overwrite { path, bytes } => {
-                        let _ = with_scrollback_dir(path, || fs::write(path, bytes));
-                    }
-                    ScrollbackWrite::Barrier(done) => {
-                        let _ = done.send(());
+            let mut files = ScrollbackFiles::default();
+            while let Ok(first) = rx.recv() {
+                let mut batch = vec![first];
+                while batch.len() < SCROLLBACK_WRITE_BATCH {
+                    match rx.try_recv() {
+                        Ok(write) => batch.push(write),
+                        Err(_) => break,
                     }
                 }
+                files.apply(batch);
             }
         });
         tx
@@ -1806,9 +1947,13 @@ pub fn push_scrollback(
     }
 
     let path = scrollback_target(app, id, &mut buffer)?;
-    drop(buffer);
-
-    let _ = scrollback_writer().send(ScrollbackWrite::Append { path, bytes });
+    // Never blocks the output loop: on a full queue the bytes stay pending for the next flush.
+    if let Err(std::sync::mpsc::TrySendError::Full(ScrollbackWrite::Append { bytes, .. })) =
+        scrollback_writer().try_send(ScrollbackWrite::Append { path, bytes })
+    {
+        buffer.pending = bytes;
+        buffer.dirty = true;
+    }
     Ok(())
 }
 
@@ -1837,6 +1982,14 @@ pub fn flush_scrollback(
 
 pub fn delete_scrollback(app: &AppHandle, id: &str) -> Result<(), String> {
     let path = scrollback_path(app, id)?;
+    // Close the writer's handle and drop its queued appends first, so it neither keeps the file
+    // open (Windows would hold the name) nor writes it back after the delete.
+    if scrollback_writer()
+        .send(ScrollbackWrite::Forget { path: path.clone() })
+        .is_ok()
+    {
+        let _ = wait_for_scrollback_writer();
+    }
     if path.exists() {
         fs::remove_file(path).map_err(|error| error.to_string())?;
     }
@@ -1864,6 +2017,11 @@ pub fn cleanup_orphan_scrollback(app: &AppHandle) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
+        // Left by a write interrupted before its rename; the .bin beside it is intact.
+        if path.to_string_lossy().ends_with(".bin.tmp") {
+            let _ = fs::remove_file(&path);
+            continue;
+        }
         if path.extension().and_then(|e| e.to_str()) != Some("bin") {
             continue;
         }
@@ -2270,10 +2428,114 @@ mod tests {
     fn a_missing_scrollback_folder_is_created_on_write() {
         let dir = std::env::temp_dir().join(format!("alethe-scrollback-{}", nanoid::nanoid!()));
         let path = dir.join("nested").join("pty.bin");
-        append_and_maybe_compact(&path, b"hello");
+        let mut files = ScrollbackFiles::default();
+        files.append(&path, b"hello");
         assert_eq!(fs::read(&path).unwrap(), b"hello");
-        append_and_maybe_compact(&path, b" world");
+        files.append(&path, b" world");
         assert_eq!(fs::read(&path).unwrap(), b"hello world");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn scrollback_test_dir() -> PathBuf {
+        std::env::temp_dir().join(format!("alethe-scrollback-{}", nanoid::nanoid!()))
+    }
+
+    #[test]
+    fn queued_appends_to_one_file_are_written_in_order_as_one() {
+        let dir = scrollback_test_dir();
+        let a = dir.join("a.bin");
+        let b = dir.join("b.bin");
+        let mut files = ScrollbackFiles::default();
+        files.apply(vec![
+            ScrollbackWrite::Append {
+                path: a.clone(),
+                bytes: b"1".to_vec(),
+            },
+            ScrollbackWrite::Append {
+                path: b.clone(),
+                bytes: b"x".to_vec(),
+            },
+            ScrollbackWrite::Append {
+                path: a.clone(),
+                bytes: b"2".to_vec(),
+            },
+        ]);
+        assert_eq!(fs::read(&a).unwrap(), b"12");
+        assert_eq!(fs::read(&b).unwrap(), b"x");
+        assert_eq!(files.open.len(), 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_overwrite_replaces_earlier_appends_and_later_ones_follow_it() {
+        let dir = scrollback_test_dir();
+        let path = dir.join("pty.bin");
+        let mut files = ScrollbackFiles::default();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        files.apply(vec![
+            ScrollbackWrite::Append {
+                path: path.clone(),
+                bytes: b"stale".to_vec(),
+            },
+            ScrollbackWrite::Overwrite {
+                path: path.clone(),
+                bytes: b"full".to_vec(),
+            },
+            ScrollbackWrite::Append {
+                path: path.clone(),
+                bytes: b"+new".to_vec(),
+            },
+            ScrollbackWrite::Barrier(done_tx),
+        ]);
+        assert!(done_rx.try_recv().is_ok());
+        assert_eq!(fs::read(&path).unwrap(), b"full+new");
+        assert!(!scrollback_tmp_path(&path).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_forgotten_scrollback_drops_its_queued_appends_and_handle() {
+        let dir = scrollback_test_dir();
+        let path = dir.join("pty.bin");
+        let mut files = ScrollbackFiles::default();
+        files.append(&path, b"kept");
+        files.apply(vec![
+            ScrollbackWrite::Append {
+                path: path.clone(),
+                bytes: b"dropped".to_vec(),
+            },
+            ScrollbackWrite::Forget { path: path.clone() },
+        ]);
+        assert!(files.open.is_empty());
+        assert_eq!(fs::read(&path).unwrap(), b"kept");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn compaction_keeps_the_tail_through_a_rename() {
+        let dir = scrollback_test_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("pty.bin");
+        let mut big = vec![b'a'; SCROLLBACK_CAP_BYTES];
+        big.extend_from_slice(b"tail");
+        fs::write(&path, &big).unwrap();
+        compact_scrollback(&path);
+        let after = fs::read(&path).unwrap();
+        assert_eq!(after.len(), SCROLLBACK_CAP_BYTES);
+        assert!(after.ends_with(b"tail"));
+        assert!(!scrollback_tmp_path(&path).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_least_recently_written_scrollback_is_closed_past_the_limit() {
+        let dir = scrollback_test_dir();
+        let mut files = ScrollbackFiles::default();
+        for index in 0..=MAX_OPEN_SCROLLBACKS {
+            files.append(&dir.join(format!("{index}.bin")), b"x");
+        }
+        assert_eq!(files.open.len(), MAX_OPEN_SCROLLBACKS);
+        assert!(!files.open.contains_key(&dir.join("0.bin")));
         let _ = fs::remove_dir_all(&dir);
     }
 
