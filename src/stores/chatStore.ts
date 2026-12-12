@@ -58,8 +58,9 @@ import {
   saveConversations,
   withoutSavedMessages,
 } from './chatStore.persistence'
-import { withoutKey } from './chatStore.records'
+import { withConversation, withoutKey } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
+import { type ConversationChange, createStreamQueue, isStreamDelta } from './chatStore.streamQueue'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
@@ -405,11 +406,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       )
     }, SAVE_DEBOUNCE_MS)
   }
-
-  const update = (
-    id: string,
-    change: (conv: ChatConversation, live: ChatLive) => { conv: ChatConversation; live: ChatLive },
-  ) => {
+  const applyChange = (id: string, change: ConversationChange<ChatConversation, ChatLive>) => {
     if (messagesOnDisk(id))
       return void diskMessages.show(id).then(() => !messagesOnDisk(id) && update(id, change))
     let finished = false
@@ -420,7 +417,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       const next = change(conv, before)
       finished = before.busy && !next.live.busy
       return {
-        conversations: state.conversations.map((item) => (item.id === id ? next.conv : item)),
+        conversations: withConversation(state.conversations, next.conv),
         live: { ...state.live, [id]: next.live },
       }
     })
@@ -432,6 +429,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       window.setTimeout(() => flushQueue(id), 0)
     }
   }
+  const { update, push: updateStream } = createStreamQueue(applyChange)
 
   const deliverTurn = async (
     conversationId: string,
@@ -721,7 +719,8 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       failTurn(id, error.message ?? 'codex refused the turn')
       return
     }
-    update(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
+    const apply = isStreamDelta('codex', message) ? updateStream : update
+    apply(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
   }
 
   const ensureProcess = async (conv: ChatConversation) => {
@@ -792,7 +791,8 @@ export const useChatStore = create<ChatState>((set, get, api) => {
         return
       }
       const wasBusy = liveOf(get(), conv.id).busy
-      update(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
+      const apply = isStreamDelta('claude', event) ? updateStream : update
+      apply(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
       const running = processes.get(conv.id)
       const mode = get().conversations.find((item) => item.id === conv.id)?.permissionMode
       if (running && mode && event.type === 'system') running.permissionMode = mode

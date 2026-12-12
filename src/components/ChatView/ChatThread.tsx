@@ -28,7 +28,7 @@ import { memo, type MutableRefObject, useEffect, useRef, useState } from 'react'
 import { diffStats, inputDiffs } from '../../lib/chatDiff'
 import { isImagePath } from '../../lib/chatMedia'
 import { ALETHE_TOOL, aletheAction, foldOrchestration } from '../../lib/chatOrchestration'
-import { type ChatLive, modelLabel } from '../../lib/chatStream'
+import { type ChatLive, IDLE_LIVE, modelLabel } from '../../lib/chatStream'
 import { useT } from '../../lib/i18n'
 import type {
   ChatAssistantMessage,
@@ -372,7 +372,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   )
 }
 
-function AssistantMessage({
+const AssistantMessage = memo(function AssistantMessage({
   message,
   conv,
   live,
@@ -555,7 +555,7 @@ function AssistantMessage({
       ) : null}
     </div>
   )
-}
+})
 
 function canRewind(conv: ChatConversation, index: number, busy: boolean): boolean {
   const message = conv.messages[index]
@@ -683,10 +683,10 @@ export const ChatThread = memo(function ChatThread({
               key={message.id}
               message={message}
               conv={conv}
-              live={live}
+              live={index === conv.messages.length - 1 ? live : IDLE_LIVE}
               isLast={index === conv.messages.length - 1}
-              onRetry={onRetry}
-              onSignIn={onSignIn}
+              onRetry={index === conv.messages.length - 1 ? onRetry : undefined}
+              onSignIn={message.error ? onSignIn : undefined}
             />
           ),
         )}

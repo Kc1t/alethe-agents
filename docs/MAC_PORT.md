@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (React render batching; the Mac app draws its chat natively) · `ui` · perf(chat): apply streamed tokens once per frame and redraw only the pane that changed
+  - Files: `src/stores/chatStore.streamQueue.ts`, `src/stores/chatStore.records.ts`, `src/components/ChatView/ChatPane.tsx`, `src/components/ChatView/ChatThread.tsx`
 - `pending` · `backend` · perf(chat): read a conversation's messages only when it is opened
   - Files: `src-tauri/src/chat_store.rs`, `src-tauri/src/chat.rs`, `src-tauri/src/lib.rs`, `src/stores/chatStore.persistence.ts`, `src/stores/chatStore.ts`, `src/lib/tauri/chat.ts`, `src/components/ChatView/ChatHistoryMenu.tsx`
   - Contract: `chats.json` is version 2, a list whose entries carry `messageCount` instead of `messages`; each conversation's messages are a JSON array in `chats/<id>.json`. `chat_store_load({ id? })` returns the list, or with `id` that conversation's messages; `chat_store_save({ contents?, id? })` saves the list, or with `id` the messages, and deletes them when `contents` is missing. A version 1 store is split on load (messages first, list last) and kept as `chats.v1.json`

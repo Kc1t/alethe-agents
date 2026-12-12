@@ -23,6 +23,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - The chat reads a conversation's messages only when you open it, and frees them from memory once
   it is saved and no pane shows it. Saved chats move to one file per conversation on the first
   launch; the previous `chats.json` is kept as `chats.v1.json`.
+- A streaming chat reply updates the window at most once per frame instead of once per token, and
+  other chat panes no longer redraw while one of them streams.
 
 ## [1.7.8] — 2026-12-12
 
