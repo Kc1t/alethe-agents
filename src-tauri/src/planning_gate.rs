@@ -142,14 +142,31 @@ pub(crate) fn compute_planning_status(worktree_root: &Path) -> PlanningStatus {
     }
 }
 
+/// Runs off the main thread: it starts processes, and the main thread also carries the window's
+/// input, so a slow spawn on a busy machine would freeze scrolling and clicks until it returned.
 #[tauri::command]
-pub fn read_planning_status(repo_path: String) -> Result<PlanningStatus, String> {
+pub async fn read_planning_status(repo_path: String) -> Result<PlanningStatus, String> {
+    crate::provider_common::run_blocking("read_planning_status", move || {
+        read_planning_status_blocking(repo_path)
+    })
+    .await
+}
+
+pub(crate) fn read_planning_status_blocking(repo_path: String) -> Result<PlanningStatus, String> {
     let root = crate::git_control::repository_root(&repo_path)?;
     Ok(compute_planning_status(&root))
 }
 
+/// Off the main thread, like the other commands here that start `git`.
 #[tauri::command]
-pub fn read_gsd_child_session(repo_path: String) -> Result<Option<String>, String> {
+pub async fn read_gsd_child_session(repo_path: String) -> Result<Option<String>, String> {
+    crate::provider_common::run_blocking("read_gsd_child_session", move || {
+        read_gsd_child_session_blocking(repo_path)
+    })
+    .await
+}
+
+pub(crate) fn read_gsd_child_session_blocking(repo_path: String) -> Result<Option<String>, String> {
     let root = crate::git_control::repository_root(&repo_path)?;
     let content = std::fs::read_to_string(root.join(".planning").join(".gsd-child-session"))
         .ok()
@@ -158,14 +175,30 @@ pub fn read_gsd_child_session(repo_path: String) -> Result<Option<String>, Strin
     Ok(content)
 }
 
+/// Off the main thread, like the other commands here that start `git`.
 #[tauri::command]
-pub fn read_gsd_child_busy(repo_path: String) -> Result<bool, String> {
+pub async fn read_gsd_child_busy(repo_path: String) -> Result<bool, String> {
+    crate::provider_common::run_blocking("read_gsd_child_busy", move || {
+        read_gsd_child_busy_blocking(repo_path)
+    })
+    .await
+}
+
+pub(crate) fn read_gsd_child_busy_blocking(repo_path: String) -> Result<bool, String> {
     let root = crate::git_control::repository_root(&repo_path)?;
     Ok(root.join(".planning").join(".gsd-child-busy").is_file())
 }
 
+/// Off the main thread, like the other commands here that start `git`.
 #[tauri::command]
-pub fn read_gsd_child_error(repo_path: String) -> Result<Option<String>, String> {
+pub async fn read_gsd_child_error(repo_path: String) -> Result<Option<String>, String> {
+    crate::provider_common::run_blocking("read_gsd_child_error", move || {
+        read_gsd_child_error_blocking(repo_path)
+    })
+    .await
+}
+
+pub(crate) fn read_gsd_child_error_blocking(repo_path: String) -> Result<Option<String>, String> {
     let root = crate::git_control::repository_root(&repo_path)?;
     let path = root.join(".planning").join(".gsd-child-error");
     let content = std::fs::read_to_string(&path)
@@ -213,8 +246,16 @@ pub async fn read_gsd_child_state(repo_path: String) -> Result<GsdChildState, St
         .map_err(|error| format!("read_gsd_child_state task failed: {error}"))?
 }
 
+/// Off the main thread, like the other commands here that start `git`.
 #[tauri::command]
-pub fn read_gsd_procedure(repo_path: String) -> Result<Vec<ProcedureStep>, String> {
+pub async fn read_gsd_procedure(repo_path: String) -> Result<Vec<ProcedureStep>, String> {
+    crate::provider_common::run_blocking("read_gsd_procedure", move || {
+        read_gsd_procedure_blocking(repo_path)
+    })
+    .await
+}
+
+pub(crate) fn read_gsd_procedure_blocking(repo_path: String) -> Result<Vec<ProcedureStep>, String> {
     let root = crate::git_control::repository_root(&repo_path)?;
     let content = std::fs::read_to_string(root.join(".planning").join("procedure.json")).ok();
     let steps = content
@@ -387,11 +428,12 @@ mod tests {
         )
         .unwrap();
 
-        let main_status = read_planning_status(root.to_string_lossy().into_owned()).unwrap();
+        let main_status =
+            read_planning_status_blocking(root.to_string_lossy().into_owned()).unwrap();
         assert!(!main_status.has_planning);
 
         let worktree_status =
-            read_planning_status(worktree.to_string_lossy().into_owned()).unwrap();
+            read_planning_status_blocking(worktree.to_string_lossy().into_owned()).unwrap();
         assert!(worktree_status.reported_complete);
 
         fs::remove_dir_all(&root).unwrap();
@@ -418,7 +460,7 @@ mod tests {
         let root = temp_git_repo("child-session-missing");
         fs::create_dir_all(root.join(".planning")).unwrap();
         assert_eq!(
-            read_gsd_child_session(root.to_string_lossy().into_owned()).unwrap(),
+            read_gsd_child_session_blocking(root.to_string_lossy().into_owned()).unwrap(),
             None
         );
         fs::remove_dir_all(root).unwrap();
@@ -434,7 +476,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            read_gsd_child_session(root.to_string_lossy().into_owned()).unwrap(),
+            read_gsd_child_session_blocking(root.to_string_lossy().into_owned()).unwrap(),
             Some("ses_abc123".to_string())
         );
         fs::remove_dir_all(root).unwrap();
@@ -444,9 +486,9 @@ mod tests {
     fn gsd_child_busy_reflects_sentinel_presence() {
         let root = temp_git_repo("child-busy");
         fs::create_dir_all(root.join(".planning")).unwrap();
-        assert!(!read_gsd_child_busy(root.to_string_lossy().into_owned()).unwrap());
+        assert!(!read_gsd_child_busy_blocking(root.to_string_lossy().into_owned()).unwrap());
         fs::write(root.join(".planning").join(".gsd-child-busy"), "1").unwrap();
-        assert!(read_gsd_child_busy(root.to_string_lossy().into_owned()).unwrap());
+        assert!(read_gsd_child_busy_blocking(root.to_string_lossy().into_owned()).unwrap());
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -455,7 +497,7 @@ mod tests {
         let root = temp_git_repo("child-error-missing");
         fs::create_dir_all(root.join(".planning")).unwrap();
         assert_eq!(
-            read_gsd_child_error(root.to_string_lossy().into_owned()).unwrap(),
+            read_gsd_child_error_blocking(root.to_string_lossy().into_owned()).unwrap(),
             None
         );
         fs::remove_dir_all(root).unwrap();
@@ -471,12 +513,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            read_gsd_child_error(root.to_string_lossy().into_owned()).unwrap(),
+            read_gsd_child_error_blocking(root.to_string_lossy().into_owned()).unwrap(),
             Some("all models failed".to_string())
         );
 
         assert_eq!(
-            read_gsd_child_error(root.to_string_lossy().into_owned()).unwrap(),
+            read_gsd_child_error_blocking(root.to_string_lossy().into_owned()).unwrap(),
             None
         );
         fs::remove_dir_all(root).unwrap();

@@ -147,20 +147,33 @@ pub fn stop_managed(state: &Router9Process) {
     }
 }
 
+/// The port probe can wait 400 ms and an install on PATH is asked for its version, so this runs
+/// off the main thread, which also carries the window's input.
 #[tauri::command]
-pub fn router9_status(
+pub async fn router9_status(
     app: AppHandle,
     state: tauri::State<'_, Router9Process>,
     port: Option<u16>,
 ) -> Result<Router9Status, String> {
-    let port = port.unwrap_or(DEFAULT_PORT);
-    let dir = install_dir(&app)?;
-    let version = installed_version(&dir);
     let running = state
         .0
         .lock()
         .map(|mut slot| child_alive(&mut slot))
         .unwrap_or(false);
+    crate::provider_common::run_blocking("router9_status", move || {
+        router9_status_blocking(&app, running, port)
+    })
+    .await
+}
+
+fn router9_status_blocking(
+    app: &AppHandle,
+    running: bool,
+    port: Option<u16>,
+) -> Result<Router9Status, String> {
+    let port = port.unwrap_or(DEFAULT_PORT);
+    let dir = install_dir(app)?;
+    let version = installed_version(&dir);
 
     Ok(Router9Status {
         managed: Router9Install {
@@ -173,8 +186,8 @@ pub fn router9_status(
         port_in_use: port_in_use(port),
         port,
         install_dir: dir.to_string_lossy().into_owned(),
-        data_dir: data_dir(&app)?.to_string_lossy().into_owned(),
-        log_path: log_path(&app)?.to_string_lossy().into_owned(),
+        data_dir: data_dir(app)?.to_string_lossy().into_owned(),
+        log_path: log_path(app)?.to_string_lossy().into_owned(),
         dashboard_url: format!("http://127.0.0.1:{port}/dashboard"),
         pinned_version: PINNED_VERSION.to_string(),
     })

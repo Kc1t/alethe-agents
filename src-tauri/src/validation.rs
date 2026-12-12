@@ -19,8 +19,23 @@ pub struct ValidationResult {
     pub ran_any_command: bool,
 }
 
+/// Runs off the main thread: it starts processes, and the main thread also carries the window's
+/// input, so a slow spawn on a busy machine would freeze scrolling and clicks until it returned.
 #[tauri::command]
-pub fn run_validation(cwd: String, commands: Vec<String>) -> Result<ValidationResult, String> {
+pub async fn run_validation(
+    cwd: String,
+    commands: Vec<String>,
+) -> Result<ValidationResult, String> {
+    crate::provider_common::run_blocking("run_validation", move || {
+        run_validation_blocking(cwd, commands)
+    })
+    .await
+}
+
+pub(crate) fn run_validation_blocking(
+    cwd: String,
+    commands: Vec<String>,
+) -> Result<ValidationResult, String> {
     let path = Path::new(&cwd);
     if !path.exists() {
         return Err("directory_not_found".to_string());
@@ -96,7 +111,8 @@ mod tests {
     fn test_validation_pipeline_success() {
         let dir = std::env::current_dir().unwrap();
         let cmd = "echo hello";
-        let res = run_validation(dir.to_string_lossy().to_string(), vec![cmd.to_string()]).unwrap();
+        let res = run_validation_blocking(dir.to_string_lossy().to_string(), vec![cmd.to_string()])
+            .unwrap();
         assert!(res.success);
         assert_eq!(res.stage, "All");
     }
@@ -105,7 +121,8 @@ mod tests {
     fn test_validation_pipeline_failure() {
         let dir = std::env::current_dir().unwrap();
         let cmd = if cfg!(windows) { "exit 1" } else { "exit 1" };
-        let res = run_validation(dir.to_string_lossy().to_string(), vec![cmd.to_string()]).unwrap();
+        let res = run_validation_blocking(dir.to_string_lossy().to_string(), vec![cmd.to_string()])
+            .unwrap();
         assert!(!res.success);
         assert_eq!(res.stage, cmd);
         assert!(res.ran_any_command);
@@ -114,12 +131,12 @@ mod tests {
     #[test]
     fn test_validation_pipeline_empty_commands_is_unverified() {
         let dir = std::env::current_dir().unwrap();
-        let res = run_validation(dir.to_string_lossy().to_string(), vec![]).unwrap();
+        let res = run_validation_blocking(dir.to_string_lossy().to_string(), vec![]).unwrap();
         assert!(res.success);
         assert!(!res.ran_any_command);
         assert_eq!(res.stage, "None");
 
-        let res_blank_only = run_validation(
+        let res_blank_only = run_validation_blocking(
             dir.to_string_lossy().to_string(),
             vec!["   ".to_string(), "".to_string()],
         )

@@ -344,8 +344,8 @@ fn validate_and_stage(
     }
 
     // RFC-008 — Validation Pipeline in the merge environment, before integrating.
-    let validation =
-        crate::validation::run_validation(env.to_string_lossy().into_owned(), validation_commands)?;
+    let env_path = env.to_string_lossy().into_owned();
+    let validation = crate::validation::run_validation_blocking(env_path, validation_commands)?;
     if !validation.success {
         emit(
             "MergeValidationFailed",

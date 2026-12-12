@@ -183,8 +183,22 @@ pub(crate) fn unmerged_files(dir: &Path) -> Result<Vec<String>, String> {
 
 /// Trial merge `source → target` in a disposable worktree. Never touches the
 /// user's working tree. Publishes `MergeClean`/`MergeConflict` on the Event Bus.
+/// Runs off the main thread: it starts processes, and the main thread also carries the window's
+/// input, so a slow spawn on a busy machine would freeze scrolling and clicks until it returned.
 #[tauri::command]
-pub fn merge_analyze(
+pub async fn merge_analyze(
+    repo: String,
+    source: String,
+    target: String,
+    project_id: Option<String>,
+) -> Result<MergeAnalysis, String> {
+    crate::provider_common::run_blocking("merge_analyze", move || {
+        merge_analyze_blocking(repo, source, target, project_id)
+    })
+    .await
+}
+
+pub(crate) fn merge_analyze_blocking(
     repo: String,
     source: String,
     target: String,
@@ -307,13 +321,15 @@ pub(crate) mod tests {
 
         // agent-a → main: clean (main didn't diverge from the shared.ts base...
         // actually main is the ancestor, so it's always clean).
-        let clean = merge_analyze(root_str.clone(), "agent-a".into(), "main".into(), None).unwrap();
+        let clean = merge_analyze_blocking(root_str.clone(), "agent-a".into(), "main".into(), None)
+            .unwrap();
         assert!(clean.clean);
         assert!(clean.conflicts.is_empty());
 
         // agent-b → agent-a: both changed shared.ts → TypeScript conflict.
         let conflicted =
-            merge_analyze(root_str.clone(), "agent-b".into(), "agent-a".into(), None).unwrap();
+            merge_analyze_blocking(root_str.clone(), "agent-b".into(), "agent-a".into(), None)
+                .unwrap();
         assert!(!conflicted.clean);
         assert_eq!(conflicted.conflicts.len(), 1);
         assert_eq!(conflicted.conflicts[0].path, "shared.ts");
@@ -328,7 +344,7 @@ pub(crate) mod tests {
         assert_eq!(leftovers, 0);
 
         // Nonexistent branch fails cleanly.
-        assert!(merge_analyze(root_str, "nope".into(), "main".into(), None).is_err());
+        assert!(merge_analyze_blocking(root_str, "nope".into(), "main".into(), None).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 }

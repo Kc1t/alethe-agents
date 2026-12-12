@@ -153,6 +153,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   per-frame budget that shrinks while frames run late, serves the pane you are typing in first and
   steps aside for a moment whenever you scroll, click or type. Scrolling and switching tabs no longer
   wait behind several agents printing at once, on Windows and on Linux.
+- The window no longer freezes while the merge gate runs a project's validation commands, while a
+  merge is analyzed, or while git is asked about a worktree's planning state and audit history. The
+  9router status check moved off the window's thread too. These used to run on the same thread that
+  handles scrolling, clicks and tab switches, so a slow `npm test` or a slow `git` on a busy PC
+  froze the whole app until it finished.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running

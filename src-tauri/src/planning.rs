@@ -177,8 +177,26 @@ fn audit_record(
     Ok(Some(commit))
 }
 
+/// Runs off the main thread: it starts processes, and the main thread also carries the window's
+/// input, so a slow spawn on a busy machine would freeze scrolling and clicks until it returned.
 #[tauri::command]
-pub fn planning_audit_record(
+pub async fn planning_audit_record(
+    repo_path: String,
+    agent_id: Option<String>,
+    reason: Option<String>,
+    project_id: Option<String>,
+) -> Result<Option<PlanningCommit>, String> {
+    // Two audits of one repository at once would race for git's index lock; the main thread
+    // used to run them one after another.
+    static AUDIT_LOCK: Mutex<()> = Mutex::new(());
+    crate::provider_common::run_blocking("planning_audit_record", move || {
+        let _audit = AUDIT_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        planning_audit_record_blocking(repo_path, agent_id, reason, project_id)
+    })
+    .await
+}
+
+pub(crate) fn planning_audit_record_blocking(
     repo_path: String,
     agent_id: Option<String>,
     reason: Option<String>,
@@ -188,8 +206,19 @@ pub fn planning_audit_record(
     audit_record(&root, agent_id.as_deref(), reason.as_deref(), project_id)
 }
 
+/// Off the main thread, like the other commands here that start `git`.
 #[tauri::command]
-pub fn planning_audit_history(
+pub async fn planning_audit_history(
+    repo_path: String,
+    limit: Option<u32>,
+) -> Result<Vec<PlanningCommit>, String> {
+    crate::provider_common::run_blocking("planning_audit_history", move || {
+        planning_audit_history_blocking(repo_path, limit)
+    })
+    .await
+}
+
+pub(crate) fn planning_audit_history_blocking(
     repo_path: String,
     limit: Option<u32>,
 ) -> Result<Vec<PlanningCommit>, String> {
@@ -446,13 +475,15 @@ mod tests {
     fn records_scoped_audit_commit_with_agent_trailer() {
         let (root, root_str) = planning_repo();
 
-        assert!(planning_audit_record(root_str.clone(), None, None, None)
-            .unwrap()
-            .is_none());
+        assert!(
+            planning_audit_record_blocking(root_str.clone(), None, None, None)
+                .unwrap()
+                .is_none()
+        );
 
         fs::write(root.join(PLANNING_DIR).join("roadmap.md"), "- [x] task 1\n").unwrap();
         fs::write(root.join("code.txt"), "changed\n").unwrap();
-        let commit = planning_audit_record(
+        let commit = planning_audit_record_blocking(
             root_str.clone(),
             Some("agent-42".into()),
             Some("concluiu task 1".into()),
@@ -467,7 +498,7 @@ mod tests {
         assert!(status.contains("code.txt"));
         assert!(!status.contains("roadmap.md"));
 
-        let history = planning_audit_history(root_str, Some(10)).unwrap();
+        let history = planning_audit_history_blocking(root_str, Some(10)).unwrap();
         assert_eq!(history.len(), 2); // base + auditoria
         assert_eq!(history[0].agent_id.as_deref(), Some("agent-42"));
         assert!(history[0].subject.contains("gsd(alethe)"));
