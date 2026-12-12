@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view search UI; the Mac app has its own quick open) · `ui` · feat(search): find projects and chats in quick open and rank by match and recent use
+  - Files: `src/components/modals/FindJumpModal.tsx`, `src/components/modals/findJumpRanking.ts`, `src/components/modals/findJumpActions.ts`
 - `skip` (web view launch preparation; nothing to port) · `ui` · perf(terminals): prepare agent launches in parallel and look up each launcher once
   - Files: `src/lib/claudeMcpConfigs.ts`, `src/lib/tauri/cliLauncher.ts`, `src/components/XTermView/repoAgentConfigs.ts`
 - `skip` (web view DOM and CSS; SwiftUI gives keyboard activation, focus rings and Reduce Motion natively) · `ui` · fix(a11y): open sidebar rows from the keyboard, show keyboard focus and honour reduced motion

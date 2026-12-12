@@ -12,6 +12,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Quick open (Ctrl+P) also finds projects and chat conversations, matches every word you type
+  across names and projects regardless of case and accents, lists exact and prefix matches first,
+  then terminals by most recent use, projects, chats and commands, and keeps the selected entry in
+  view while you move with the arrow keys. Opening a chat shows its pane in the workspace, adding
+  one to its project when it has none.
 - Opening a new agent terminal waits less: Claude's MCP and hook settings are prepared at the same
   time instead of one after another, the agent's launcher is looked up once per session instead of
   on every terminal, and Codex and OpenCode check for AI memory while their first config file is
