@@ -876,7 +876,8 @@ export function useXtermSession(params: {
       resizeTimer = null
       const id = ptyIdRef.current
       if (!id) return
-
+      // Reflowing the buffer on every pause of a divider drag is the costly part: fit on release.
+      if (isDividerDragging()) return scheduleResize()
       const rect = container.getBoundingClientRect()
       if (rect.width < 50 || rect.height < 30) return
       let proposed: ReturnType<FitAddon['proposeDimensions']>

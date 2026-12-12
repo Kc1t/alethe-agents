@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view terminal code; nothing to port) · `ui` · perf(terminals): fit the terminal once the divider is released
+  - Files: `src/components/XTermView/useXtermSession.ts`
 - `pending` · `backend` · feat(window): reopen the main window where it was left
   - Files: `src-tauri/src/desktop_window.rs`, `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`
 - `skip` (web view CSS only; nothing to port) · `ui` · perf(ui): ease colours only while the theme changes, not on every element
