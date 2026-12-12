@@ -1,7 +1,20 @@
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Manager};
 
 const PROFILES_DIR_NAME: &str = "profiles";
+
+/// Bumped on every write of the profiles index, so callers that cache a path under the active
+/// profile (a PTY's scrollback file) know when to resolve it again.
+static PROFILE_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+pub fn profile_generation() -> u64 {
+    PROFILE_GENERATION.load(Ordering::SeqCst)
+}
+
+pub fn bump_profile_generation() {
+    PROFILE_GENERATION.fetch_add(1, Ordering::SeqCst);
+}
 
 fn root_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()

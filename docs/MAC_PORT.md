@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · perf(pty): resolve the scrollback path once per spawn and profile switch
+  - Files: `src-tauri/src/pty.rs`, `src-tauri/src/paths.rs`, `src-tauri/src/profiles.rs`
+
 - `pending` · `ui` · `b8611ff0` feat(chat): role-aware side-chat offers, paged question cards and agent logos in the sidebar (covers the chat entries below)
 
 - `pending` · `contract` · feat: `alethe_offer_chat` takes an optional `role` (≤40 chars) shown as "Start a <role> agent in another chat"; offer renders as a fork with a context-savings line

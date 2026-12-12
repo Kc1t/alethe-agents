@@ -127,6 +127,11 @@ pub struct ScrollbackBuffer {
     pub dirty: bool,
 
     pub pending: Vec<u8>,
+
+    /// Scrollback file, resolved once at spawn and again only after a profile switch. Resolving
+    /// it reads the profiles index, which is too costly to do on every flush.
+    path: Option<PathBuf>,
+    path_generation: u64,
 }
 
 impl ScrollbackBuffer {
@@ -136,8 +141,32 @@ impl ScrollbackBuffer {
             last_flush: Instant::now(),
             dirty: false,
             pending: Vec::new(),
+            path: None,
+            path_generation: 0,
         }
     }
+}
+
+/// The scrollback file for `id`, cached in `buffer` until the active profile changes. The folder
+/// is created when the path is resolved, so the writer does not have to on every append.
+fn scrollback_target(
+    app: &AppHandle,
+    id: &str,
+    buffer: &mut ScrollbackBuffer,
+) -> Result<PathBuf, String> {
+    let generation = crate::paths::profile_generation();
+    if let Some(path) = &buffer.path {
+        if buffer.path_generation == generation {
+            return Ok(path.clone());
+        }
+    }
+    let path = scrollback_path(app, id)?;
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    buffer.path = Some(path.clone());
+    buffer.path_generation = generation;
+    Ok(path)
 }
 
 fn env_preview(value: &str, max_chars: usize) -> String {
@@ -385,6 +414,9 @@ pub async fn spawn_pty(
         let scrollback = Arc::new(Mutex::new(ScrollbackBuffer::new(load_scrollback(
             &app, &id,
         )?)));
+        if let Ok(mut buffer) = scrollback.lock() {
+            let _ = scrollback_target(&app, &id, &mut buffer);
+        }
         let teardown = Arc::new(AtomicU8::new(TEARDOWN_NORMAL));
         let pty_system = native_pty_system();
         let pair = pty_system
@@ -1038,7 +1070,7 @@ pub async fn clear_pty_scrollback(
             .lock()
             .map_err(|_| "PTY scrollback lock poisoned".to_string())?;
         reset_scrollback_buffer(&mut buffer);
-        let path = scrollback_path(&app, &id)?;
+        let path = scrollback_target(&app, &id, &mut buffer)?;
         scrollback_writer()
             .send(ScrollbackWrite::Overwrite {
                 path,
@@ -1595,8 +1627,26 @@ enum ScrollbackWrite {
     Barrier(std::sync::mpsc::Sender<()>),
 }
 
+/// Runs `write` and, only when the folder is missing (deleted while the PTY was running), creates
+/// it and tries once more. The folder is normally created once, when the path is resolved.
+fn with_scrollback_dir<T>(
+    path: &Path,
+    write: impl Fn() -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    match write() {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            write()
+        }
+        other => other,
+    }
+}
+
 fn append_and_maybe_compact(path: &Path, bytes: &[u8]) {
-    let mut file = match fs::OpenOptions::new().create(true).append(true).open(path) {
+    let open = || fs::OpenOptions::new().create(true).append(true).open(path);
+    let mut file = match with_scrollback_dir(path, open) {
         Ok(file) => file,
         Err(_) => return,
     };
@@ -1624,16 +1674,10 @@ fn scrollback_writer() -> &'static std::sync::mpsc::Sender<ScrollbackWrite> {
             while let Ok(msg) = rx.recv() {
                 match &msg {
                     ScrollbackWrite::Append { path, bytes } => {
-                        if let Some(parent) = path.parent() {
-                            let _ = fs::create_dir_all(parent);
-                        }
                         append_and_maybe_compact(path, bytes);
                     }
                     ScrollbackWrite::Overwrite { path, bytes } => {
-                        if let Some(parent) = path.parent() {
-                            let _ = fs::create_dir_all(parent);
-                        }
-                        let _ = fs::write(path, bytes);
+                        let _ = with_scrollback_dir(path, || fs::write(path, bytes));
                     }
                     ScrollbackWrite::Barrier(done) => {
                         let _ = done.send(());
@@ -1684,13 +1728,13 @@ pub fn push_scrollback(
     let bytes = std::mem::take(&mut buffer.pending);
     buffer.last_flush = Instant::now();
     buffer.dirty = false;
-    drop(buffer);
 
     if bytes.is_empty() {
         return Ok(());
     }
 
-    let path = scrollback_path(app, id)?;
+    let path = scrollback_target(app, id, &mut buffer)?;
+    drop(buffer);
 
     let _ = scrollback_writer().send(ScrollbackWrite::Append { path, bytes });
     Ok(())
@@ -1712,9 +1756,9 @@ pub fn flush_scrollback(
     buffer.pending.clear();
     buffer.last_flush = Instant::now();
     buffer.dirty = false;
+    let path = scrollback_target(app, id, &mut buffer)?;
     drop(buffer);
 
-    let path = scrollback_path(app, id)?;
     let _ = scrollback_writer().send(ScrollbackWrite::Overwrite { path, bytes });
     Ok(())
 }
@@ -2128,6 +2172,17 @@ mod tests {
             body.contains("child_has_exited"),
             "the gated block must be the one that polls the child"
         );
+    }
+
+    #[test]
+    fn a_missing_scrollback_folder_is_created_on_write() {
+        let dir = std::env::temp_dir().join(format!("alethe-scrollback-{}", nanoid::nanoid!()));
+        let path = dir.join("nested").join("pty.bin");
+        append_and_maybe_compact(&path, b"hello");
+        assert_eq!(fs::read(&path).unwrap(), b"hello");
+        append_and_maybe_compact(&path, b" world");
+        assert_eq!(fs::read(&path).unwrap(), b"hello world");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

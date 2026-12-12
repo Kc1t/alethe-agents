@@ -216,7 +216,9 @@ fn load_index(root: &Path) -> Result<ProfilesIndex, String> {
 pub fn write_profiles_index(root: &Path, index: &ProfilesIndex) -> Result<(), String> {
     let path = registry_path(root);
     let json = serde_json::to_string_pretty(index).map_err(|error| error.to_string())?;
-    write_json_atomic(&path, &json)
+    write_json_atomic(&path, &json)?;
+    crate::paths::bump_profile_generation();
+    Ok(())
 }
 
 pub fn ensure_profile_dirs(root: &Path, index: &ProfilesIndex) -> Result<(), String> {

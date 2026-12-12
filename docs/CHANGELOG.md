@@ -144,6 +144,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- Lower CPU use with many terminals streaming: each terminal works out where its scrollback file
+  lives once (and again after a profile switch) instead of on every save.
 - Chat: the offer to continue in a new chat no longer asks for permission first and shows below the
   reply once it ends as a suggested fork: the agent's note on why, how much context it saves (this
   chat's tokens against the brief's), and "Start a frontend agent in another chat" with the agent's
