@@ -1,0 +1,120 @@
+# Project structure — where code goes
+
+Read this before you add a file, a folder, a stylesheet, or a reusable component. The short form
+lives in [`CLAUDE.md`](../../CLAUDE.md) §4; size, typing, hook, and store rules are in
+[`code-standards.md`](code-standards.md).
+
+The goal: anyone can guess where a piece of code lives from what it does, and nothing visual is
+written twice.
+
+## 1. Frontend map (`src/`)
+
+```
+src/
+  main.tsx, App.tsx, windowRoots.tsx, bootstrap.ts   app entry points only
+  styles/                 global CSS: the only place with unscoped selectors
+    theme.css             entry; @imports the files below, in cascade order
+    fonts.css             embedded @font-face faces
+    motion.css            theme-switch transitions
+    themes/<id>.css       one [data-theme='<id>'] block per built-in theme
+    effects/<name>.css    global effects (rainbow project theme)
+    tokens.css            tokens derived from every theme (loaded last)
+    reset.css, accessibility.css, visual-clean.css
+  components/
+    ui/<Component>/       the design system kit (see §3)
+    <Feature>/            one folder per feature (see §2)
+    modals/<area>/        modals grouped by area (mcp, onboarding, preferences, sync, …)
+  hooks/                  hooks used by more than one feature
+  lib/<domain>/           pure logic, no React; IPC wrappers in lib/tauri/
+  stores/                 Zustand stores; split files share the store name as a prefix
+  plugins/<plugin>/       bundled first-party plugins
+```
+
+## 2. A feature folder
+
+```
+components/HomeView/
+  index.tsx               the feature's entry component
+  HomeView.module.css     styles for index.tsx only
+  UsageStrip.tsx          a subcomponent…
+  UsageStrip.module.css   …with its own stylesheet
+  useUsageCards.ts        a hook only this feature uses
+  homeView.constants.ts   constants shared inside the feature
+  homeView.types.ts       types shared inside the feature
+  usage/                  a sub-area once the folder passes ~12 files
+```
+
+- Entry file is `index.tsx`; component files are PascalCase; hooks are `useSomething.ts`.
+- Tests sit next to the file they cover (`UsageStrip.test.tsx`).
+- A subcomponent used by two features moves to `components/ui/` if it is generic, or to the
+  feature that owns the concept, exported from that feature's `index.tsx`.
+
+## 3. The `ui/` kit
+
+`src/components/ui/` holds the generic building blocks: Button, IconButton, form controls, Toggle,
+Tabs, Badge, Spinner, EmptyState, Modal, Dropdown, Collapse, Avatar, and the like.
+
+- One folder per component: `ui/Button/index.tsx`, `ui/Button/Button.module.css`,
+  `ui/Button/Button.test.tsx`. Import from the folder (`components/ui/Button`).
+- Props are typed; variants and sizes are literal unions (`variant: 'primary' | 'ghost'`). Native
+  props are forwarded (`...rest`), so a `Button` takes everything a `<button>` takes.
+- No store access, no IPC, no feature logic. Visible text arrives through props (already passed
+  through `t()` by the caller).
+- Styles use tokens from `styles/` only; no hardcoded colors.
+
+**Reuse first.** Before writing a button, input, select, toggle, tab strip, badge, spinner, empty
+state, or modal shell, use the `ui/` component. When the kit lacks a variant, add the variant to
+the kit instead of styling a one-off copy. When the same visual pattern appears a third time,
+turn it into a `ui/` component (or a shared component inside its feature) and point all three
+places at it.
+
+## 4. CSS rules
+
+- **A component imports only its own stylesheet** (`./<Component>.module.css`). Importing another
+  folder's `.module.css` is a lint error. Shared looks come from a `ui/` component or from a
+  shared component inside the feature, never from borrowing another file's classes.
+- **One `.module.css` per component**, named after it. A stylesheet that serves several
+  components is split so each component owns its rules. Selectors that tie two components
+  together (`.card .title` across files) belong to the parent that renders both.
+- **Unscoped selectors live only in `styles/`.** Inside a module, use `:global(...)` only to read
+  an attribute set outside the component (`[data-visual-style='clean']`, `[data-panel]`).
+- **Animations:** a module may define its own `@keyframes`, but a loop used in several places (a
+  spinner, a pulse) is a `ui/` component, not a copied keyframe.
+- **New built-in theme:** add `styles/themes/<id>.css` and import it from `styles/theme.css`.
+- **600 lines at most** per `.module.css` (same rule as code).
+
+The lint allowlist of files that still import another folder's stylesheet lives in
+`eslint.config.js` (`LEGACY_CROSS_FOLDER_CSS`). It only shrinks: never add a file to it.
+
+## 5. Backend map (`src-tauri/src/`)
+
+Every multi-file concern is a module folder with `mod.rs`; `lib.rs` only declares modules,
+builds the app, and registers commands. Target domains:
+
+| Folder | Holds |
+|---|---|
+| `pty/` | PTY spawn, output, scrollback, gates, wait |
+| `orchestrator/` | orchestrator core, activity, playbooks, rules, shells, retention, scheduler |
+| `chat/` | chat runtime, history, store, lifecycle, cleanup |
+| `sessions/` | per-provider session discovery (Claude, Codex, OpenCode, Cursor, Antigravity) |
+| `usage/` | provider usage, cost, activity stats |
+| `agents/` | agent library, CLI resolve/launch/shim, events, hand-off, custom icons |
+| `mcp/` | MCP agents, catalog, store, health, model |
+| `git/` | git control, GitHub, worktrees, merge analysis, conflict resolution |
+| `process/` | process tree, resources, health probe, crash watch, leftovers |
+| `browser/` | browser pane, sessions, CDP, webview media |
+| `plugins/` | plugins, catalog, packages, assets, skills |
+| `projects/` | projects, profiles, backup, cloud sync, planning |
+| `system/` | paths, logging, diagnostics, windows, updates, secure store, WSL, event bus |
+| `integrations/` | Spotify, Discord, Router9, and other third-party services |
+| `remote/`, `voice*/`, `speech*/` | already grouped; voice moves out of the core separately |
+
+Inside a module folder, `mod.rs` holds the public surface and the commands; each concern gets its
+own file (`pty/scrollback.rs`). Keep items `pub(crate)` unless another crate needs them.
+
+## 6. Moving code
+
+Structure refactors ship as their own commits (`refactor(<area>): …`, `Mac-Port: n/a`), never
+mixed with a behavior change. Move files with `git mv` so history follows them, update every
+import in the same commit, and keep `npm test`, `npm run build`, `npm run lint`, and
+`npm run test:rust` green after each step.

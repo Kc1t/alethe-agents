@@ -41,7 +41,7 @@ Building the Windows installer: see [`docs/rules/windows-build.md`](docs/rules/w
    signature to the message — he is the only author.
 3. **Strict design system — no gradients, nothing "vibecoded".** No generic template UI. Dashboards
    and widgets show **real data**, never placeholder/mock. Style through CSS Modules + tokens from
-   `src/styles/theme.css`; **never** hardcode a color — use the variables (`--bg`, `--fg`,
+   `src/styles/` (`theme.css` and `themes/`); **never** hardcode a color — use the variables (`--bg`, `--fg`,
    `--accent`, `--agent-*`, `--status-*`, etc.).
 4. **i18n is mandatory.** Every visible string goes through `t()`. When adding text, register the key
    in `src/lib/i18n/messages/en.ts` (**source of truth**, default EN) **and** in every other
@@ -74,6 +74,8 @@ refactor PRs, never as a drive-by. Patterns, examples, and exceptions:
    `<feature>.constants.ts` / `<feature>.types.ts`. New `lib/` code goes in a domain subfolder
    (`lib/<domain>/`), not the flat root. Big stores split into `<store>.slices.ts`. A multi-file
    Rust module becomes a folder with `mod.rs`.
+   Reusable UI (buttons, inputs, tabs, badges, spinners, modals) comes from `components/ui/`, and a
+   component imports only its own `.module.css`. Folder map: [`docs/rules/structure.md`](docs/rules/structure.md).
 4. **Constants instead of loose values.** Timeouts, intervals, limits, sizes, storage keys, event
    names, and URLs are named `UPPER_SNAKE_CASE` constants (`as const` for groups), at the top of the
    file or in a sibling `<name>.constants.ts` when shared. Colors come from tokens; text from `t()`.
@@ -115,6 +117,7 @@ refactor PRs, never as a drive-by. Patterns, examples, and exceptions:
 | When you are… | Read |
 |---|---|
 | Splitting a file, adding a store or hook, unsure where code goes | [`docs/rules/code-standards.md`](docs/rules/code-standards.md) |
+| Adding a file, folder, stylesheet, or reusable UI component | [`docs/rules/structure.md`](docs/rules/structure.md) |
 | Changing `projects.json`, persisted stores, profiles, backups, or sync | [`docs/rules/persistence.md`](docs/rules/persistence.md) |
 | Touching CSP, `spawn_pty`, rendered external input, or tokens | [`docs/rules/security.md`](docs/rules/security.md) |
 | Building the Windows installer or fixing the Windows toolchain | [`docs/rules/windows-build.md`](docs/rules/windows-build.md) |
