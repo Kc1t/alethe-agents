@@ -10,21 +10,15 @@ import tseslint from 'typescript-eslint'
 // only shrinks: move the shared look into a ui/ component instead of adding a file here.
 const LEGACY_CROSS_FOLDER_CSS = [
   'src/components/OrchestratorPane/index.tsx',
-  'src/components/RightSidebar/AgentsSettingsModal.tsx',
   'src/components/Router9/Router9InstallModal.tsx',
-  'src/components/modals/mcp/AddServerFlow.tsx',
   'src/components/modals/preferences/AboutPage.tsx',
   'src/components/modals/preferences/AccountPage.tsx',
   'src/components/modals/preferences/AppearancePage.tsx',
-  'src/components/modals/preferences/CustomAgentsSection.tsx',
   'src/components/modals/preferences/IntegrationsPage.tsx',
   'src/components/modals/preferences/MultiagentPage.tsx',
   'src/components/modals/preferences/OrganizationPage.tsx',
   'src/components/modals/preferences/RoutingSection.tsx',
   'src/components/modals/preferences/TerminalPage.tsx',
-  'src/components/modals/preferences/orchestration/RoleCard.tsx',
-  'src/components/modals/preferences/orchestration/StrategySettings.tsx',
-  'src/components/modals/preferences/orchestration/WorkersSettings.tsx',
   'src/components/modals/preferences/primitives.tsx',
   'src/components/modals/preferences/voice/CloudKeyForm.tsx',
   'src/components/modals/preferences/voice/LocalModelsView.tsx',
@@ -37,7 +31,6 @@ const LEGACY_CROSS_FOLDER_CSS = [
   'src/components/modals/sync/FileCard.tsx',
   'src/components/modals/sync/LegacyGistCard.tsx',
   'src/components/modals/sync/MachinesSection.tsx',
-  'src/plugins/todos/TodoSettingsModal.tsx',
 ]
 
 const INVOKE_RESTRICTION = {

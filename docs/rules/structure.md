@@ -71,6 +71,12 @@ What the kit has today:
 | Form row | `Field` (or `Field as="label"`), `FieldLabel`, `FieldHint` |
 | Text input | `Input`, `Textarea`; `inputClassName` for a control that renders its own element, such as `Dropdown` |
 | Menu select | `Dropdown` |
+| Control plus its buttons in one row | `FieldRow` |
+| Tab strip | `TabList` and `Tab` (sets the tab roles and `aria-selected`) |
+| Pick one of a few short values | `PillGroup` and `Pill` |
+| Pick one of a few described options | `OptionCard`, `OptionCardText`, `OptionCardIndicator` |
+| Warning strip that offers a fix | `Banner` and `BannerButton` |
+| Icon and text on one line | `IconLabel` |
 
 To tweak one use, pass `className`; the kit's stylesheet loads first, so a class of the same
 weight in the feature's own stylesheet wins.

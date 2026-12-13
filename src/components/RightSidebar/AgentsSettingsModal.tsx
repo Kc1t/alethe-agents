@@ -2,13 +2,13 @@ import { useId, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { useUiStore } from '../../stores/uiStore'
-import controls from '../modals/controls.module.css'
 import { Modal } from '../modals/Modal'
 import {
   ORCHESTRATION_SECTIONS,
   type OrchestrationSectionId,
 } from '../modals/preferences/orchestration/orchestration.constants'
 import { OrchestrationSectionBody } from '../modals/preferences/orchestration/OrchestrationSectionBody'
+import { Tab, TabList } from '../ui/Tabs'
 import styles from './AgentsSettingsModal.module.css'
 
 type Props = {
@@ -29,28 +29,26 @@ export function AgentsSettingsModal({ open, onClose }: Props) {
 
   return (
     <Modal open={open} onClose={onClose} title={t('agentsPanel.settings')} width={720}>
-      <div className={`${controls.tabRow} ${styles.tabs}`} role="tablist">
+      <TabList className={styles.tabs}>
         {ORCHESTRATION_SECTIONS.map((section) => {
           const Icon = section.icon
           const selected = tab === section.id
           return (
-            <button
+            <Tab
               key={section.id}
               type="button"
-              role="tab"
               id={`${baseId}-tab-${section.id}`}
-              aria-selected={selected}
               aria-controls={`${baseId}-panel-${section.id}`}
               data-autofocus={selected ? '' : undefined}
-              className={`${controls.tabBtn} ${selected ? controls.tabBtnActive : ''}`}
+              selected={selected}
               onClick={() => setTab(section.id)}
             >
               <Icon size={14} />
               {t(section.title)}
-            </button>
+            </Tab>
           )
         })}
-      </div>
+      </TabList>
       {ORCHESTRATION_SECTIONS.map((section) => (
         <div
           key={section.id}

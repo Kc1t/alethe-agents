@@ -5,7 +5,7 @@ import { useT } from '../../lib/i18n'
 import { Field, FieldHint, FieldLabel } from '../ui/Field'
 import { IconButton } from '../ui/IconButton'
 import { Input } from '../ui/Input'
-import controls from './controls.module.css'
+import styles from './ImageInput.module.css'
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
@@ -60,7 +60,7 @@ export function ImageInput({
   return (
     <Field>
       <FieldLabel>{label}</FieldLabel>
-      <div className={controls.inputActionRow} style={{ alignItems: 'center' }}>
+      <div className={styles.inputActionRow} style={{ alignItems: 'center' }}>
         {}
         <div
           style={{
@@ -95,7 +95,7 @@ export function ImageInput({
           )}
         </div>
         <Input
-          className={controls.actionInput}
+          className={styles.actionInput}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? t('image.placeholder')}

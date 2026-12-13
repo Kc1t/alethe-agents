@@ -17,3 +17,9 @@
   font-size: 10px;
   color: var(--fg-muted);
 }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

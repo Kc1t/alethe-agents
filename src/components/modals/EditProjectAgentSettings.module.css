@@ -41,3 +41,63 @@
   line-height: 1.35;
   cursor: pointer;
 }
+
+/* --- Agent card grid (NewTerminalModal style) --- */
+.agentGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.agentCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+  position: relative;
+  text-align: left;
+}
+.agentCard:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-hover);
+}
+.agentCardActive {
+  border-color: var(--accent);
+  background: var(--accent-faint);
+  box-shadow: 0 0 10px var(--accent-ring);
+}
+.agentIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.agentLabel {
+  font-size: 13px;
+  font-weight: 500;
+  flex: 1;
+}
+.selectedIcon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+:global([data-visual-style='clean']) .agentCardActive {
+  border-color: var(--border-strong);
+  background: var(--clean-active-bg);
+  box-shadow: none;
+}
+
+:global([data-visual-style='clean']) .agentCard {
+  border-radius: var(--clean-control-radius);
+}

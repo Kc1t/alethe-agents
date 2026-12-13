@@ -77,3 +77,68 @@
   font-size: 10px;
   line-height: 1.4;
 }
+
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.themeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 100ms,
+    background 100ms;
+}
+.themeCard:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-hover);
+}
+.themeCardActive {
+  border-color: var(--accent);
+  background: var(--accent-faint);
+}
+
+.themeSwatches {
+  display: flex;
+  gap: 5px;
+}
+.themeSwatches span {
+  width: 24px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.themeTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.themeDescription {
+  color: var(--fg-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+:global([data-visual-style='clean']) .themeCardActive {
+  border-color: var(--border-strong);
+  background: var(--clean-active-bg);
+  box-shadow: none;
+}
+
+:global([data-visual-style='clean']) .themeCard {
+  border-radius: var(--clean-control-radius);
+}

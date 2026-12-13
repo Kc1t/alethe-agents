@@ -13,8 +13,8 @@ import type { OrchestrationRole, Theme } from '../../../../lib/types'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { Dropdown } from '../../../ui/Dropdown'
 import { IconButton } from '../../../ui/IconButton'
+import { IconLabel } from '../../../ui/IconLabel'
 import { Input } from '../../../ui/Input'
-import controls from '../../controls.module.css'
 import styles from './RoleCard.module.css'
 import { Switch } from './rowControls'
 import type { useCodexModels } from './useCodexModels'
@@ -40,10 +40,10 @@ type Props = {
 
 function agentOption(agent: OrchestrationRole['agent'], theme: Theme) {
   return (
-    <span className={controls.iconLabel}>
+    <IconLabel>
       <AgentIcon type={agent} size={14} theme={theme} />
       {agentLabel(agent)}
-    </span>
+    </IconLabel>
   )
 }
 

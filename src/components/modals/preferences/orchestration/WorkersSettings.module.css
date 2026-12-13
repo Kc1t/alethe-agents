@@ -21,3 +21,16 @@
   font-family: var(--font-mono);
   font-size: 12px;
 }
+
+.stepperValue {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}

@@ -8,7 +8,6 @@ import { cloudSyncStatus } from '../../lib/tauri'
 import type { Project, ProjectOverrideGroup } from '../../lib/types'
 import { Button } from '../ui/Button'
 import { FieldHint } from '../ui/Field'
-import controls from './controls.module.css'
 import styles from './LocalOverrideToggle.module.css'
 
 function useCloudConnected(): boolean {
@@ -53,14 +52,14 @@ export function LocalOverrideToggle({ project, group, onAdopted }: Props) {
 
   return (
     <div className={styles.box}>
-      <div className={controls.checkboxRow}>
+      <div className={styles.checkboxRow}>
         <input
           id={inputId}
           type="checkbox"
           checked={active}
           onChange={() => (active ? setLeaving(true) : keepOnThisMachine(project.id, group, true))}
         />
-        <label htmlFor={inputId} className={`${controls.checkboxLabel} ${styles.label}`}>
+        <label htmlFor={inputId} className={`${styles.checkboxLabel} ${styles.label}`}>
           <Monitor size={13} />
           {t('projectSync.keepLocal')}
         </label>

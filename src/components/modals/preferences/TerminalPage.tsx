@@ -20,7 +20,7 @@ import { useUiStore } from '../../../stores/uiStore'
 import { AgentIcon } from '../../icons/AgentIcons'
 import { Field, FieldHint, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
-import controls from '../controls.module.css'
+import { Pill, PillGroup } from '../../ui/Pill'
 import preferencesModalStyles from '../PreferencesModal.module.css'
 import { CustomAgentsSection } from './CustomAgentsSection'
 import { SettingsSection } from './primitives'
@@ -306,19 +306,19 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         ) : null}
         <Field>
           <FieldLabel as="span">{t('term.runtimeProfile')}</FieldLabel>
-          <div className={controls.pillRow}>
+          <PillGroup>
             {(['full', 'lean', 'diagnostic'] as const).map((profile) => (
-              <button
+              <Pill
                 key={profile}
                 type="button"
-                className={`${controls.pill} ${(defaultRuntimeProfile ?? 'lean') === profile ? controls.pillActive : ''}`}
+                selected={(defaultRuntimeProfile ?? 'lean') === profile}
                 onClick={() => setPreferences({ defaultRuntimeProfile: profile })}
                 title={t(`term.runtimeProfile.${profile}.desc`)}
               >
                 {t(`term.runtimeProfile.${profile}`)}
-              </button>
+              </Pill>
             ))}
-          </div>
+          </PillGroup>
           <FieldHint>{t(`term.runtimeProfile.${defaultRuntimeProfile ?? 'lean'}.desc`)}</FieldHint>
         </Field>
       </SettingsSection>

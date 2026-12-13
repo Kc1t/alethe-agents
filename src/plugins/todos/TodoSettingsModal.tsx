@@ -1,10 +1,10 @@
 import { Folder, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import controls from '../../components/modals/controls.module.css'
 import { Modal } from '../../components/modals/Modal'
 import { Button } from '../../components/ui/Button'
 import { Field, FieldLabel } from '../../components/ui/Field'
+import { FieldRow } from '../../components/ui/Field'
 import { Input } from '../../components/ui/Input'
 import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
@@ -99,7 +99,7 @@ export function TodoSettingsModal() {
     >
       <Field>
         <FieldLabel>{t('todo.pathLabel')}</FieldLabel>
-        <div className={controls.cwdRow}>
+        <FieldRow>
           <Input
             value={path}
             onChange={(event) => setPath(event.target.value)}
@@ -121,7 +121,7 @@ export function TodoSettingsModal() {
           >
             <RotateCcw size={14} />
           </Button>
-        </div>
+        </FieldRow>
       </Field>
       <Field>
         <FieldLabel>{t('pomodoro.settingsWorkMinutes')}</FieldLabel>

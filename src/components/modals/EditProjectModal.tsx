@@ -20,13 +20,13 @@ import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore
 import { useUiStore } from '../../stores/uiStore'
 import { OfficialSkillsForProject } from '../OfficialSkills'
 import { ToolingManifestPanel } from '../ToolingManifestPanel'
+import { Banner, BannerButton } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Dropdown } from '../ui/Dropdown'
 import { Field, FieldHint, FieldLabel } from '../ui/Field'
 import { Input } from '../ui/Input'
 import { inputClassName } from '../ui/Input/inputClassName'
 import { ColorPalettePopover } from './ColorPalettePopover'
-import controls from './controls.module.css'
 import { EditProjectAgentSettings } from './EditProjectAgentSettings'
 import styles from './EditProjectModal.module.css'
 import { ImageInput } from './ImageInput'
@@ -357,38 +357,35 @@ export function EditProjectModal() {
         </nav>
         <div className={styles.panel}>
           {project.pendingRelocation ? (
-            <div className={controls.gitInitBanner}>
-              <span className={controls.gitInitBannerIcon}>
-                <FolderSearch size={16} />
-              </span>
-              <div className={controls.gitInitBannerText}>
-                <strong>{t('projectSync.relocateTitle')}</strong>
-                <span>
-                  {relocateError ??
-                    t('projectSync.relocateBody', {
-                      path: project.pendingRelocation.originalPath,
-                    })}
-                </span>
-              </div>
-              <button
-                type="button"
-                className={controls.gitInitBannerBtn}
-                disabled={relocating}
-                onClick={() => void locateFolder()}
-              >
-                {t('projectSync.locate')}
-              </button>
-              {project.githubUrl ? (
-                <button
-                  type="button"
-                  className={controls.gitInitBannerBtn}
-                  disabled={relocating}
-                  onClick={() => void cloneHere()}
-                >
-                  {relocating ? t('projectSync.cloning') : t('projectSync.clone')}
-                </button>
-              ) : null}
-            </div>
+            <Banner
+              icon={<FolderSearch size={16} />}
+              title={t('projectSync.relocateTitle')}
+              actions={
+                <>
+                  <BannerButton
+                    type="button"
+                    disabled={relocating}
+                    onClick={() => void locateFolder()}
+                  >
+                    {t('projectSync.locate')}
+                  </BannerButton>
+                  {project.githubUrl ? (
+                    <BannerButton
+                      type="button"
+                      disabled={relocating}
+                      onClick={() => void cloneHere()}
+                    >
+                      {relocating ? t('projectSync.cloning') : t('projectSync.clone')}
+                    </BannerButton>
+                  ) : null}
+                </>
+              }
+            >
+              {relocateError ??
+                t('projectSync.relocateBody', {
+                  path: project.pendingRelocation.originalPath,
+                })}
+            </Banner>
           ) : null}
           {activeTab === 'focus' ? (
             <div>

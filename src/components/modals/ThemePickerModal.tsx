@@ -7,7 +7,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Button } from '../ui/Button'
 import { Field, FieldHint, FieldLabel } from '../ui/Field'
-import controls from './controls.module.css'
+import { Pill, PillGroup } from '../ui/Pill'
 import { Modal } from './Modal'
 import prefs from './PreferencesModal.module.css'
 import styles from './ThemePickerModal.module.css'
@@ -51,26 +51,26 @@ export function ThemePickerModal() {
         </>
       }
     >
-      <div className={controls.themeGrid}>
+      <div className={styles.themeGrid}>
         {themeOptions.map((theme) => {
           const active = uiTheme === theme.id
           return (
             <button
               key={theme.id}
               type="button"
-              className={`${controls.themeCard} ${active ? controls.themeCardActive : ''}`}
+              className={`${styles.themeCard} ${active ? styles.themeCardActive : ''}`}
               onClick={() => setUiTheme(theme.id)}
             >
-              <span className={controls.themeSwatches} aria-hidden>
+              <span className={styles.themeSwatches} aria-hidden>
                 {theme.colors.map((color) => (
                   <span key={color} style={{ background: color }} />
                 ))}
               </span>
-              <span className={controls.themeTitleRow}>
+              <span className={styles.themeTitleRow}>
                 <strong>{themeLabel(t, theme.id)}</strong>
                 {active ? <Check size={15} /> : null}
               </span>
-              <span className={controls.themeDescription}>{themeDescription(t, theme.id)}</span>
+              <span className={styles.themeDescription}>{themeDescription(t, theme.id)}</span>
             </button>
           )
         })}
@@ -122,25 +122,25 @@ export function ThemePickerModal() {
 
       <Field style={{ marginTop: 16 }}>
         <FieldLabel>{t('prefs.terminalTheme')}</FieldLabel>
-        <div className={controls.pillRow}>
-          <button
+        <PillGroup>
+          <Pill
             type="button"
-            className={`${controls.pill} ${terminalTheme === null ? controls.pillActive : ''}`}
+            selected={terminalTheme === null}
             onClick={() => setTerminalTheme(null)}
           >
             {t('common.followUi')}
-          </button>
+          </Pill>
           {themeOptions.map((theme) => (
-            <button
+            <Pill
               key={theme.id}
               type="button"
-              className={`${controls.pill} ${terminalTheme === theme.id ? controls.pillActive : ''}`}
+              selected={terminalTheme === theme.id}
               onClick={() => setTerminalTheme(theme.id)}
             >
               {themeLabel(t, theme.id)}
-            </button>
+            </Pill>
           ))}
-        </div>
+        </PillGroup>
       </Field>
     </Modal>
   )

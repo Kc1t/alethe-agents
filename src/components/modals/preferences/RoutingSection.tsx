@@ -26,8 +26,9 @@ import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
 import { FieldHint, FieldLabel } from '../../ui/Field'
 import { IconButton } from '../../ui/IconButton'
+import { IconLabel } from '../../ui/IconLabel'
 import { Input } from '../../ui/Input'
-import controls from '../controls.module.css'
+import { OptionCard, OptionCardIndicator, OptionCardText } from '../../ui/OptionCard'
 import rows from './orchestration/Orchestration.module.css'
 import { SettingRow, Switch } from './orchestration/rowControls'
 import styles from './RoutingSection.module.css'
@@ -75,22 +76,22 @@ function RoutingAgentIcon({ agent }: { agent: RoutingAgent }) {
 
 function agentOption(agent: RoutingAgent, label = agentLabel(agent)) {
   return (
-    <span className={controls.iconLabel}>
+    <IconLabel>
       <RoutingAgentIcon agent={agent} />
       {label}
-    </span>
+    </IconLabel>
   )
 }
 
 function roleOption(name: string, roles: readonly OrchestrationRole[]) {
   const agents = [...new Set(roles.filter((role) => role.name === name).map((role) => role.agent))]
   return (
-    <span className={controls.iconLabel}>
+    <IconLabel>
       {agents.map((agent) => (
         <RoutingAgentIcon key={agent} agent={agent} />
       ))}
       {name}
-    </span>
+    </IconLabel>
   )
 }
 
@@ -159,37 +160,33 @@ export function RoutingSection() {
     <div className={rows.stack}>
       <div className={styles.presets}>
         {ROUTING_PRESET_IDS.map((presetId) => (
-          <button
+          <OptionCard
             key={presetId}
             type="button"
             aria-pressed={routing.preset === presetId}
-            className={`${controls.modeChoice} ${
-              routing.preset === presetId ? controls.modeChoiceActive : ''
-            }`}
+            selected={routing.preset === presetId}
             onClick={() => applyPreset(presetId)}
           >
-            <span className={controls.modeChoiceIndicator} aria-hidden />
-            <span className={controls.modeChoiceBody}>
+            <OptionCardIndicator />
+            <OptionCardText>
               <strong>{t(PRESET_LABEL[presetId])}</strong>
               <small>{t(PRESET_DESC[presetId])}</small>
-            </span>
-          </button>
+            </OptionCardText>
+          </OptionCard>
         ))}
-        <button
+        <OptionCard
           type="button"
           disabled
           aria-pressed={routing.preset === 'custom'}
           title={t('prefs.routingCustomHint')}
-          className={`${controls.modeChoice} ${
-            routing.preset === 'custom' ? controls.modeChoiceActive : ''
-          }`}
+          selected={routing.preset === 'custom'}
         >
-          <span className={controls.modeChoiceIndicator} aria-hidden />
-          <span className={controls.modeChoiceBody}>
+          <OptionCardIndicator />
+          <OptionCardText>
             <strong>{t('prefs.routingPresetCustom')}</strong>
             <small>{t('prefs.routingPresetCustomDesc')}</small>
-          </span>
-        </button>
+          </OptionCardText>
+        </OptionCard>
       </div>
 
       <div className={rows.group}>

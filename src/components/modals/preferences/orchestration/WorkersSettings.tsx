@@ -10,7 +10,6 @@ import {
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { IconButton } from '../../../ui/IconButton'
 import { Input, Textarea } from '../../../ui/Input'
-import controls from '../../controls.module.css'
 import orchestrationStyles from './Orchestration.module.css'
 import { Disclosure, SettingRow, Switch } from './rowControls'
 import { secondsFrom, useOrchestrationSettings } from './useOrchestrationSettings'
@@ -51,7 +50,7 @@ export function WorkersSettings() {
             >
               <Minus size={14} />
             </IconButton>
-            <strong className={controls.stepperValue}>{concurrency}</strong>
+            <strong className={styles.stepperValue}>{concurrency}</strong>
             <IconButton
               type="button"
               onClick={() => save({ maxConcurrent: concurrency + 1 })}

@@ -1,0 +1,50 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid color-mix(in srgb, var(--status-waiting) 35%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--status-waiting-soft);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--status-waiting);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.text strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.text span {
+  display: block;
+  font-size: 11px;
+  color: var(--fg-muted);
+  margin-top: 2px;
+}
+.action {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--status-waiting) 45%, var(--border));
+  background: var(--surface-modal);
+  color: var(--fg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.action:hover {
+  background: var(--panel-hover);
+}
+.action:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

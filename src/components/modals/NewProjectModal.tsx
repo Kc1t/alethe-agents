@@ -12,12 +12,15 @@ import { useUiStore } from '../../stores/uiStore'
 import { Button } from '../ui/Button'
 import { Dropdown } from '../ui/Dropdown'
 import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { FieldRow } from '../ui/Field'
 import { Input } from '../ui/Input'
 import { inputClassName } from '../ui/Input/inputClassName'
+import { OptionCard, OptionCardIndicator, OptionCardText } from '../ui/OptionCard'
 import { ColorPalettePopover } from './ColorPalettePopover'
-import controls from './controls.module.css'
 import { ImageInput } from './ImageInput'
 import { Modal } from './Modal'
+import styles from './NewProjectModal.module.css'
+import { WslHint } from './WslHint'
 import { WslPathPicker } from './WslPathPicker'
 
 export function NewProjectModal() {
@@ -193,38 +196,38 @@ export function NewProjectModal() {
         <Field>
           <FieldLabel>{t('crud.projectModeLabel')}</FieldLabel>
           <div
-            className={controls.modeChoices}
+            className={styles.modeChoices}
             role="radiogroup"
             aria-label={t('crud.projectModeLabel')}
           >
-            <button
+            <OptionCard
               type="button"
               role="radio"
               aria-checked={mode === 'standard'}
-              className={`${controls.modeChoice} ${mode === 'standard' ? controls.modeChoiceActive : ''}`}
+              selected={mode === 'standard'}
               onClick={() => setMode('standard')}
             >
               <Terminal size={16} aria-hidden="true" />
-              <span className={controls.modeChoiceBody}>
+              <OptionCardText>
                 <strong>{t('crud.projectModeStandard')}</strong>
                 <small>{t('crud.projectModeStandardHint')}</small>
-              </span>
-              <span className={controls.modeChoiceIndicator} aria-hidden="true" />
-            </button>
-            <button
+              </OptionCardText>
+              <OptionCardIndicator />
+            </OptionCard>
+            <OptionCard
               type="button"
               role="radio"
               aria-checked={mode === 'agentSandbox'}
-              className={`${controls.modeChoice} ${mode === 'agentSandbox' ? controls.modeChoiceActive : ''}`}
+              selected={mode === 'agentSandbox'}
               onClick={() => setMode('agentSandbox')}
             >
               <Network size={16} aria-hidden="true" />
-              <span className={controls.modeChoiceBody}>
+              <OptionCardText>
                 <strong>{t('crud.projectModeSandbox')}</strong>
                 <small>{t('crud.projectModeSandboxHint')}</small>
-              </span>
-              <span className={controls.modeChoiceIndicator} aria-hidden="true" />
-            </button>
+              </OptionCardText>
+              <OptionCardIndicator />
+            </OptionCard>
           </div>
           <FieldHint>{t('crud.projectModeSelectionHint')}</FieldHint>
         </Field>
@@ -248,11 +251,11 @@ export function NewProjectModal() {
 
       <Field>
         <FieldLabel>{t('crud.projectPathLabel')}</FieldLabel>
-        <div className={controls.cwdRow}>
-          <div className={controls.cwdInputWrap}>
+        <FieldRow>
+          <div className={styles.cwdInputWrap}>
             <Folder size={15} aria-hidden="true" />
             <Input
-              className={controls.cwdInput}
+              className={styles.cwdInput}
               value={defaultCwd}
               onChange={(event) => setDefaultCwd(event.target.value)}
               placeholder={t('crud.projectPathPlaceholder')}
@@ -263,13 +266,9 @@ export function NewProjectModal() {
             {t('term.browse')}
           </Button>
           <WslPathPicker onPick={pickDistroPath} />
-        </div>
+        </FieldRow>
         <FieldHint>{t('crud.projectPathHint')}</FieldHint>
-        {wslTarget ? (
-          <span className={controls.wslHint}>
-            {t('crud.wslHint', { distro: wslTarget.distro })}
-          </span>
-        ) : null}
+        {wslTarget ? <WslHint distro={wslTarget.distro} /> : null}
         {detectedConfig ? (
           <div
             style={{

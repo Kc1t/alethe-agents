@@ -16,9 +16,10 @@ import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import { Button } from '../ui/Button'
 import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { FieldRow } from '../ui/Field'
 import { Input } from '../ui/Input'
+import { Pill, PillGroup } from '../ui/Pill'
 import picker from './agentPicker.module.css'
-import controls from './controls.module.css'
 import { Modal } from './Modal'
 import terminalStyles from './NewTerminalModal.module.css'
 
@@ -174,19 +175,19 @@ export function NewSubTabModal() {
       {!isShellAgentType(type) ? (
         <Field>
           <FieldLabel>{t('term.runtimeProfile')}</FieldLabel>
-          <div className={controls.pillRow}>
+          <PillGroup>
             {(['full', 'lean', 'diagnostic'] as const).map((profile) => (
-              <button
+              <Pill
                 key={profile}
                 type="button"
-                className={`${controls.pill} ${runtimeProfile === profile ? controls.pillActive : ''}`}
+                selected={runtimeProfile === profile}
                 onClick={() => setRuntimeProfile(profile)}
                 title={t(`term.runtimeProfile.${profile}.desc`)}
               >
                 {t(`term.runtimeProfile.${profile}`)}
-              </button>
+              </Pill>
             ))}
-          </div>
+          </PillGroup>
           <FieldHint>
             {type === 'opencode'
               ? t('term.runtimeProfile.opencodeNote')
@@ -217,7 +218,7 @@ export function NewSubTabModal() {
       ) : null}
       <Field>
         <FieldLabel>{t('term.folderCwd')}</FieldLabel>
-        <div className={controls.cwdRow}>
+        <FieldRow>
           <Input
             value={cwd}
             onChange={(e) => setCwd(e.target.value)}
@@ -231,7 +232,7 @@ export function NewSubTabModal() {
           >
             <Folder size={14} />
           </Button>
-        </div>
+        </FieldRow>
       </Field>
     </Modal>
   )

@@ -36,12 +36,12 @@ import { startPermissionMode } from '../ChatView/chatOptions'
 import { AgentIcon } from '../icons/AgentIcons'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
-import controls from './controls.module.css'
 import { Modal } from './Modal'
 import styles from './NewTerminalModal.module.css'
 import { RowSelect, type RowSelectOption } from './RowSelect'
 import { SubmitError } from './SubmitError'
 import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
+import { WslHint } from './WslHint'
 import { WslPathPicker } from './WslPathPicker'
 
 const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
@@ -550,11 +550,7 @@ export function NewTerminalModal() {
               title={basename(cwd) || cwd || t('term.shellDefaultPlaceholder')}
               side={cwd ? shortenPath(cwd) : undefined}
             />
-            {wslTarget ? (
-              <span className={controls.wslHint}>
-                {t('crud.wslHint', { distro: wslTarget.distro })}
-              </span>
-            ) : null}
+            {wslTarget ? <WslHint distro={wslTarget.distro} /> : null}
           </div>
         </div>
 

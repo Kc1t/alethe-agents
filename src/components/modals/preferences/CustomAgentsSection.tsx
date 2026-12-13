@@ -25,8 +25,8 @@ import { useProjectsStore } from '../../../stores/projectsStore'
 import { customAgentIconComponent } from '../../icons/customAgentIcons'
 import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
+import { IconLabel } from '../../ui/IconLabel'
 import { Input } from '../../ui/Input'
-import controls from '../controls.module.css'
 import styles from './CustomAgentsSection.module.css'
 
 const ERROR_KEY: Record<CustomAgentValidationError, MessageKey> = {
@@ -148,14 +148,14 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
       CUSTOM_AGENT_ACCENT_TOKENS.map((token) => ({
         value: token,
         label: (
-          <span className={controls.iconLabel}>
+          <IconLabel>
             <span
               className={styles.accentSwatch}
               style={{ background: `var(${token})` }}
               aria-hidden
             />
             {agentLabel(token.slice('--agent-'.length) as AgentType)}
-          </span>
+          </IconLabel>
         ),
       })),
     [],
@@ -167,10 +167,10 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
         return {
           value: key,
           label: (
-            <span className={controls.iconLabel}>
+            <IconLabel>
               <Preset size={14} />
               {key === 'bot' ? t('prefs.customAgentIconGeneric') : agentLabel(key as AgentType)}
-            </span>
+            </IconLabel>
           ),
         }
       }),
@@ -485,7 +485,8 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
           ) : null}
           {errorKey ? <p className={styles.error}>{t(errorKey)}</p> : null}
           <div className={styles.formActions}>
-            <Button variant="primary"
+            <Button
+              variant="primary"
               type="button"
               className={styles.primary}
               onClick={() => void onSave()}

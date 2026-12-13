@@ -13,7 +13,7 @@ import { useProjectsStore } from '../../../../stores/projectsStore'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { Button } from '../../../ui/Button'
 import { Dropdown } from '../../../ui/Dropdown'
-import controls from '../../controls.module.css'
+import { IconLabel } from '../../../ui/IconLabel'
 import { StrategyArchitecture } from '../StrategyArchitecture'
 import orchestrationStyles from './Orchestration.module.css'
 import { ChoiceChips, Disclosure, SettingRow } from './rowControls'
@@ -60,10 +60,10 @@ function providerOptions(emptyLabel: string, theme: Theme) {
     ...SKILL_PROVIDERS.map((provider) => ({
       value: provider.value,
       label: (
-        <span className={controls.iconLabel}>
+        <IconLabel>
           <AgentIcon type={provider.agent} size={14} theme={theme} />
           {provider.label}
-        </span>
+        </IconLabel>
       ),
     })),
   ]

@@ -31,3 +31,8 @@ type FieldHintProps = HTMLAttributes<HTMLElement> & {
 export function FieldHint({ as = 'span', className, ...rest }: FieldHintProps) {
   return createElement(as, { ...rest, className: cx(styles.hint, className) })
 }
+
+/** A control and its buttons side by side, such as a path input and Browse. */
+export function FieldRow({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cx(styles.row, className)} {...rest} />
+}

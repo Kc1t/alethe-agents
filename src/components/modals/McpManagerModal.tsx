@@ -28,7 +28,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
 import { Button } from '../ui/Button'
-import controls from './controls.module.css'
+import { Tab, TabList } from '../ui/Tabs'
 import { AddServerFlow } from './mcp/AddServerFlow'
 import { SkillsBrowser } from './mcp/SkillsBrowser'
 import styles from './McpManagerModal.module.css'
@@ -257,20 +257,13 @@ export function McpManagerModal() {
         </>
       }
     >
-      <div className={controls.tabRow} role="tablist">
+      <TabList>
         {(['servers', 'skills'] as ManagerTab[]).map((option) => (
-          <button
-            key={option}
-            type="button"
-            role="tab"
-            aria-selected={tab === option}
-            className={`${controls.tabBtn} ${tab === option ? controls.tabBtnActive : ''}`}
-            onClick={() => setTab(option)}
-          >
+          <Tab key={option} type="button" selected={tab === option} onClick={() => setTab(option)}>
             {t(option === 'servers' ? 'mcp.tabServers' : 'mcp.tabSkills')}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </TabList>
 
       {tab === 'skills' ? <SkillsBrowser dark={dark} /> : null}
 

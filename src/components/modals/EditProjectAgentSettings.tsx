@@ -10,10 +10,10 @@ import { type AgentType, type BuiltinAgentType, PROVIDER_MODELS } from '../../li
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
+import { Banner, BannerButton } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Field, FieldHint, FieldLabel } from '../ui/Field'
 import { Input, Textarea } from '../ui/Input'
-import controls from './controls.module.css'
 import styles from './EditProjectAgentSettings.module.css'
 import editProjectModalStyles from './EditProjectModal.module.css'
 import { type ModelOption, ModelSearchablePicker } from './ModelSearchablePicker'
@@ -170,24 +170,24 @@ export function EditProjectAgentSettings({
       </div>
 
       {hasGit === false ? (
-        <div className={controls.gitInitBanner}>
-          <span className={controls.gitInitBannerIcon}>
-            <AlertTriangle size={16} />
-          </span>
-          <div className={controls.gitInitBannerText}>
-            <strong>{t('git.initOffer.title')}</strong>
-            <span>{t('git.initOffer.body')}</span>
-          </div>
-          <button
-            type="button"
-            className={controls.gitInitBannerBtn}
-            disabled={gitInitBusy}
-            onClick={() => void handleInitGit()}
-          >
-            <GitBranch size={13} />
-            {gitInitBusy ? t('git.initOffer.busy') : t('git.initOffer.button')}
-          </button>
-        </div>
+        <Banner
+          icon={<AlertTriangle size={16} />}
+          title={t('git.initOffer.title')}
+          actions={
+            <>
+              <BannerButton
+                type="button"
+                disabled={gitInitBusy}
+                onClick={() => void handleInitGit()}
+              >
+                <GitBranch size={13} />
+                {gitInitBusy ? t('git.initOffer.busy') : t('git.initOffer.button')}
+              </BannerButton>
+            </>
+          }
+        >
+          {t('git.initOffer.body')}
+        </Banner>
       ) : null}
 
       <Field>
@@ -251,21 +251,21 @@ export function EditProjectAgentSettings({
 
       <Field>
         <FieldLabel>{t('merge.providerLabel')}</FieldLabel>
-        <div className={controls.agentGrid}>
+        <div className={styles.agentGrid}>
           {conflictAgents.map((agent) => {
             const active = conflictProvider === agent.type
             return (
               <button
                 key={agent.type}
                 type="button"
-                className={`${controls.agentCard} ${active ? controls.agentCardActive : ''}`}
+                className={`${styles.agentCard} ${active ? styles.agentCardActive : ''}`}
                 onClick={() => onConflictProviderChange(agent.type)}
               >
-                <span className={controls.agentIcon}>
+                <span className={styles.agentIcon}>
                   <AgentIcon type={agent.type} size={20} theme={terminalTheme} />
                 </span>
-                <span className={controls.agentLabel}>{agent.label}</span>
-                {active ? <CircleCheck size={16} className={controls.selectedIcon} /> : null}
+                <span className={styles.agentLabel}>{agent.label}</span>
+                {active ? <CircleCheck size={16} className={styles.selectedIcon} /> : null}
               </button>
             )
           })}

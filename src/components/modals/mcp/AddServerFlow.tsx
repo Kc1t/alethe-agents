@@ -18,7 +18,7 @@ import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../../lib/types'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
-import controls from '../controls.module.css'
+import { Tab, TabList } from '../../ui/Tabs'
 import { Modal } from '../Modal'
 import styles from './AddServerFlow.module.css'
 import {
@@ -322,14 +322,12 @@ export function AddServerFlow({
         </>
       }
     >
-      <div className={controls.tabRow} role="tablist">
+      <TabList>
         {(['manual', 'paste', 'registry'] as Source[]).map((option) => (
-          <button
+          <Tab
             key={option}
             type="button"
-            role="tab"
-            aria-selected={source === option}
-            className={`${controls.tabBtn} ${source === option ? controls.tabBtnActive : ''}`}
+            selected={source === option}
             onClick={() => {
               setSource(option)
               setRequiredKeys([])
@@ -343,9 +341,9 @@ export function AddServerFlow({
                   ? 'mcp.addPaste'
                   : 'mcp.addRegistry',
             )}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </TabList>
 
       {source === 'registry' ? (
         <RegistryPicker
