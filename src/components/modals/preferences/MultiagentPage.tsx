@@ -27,8 +27,8 @@ import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
 import { Input } from '../../ui/Input'
-import styles from '../PreferencesModal.module.css'
 import multiagentStyles from './MultiagentPage.module.css'
+import styles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 
 export function MultiagentPage() {

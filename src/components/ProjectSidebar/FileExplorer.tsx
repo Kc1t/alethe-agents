@@ -31,7 +31,7 @@ import {
 } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { Modal } from '../modals/Modal'
+import { Modal } from '../ui/Modal'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import styles from './FileExplorer.module.css'
 import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'

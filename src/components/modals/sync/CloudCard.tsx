@@ -34,9 +34,9 @@ import {
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import syncModalStyles from '../SyncModal.module.css'
 import styles from './CloudCard.module.css'
 import { MachinesSection } from './MachinesSection'
+import syncModalStyles from './SyncModal.module.css'
 import { formatWhen, summaryText, syncErrorText } from './syncText'
 
 type Busy =

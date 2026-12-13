@@ -48,7 +48,7 @@ vi.mock('../OrchestratorPane', () => ({
 }))
 
 import { useProjectsStore } from '../../stores/projectsStore'
-import { WorkerPane } from './index'
+import { WorkerPane } from '.'
 
 const job = (patch: Partial<OrchestratorJob> = {}): OrchestratorJob => ({
   id: 'job-03',

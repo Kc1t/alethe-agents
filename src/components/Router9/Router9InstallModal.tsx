@@ -13,8 +13,8 @@ import { useT } from '../../lib/i18n'
 import { ROUTER9_ADVISORIES_URL } from '../../lib/router9'
 import { openInBrowser, probeInstallToolchain } from '../../lib/tauri'
 import styles from '../AgentInstall/agentActions.module.css'
-import { Modal } from '../modals/Modal'
 import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 
 const NODE_LOCK = 'node-toolchain'
 

@@ -36,8 +36,8 @@ import { openDataFolder, openInBrowser, openLogsFolder } from '../../../lib/taur
 import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/updater'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
-import styles from '../PreferencesModal.module.css'
 import about from './AboutPage.module.css'
+import styles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 
 const REPO_URL = 'https://github.com/Kc1t/alethe-agents'

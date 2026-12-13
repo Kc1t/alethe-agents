@@ -1,11 +1,11 @@
 import { Folder, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { Modal } from '../../components/modals/Modal'
 import { Button } from '../../components/ui/Button'
 import { Field, FieldLabel } from '../../components/ui/Field'
 import { FieldRow } from '../../components/ui/Field'
 import { Input } from '../../components/ui/Input'
+import { Modal } from '../../components/ui/Modal'
 import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
 import { ensureTodoTemplate } from '../../lib/tauri'

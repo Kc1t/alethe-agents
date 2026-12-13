@@ -108,7 +108,7 @@ describe('remote control consent details', () => {
 
 describe('remote control consent entry points', () => {
   it.each([
-    ['quick modal', 'src/components/modals/RemoteControlModal.tsx'],
+    ['quick modal', 'src/components/modals/remote/RemoteControlModal.tsx'],
     ['preferences page', 'src/components/modals/preferences/RemoteControlPage.tsx'],
   ])('%s routes its enable control through the consent helper', (_, path) => {
     const source = readFileSync(resolve(path), 'utf8')

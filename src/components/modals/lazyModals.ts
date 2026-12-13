@@ -11,79 +11,99 @@ function lazyNamed<T extends ComponentType<object>>(
 }
 
 export const AddBrowserModal = lazyNamed(() =>
-  import('./AddBrowserModal').then((m) => m.AddBrowserModal),
+  import('./panes/AddBrowserModal').then((m) => m.AddBrowserModal),
 )
 export const AddContentModal = lazyNamed(() =>
-  import('./AddContentModal').then((m) => m.AddContentModal),
+  import('./project/AddContentModal').then((m) => m.AddContentModal),
 )
-export const AiUsageModal = lazyNamed(() => import('./AiUsageModal').then((m) => m.AiUsageModal))
+export const AiUsageModal = lazyNamed(() =>
+  import('./usage/AiUsageModal').then((m) => m.AiUsageModal),
+)
 export const EditGroupModal = lazyNamed(() =>
-  import('./EditGroupModal').then((m) => m.EditGroupModal),
+  import('./group/EditGroupModal').then((m) => m.EditGroupModal),
 )
 export const EditProjectModal = lazyNamed(() =>
-  import('./EditProjectModal').then((m) => m.EditProjectModal),
+  import('./project/EditProjectModal').then((m) => m.EditProjectModal),
 )
-export const FindJumpModal = lazyNamed(() => import('./FindJumpModal').then((m) => m.FindJumpModal))
-export const HandoffModal = lazyNamed(() => import('./HandoffModal').then((m) => m.HandoffModal))
-export const McpIntroModal = lazyNamed(() => import('./McpIntroModal').then((m) => m.McpIntroModal))
+export const FindJumpModal = lazyNamed(() =>
+  import('./find/FindJumpModal').then((m) => m.FindJumpModal),
+)
+export const HandoffModal = lazyNamed(() =>
+  import('./sessions/HandoffModal').then((m) => m.HandoffModal),
+)
+export const McpIntroModal = lazyNamed(() =>
+  import('./mcp/McpIntroModal').then((m) => m.McpIntroModal),
+)
 export const McpManagerModal = lazyNamed(() =>
-  import('./McpManagerModal').then((m) => m.McpManagerModal),
+  import('./mcp/McpManagerModal').then((m) => m.McpManagerModal),
 )
-export const NewGroupModal = lazyNamed(() => import('./NewGroupModal').then((m) => m.NewGroupModal))
+export const NewGroupModal = lazyNamed(() =>
+  import('./group/NewGroupModal').then((m) => m.NewGroupModal),
+)
 export const NewProjectModal = lazyNamed(() =>
-  import('./NewProjectModal').then((m) => m.NewProjectModal),
+  import('./project/NewProjectModal').then((m) => m.NewProjectModal),
 )
 export const NewSubTabModal = lazyNamed(() =>
-  import('./NewSubTabModal').then((m) => m.NewSubTabModal),
+  import('./panes/NewSubTabModal').then((m) => m.NewSubTabModal),
 )
 export const NewTerminalModal = lazyNamed(() =>
-  import('./NewTerminalModal').then((m) => m.NewTerminalModal),
+  import('./panes/NewTerminalModal').then((m) => m.NewTerminalModal),
 )
 export const OnboardingModal = lazyNamed(() =>
-  import('./OnboardingModal').then((m) => m.OnboardingModal),
+  import('./onboarding/OnboardingModal').then((m) => m.OnboardingModal),
 )
-export const ProfilesModal = lazyNamed(() => import('./ProfilesModal').then((m) => m.ProfilesModal))
+export const ProfilesModal = lazyNamed(() =>
+  import('./preferences/ProfilesModal').then((m) => m.ProfilesModal),
+)
 export const ProjectGridModal = lazyNamed(() =>
-  import('./ProjectGridModal').then((m) => m.ProjectGridModal),
+  import('./project/ProjectGridModal').then((m) => m.ProjectGridModal),
 )
 export const ProjectGridManagerModal = lazyNamed(() =>
-  import('./ProjectGridManagerModal').then((m) => m.ProjectGridManagerModal),
+  import('./project/ProjectGridManagerModal').then((m) => m.ProjectGridManagerModal),
 )
 export const RecentChatsModal = lazyNamed(() =>
-  import('./RecentChatsModal').then((m) => m.RecentChatsModal),
+  import('./sessions/RecentChatsModal').then((m) => m.RecentChatsModal),
 )
 export const ResetCreditModal = lazyNamed(() =>
-  import('./ResetCreditModal').then((m) => m.ResetCreditModal),
+  import('./usage/ResetCreditModal').then((m) => m.ResetCreditModal),
 )
 export const SuspendGroupModal = lazyNamed(() =>
-  import('./SuspendGroupModal').then((m) => m.SuspendGroupModal),
+  import('./group/SuspendGroupModal').then((m) => m.SuspendGroupModal),
 )
 export const ThemePickerModal = lazyNamed(() =>
-  import('./ThemePickerModal').then((m) => m.ThemePickerModal),
+  import('./preferences/ThemePickerModal').then((m) => m.ThemePickerModal),
 )
 export const TopbarSettingsModal = lazyNamed(() =>
-  import('./TopbarSettingsModal').then((m) => m.TopbarSettingsModal),
+  import('./preferences/TopbarSettingsModal').then((m) => m.TopbarSettingsModal),
 )
-export const UpdateModal = lazyNamed(() => import('./UpdateModal').then((m) => m.UpdateModal))
-export const WelcomeModal = lazyNamed(() => import('./WelcomeModal').then((m) => m.WelcomeModal))
+export const UpdateModal = lazyNamed(() =>
+  import('./onboarding/UpdateModal').then((m) => m.UpdateModal),
+)
+export const WelcomeModal = lazyNamed(() =>
+  import('./onboarding/WelcomeModal').then((m) => m.WelcomeModal),
+)
 export const LayoutDesignerModal = lazyNamed(() =>
-  import('./LayoutDesignerModal').then((m) => m.LayoutDesignerModal),
+  import('./panes/LayoutDesignerModal').then((m) => m.LayoutDesignerModal),
 )
 export const MemoryAnalyticsModal = lazyNamed(() =>
-  import('./MemoryAnalyticsModal').then((m) => m.MemoryAnalyticsModal),
+  import('./diagnostics/MemoryAnalyticsModal').then((m) => m.MemoryAnalyticsModal),
 )
-export const AuditModal = lazyNamed(() => import('./AuditModal').then((m) => m.AuditModal))
+export const AuditModal = lazyNamed(() =>
+  import('./diagnostics/AuditModal').then((m) => m.AuditModal),
+)
 export const FsBrowserModal = lazyNamed(() =>
-  import('./FsBrowserModal').then((m) => m.FsBrowserModal),
+  import('./shared/FsBrowserModal').then((m) => m.FsBrowserModal),
 )
 export const PluginMarketplaceModal = lazyNamed(() =>
-  import('./PluginMarketplaceModal').then((m) => m.PluginMarketplaceModal),
+  import('./plugins/PluginMarketplaceModal').then((m) => m.PluginMarketplaceModal),
 )
 export const PreferencesModal = lazyNamed(() =>
-  import('./PreferencesModal').then((m) => m.PreferencesModal),
+  import('./preferences/PreferencesModal').then((m) => m.PreferencesModal),
 )
 export const RemoteControlModal = lazyNamed(() =>
-  import('./RemoteControlModal').then((m) => m.RemoteControlModal),
+  import('./remote/RemoteControlModal').then((m) => m.RemoteControlModal),
 )
-export const SyncModal = lazyNamed(() => import('./SyncModal').then((m) => m.SyncModal))
-export const WhatsNewModal = lazyNamed(() => import('./WhatsNewModal').then((m) => m.WhatsNewModal))
+export const SyncModal = lazyNamed(() => import('./sync/SyncModal').then((m) => m.SyncModal))
+export const WhatsNewModal = lazyNamed(() =>
+  import('./onboarding/WhatsNewModal').then((m) => m.WhatsNewModal),
+)

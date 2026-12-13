@@ -23,7 +23,7 @@ import type { OrchestratorShortcut, Theme } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
-import { Modal } from '../modals/Modal'
+import { Modal } from '../ui/Modal'
 import { XTermView } from '../XTermView'
 import { AgentGlyph } from './AgentGlyph'
 import {

@@ -18,8 +18,8 @@ import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../../lib/types'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
+import { Modal } from '../../ui/Modal'
 import { Tab, TabList } from '../../ui/Tabs'
-import { Modal } from '../Modal'
 import styles from './AddServerFlow.module.css'
 import {
   missingRequiredKeys,

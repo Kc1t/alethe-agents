@@ -14,8 +14,8 @@ import {
 } from '../../../lib/sync/bundle'
 import { readTextFile, writeTextFile } from '../../../lib/tauri'
 import { notifyMissingProfileTooling } from '../../../lib/toolingNotice'
-import syncModalStyles from '../SyncModal.module.css'
 import styles from './FileCard.module.css'
+import syncModalStyles from './SyncModal.module.css'
 import { syncErrorText } from './syncText'
 
 type Feedback = { kind: 'error' | 'notice'; text: string } | null

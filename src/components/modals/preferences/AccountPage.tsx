@@ -4,8 +4,8 @@ import { LOCALES, useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { Input } from '../../ui/Input'
-import { ImageInput } from '../ImageInput'
-import styles from '../PreferencesModal.module.css'
+import { ImageInput } from '../shared/ImageInput'
+import styles from './PreferencesModal.module.css'
 import { Avatar, SettingsSection } from './primitives'
 
 export function AccountPage({

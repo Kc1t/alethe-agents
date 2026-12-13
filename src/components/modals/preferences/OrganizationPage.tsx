@@ -3,8 +3,8 @@ import { useMemo } from 'react'
 
 import { useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
-import preferencesModalStyles from '../PreferencesModal.module.css'
 import styles from './OrganizationPage.module.css'
+import preferencesModalStyles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 
 export function OrganizationPage() {

@@ -18,8 +18,8 @@ import { openInBrowser, probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
-import { Modal } from '../modals/Modal'
 import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 import styles from './agentActions.module.css'
 
 type Props = {

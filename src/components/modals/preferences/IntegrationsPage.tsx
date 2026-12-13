@@ -12,9 +12,9 @@ import { Router9Settings } from '../../Router9/Router9Settings'
 import { Button } from '../../ui/Button'
 import { Input } from '../../ui/Input'
 import { UsageAccessStep } from '../onboarding/UsageAccessStep'
-import preferencesModalStyles from '../PreferencesModal.module.css'
 import { ContributedSettings } from './ContributedSettings'
 import styles from './IntegrationsPage.module.css'
+import preferencesModalStyles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 
 function TerminalCommandSection() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { registerMessages, translate, translateDynamic } from './index'
+import { registerMessages, translate, translateDynamic } from '.'
 
 describe('runtime messages', () => {
   it('resolves a registered key and stops resolving after the undo', () => {

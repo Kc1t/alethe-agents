@@ -23,7 +23,8 @@ src/
   components/
     ui/<Component>/       the design system kit (see §3)
     <Feature>/            one folder per feature (see §2)
-    modals/<area>/        modals grouped by area (mcp, onboarding, preferences, sync, …)
+    modals/               AppModals, ModalSlot and lazyModals (the modal host) at the root
+    modals/<area>/        modals grouped by area (see §2.1)
   hooks/                  hooks used by more than one feature
   lib/<domain>/           pure logic, no React; IPC wrappers in lib/tauri/
   stores/                 Zustand stores; split files share the store name as a prefix
@@ -48,6 +49,28 @@ components/HomeView/
 - Tests sit next to the file they cover (`UsageStrip.test.tsx`).
 - A subcomponent used by two features moves to `components/ui/` if it is generic, or to the
   feature that owns the concept, exported from that feature's `index.tsx`.
+
+## 2.1 Modals
+
+A modal is a feature that lives in `components/modals/<area>/`, next to the modals of the same area.
+The shell (`Modal`) is in `components/ui/Modal`. Only the modal host (`AppModals.tsx`,
+`ModalSlot.tsx`, `lazyModals.ts`) sits at the root of `modals/`.
+
+| Area | What goes there |
+| --- | --- |
+| `project/` | create, edit and lay out projects |
+| `group/` | project groups |
+| `panes/` | new terminals, sub-tabs, browser panes, the layout designer |
+| `git/` | branch testing, worktree commit, merge center |
+| `sessions/` | chat history, recent chats, handoff |
+| `preferences/` | Settings and its pages, theme picker, top bar settings, profiles |
+| `remote/` | remote control and pairing |
+| `sync/`, `mcp/`, `onboarding/`, `plugins/` | their feature's modals and parts |
+| `usage/`, `diagnostics/` | AI usage and credits; audit log and memory analytics |
+| `find/` | the find-and-jump palette |
+| `shared/` | pieces two areas use: image input, WSL path picker and hint, file browser |
+
+A modal used by one area stays in that area; it moves to `shared/` only when a second area needs it.
 
 ## 3. The `ui/` kit
 

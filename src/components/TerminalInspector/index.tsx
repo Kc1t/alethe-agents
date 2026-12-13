@@ -24,7 +24,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
-import { ClaudeHistoryModal } from '../modals/ClaudeHistoryModal'
+import { ClaudeHistoryModal } from '../modals/sessions/ClaudeHistoryModal'
 import styles from './TerminalInspector.module.css'
 
 function findSelection(

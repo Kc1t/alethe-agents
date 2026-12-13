@@ -11,15 +11,7 @@ import tseslint from 'typescript-eslint'
 const LEGACY_CROSS_FOLDER_CSS = [
   'src/components/OrchestratorPane/index.tsx',
   'src/components/Router9/Router9InstallModal.tsx',
-  'src/components/modals/preferences/AboutPage.tsx',
-  'src/components/modals/preferences/AccountPage.tsx',
-  'src/components/modals/preferences/AppearancePage.tsx',
-  'src/components/modals/preferences/IntegrationsPage.tsx',
-  'src/components/modals/preferences/MultiagentPage.tsx',
-  'src/components/modals/preferences/OrganizationPage.tsx',
   'src/components/modals/preferences/RoutingSection.tsx',
-  'src/components/modals/preferences/TerminalPage.tsx',
-  'src/components/modals/preferences/primitives.tsx',
   'src/components/modals/preferences/voice/CloudKeyForm.tsx',
   'src/components/modals/preferences/voice/LocalModelsView.tsx',
   'src/components/modals/preferences/voice/ModelTable.tsx',
@@ -27,10 +19,6 @@ const LEGACY_CROSS_FOLDER_CSS = [
   'src/components/modals/preferences/voice/ProviderGrid.tsx',
   'src/components/modals/preferences/voice/ServerDetail.tsx',
   'src/components/modals/preferences/voice/ServerGroup.tsx',
-  'src/components/modals/sync/CloudCard.tsx',
-  'src/components/modals/sync/FileCard.tsx',
-  'src/components/modals/sync/LegacyGistCard.tsx',
-  'src/components/modals/sync/MachinesSection.tsx',
 ]
 
 const INVOKE_RESTRICTION = {

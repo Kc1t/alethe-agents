@@ -2,12 +2,12 @@ import { useId, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { useUiStore } from '../../stores/uiStore'
-import { Modal } from '../modals/Modal'
 import {
   ORCHESTRATION_SECTIONS,
   type OrchestrationSectionId,
 } from '../modals/preferences/orchestration/orchestration.constants'
 import { OrchestrationSectionBody } from '../modals/preferences/orchestration/OrchestrationSectionBody'
+import { Modal } from '../ui/Modal'
 import { Tab, TabList } from '../ui/Tabs'
 import styles from './AgentsSettingsModal.module.css'
 

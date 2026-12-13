@@ -7,7 +7,7 @@ import {
   setSectionCollapsed,
   subscribeCollapsedSections,
 } from '../../../lib/settingsSections'
-import preferencesModalStyles from '../PreferencesModal.module.css'
+import preferencesModalStyles from './PreferencesModal.module.css'
 import styles from './primitives.module.css'
 
 export function SettingsSection({

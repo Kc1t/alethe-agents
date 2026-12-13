@@ -28,7 +28,7 @@ import {
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import { FieldLabel } from '../../ui/Field'
-import { Modal } from '../Modal'
+import { Modal } from '../../ui/Modal'
 import { CapabilityList } from './pluginCapabilities'
 import styles from './PluginsPage.module.css'
 import { SettingsSection } from './primitives'

@@ -15,8 +15,8 @@ import {
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { Button } from '../../ui/Button'
-import { RemoteControlSettingsFields } from '../RemoteControlSettingsFields'
-import { RemotePairingQr } from '../RemotePairingQr'
+import { RemoteControlSettingsFields } from '../remote/RemoteControlSettingsFields'
+import { RemotePairingQr } from '../remote/RemotePairingQr'
 import { SettingsSection } from './primitives'
 import styles from './RemoteControlPage.module.css'
 

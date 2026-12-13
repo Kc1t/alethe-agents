@@ -11,8 +11,8 @@ import {
   type MachinesView,
 } from '../../../lib/sync'
 import type { ProjectOverrideGroup } from '../../../lib/types'
-import syncModalStyles from '../SyncModal.module.css'
 import styles from './MachinesSection.module.css'
+import syncModalStyles from './SyncModal.module.css'
 
 const GROUP_LABEL: Record<ProjectOverrideGroup, MessageKey> = {
   agents: 'sync.machines.group.agents',

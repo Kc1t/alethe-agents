@@ -40,7 +40,7 @@ import { useUiStore } from '../../../stores/uiStore'
 import { EmptyState } from '../../EmptyState'
 import { MarkdownRenderer } from '../../MarkdownPane/MarkdownRenderer'
 import { Button } from '../../ui/Button'
-import { Modal } from '../Modal'
+import { Modal } from '../../ui/Modal'
 import styles from './SkillsBrowser.module.css'
 
 type RemoveTarget = { group: SkillGroup; entries: SkillSummary[] }
