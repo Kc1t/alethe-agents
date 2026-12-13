@@ -1549,6 +1549,20 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v179.note1':
+    'As atualizações no Windows voltaram a instalar. Depois de instalar esta versão manualmente uma vez, as próximas se instalam sozinhas.',
+  'whatsNew.v179.note2':
+    'O chat acompanha a resposta enquanto ela é escrita; role para cima para ler com calma, e o botão à direita volta para o fim.',
+  'whatsNew.v179.note3':
+    'Troque um terminal do Claude ou do Codex por um chat pelo menu ⋯, mantendo a conversa.',
+  'whatsNew.v179.note4':
+    'Ative o Acesso total num chat do Claude já aberto, sem começar outro, ou já ao criar o chat.',
+  'whatsNew.v179.note5':
+    'O /mcp mostra os servidores MCP com o status e os erros de cada um dentro do chat.',
+  'whatsNew.v179.note6':
+    'Os terminais voltam inteiros depois que o PC suspende, e um terminal restaurado não começa mais com caracteres soltos.',
+  'whatsNew.v179.note7':
+    'Configurações de Agentes mais simples, em abas, e uma sidebar mais limpa: um loader por terminal rodando e sem contagens.',
   'whatsNew.v178.note1':
     'Abas de grid: ative por projeto para alternar entre grids nomeados numa barra de abas, e arquive um grid para pôr os terminais dele para dormir.',
   'whatsNew.v178.note2':

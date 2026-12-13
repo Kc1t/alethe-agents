@@ -1517,6 +1517,20 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v179.note1':
+    'Updates on Windows install again. After installing this version by hand once, the next updates install on their own.',
+  'whatsNew.v179.note2':
+    'The chat follows the reply as it is written; scroll up to read in peace, and the button on the right jumps back to the latest.',
+  'whatsNew.v179.note3':
+    'Switch a Claude or Codex terminal to a chat from its ⋯ menu, keeping the conversation.',
+  'whatsNew.v179.note4':
+    'Turn on Full access in a running Claude chat without starting a new one, or right when creating the chat.',
+  'whatsNew.v179.note5':
+    '/mcp shows the MCP servers with their status and errors right inside the chat.',
+  'whatsNew.v179.note6':
+    'Terminals come back intact after the PC sleeps, and a restored terminal no longer starts with stray characters.',
+  'whatsNew.v179.note7':
+    'Simpler Agent settings in tabs, and a cleaner sidebar with one loader per running terminal and no item counts.',
   'whatsNew.v178.note1':
     'Grid tabs: turn them on per project to switch between named grids from a tab bar, and archive a grid to put its terminals to sleep.',
   'whatsNew.v178.note2':
