@@ -570,6 +570,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/stores/chatStore.approvals.ts`, `src/stores/chatStore.ts`
 - `skip (Windows job object only)` · `ui` · fix(updater): let the Windows installer outlive the app's kill-on-close job
   - Files: `src-tauri/src/app_exit.rs`, `src-tauri/src/release_install.rs`, `src/lib/updater.ts`
+- `pending` · `ui` · fix(chat): follow the reply as it streams and float jump-to-latest on the right
+  - Files: `src/components/ChatView/useStickToBottom.ts`, `src/components/ChatView/ChatThread.tsx`
 
 ## Since 1.7.0
 

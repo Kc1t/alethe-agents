@@ -59,6 +59,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   the installer was closed with it, so nothing changed. The app now closes its terminals and agents
   first and lets the installer outlive it. Versions up to 1.7.8 still need this release installed
   by hand once.
+- **The chat keeps up with the reply.** While the agent writes, the chat follows the newest line,
+  also when images or long blocks finish loading. Scrolling up stops it at once (even mid-reply and
+  while selecting text), scrolling back to the end resumes it, and sending a message brings you to
+  the end. The jump-to-latest button now floats on the right.
 
 ## [1.7.8] — 2026-12-12
 

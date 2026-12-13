@@ -23,7 +23,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { memo, type MutableRefObject, useEffect, useRef, useState } from 'react'
+import { memo, type MutableRefObject, useCallback, useEffect, useState } from 'react'
 
 import { diffStats, inputDiffs } from '../../lib/chatDiff'
 import { isImagePath } from '../../lib/chatMedia'
@@ -51,6 +51,7 @@ import { openFile, relativePath } from './chatPaths'
 import { ChatThreadEmpty } from './ChatThreadEmpty'
 import styles from './ChatView.module.css'
 import { formatStamp, formatTokens } from './format'
+import { useStickToBottom } from './useStickToBottom'
 
 const AUTH_ERROR =
   /\/login|not logged in|log in|authenticat|invalid api key|oauth token|unauthorized|401/i
@@ -558,6 +559,13 @@ function AssistantMessage({
   )
 }
 
+function lastPromptId(conv: ChatConversation): string | undefined {
+  for (let index = conv.messages.length - 1; index >= 0; index -= 1) {
+    if (conv.messages[index].role === 'user') return conv.messages[index].id
+  }
+  return undefined
+}
+
 function canRewind(conv: ChatConversation, index: number, busy: boolean): boolean {
   const message = conv.messages[index]
   if (busy || message?.role !== 'user') return false
@@ -587,44 +595,19 @@ export const ChatThread = memo(function ChatThread({
   onSignIn?: () => void
 }) {
   const t = useT()
-  const scrollRef = useRef<HTMLDivElement | null>(null)
-  const pinned = useRef(true)
-  const [away, setAway] = useState(false)
-  const toBottom = () => {
-    const element = scrollRef.current
-    if (!element) return
-    pinned.current = true
-    setAway(false)
-    element.scrollTo({ top: element.scrollHeight, behavior: 'smooth' })
-  }
-
-  useEffect(() => {
-    const element = scrollRef.current
-    if (element && pinned.current) element.scrollTop = element.scrollHeight
-  })
-
-  useEffect(() => {
-    pinned.current = true
-    setAway(false)
-    const element = scrollRef.current
-    if (element) element.scrollTop = element.scrollHeight
-  }, [conv.id])
+  const stick = useStickToBottom(conv.id, lastPromptId(conv))
+  const { setScrollElement } = stick
+  const attachThread = useCallback(
+    (element: HTMLElement | null) => {
+      setScrollElement(element)
+      if (elementRef) elementRef.current = element
+    },
+    [elementRef, setScrollElement],
+  )
 
   return (
-    <section
-      ref={(element) => {
-        scrollRef.current = element as HTMLDivElement | null
-        if (elementRef) elementRef.current = element
-      }}
-      className={styles.thread}
-      onScroll={(event) => {
-        const element = event.currentTarget
-        const distance = element.scrollHeight - element.scrollTop - element.clientHeight
-        pinned.current = distance < 48
-        setAway(distance > 240)
-      }}
-    >
-      <div className={styles.col}>
+    <section ref={attachThread} className={styles.thread}>
+      <div ref={stick.setContentElement} className={styles.col}>
         {conv.handoff ? (
           <div className={styles.handoffNote}>
             <ChatAgentIcon agent={conv.handoff.fromAgent} size={14} />
@@ -693,11 +676,11 @@ export const ChatThread = memo(function ChatThread({
         )}
       </div>
       <ChatThreadEmpty conv={conv} busy={live.busy} />
-      {away ? (
+      {stick.away ? (
         <button
           type="button"
           className={styles.toBottom}
-          onClick={toBottom}
+          onClick={stick.jumpToBottom}
           title={t('chatMode.scrollToBottom')}
           aria-label={t('chatMode.scrollToBottom')}
         >

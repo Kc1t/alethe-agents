@@ -1766,9 +1766,9 @@ button.ctx:hover {
   align-items: center;
   gap: 6px;
   width: max-content;
-  height: 30px;
-  margin: -42px auto 12px;
-  padding: 0 12px;
+  height: 32px;
+  margin: -44px 16px 12px auto;
+  padding: 0 9px;
   border: 1px solid var(--border-soft);
   border-radius: 999px;
   background: var(--bg-elevated);
