@@ -168,12 +168,14 @@ async function writeStore(conversations: ChatConversation[]): Promise<void> {
     written.delete(id)
     onDisk.delete(id)
   }
-  for (const id of gone) await chatMessagesSave(id, null)
   for (const conv of changed) {
     await chatMessagesSave(conv.id, JSON.stringify(conv.messages))
     written.set(conv.id, conv.messages)
   }
   await chatStoreSave(list)
+  // Deleted last: deleting one also deletes its scratch folder and attachments unless a chat
+  // still on disk uses them, so every chat that stays has to be on disk first.
+  for (const id of gone) await chatMessagesSave(id, null)
 }
 
 /** Saves the conversations once any save still running is done; changed messages only. */

@@ -125,9 +125,17 @@ describe('chat store with messages read on demand', () => {
     expect(store.withoutSavedMessages({ ...NOBODY, conversations })).toBeNull()
   })
 
-  it('deletes the messages of a removed conversation', async () => {
-    await store.saveConversations(() => conversations.slice(1))
+  it('deletes the messages of a removed conversation after the chats that stay are saved', async () => {
+    const kept: ChatConversation = { ...conversations[1], id: 'c', messages: MESSAGES }
+    await store.saveConversations(() => [kept])
     expect(chatMessagesSave).toHaveBeenCalledWith('a', null)
+    const order = (mock: { invocationCallOrder: number[] }, index: number) =>
+      mock.invocationCallOrder[index]
+    const saves = vi.mocked(chatMessagesSave).mock
+    const deleted = saves.calls.findIndex(([id]) => id === 'a')
+    const saved = saves.calls.findIndex(([id]) => id === 'c')
+    expect(order(saves, saved)).toBeLessThan(order(saves, deleted))
+    expect(order(vi.mocked(chatStoreSave).mock, 0)).toBeLessThan(order(saves, deleted))
   })
 
   it('keeps a conversation whose read failed on disk', async () => {

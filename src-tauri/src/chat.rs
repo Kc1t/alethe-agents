@@ -378,7 +378,7 @@ pub fn chat_save_attachment(app: AppHandle, name: String, data: String) -> Resul
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data.as_bytes())
         .map_err(|error| error.to_string())?;
-    let dir = crate::paths::app_data_dir(&app)?.join("chat-attachments");
+    let dir = crate::paths::app_data_dir(&app)?.join(store::ATTACHMENTS_DIR);
     fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -671,7 +671,7 @@ pub fn chat_stop(state: State<'_, ChatState>, id: String) -> Result<(), String> 
 pub fn chat_scratch_dir(app: AppHandle, id: String) -> Result<String, String> {
     valid_id(&id)?;
     let dir = crate::paths::app_data_dir(&app)?
-        .join("chat-scratch")
+        .join(store::SCRATCH_DIR)
         .join(&id);
     fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     Ok(dir.to_string_lossy().into_owned())

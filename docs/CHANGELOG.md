@@ -61,6 +61,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Deleting a chat now also deletes its scratch folder and the attachments no other chat uses, and
+  attachments no chat has used for 30 days are cleared at startup, so they no longer pile up on disk.
 - A terminal whose agent CLI is missing no longer forgets the conversation it was resuming. It now
   says "<CLI> was not found. Check that it is installed and on PATH (or set its path in Preferences),
   then restart this terminal." and keeps the conversation, so restarting the terminal once the CLI is

@@ -213,7 +213,6 @@ pub fn run() {
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
 
     child_env::prepare_process_environment();
-
     logging::install_panic_hook();
 
     // Built once and handed to `build()` below: `generate_context!` embeds the
@@ -352,6 +351,7 @@ pub fn run() {
                 .spawn(move || {
                     crash_watch::check_previous_session();
                     pty::cleanup_orphan_scrollback(&startup_app);
+                    chat::store::sweep_old_attachments(&startup_app);
                     process_tree::start_orphan_sweeper();
                     // Keep the terminal launcher available after installation.
                     #[cfg(not(debug_assertions))]

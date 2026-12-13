@@ -12,6 +12,10 @@ use tauri::AppHandle;
 
 use super::valid_id;
 
+#[path = "chat_cleanup.rs"]
+mod cleanup;
+pub use cleanup::{sweep_old_attachments, ATTACHMENTS_DIR, SCRATCH_DIR};
+
 const STORE_FILE: &str = "chats.json";
 const MESSAGES_DIR: &str = "chats";
 const V1_BACKUP: &str = "chats.v1.json";
@@ -129,13 +133,23 @@ fn save(dir: &Path, contents: Option<String>, id: Option<&str>) -> Result<(), St
         return write_atomic(&dir.join(STORE_FILE), &contents);
     };
     let path = messages_path(dir, id).ok_or("invalid chat id")?;
-    match contents {
-        Some(contents) => write_atomic(&path, &contents),
-        None => match fs::remove_file(&path) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.to_string()),
-            _ => Ok(()),
-        },
+    let Some(contents) = contents else {
+        return delete_conversation(dir, id, &path);
+    };
+    write_atomic(&path, &contents)
+}
+
+/// Deletes a conversation's messages, then its scratch folder and the attachments only it named.
+fn delete_conversation(dir: &Path, id: &str, path: &Path) -> Result<(), String> {
+    let named = fs::read_to_string(path)
+        .map(|messages| cleanup::attachments_named_in(dir, &messages))
+        .unwrap_or_default();
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.to_string()),
+        _ => {}
     }
+    cleanup::forget_conversation(dir, id, &named);
+    Ok(())
 }
 
 /// The conversation list, or with `id` that conversation's messages.
@@ -224,6 +238,22 @@ mod tests {
         save(&dir, None, Some("abc")).unwrap();
         save(&dir, None, Some("abc")).unwrap();
         assert_eq!(load(&dir, Some("abc")).unwrap(), None);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn deleting_a_conversation_removes_its_scratch_and_own_attachments() {
+        let dir = temp_store();
+        let attachments = dir.join(ATTACHMENTS_DIR);
+        fs::create_dir_all(&attachments).unwrap();
+        fs::create_dir_all(dir.join(SCRATCH_DIR).join("abc")).unwrap();
+        let path = attachments.join("1-a.png");
+        fs::write(&path, "x").unwrap();
+        let messages = json!([{ "attachments": [{ "path": path.to_string_lossy() }] }]);
+        save(&dir, Some(messages.to_string()), Some("abc")).unwrap();
+        save(&dir, None, Some("abc")).unwrap();
+        assert!(!path.exists());
+        assert!(!dir.join(SCRATCH_DIR).join("abc").exists());
         fs::remove_dir_all(dir).unwrap();
     }
 

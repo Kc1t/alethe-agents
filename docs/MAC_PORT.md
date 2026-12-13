@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(chat): delete a chat's scratch folder and unused attachments
+  - Files: `src-tauri/src/chat_cleanup.rs`, `src-tauri/src/chat_store.rs`, `src/stores/chatStore.persistence.ts`
+  - Contract: `chat_store_save` with an `id` and no `contents` also removes `chat-scratch/<id>/` (unless a listed chat's `cwd` is in it) and the `chat-attachments/` files only that chat named; the frontend saves the list before it deletes; at startup, attachments older than 30 days that no chat names are removed
 - `pending` · `ui` · fix(terminals): keep the saved conversation when the agent CLI is missing
   - Files: `src/components/XTermView/agentExit.ts`, `src-tauri/src/pty_spawn_response.rs`, `src-tauri/src/pty.rs`
   - Contract: `spawn_pty` / `restart_pty` answer `{ id, launcherResolved }`; `launcherResolved` is false when an agent command's launcher was not found (outside WSL)
