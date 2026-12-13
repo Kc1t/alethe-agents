@@ -38,6 +38,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `pending` · `ui` · fix(chat): keep the composer bar on one line, folding labels as the pane narrows
   - Files: `src/components/ChatView/ComposerBar.module.css`, `src/components/ChatView/ComposerMenu.tsx`, `src/components/ChatView/ChatComposer.tsx`
+- `pending` · `ui` · feat(chat): Full access toggle under Advanced when creating a chat from the new-terminal window
+  - Files: `src/components/modals/NewTerminalModal.tsx`, `src/components/ChatView/chatOptions.ts`, `src/stores/chatStore.ts`
 - `pending` · `ui` · feat(chat): empty-chat greeting with the agent logo and a time-of-day message
   - Files: `src/components/ChatView/ChatThreadEmpty.tsx`, `src/components/ChatView/ChatThreadEmpty.module.css`, `src/components/ChatView/ChatThread.tsx`
 - `pending` · `ui` · feat(orchestration): tabbed Agent settings with setting rows and collapsible role cards

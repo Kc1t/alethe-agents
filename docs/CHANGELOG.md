@@ -15,6 +15,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Greeting in empty chats.** A new chat with no messages yet shows the agent's logo, a
   time-of-day greeting with your name, and "What are we orchestrating today?" instead of a blank
   area above the composer.
+- **Full access when creating a chat.** The new-terminal window in Chat mode now has the Advanced
+  section with a Full access toggle, so the chat starts accepting every tool without asking. It
+  follows the "always start unrestricted" preference like the terminal toggle.
 
 ### Changed
 

@@ -32,6 +32,7 @@ import { wslTargetFor } from '../../lib/wsl'
 import { useChatStore } from '../../stores/chatStore'
 import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { startPermissionMode } from '../ChatView/chatOptions'
 import { AgentIcon } from '../icons/AgentIcons'
 import controls from './controls.module.css'
 import { Modal } from './Modal'
@@ -249,10 +250,12 @@ export function NewTerminalModal() {
       if (useChatStore.getState().draftAgent !== chatAgent) {
         useChatStore.getState().setDraftAgent(chatAgent)
       }
+      const draftMode = useChatStore.getState().draftPermissionMode
       const conversationId = createConversation({
         agent: chatAgent,
         cwd: finalCwd,
         projectId: context.projectId,
+        permissionMode: startPermissionMode(Boolean(unrestricted[type]), draftMode),
       })
       createChatPane(context.projectId, {
         conversationId,
@@ -359,7 +362,11 @@ export function NewTerminalModal() {
     },
   } as const
   const currentMode = modeMeta[chatting ? 'chat' : orchestrating ? 'orchestration' : 'terminal']
-  const unrestrictedFlag = chatting ? null : resolveUnrestrictedFlag(type)
+  const showUnrestricted = chatting || Boolean(resolveUnrestrictedFlag(type))
+  const unrestrictedTitle = chatting ? t('chatMode.mode.bypass') : t('term.unrestricted')
+  const unrestrictedHint = chatting
+    ? t(type === 'codex' ? 'chatMode.mode.bypassCodexHint' : 'chatMode.mode.bypassHint')
+    : t('term.unrestrictedDescription')
   const showAdmin = isWindows() && type === 'shell' && !orchestrating && !chatting
   const showRouting = routingAvailable && !chatting
   const showGrid = Boolean(
@@ -374,11 +381,11 @@ export function NewTerminalModal() {
         t('projectGrid.default'))
   const advancedOn = [
     showGrid && selectedGridId !== UNGROUPED_GRID ? gridTitle : null,
-    unrestrictedFlag && unrestricted[type] ? t('term.unrestricted') : null,
+    showUnrestricted && unrestricted[type] ? unrestrictedTitle : null,
     showAdmin && runAsAdmin ? t('term.runAsAdmin') : null,
     showRouting && useRouter9 ? t('router9.routeToggle') : null,
   ].filter(Boolean)
-  const showAdvanced = showGrid || Boolean(unrestrictedFlag) || showAdmin || showRouting
+  const showAdvanced = showGrid || showUnrestricted || showAdmin || showRouting
 
   const agentOptions: RowSelectOption[] = modeAgents.map((agent) => ({
     value: agent.type,
@@ -607,7 +614,7 @@ export function NewTerminalModal() {
                   ) : null}
                 </div>
               ) : null}
-              {unrestrictedFlag ? (
+              {showUnrestricted ? (
                 <button
                   type="button"
                   className={`${styles.permissionToggle} ${unrestricted[type] ? `${styles.permissionToggleActive} ${styles.permissionToggleRisky}` : ''}`}
@@ -618,10 +625,8 @@ export function NewTerminalModal() {
                     <Zap size={16} />
                   </span>
                   <span className={styles.permissionToggleCopy}>
-                    <span className={styles.permissionToggleTitle}>{t('term.unrestricted')}</span>
-                    <span className={styles.permissionToggleDescription}>
-                      {t('term.unrestrictedDescription')}
-                    </span>
+                    <span className={styles.permissionToggleTitle}>{unrestrictedTitle}</span>
+                    <span className={styles.permissionToggleDescription}>{unrestrictedHint}</span>
                   </span>
                   <span className={styles.permissionToggleState}>
                     {unrestricted[type] ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}

@@ -1,7 +1,7 @@
 import { modelLabel } from '../../lib/chatStream'
 import type { MessageKey, useT } from '../../lib/i18n'
 import type { ChatModelInfo, ClaudeCatalog, CodexModelOption } from '../../lib/tauri'
-import type { ChatAgent } from '../../lib/types'
+import type { ChatAgent, ChatPermissionMode } from '../../lib/types'
 import type { MenuOption } from './ChatComposer'
 
 type T = ReturnType<typeof useT>
@@ -106,6 +106,14 @@ export function effortOptions(t: T, levels: string[]): MenuOption[] {
     },
     ...levels.map((level) => ({ value: level, label: effortLabel(t, level), description: '' })),
   ]
+}
+
+export function startPermissionMode(
+  fullAccess: boolean,
+  draft: ChatPermissionMode,
+): ChatPermissionMode {
+  if (fullAccess) return 'bypassPermissions'
+  return draft === 'bypassPermissions' ? 'default' : draft
 }
 
 export function modeOptions(t: T, agent: ChatAgent): MenuOption[] {

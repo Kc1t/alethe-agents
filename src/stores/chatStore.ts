@@ -135,6 +135,7 @@ export type NewChatArgs = {
   model?: string
   cwd: string
   projectId: string | null
+  permissionMode?: ChatPermissionMode
 }
 
 type ChatState = {
@@ -1065,7 +1066,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       openInFocused(null)
     },
 
-    createConversation: ({ agent, model, cwd, projectId }) => {
+    createConversation: ({ agent, model, cwd, projectId, permissionMode }) => {
       const id = newId()
       const now = Date.now()
       const conv: ChatConversation = {
@@ -1076,7 +1077,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         cwd,
         projectId,
         model: model ?? (agent === get().draftAgent ? get().draftModel : DEFAULT_MODEL[agent]),
-        permissionMode: get().draftPermissionMode,
+        permissionMode: permissionMode ?? get().draftPermissionMode,
         sessionId: null,
         createdAt: now,
         updatedAt: now,
