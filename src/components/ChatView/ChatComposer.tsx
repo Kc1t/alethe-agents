@@ -1,7 +1,5 @@
 import {
   ArrowUp,
-  Check,
-  ChevronDown,
   FileText,
   FolderOpen,
   ListPlus,
@@ -11,7 +9,7 @@ import {
   Square,
   X,
 } from 'lucide-react'
-import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, useContext, useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import type { ChatAttachment, ChatPermissionMode } from '../../lib/types'
@@ -21,6 +19,8 @@ import { formatBytes, useImagePreview } from './attachments'
 import { ChatMediaContext } from './chatLightbox'
 import { ChatImageThumb } from './ChatMedia'
 import styles from './ChatView.module.css'
+import { bar, barClass } from './composerBar'
+import { type ComposerMenu, Menu, type MenuOption } from './ComposerMenu'
 import { insertMention, mentionAt, rankFiles } from './fileMentions'
 import { formatTokens } from './format'
 import { findCommand, matchCommands, matchOptions } from './slashCommands'
@@ -28,9 +28,7 @@ import { useDictation } from './useDictation'
 
 export type ChatFolderOption = { key: string; label: string; hint: string; select: () => void }
 
-export type MenuOption = { value: string; label: string; description: string }
-
-export type MenuSection = { heading: string; icon?: ReactNode; options: MenuOption[] }
+export type { ComposerMenu, MenuOption, MenuSection } from './ComposerMenu'
 
 export type SlashCommand = {
   name: string
@@ -41,102 +39,6 @@ export type SlashCommand = {
   // Choices offered after "/name ", like the model list for /model
   options?: MenuOption[]
   run?: (args: string) => void
-}
-
-export type ComposerMenu = {
-  label: string
-  icon?: ReactNode
-  sections: MenuSection[]
-  value: string
-  onSelect: (value: string) => void
-}
-
-function Menu({
-  label,
-  icon,
-  sections,
-  value,
-  onSelect,
-  mono = false,
-  align = 'left',
-  wide = false,
-}: {
-  label: string
-  icon?: ReactNode
-  sections: MenuSection[]
-  value: string
-  onSelect: (value: string) => void
-  mono?: boolean
-  align?: 'left' | 'right'
-  wide?: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const close = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', close)
-    window.addEventListener('keydown', escape)
-    return () => {
-      window.removeEventListener('mousedown', close)
-      window.removeEventListener('keydown', escape)
-    }
-  }, [open])
-
-  return (
-    <div ref={ref} className={styles.menuAnchor}>
-      <button
-        type="button"
-        className={`${styles.pill} ${mono ? styles.pillMono : ''} ${open ? styles.pillOpen : ''}`}
-        onClick={() => setOpen((current) => !current)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        {icon}
-        <span className={styles.pillLabel}>{label}</span>
-        <ChevronDown size={11} className={styles.chev} />
-      </button>
-      {open ? (
-        <div
-          className={`${styles.pop} ${align === 'right' ? styles.popRight : ''} ${wide ? styles.popWide : ''}`}
-          role="menu"
-        >
-          {sections.map((section, index) => (
-            <div key={section.heading}>
-              {index > 0 ? <hr className={styles.popRule} /> : null}
-              <div className={styles.popHead}>
-                {section.icon}
-                {section.heading}
-              </div>
-              {section.options.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={option.value === value}
-                  className={styles.opt}
-                  onClick={() => {
-                    onSelect(option.value)
-                    setOpen(false)
-                  }}
-                >
-                  <span className={styles.optName}>{option.label}</span>
-                  <span className={styles.optDesc}>{option.description}</span>
-                  {option.value === value ? <Check size={14} className={styles.optCheck} /> : null}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
 }
 
 export function AttachmentChip({
@@ -223,7 +125,9 @@ function ContextMeter({
           strokeDasharray={`${(ratio ?? 0) * 100} 100`}
         />
       </svg>
-      <span>{percent === null ? formatTokens(context.used) : `${percent}%`}</span>
+      <span className={bar.ctxText}>
+        {percent === null ? formatTokens(context.used) : `${percent}%`}
+      </span>
     </>
   )
   const warn = ratio !== null && ratio >= CONTEXT_WARN_AT
@@ -471,7 +375,7 @@ export function ChatComposer({
   }
 
   return (
-    <div className={`${styles.composer} ${dropping ? styles.composerDrop : ''}`}>
+    <div className={`${styles.composer} ${bar.bar} ${dropping ? styles.composerDrop : ''}`}>
       {slashOpen ? (
         <div ref={slashRef} className={styles.slashPop} role="listbox">
           {slashMatches.length === 0 ? (
@@ -725,7 +629,7 @@ export function ChatComposer({
         </button>
         <button
           type="button"
-          className={`${styles.pill} ${listening ? styles.micLive : ''}`}
+          className={`${styles.pill} ${barClass(undefined, 2)} ${listening ? styles.micLive : ''}`}
           style={listening ? ({ '--mic-level': dictation.level } as CSSProperties) : undefined}
           disabled={dictation.phase === 'starting' || dictation.phase === 'transcribing'}
           onClick={() => void (listening ? dictation.stop() : dictation.start())}
@@ -741,10 +645,11 @@ export function ChatComposer({
             <Mic size={14} />
           )}
         </button>
-        {agentMenu ? <Menu {...agentMenu} /> : null}
+        {agentMenu ? <Menu {...agentMenu} fold={4} /> : null}
         <Menu {...modelMenu} wide />
-        {effortMenu ? <Menu {...effortMenu} /> : null}
+        {effortMenu ? <Menu {...effortMenu} fold={2} /> : null}
         <Menu
+          fold={3}
           label={modeLabel}
           icon={
             <span
@@ -775,11 +680,16 @@ export function ChatComposer({
             onSelect={(key) => folderOptions.find((option) => option.key === key)?.select()}
             mono
             align="right"
+            fold={1}
+            drop={4}
           />
         ) : folder ? (
-          <span className={`${styles.pill} ${styles.pillMono} ${styles.pillStatic}`}>
+          <span
+            className={`${styles.pill} ${styles.pillMono} ${styles.pillStatic} ${barClass(1, 4)}`}
+            title={folder.label}
+          >
             <FolderOpen size={13} />
-            <span className={styles.pillLabel}>{folder.label}</span>
+            <span className={`${styles.pillLabel} ${bar.label}`}>{folder.label}</span>
           </span>
         ) : null}
         {busy && ready ? (

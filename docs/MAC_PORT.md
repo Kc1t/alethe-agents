@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(chat): keep the composer bar on one line, folding labels as the pane narrows
+  - Files: `src/components/ChatView/ComposerBar.module.css`, `src/components/ChatView/ComposerMenu.tsx`, `src/components/ChatView/ChatComposer.tsx`
 - `pending` · `ui` · feat(orchestration): tabbed Agent settings with setting rows and collapsible role cards
   - Files: `src/components/RightSidebar/AgentsSettingsModal.tsx`, `src/components/modals/preferences/orchestration/RolesSettings.tsx`, `src/components/modals/preferences/orchestration/StrategySettings.tsx`
 - `pending` · `ui` · `0083dde8` Blocked dots pulse via transform/opacity instead of box-shadow; focus-mode terminal and markdown panes drop backdrop-filter blur (background 94% opaque)

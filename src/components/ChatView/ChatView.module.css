@@ -758,9 +758,8 @@ button.step[aria-expanded] {
 
 .cBar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  row-gap: 2px;
   gap: 4px;
   padding: 6px 8px 8px;
   min-width: 0;

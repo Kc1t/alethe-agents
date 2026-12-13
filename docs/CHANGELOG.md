@@ -12,6 +12,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **Chat input bar on narrow panes.** The bar under the chat input no longer drops to a second
+  line. As the pane narrows it hides the menu arrows, then the folder path, the effort and mode
+  labels and the mic, keeping each control's icon with its name on hover.
 - **Simpler Agent settings.** The Agent settings window is split into Workers, Strategy, Roles
   and Routing tabs, and each setting is one row with a one-line hint instead of a paragraph. The
   strategy is picked from chips above a left-to-right preview of the flow, each role is a one-line
