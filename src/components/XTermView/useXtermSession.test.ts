@@ -116,12 +116,7 @@ vi.mock('@xterm/addon-fit', () => ({
   },
 }))
 vi.mock('@xterm/addon-search', () => ({ SearchAddon: class {} }))
-vi.mock('@xterm/addon-webgl', () => ({
-  WebglAddon: class {
-    onContextLoss() {}
-    dispose() {}
-  },
-}))
+vi.mock('@xterm/addon-webgl', () => import('../../test/webglAddonStub'))
 vi.mock('@xterm/addon-unicode11', () => ({ Unicode11Addon: class {} }))
 vi.mock('../../lib/ptyVisibility', () => ({
   usePtyPanelVisible: () => pane.visible,

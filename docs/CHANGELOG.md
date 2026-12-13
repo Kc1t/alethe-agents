@@ -39,6 +39,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Terminals after the PC sleeps.** Terminals no longer come back with broken or missing letters
+  after the computer suspends, and restarting them is no longer needed: the glyphs are redrawn
+  for every terminal at once when the GPU gives its contexts back or the app is back in use after
+  a while.
 - **Stray characters at the top of a restored terminal.** A terminal rebuilt from its saved
   output no longer starts with leftovers such as `;117m` when the saved tail began in the middle
   of a color or cursor sequence.

@@ -558,6 +558,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/projectGrids.ts`, `src/components/ProjectSidebar/ProjectNode.tsx`, `src/components/OrchestrationBadge/index.tsx`
 - `pending` · `ui` · feat(chat): switch a Claude or Codex terminal to a chat in place
   - Files: `src/stores/chatStore.terminalSwitch.ts`, `src/stores/projectsStore.chatPanes.ts`, `src/components/ChatView/sessionChatMenu.tsx`
+- `skip` (web terminal renderer only; the Mac app draws its own terminal) · `ui` · fix(terminal): redraw the WebGL glyph atlas after a GPU reset or when the app is back in use
+  - Files: `src/components/XTermView/terminalWebgl.ts`
 - `pending` · `ui` · fix(pty): drop the cut escape sequence at the start of a truncated scrollback replay
   - Files: `src/lib/pty/replayStart.ts`, `src/lib/tauri/pty.ts`
 
