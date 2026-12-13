@@ -4769,6 +4769,7 @@ export const en = {
     'Continues a {agent} conversation. It goes along with your first message:',
   'chatMode.handoff.sent': 'Continued from a {agent} conversation:',
   'chatMode.continueInChat': 'Continue in chat',
+  'chatMode.switchToChat': 'Switch to chat',
   'chatMode.openInTerminal': 'Open in terminal',
   'chatMode.mode.ask': 'Ask first',
   'chatMode.mode.askHint': 'Asks before editing files or running commands',

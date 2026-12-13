@@ -4443,6 +4443,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.handoff.pending': '继续一个 {agent} 对话。它会随你的第一条消息一起发送：',
   'chatMode.handoff.sent': '继续自一个 {agent} 对话：',
   'chatMode.continueInChat': '在对话中继续',
+  'chatMode.switchToChat': '切换为对话',
   'chatMode.openInTerminal': '在终端中打开',
   'chatMode.mode.ask': '先询问',
   'chatMode.mode.askHint': '编辑文件或运行命令前先询问',

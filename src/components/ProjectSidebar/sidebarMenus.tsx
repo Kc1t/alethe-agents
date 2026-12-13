@@ -7,7 +7,6 @@ import {
   FolderOpen,
   Globe2,
   Layout,
-  MessagesSquare,
   Minus,
   MoveRight,
   PanelTopOpen,
@@ -34,9 +33,10 @@ import {
   writeTextFile,
 } from '../../lib/tauri'
 import type { Group, Project, Terminal } from '../../lib/types'
-import { openSessionInChat, useChatStore } from '../../stores/chatStore'
+import { useChatStore } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
 import { type MenuItem } from './ContextMenu'
 import { collectDescendants } from './groupTree'
 
@@ -545,26 +545,7 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
           setActiveView('workspace')
         },
       },
-      ...(isTerminalPane &&
-      activeTab?.sessionId &&
-      (activeTab.type === 'claude' || activeTab.type === 'codex')
-        ? [
-            {
-              kind: 'item' as const,
-              label: t('chatMode.continueInChat'),
-              icon: <MessagesSquare size={14} />,
-              onClick: () =>
-                openSessionInChat({
-                  agent: activeTab.type === 'codex' ? 'codex' : 'claude',
-                  cwd: activeTab.cwd || term.cwd,
-                  projectId,
-                  sessionId: activeTab.sessionId as string,
-                  title: term.name,
-                  gridId: term.gridId,
-                }),
-            },
-          ]
-        : []),
+      ...sessionChatMenuItems(t, projectId, term, 14),
       ...(activeTab?.ptyId && isTerminalPane && !term.disabled
         ? [
             {

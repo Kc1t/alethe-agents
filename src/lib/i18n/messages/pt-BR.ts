@@ -4827,6 +4827,7 @@ export const ptBR: Record<MessageKey, string> = {
     'Continua uma conversa do {agent}. Ela vai junto com a sua primeira mensagem:',
   'chatMode.handoff.sent': 'Continuação de uma conversa do {agent}:',
   'chatMode.continueInChat': 'Continuar no chat',
+  'chatMode.switchToChat': 'Trocar por chat',
   'chatMode.openInTerminal': 'Abrir no terminal',
   'chatMode.mode.ask': 'Perguntar antes',
   'chatMode.mode.askHint': 'Pergunta antes de editar arquivos ou rodar comandos',

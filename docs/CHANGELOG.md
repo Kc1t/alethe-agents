@@ -12,6 +12,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Switch a terminal to chat.** The ⋯ menu of a Claude or Codex terminal with a single tab now
+  has Switch to chat: the terminal stops and a chat with the same conversation takes its place in
+  the sidebar and the grid. Continue in chat still opens the chat next to the terminal.
 - **Greeting in empty chats.** A new chat with no messages yet shows the agent's logo, a
   time-of-day greeting with your name, and "What are we orchestrating today?" instead of a blank
   area above the composer.

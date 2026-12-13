@@ -5,7 +5,6 @@ import {
   Clock,
   GripVertical,
   Maximize2,
-  MessagesSquare,
   Minimize2,
   Minus,
   MoreHorizontal,
@@ -40,10 +39,10 @@ import {
   type Terminal as TerminalEntry,
   type Theme,
 } from '../../lib/types'
-import { openSessionInChat } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
 import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
 import { OrchestrationBadge } from '../OrchestrationBadge'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
@@ -394,22 +393,7 @@ export const TerminalPane = memo(function TerminalPane({
             agent: activeTab.type,
           }),
       })
-    const sessionId = activeTab?.sessionId
-    if ((activeTab?.type === 'claude' || activeTab?.type === 'codex') && sessionId)
-      items.push({
-        kind: 'item',
-        label: t('chatMode.continueInChat'),
-        icon: <MessagesSquare size={13} />,
-        onClick: () =>
-          openSessionInChat({
-            agent: activeTab.type === 'codex' ? 'codex' : 'claude',
-            cwd: activeTab.cwd || terminal.cwd,
-            projectId,
-            sessionId,
-            title: terminal.name,
-            gridId: terminal.gridId,
-          }),
-      })
+    items.push(...sessionChatMenuItems(t, projectId, terminal, 13))
     if (canHandoff && !handoffSuggested)
       items.push({
         kind: 'item',

@@ -57,6 +57,7 @@ import {
   replaceCurrentHistorySnapshot,
   sanitizeWorkspaceSnapshot,
 } from '../lib/workspaceNavigation'
+import { createChatPanesSlice } from './projectsStore.chatPanes'
 import { migrate } from './projectsStore.migrations'
 import { createGroupsSlice, createProjectsSlice } from './projectsStore.projectSlices'
 import { createPreferencesSlice, createSubTabsSlice } from './projectsStore.slices'
@@ -277,6 +278,7 @@ export type ProjectsState = ProjectsFile & {
     args: { conversationId: string; name: string; cwd: string; gridId?: string },
   ) => Terminal
   setChatPaneConversation: (projectId: string, terminalId: string, conversationId: string) => void
+  turnTerminalIntoChat: (projectId: string, terminalId: string, conversationId: string) => void
   renameTerminal: (projectId: string, terminalId: string, name: string) => void
   setBrowserEngine: (projectId: string, terminalId: string, engine: BrowserEngine) => void
 
@@ -855,6 +857,7 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
     ...createWorkspaceSlice(sliceCtx),
     ...createTerminalsSlice(sliceCtx),
     ...createContainersSlice(sliceCtx),
+    ...createChatPanesSlice(sliceCtx),
     ...createSubTabsSlice(sliceCtx),
     ...createPreferencesSlice(sliceCtx),
   }
