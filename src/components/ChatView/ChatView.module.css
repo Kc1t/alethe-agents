@@ -95,13 +95,6 @@
   border-radius: 4px;
 }
 
-.prose a {
-  color: var(--fg);
-  text-decoration: underline;
-  text-decoration-color: var(--border-strong);
-  text-underline-offset: 2px;
-}
-
 .prose blockquote {
   padding-left: 12px;
   border-left: 2px solid var(--border-strong);

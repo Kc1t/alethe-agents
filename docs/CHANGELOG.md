@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+
+- **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
+  highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
+  (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
+
 ## [1.7.9] — 2026-12-13
 
 ### Added

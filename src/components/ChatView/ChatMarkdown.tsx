@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm'
 
 import { useThrottledValue } from '../../hooks/useThrottledValue'
 import { useT } from '../../lib/i18n'
-import { openInBrowser } from '../../lib/tauri'
+import { ChatLink } from './ChatLink'
 import styles from './ChatMarkdown.module.css'
 import { ChatImage, ChatVideoEmbeds } from './ChatMedia'
 import chatViewStyles from './ChatView.module.css'
@@ -54,20 +54,8 @@ const components: Components = {
   img({ src, alt }) {
     return typeof src === 'string' && src ? <ChatImage src={src} alt={alt ?? ''} /> : null
   },
-  a({ href, children, ...props }) {
-    const external = Boolean(href && /^https?:\/\//i.test(href))
-    return (
-      <a
-        {...props}
-        href={href}
-        onClick={(event) => {
-          event.preventDefault()
-          if (external && href) void openInBrowser(href)
-        }}
-      >
-        {children}
-      </a>
-    )
+  a({ href, children }) {
+    return <ChatLink href={href}>{children}</ChatLink>
   },
   pre({ children }) {
     const child = Array.isArray(children) ? children[0] : children
