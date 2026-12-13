@@ -109,12 +109,12 @@ describe('PreferencesModal', { timeout: 20_000 }, () => {
     render(<PreferencesModal />)
 
     fireEvent.click(screen.getByText('Orchestration'))
-    fireEvent.click(await screen.findByLabelText('Preferred backend'))
-    expect(screen.getByRole('listbox', { name: 'Preferred backend' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByLabelText('Preferred provider', {}, { timeout: 10_000 }))
+    expect(screen.getByRole('listbox', { name: 'Preferred provider' })).toBeInTheDocument()
 
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    expect(screen.queryByRole('listbox', { name: 'Preferred backend' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox', { name: 'Preferred provider' })).not.toBeInTheDocument()
     expect(useUiStore.getState().openModal).toBe('preferences')
   })
 

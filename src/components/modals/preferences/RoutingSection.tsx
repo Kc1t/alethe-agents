@@ -24,9 +24,9 @@ import { useProjectsStore } from '../../../stores/projectsStore'
 import { ClaudeIcon, CodexIcon } from '../../icons/AgentIcons'
 import { Dropdown } from '../../ui/Dropdown'
 import controls from '../controls.module.css'
-import { SettingsSection } from './primitives'
+import rows from './orchestration/Orchestration.module.css'
+import { SettingRow, Switch } from './orchestration/rowControls'
 import styles from './RoutingSection.module.css'
-import layout from './settingsLayout.module.css'
 
 const PRESET_LABEL: Record<Exclude<RoutingPresetId, 'custom'>, MessageKey> = {
   economy: 'prefs.routingPresetEconomy',
@@ -61,11 +61,7 @@ const BOTH_CRITICAL_LABEL: Record<RoutingSettings['onBothCritical'], MessageKey>
   'run-cheapest': 'prefs.routingOnBothCriticalRunCheapest',
   block: 'prefs.routingOnBothCriticalBlock',
 }
-const BOTH_CRITICAL_DESC: Record<RoutingSettings['onBothCritical'], MessageKey> = {
-  ask: 'prefs.routingOnBothCriticalAskDesc',
-  'run-cheapest': 'prefs.routingOnBothCriticalRunCheapestDesc',
-  block: 'prefs.routingOnBothCriticalBlockDesc',
-}
+const BOTH_CRITICAL: readonly RoutingSettings['onBothCritical'][] = ['ask', 'run-cheapest', 'block']
 
 type RoutingAgent = OrchestrationRole['agent']
 
@@ -156,13 +152,7 @@ export function RoutingSection() {
     ])
 
   return (
-    <SettingsSection
-      id="orchestration-routing"
-      title={t('prefs.orchestrationRouting')}
-      description={t('prefs.orchestrationRoutingDesc')}
-    >
-      <p className={controls.hint}>{t('prefs.orchestrationRoutingIntro')}</p>
-
+    <div className={rows.stack}>
       <div className={styles.presets}>
         {ROUTING_PRESET_IDS.map((presetId) => (
           <button
@@ -198,49 +188,51 @@ export function RoutingSection() {
         </button>
       </div>
 
-      <div className={styles.globals}>
-        <label className={layout.field}>
-          <span className={controls.label}>{t('prefs.routingCriticalThreshold')}</span>
+      <div className={rows.group}>
+        <SettingRow
+          label={t('prefs.routingCriticalThreshold')}
+          hint={t('prefs.routingCriticalThresholdHint')}
+        >
           <input
-            className={controls.input}
+            className={`${controls.input} ${rows.number}`}
             type="number"
             min={10}
             max={99}
             step={1}
+            aria-label={t('prefs.routingCriticalThreshold')}
             value={routing.criticalThreshold}
             onChange={(event) => {
               const percent = percentFrom(event.target.value, 10, 99)
               if (percent !== undefined) saveRouting({ criticalThreshold: percent })
             }}
           />
-          <span className={controls.hint}>{t('prefs.routingCriticalThresholdHint')}</span>
-        </label>
-        <div className={layout.field}>
-          <span className={controls.label}>{t('prefs.routingAllowOpusOnDeep')}</span>
-          <button
-            type="button"
-            role="switch"
-            className={styles.switch}
-            aria-checked={routing.allowOpusOnDeep}
-            aria-label={t('prefs.routingAllowOpusOnDeep')}
-            onClick={() => saveRouting({ allowOpusOnDeep: !routing.allowOpusOnDeep })}
+          <span className={rows.unit}>%</span>
+        </SettingRow>
+        <SettingRow
+          label={t('prefs.routingAllowOpusOnDeep')}
+          hint={t('prefs.routingAllowOpusOnDeepHint')}
+        >
+          <Switch
+            checked={routing.allowOpusOnDeep}
+            label={t('prefs.routingAllowOpusOnDeep')}
+            onChange={(allowOpusOnDeep) => saveRouting({ allowOpusOnDeep })}
           />
-          <span className={controls.hint}>{t('prefs.routingAllowOpusOnDeepHint')}</span>
-        </div>
-        <div className={layout.field}>
-          <span className={controls.label}>{t('prefs.routingOnBothCritical')}</span>
+        </SettingRow>
+        <SettingRow label={t('prefs.routingOnBothCritical')}>
           <Dropdown
+            rootClassName={rows.select}
             value={routing.onBothCritical}
             ariaLabel={t('prefs.routingOnBothCritical')}
-            options={(['ask', 'run-cheapest', 'block'] as RoutingSettings['onBothCritical'][]).map(
-              (value) => ({ value, label: t(BOTH_CRITICAL_LABEL[value]) }),
-            )}
-            onChange={(value) =>
-              saveRouting({ onBothCritical: value as RoutingSettings['onBothCritical'] })
-            }
+            options={BOTH_CRITICAL.map((value) => ({
+              value,
+              label: t(BOTH_CRITICAL_LABEL[value]),
+            }))}
+            onChange={(value) => {
+              const onBothCritical = BOTH_CRITICAL.find((entry) => entry === value)
+              if (onBothCritical) saveRouting({ onBothCritical })
+            }}
           />
-          <span className={controls.hint}>{t(BOTH_CRITICAL_DESC[routing.onBothCritical])}</span>
-        </div>
+        </SettingRow>
       </div>
 
       <button
@@ -274,13 +266,10 @@ export function RoutingSection() {
             return (
               <div key={rule.id} className={styles.rule}>
                 <div className={styles.ruleHeader}>
-                  <button
-                    type="button"
-                    role="switch"
-                    className={styles.switch}
-                    aria-checked={rule.enabled}
-                    aria-label={t('prefs.routingRuleEnabled', { n })}
-                    onClick={() => patchRule(rule.id, { enabled: !rule.enabled })}
+                  <Switch
+                    checked={rule.enabled}
+                    label={t('prefs.routingRuleEnabled', { n })}
+                    onChange={(enabled) => patchRule(rule.id, { enabled })}
                   />
                   <Dropdown
                     value={rule.role}
@@ -463,6 +452,6 @@ export function RoutingSection() {
           ) : null}
         </div>
       ) : null}
-    </SettingsSection>
+    </div>
   )
 }

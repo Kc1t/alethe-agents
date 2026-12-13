@@ -10,6 +10,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+
+- **Simpler Agent settings.** The Agent settings window is split into Workers, Strategy, Roles
+  and Routing tabs, and each setting is one row with a one-line hint instead of a paragraph. The
+  strategy is picked from chips above a left-to-right preview of the flow, each role is a one-line
+  summary (agent, model, effort, limits) that expands to edit, and rarely used options sit under
+  Advanced. Preferences ▸ Orchestration uses the same sections.
+
 ## [1.7.8] — 2026-12-12
 
 ### Added

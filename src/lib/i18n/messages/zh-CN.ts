@@ -780,8 +780,6 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.orchestrationSkillPreferred': '首选本地提供商',
   'prefs.orchestrationSkillProviderNone': '无',
   'prefs.orchestrationSkillProviderAuto': '自动顺序',
-  'prefs.orchestrationSkillHint':
-    'Alethe 会把这些选择导出到内置技能的本地策略文件。技能运行器直接读取该文件，无需 MCP。当前提示中的明确指令始终优先。',
   'prefs.strategyDiagramTitle': '策略架构',
   'prefs.strategyDiagramPlanner': '规划者',
   'prefs.strategyDiagramTask': '你的任务',
@@ -800,13 +798,9 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.strategyDiagramAutoNote':
     '默认策略预览。自动模式会按任务选择工作者布局；技能在运行前显示已解析的计划。',
   'prefs.strategyDiagramNote': '默认策略预览。技能在运行计划前显示已解析的提供商、模型和工作者。',
-  'prefs.orchestrationScreen': '屏幕显示',
-  'prefs.orchestrationScreenDesc': '规划器委派时工作区显示的内容。',
   'prefs.orchestrationWorkersOnScreen': '工作者上屏',
   'prefs.orchestrationWorkersOnScreenHint':
     '每个新工作者都会在其规划器旁打开为实时面板，平铺填满工作区，并在规划器释放它后关闭。',
-  'prefs.orchestrationLimits': '工作者限制',
-  'prefs.orchestrationLimitsDesc': '适用于任何规划器发起的每一次委派。',
   'prefs.orchestrationConcurrency': '同时运行的工作者',
   'prefs.orchestrationConcurrencyDecrease': '减少同时运行的工作者',
   'prefs.orchestrationConcurrencyIncrease': '增加同时运行的工作者',
@@ -849,14 +843,11 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.orchestrationRoleOnOrchestrator': '{name}（{agent}）',
   'prefs.orchestrationOrchestratorHint':
     '针对特定编排器的行优先于同名的“任意”行，因此同一个角色可以把 Claude 和 Codex 会话交给不同的工作者。',
-  'prefs.orchestrationModelsLoading': '正在读取 Codex 提供的模型…',
   'prefs.orchestrationModelsFailed': '无法列出 Codex 模型（{error}）。你仍然可以输入模型名称。',
   'prefs.orchestrationCustomModel': '使用“{value}”',
   'prefs.orchestrationCodexOnly': '仅限 Codex 工作者',
   'prefs.orchestrationRouting': '路由',
   'prefs.orchestrationRoutingDesc': '当规划器把选择权交给 Alethe 时，委派的调用以哪个角色运行。',
-  'prefs.orchestrationRoutingIntro':
-    '规划器会按类型和强度对每个委派任务进行分类；Alethe 按顺序逐条评估规则，第一条启用且匹配的规则决定角色。调用中显式指定的角色或模型始终优先。',
   'prefs.routingPresetEconomy': '经济',
   'prefs.routingPresetEconomyDesc':
     '优先使用最便宜的角色：Haiku 侦察、只读 Codex，其余交给 Codex 构建者。',
@@ -893,11 +884,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.routingAllowOpusOnDeepHint': '关闭后，深度任务将保持使用 Sonnet 级角色。',
   'prefs.routingOnBothCritical': '当所有提供商都处于临界状态',
   'prefs.routingOnBothCriticalAsk': '先询问',
-  'prefs.routingOnBothCriticalAskDesc': '在消耗超过临界值的配额之前，会先询问规划器。',
   'prefs.routingOnBothCriticalRunCheapest': '在最便宜的提供商上运行',
-  'prefs.routingOnBothCriticalRunCheapestDesc': '仍然运行，使用剩余配额最多的提供商。',
   'prefs.routingOnBothCriticalBlock': '阻止调用',
-  'prefs.routingOnBothCriticalBlockDesc': '委派调用将失败，直到某个提供商恢复配额。',
   'prefs.routingKindResearch': '研究',
   'prefs.routingKindCode': '代码',
   'prefs.routingKindReview': '审查',

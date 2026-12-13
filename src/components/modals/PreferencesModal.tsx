@@ -406,15 +406,15 @@ function OpenPreferencesModal() {
       },
       {
         category: 'orchestration',
-        target: 'orchestration-limits',
-        label: t('prefs.orchestrationLimits'),
-        description: t('prefs.orchestrationLimitsDesc'),
+        target: 'orchestration-workers',
+        label: t('prefs.orchestrationWorkers'),
+        description: t('prefs.orchestrationWorkersDesc'),
         keywords:
           'orchestration orquestração workers concurrency paralelo timeout budget orçamento',
       },
       {
         category: 'orchestration',
-        target: 'orchestration-screen',
+        target: 'orchestration-workers',
         label: t('prefs.orchestrationWorkersOnScreen'),
         description: t('prefs.orchestrationWorkersOnScreenHint'),
         keywords: 'workers on screen panes painéis tela grid tile live ao vivo 工作者 上屏 面板',
