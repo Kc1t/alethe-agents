@@ -40,6 +40,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
   highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
   (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
+- **The bundled alethe skill is now version 24.** Installing it from MCP & Skills gives the current
+  skill: Antigravity quota readings, consent before costly orchestrations, native OpenCode and
+  Copilot workers, and checks that keep workers inside their worktree.
 
 ### Fixed
 
