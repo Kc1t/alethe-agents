@@ -12,6 +12,8 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::cli_resolver::{command_builder_for_terminal, find_windows_cli_launcher};
 use crate::diagnostics::append_spawn_log;
+#[path = "pty_scrollback_sweep.rs"]
+mod scrollback_sweep;
 use crate::paths::{scrollback_dir, scrollback_path};
 use crate::process_tree;
 use crate::provider_common::now_ms;
@@ -20,6 +22,7 @@ use crate::pty_output::{self, Utf8Stream};
 pub use crate::pty_scrollback::ScrollbackBuffer;
 use crate::pty_scrollback::{flush_scrollback, push_scrollback, SCROLLBACK_RING_BYTES};
 use crate::pty_wait::block_until_child_exits;
+pub use scrollback_sweep::cleanup_orphan_scrollback;
 
 #[path = "pty_spawn_cleanup.rs"]
 mod spawn_cleanup;
@@ -1817,43 +1820,6 @@ pub fn delete_scrollback(app: &AppHandle, id: &str) -> Result<(), String> {
     }
     let _ = scrollback_dir(app);
     Ok(())
-}
-
-pub fn cleanup_orphan_scrollback(app: &AppHandle) {
-    let Ok(dir) = scrollback_dir(app) else {
-        return;
-    };
-    if !dir.is_dir() {
-        return;
-    }
-    let projects_text = match crate::paths::projects_file_path(app) {
-        Ok(path) => fs::read_to_string(&path).unwrap_or_default(),
-        Err(_) => return,
-    };
-
-    if projects_text.is_empty() {
-        return;
-    }
-    let Ok(entries) = fs::read_dir(&dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        // Left by a write interrupted before its rename; the .bin beside it is intact.
-        if path.to_string_lossy().ends_with(".bin.tmp") {
-            let _ = fs::remove_file(&path);
-            continue;
-        }
-        if path.extension().and_then(|e| e.to_str()) != Some("bin") {
-            continue;
-        }
-        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        if !projects_text.contains(stem) {
-            let _ = fs::remove_file(&path);
-        }
-    }
 }
 
 /// How long shutdown waits for terminal processes to die before giving up on them.

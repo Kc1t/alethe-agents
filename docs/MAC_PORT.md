@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(storage): keep 400 days of activity and sweep scrollback in every profile
+  - Files: `src-tauri/src/activity_stats/mod.rs`, `src-tauri/src/pty_scrollback_sweep.rs`, `src-tauri/src/paths.rs`
+  - Contract: `activity-stats.json` keeps only days within 400 of its newest day; a scrollback file is `<id>.bin` with `: / \ < > " | ? *` and control characters folded to `_`
 - `pending` · `backend` · perf(startup): check the previous session and sweep orphans off the main thread
   - Files: `src-tauri/src/crash_watch.rs`, `src-tauri/src/process_tree_exit.rs`, `src-tauri/src/lib.rs`
 - `pending` · `backend` · fix(security): load .env only in development builds

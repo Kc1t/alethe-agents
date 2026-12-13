@@ -86,7 +86,24 @@ pub fn orchestrator_store_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 pub fn scrollback_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_data_dir(app)?.join("scrollback"))
+    Ok(scrollback_dir_in(&profile_data_dir(app)?))
+}
+
+/// The scrollback folder of the profile whose data lives in `profile_dir`.
+pub fn scrollback_dir_in(profile_dir: &Path) -> PathBuf {
+    profile_dir.join("scrollback")
+}
+
+/// The data folders of every profile in `index`. They sit beside the active one.
+pub fn profile_data_dirs(
+    app: &AppHandle,
+    index: &crate::profiles::ProfilesIndex,
+) -> Result<Vec<PathBuf>, String> {
+    let active = profile_data_dir(app)?;
+    let root = active
+        .parent()
+        .ok_or_else(|| "profile directory has no parent".to_string())?;
+    Ok(index.profiles.iter().map(|p| root.join(&p.id)).collect())
 }
 
 /// A PTY id is free-form (`agent-install:claude:1789565062303`), and Windows reads `name:stream` as
@@ -94,15 +111,19 @@ pub fn scrollback_dir(app: &AppHandle) -> Result<PathBuf, String> {
 /// file instead of the file itself, and nothing reports an error. Every character a path cannot
 /// carry is folded to `_`.
 fn scrollback_file_name(id: &str) -> String {
-    let safe: String = id
-        .chars()
+    format!("{}.bin", scrollback_safe_name(id))
+}
+
+/// `text` with every character a file name cannot carry folded to `_`, as scrollback file names
+/// fold their PTY id.
+pub fn scrollback_safe_name(text: &str) -> String {
+    text.chars()
         .map(|c| match c {
             ':' | '/' | '\\' | '<' | '>' | '"' | '|' | '?' | '*' => '_',
             c if (c as u32) < 0x20 => '_',
             c => c,
         })
-        .collect();
-    format!("{safe}.bin")
+        .collect()
 }
 
 pub fn scrollback_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
@@ -110,7 +131,12 @@ pub fn scrollback_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
 }
 
 pub fn projects_file_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_data_dir(app)?.join("projects.json"))
+    Ok(projects_file_in(&profile_data_dir(app)?))
+}
+
+/// The projects file of the profile whose data lives in `profile_dir`.
+pub fn projects_file_in(profile_dir: &Path) -> PathBuf {
+    profile_dir.join("projects.json")
 }
 
 pub fn activity_stats_file_path(app: &AppHandle) -> Result<PathBuf, String> {

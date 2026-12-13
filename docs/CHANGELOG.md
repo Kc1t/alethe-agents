@@ -61,6 +61,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Saved terminal output is no longer deleted at startup for terminals whose id contains a colon,
+  and terminals deleted while another profile was active now have their saved output cleaned up
+  too. Activity statistics keep the last 400 days instead of every day forever.
 - A release build no longer loads a `.env` file from the folder Alethe was started in, so its values
   no longer reach every terminal and agent. Development builds still read it.
 - Alethe's own logs no longer grow without limit: `app-events.log`, `resource.log`, `spawn.log` and

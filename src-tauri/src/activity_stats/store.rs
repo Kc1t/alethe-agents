@@ -61,6 +61,7 @@ impl CachedStats {
         if self.pending.is_empty() {
             return Ok(());
         }
+        super::prune_old_days(&mut self.stats);
         write_stats(&self.path, &self.stats)?;
         self.stamp = stamp_of(&self.path);
         self.pending.clear();

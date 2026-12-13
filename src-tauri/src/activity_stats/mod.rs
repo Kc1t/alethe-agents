@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use chrono::{Days, NaiveDate};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
@@ -247,6 +248,31 @@ fn write_stats(path: &Path, stats: &ActivityStatsFile) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|error| error.to_string())
 }
 
+/// Days of activity kept, counted back from the newest one recorded: a little over a year, so the
+/// yearly view always has a full year. Older days were kept forever and the file only grew.
+const MAX_STATS_DAYS: u64 = 400;
+
+const DAY_FORMAT: &str = "%Y-%m-%d";
+
+/// Drops days more than `MAX_STATS_DAYS` before the newest day. Counting from the newest day
+/// rather than the clock keeps a wrong system date from emptying the file.
+fn prune_old_days(stats: &mut ActivityStatsFile) {
+    let Some(newest) = stats
+        .days
+        .keys()
+        .next_back()
+        .and_then(|day| NaiveDate::parse_from_str(day, DAY_FORMAT).ok())
+    else {
+        return;
+    };
+    let Some(oldest_kept) = newest.checked_sub_days(Days::new(MAX_STATS_DAYS)) else {
+        return;
+    };
+    stats.days = stats
+        .days
+        .split_off(&oldest_kept.format(DAY_FORMAT).to_string());
+}
+
 fn apply_samples(stats: &mut ActivityStatsFile, samples: &[ActivitySample]) {
     for sample in samples {
         if sample.date.len() == 10 {
@@ -371,5 +397,27 @@ mod tests {
         assert_eq!(day.totals.agent_sum_ms, 10_000);
         assert_eq!(day.totals.parallel_ms, 5_000);
         assert_eq!(day.totals.peak_concurrent, 2);
+    }
+
+    #[test]
+    fn days_more_than_the_limit_before_the_newest_are_dropped() {
+        let mut stats = ActivityStatsFile::default();
+        for day in ["2025-01-01", "2025-11-17", "2025-11-18", "2026-12-23"] {
+            stats.days.insert(day.to_string(), DayStats::default());
+        }
+        prune_old_days(&mut stats);
+        let kept: Vec<&str> = stats.days.keys().map(String::as_str).collect();
+        // 2026-12-23 minus 400 days is 2025-11-18.
+        assert_eq!(kept, ["2025-11-18", "2026-12-23"]);
+    }
+
+    #[test]
+    fn an_unreadable_newest_day_prunes_nothing() {
+        let mut stats = ActivityStatsFile::default();
+        for day in ["2020-01-01", "9999-99-99"] {
+            stats.days.insert(day.to_string(), DayStats::default());
+        }
+        prune_old_days(&mut stats);
+        assert_eq!(stats.days.len(), 2);
     }
 }
