@@ -39,7 +39,7 @@ import {
 import { useUiStore } from '../../../stores/uiStore'
 import { EmptyState } from '../../EmptyState'
 import { MarkdownRenderer } from '../../MarkdownPane/MarkdownRenderer'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import { Modal } from '../Modal'
 import styles from './SkillsBrowser.module.css'
 
@@ -290,16 +290,12 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
           width={440}
           footer={
             <>
-              <button type="button" className={controls.btn} onClick={() => setRemoveTarget(null)}>
+              <Button type="button" onClick={() => setRemoveTarget(null)}>
                 {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnDanger}`}
-                onClick={() => void confirmRemove()}
-              >
+              </Button>
+              <Button variant="danger" type="button" onClick={() => void confirmRemove()}>
                 {t('skills.removeAction')}
-              </button>
+              </Button>
             </>
           }
         >
@@ -334,15 +330,10 @@ function InstallButton({
   const t = useT()
   if (pendingBundledAgents(skill).length === 0) return null
   return (
-    <button
-      type="button"
-      className={`${controls.btn} ${controls.btnSm}`}
-      disabled={busy}
-      onClick={onInstall}
-    >
+    <Button size="sm" type="button" disabled={busy} onClick={onInstall}>
       <Download size={11} />
       {hasBundledUpdate(skill) ? t('skills.updateAction') : t('skills.installAction')}
-    </button>
+    </Button>
   )
 }
 
@@ -371,15 +362,15 @@ function BundledSkillView({
             {t('skills.versionLabel', { version: skill.version })}
           </span>
           {skill.repository ? (
-            <button
+            <Button
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
               onClick={() => void openInBrowser(skill.repository)}
               title={skill.repository}
             >
               <ExternalLink size={11} />
               {t('skills.sourceAction')}
-            </button>
+            </Button>
           ) : null}
           <InstallButton skill={skill} busy={busy} onInstall={onInstall} />
         </div>
@@ -458,9 +449,10 @@ function SkillDetailView({
               <Lock size={10} /> {t('skills.badgeBundled')}
             </span>
           ) : group.removable.length > 0 ? (
-            <button
+            <Button
+              variant="danger-quiet"
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
               disabled={busy}
               onClick={() => onRemove(group.removable)}
             >
@@ -468,7 +460,7 @@ function SkillDetailView({
               {group.removable.length > 1
                 ? t('skills.removeAllAction', { count: group.removable.length })
                 : t('skills.removeAction')}
-            </button>
+            </Button>
           ) : null}
         </div>
         {group.description ? <p className={styles.description}>{group.description}</p> : null}
@@ -494,16 +486,17 @@ function SkillDetailView({
                 {entry.path}
               </span>
               {entry.bundled || entry.agent === SHARED_SKILL_AGENT ? null : (
-                <button
+                <Button
+                  variant="danger-quiet"
+                  size="sm"
                   type="button"
-                  className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                   disabled={busy}
                   onClick={() => onRemove([entry])}
                   title={t('skills.removeAction')}
                   aria-label={t('skills.removeAction')}
                 >
                   <Trash2 size={11} />
-                </button>
+                </Button>
               )}
             </div>
           ))}

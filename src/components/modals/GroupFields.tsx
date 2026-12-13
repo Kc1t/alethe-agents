@@ -1,5 +1,6 @@
 import { GROUP_COLORS } from '../../lib/types'
-import controls from './controls.module.css'
+import { Field, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
 import styles from './GroupFields.module.css'
 import { ImageInput } from './ImageInput'
 
@@ -42,19 +43,18 @@ export function GroupFields({
 
   return (
     <>
-      <div className={controls.field}>
-        <label className={controls.label}>{nameLabel}</label>
-        <input
-          className={controls.input}
+      <Field>
+        <FieldLabel>{nameLabel}</FieldLabel>
+        <Input
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
           onKeyDown={(event) => event.key === 'Enter' && onSubmit()}
           placeholder={namePlaceholder}
         />
-      </div>
+      </Field>
 
-      <div className={controls.field}>
-        <label className={controls.label}>{colorLabel}</label>
+      <Field>
+        <FieldLabel>{colorLabel}</FieldLabel>
         <div className={styles.swatches}>
           {GROUP_COLORS.map((candidate) => (
             <button
@@ -72,7 +72,7 @@ export function GroupFields({
             />
           ))}
         </div>
-      </div>
+      </Field>
 
       <ImageInput
         label={iconLabel}

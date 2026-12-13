@@ -13,8 +13,9 @@ import {
 import { openInBrowser } from '../../lib/tauri'
 import { DEFAULT_ROUTER9_PREFERENCES, type Router9Preferences } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
-import controls from '../modals/controls.module.css'
 import { SettingsSection } from '../modals/preferences/primitives'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
 import { Router9InstallModal } from './Router9InstallModal'
 import { Router9RemoteFields } from './Router9RemoteFields'
 import styles from './Router9Settings.module.css'
@@ -223,14 +224,10 @@ export function Router9Settings() {
           <div className={styles.setup}>
             <p className={styles.setupCopy}>{t('router9.setupIntro')}</p>
             <div className={styles.row}>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnPrimary}`}
-                onClick={() => setInstallAction('install')}
-              >
+              <Button variant="primary" type="button" onClick={() => setInstallAction('install')}>
                 <Download size={13} />
                 {t('router9.installForMe')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -337,8 +334,7 @@ export function Router9Settings() {
                 <div className={styles.connectionGrid}>
                   <label className={styles.field}>
                     <span>{t('router9.apiKey')}</span>
-                    <input
-                      className={controls.input}
+                    <Input
                       type="password"
                       value={config.apiKey}
                       placeholder="9r_..."
@@ -348,8 +344,7 @@ export function Router9Settings() {
                   </label>
                   <label className={styles.field}>
                     <span>{t('router9.port')}</span>
-                    <input
-                      className={controls.input}
+                    <Input
                       type="number"
                       value={config.port}
                       onChange={(event) =>

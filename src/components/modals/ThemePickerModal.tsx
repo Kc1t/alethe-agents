@@ -5,6 +5,8 @@ import { themeDescription, themeLabel, useThemeOptions } from '../../lib/themes'
 import type { VisualStyle } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { Button } from '../ui/Button'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
 import controls from './controls.module.css'
 import { Modal } from './Modal'
 import prefs from './PreferencesModal.module.css'
@@ -42,12 +44,10 @@ export function ThemePickerModal() {
       width={620}
       footer={
         <>
-          <span className={controls.hint} style={{ marginRight: 'auto' }}>
-            {t('walkthrough.appearanceFooter')}
-          </span>
-          <button type="button" className={`${controls.btn} ${controls.btnPrimary}`} onClick={done}>
+          <FieldHint style={{ marginRight: 'auto' }}>{t('walkthrough.appearanceFooter')}</FieldHint>
+          <Button variant="primary" type="button" onClick={done}>
             {t('walkthrough.done')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -76,8 +76,8 @@ export function ThemePickerModal() {
         })}
       </div>
 
-      <div className={controls.field} style={{ marginTop: 16 }}>
-        <label className={controls.label}>{t('prefs.visualStyle')}</label>
+      <Field style={{ marginTop: 16 }}>
+        <FieldLabel>{t('prefs.visualStyle')}</FieldLabel>
         <div className={prefs.visualStyleGrid}>
           {VISUAL_STYLES.map((style) => {
             const active = (visualStyle ?? 'normal') === style
@@ -118,10 +118,10 @@ export function ThemePickerModal() {
             )
           })}
         </div>
-      </div>
+      </Field>
 
-      <div className={controls.field} style={{ marginTop: 16 }}>
-        <label className={controls.label}>{t('prefs.terminalTheme')}</label>
+      <Field style={{ marginTop: 16 }}>
+        <FieldLabel>{t('prefs.terminalTheme')}</FieldLabel>
         <div className={controls.pillRow}>
           <button
             type="button"
@@ -141,7 +141,7 @@ export function ThemePickerModal() {
             </button>
           ))}
         </div>
-      </div>
+      </Field>
     </Modal>
   )
 }

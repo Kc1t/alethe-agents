@@ -56,11 +56,24 @@ Tabs, Badge, Spinner, EmptyState, Modal, Dropdown, Collapse, Avatar, and the lik
 
 - One folder per component: `ui/Button/index.tsx`, `ui/Button/Button.module.css`,
   `ui/Button/Button.test.tsx`. Import from the folder (`components/ui/Button`).
-- Props are typed; variants and sizes are literal unions (`variant: 'primary' | 'ghost'`). Native
+- Props are typed; variants and sizes are literal unions (`variant: 'secondary' | 'primary' | 'danger'`). Native
   props are forwarded (`...rest`), so a `Button` takes everything a `<button>` takes.
 - No store access, no IPC, no feature logic. Visible text arrives through props (already passed
   through `t()` by the caller).
 - Styles use tokens from `styles/` only; no hardcoded colors.
+
+What the kit has today:
+
+| Need | Use |
+| --- | --- |
+| Text button | `Button` with `variant` `secondary` (default), `primary`, `danger`, `danger-quiet` or `link`, and `size` `md` or `sm` |
+| Icon-only button | `IconButton` with `size` `md` (bordered, 36px) or `sm` (quiet, 26px), plus an `aria-label` |
+| Form row | `Field` (or `Field as="label"`), `FieldLabel`, `FieldHint` |
+| Text input | `Input`, `Textarea`; `inputClassName` for a control that renders its own element, such as `Dropdown` |
+| Menu select | `Dropdown` |
+
+To tweak one use, pass `className`; the kit's stylesheet loads first, so a class of the same
+weight in the feature's own stylesheet wins.
 
 **Reuse first.** Before writing a button, input, select, toggle, tab strip, badge, spinner, empty
 state, or modal shell, use the `ui/` component. When the kit lacks a variant, add the variant to

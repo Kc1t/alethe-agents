@@ -22,7 +22,11 @@ import type {
 } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { ClaudeIcon, CodexIcon } from '../../icons/AgentIcons'
+import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
+import { FieldHint, FieldLabel } from '../../ui/Field'
+import { IconButton } from '../../ui/IconButton'
+import { Input } from '../../ui/Input'
 import controls from '../controls.module.css'
 import rows from './orchestration/Orchestration.module.css'
 import { SettingRow, Switch } from './orchestration/rowControls'
@@ -193,8 +197,8 @@ export function RoutingSection() {
           label={t('prefs.routingCriticalThreshold')}
           hint={t('prefs.routingCriticalThresholdHint')}
         >
-          <input
-            className={`${controls.input} ${rows.number}`}
+          <Input
+            className={rows.number}
             type="number"
             min={10}
             max={99}
@@ -247,7 +251,7 @@ export function RoutingSection() {
 
       {advancedOpen ? (
         <div className={styles.rules}>
-          <p className={controls.hint}>{t('prefs.routingRulesHint')}</p>
+          <FieldHint as="p">{t('prefs.routingRulesHint')}</FieldHint>
           {routing.rules.map((rule, index) => {
             const n = index + 1
             const roleMissing = !roleNames.includes(rule.role)
@@ -278,32 +282,32 @@ export function RoutingSection() {
                     onChange={(value) => patchRule(rule.id, { role: value })}
                   />
                   <span className={styles.ruleHeaderSpacer} />
-                  <button
+                  <IconButton
+                    size="sm"
                     type="button"
-                    className={controls.iconBtnSm}
                     aria-label={t('prefs.routingRuleMoveUp', { n })}
                     disabled={index === 0}
                     onClick={() => moveRule(index, -1)}
                   >
                     <ArrowUp size={13} />
-                  </button>
-                  <button
+                  </IconButton>
+                  <IconButton
+                    size="sm"
                     type="button"
-                    className={controls.iconBtnSm}
                     aria-label={t('prefs.routingRuleMoveDown', { n })}
                     disabled={index === routing.rules.length - 1}
                     onClick={() => moveRule(index, 1)}
                   >
                     <ArrowDown size={13} />
-                  </button>
-                  <button
+                  </IconButton>
+                  <IconButton
+                    size="sm"
                     type="button"
-                    className={controls.iconBtnSm}
                     aria-label={t('prefs.routingRuleRemove', { n })}
                     onClick={() => saveRules(routing.rules.filter((other) => other.id !== rule.id))}
                   >
                     <Trash2 size={13} />
-                  </button>
+                  </IconButton>
                 </div>
                 {roleMissing ? (
                   <p className={styles.warning}>
@@ -312,7 +316,7 @@ export function RoutingSection() {
                 ) : null}
 
                 <div className={styles.ruleGroup}>
-                  <span className={controls.label}>{t('prefs.routingRuleKinds')}</span>
+                  <FieldLabel as="span">{t('prefs.routingRuleKinds')}</FieldLabel>
                   <div className={styles.chipRow}>
                     {ROUTING_KINDS.map((kind) => (
                       <button
@@ -331,7 +335,7 @@ export function RoutingSection() {
                 </div>
 
                 <div className={styles.ruleGroup}>
-                  <span className={controls.label}>{t('prefs.routingRuleEfforts')}</span>
+                  <FieldLabel as="span">{t('prefs.routingRuleEfforts')}</FieldLabel>
                   <div className={styles.chipRow}>
                     {ROUTING_EFFORT_CLASSES.map((effort) => (
                       <button
@@ -349,11 +353,11 @@ export function RoutingSection() {
                       </button>
                     ))}
                   </div>
-                  <span className={controls.hint}>{t('prefs.routingMatchAny')}</span>
+                  <FieldHint>{t('prefs.routingMatchAny')}</FieldHint>
                 </div>
 
                 <div className={styles.ruleGroup}>
-                  <span className={controls.label}>{t('prefs.routingRuleGates')}</span>
+                  <FieldLabel as="span">{t('prefs.routingRuleGates')}</FieldLabel>
                   {rule.gates.map((gate, gateIndex) => (
                     <div key={gateIndex} className={styles.gate}>
                       <Dropdown
@@ -389,8 +393,7 @@ export function RoutingSection() {
                           })
                         }
                       />
-                      <input
-                        className={controls.input}
+                      <Input
                         type="number"
                         min={1}
                         max={99}
@@ -407,9 +410,9 @@ export function RoutingSection() {
                           })
                         }}
                       />
-                      <button
+                      <IconButton
+                        size="sm"
                         type="button"
-                        className={controls.iconBtnSm}
                         aria-label={t('prefs.routingRuleGateRemove')}
                         onClick={() =>
                           patchRule(rule.id, {
@@ -418,12 +421,12 @@ export function RoutingSection() {
                         }
                       >
                         <Trash2 size={13} />
-                      </button>
+                      </IconButton>
                     </div>
                   ))}
-                  <button
+                  <Button
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm}`}
                     onClick={() =>
                       patchRule(rule.id, {
                         gates: [...rule.gates, { agent: 'claude', window: 'short', below: 50 }],
@@ -432,23 +435,23 @@ export function RoutingSection() {
                   >
                     <Plus size={13} />
                     {t('prefs.routingRuleGateAdd')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )
           })}
-          <button
+          <Button
+            size="sm"
             type="button"
-            className={`${controls.btn} ${controls.btnSm}`}
             disabled={roleNames.length === 0}
             title={roleNames.length === 0 ? t('prefs.routingRulesNeedRole') : undefined}
             onClick={addRule}
           >
             <Plus size={14} />
             {t('prefs.routingRuleAdd')}
-          </button>
+          </Button>
           {roleNames.length === 0 ? (
-            <p className={controls.hint}>{t('prefs.routingRulesNeedRole')}</p>
+            <FieldHint as="p">{t('prefs.routingRulesNeedRole')}</FieldHint>
           ) : null}
         </div>
       ) : null}

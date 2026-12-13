@@ -9,7 +9,8 @@ import {
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { Router9Settings } from '../../Router9/Router9Settings'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
+import { Input } from '../../ui/Input'
 import { UsageAccessStep } from '../onboarding/UsageAccessStep'
 import preferencesModalStyles from '../PreferencesModal.module.css'
 import { ContributedSettings } from './ContributedSettings'
@@ -64,23 +65,23 @@ function TerminalCommandSection() {
         ) : (
           <>
             <div className={styles.cliActions}>
-              <button
+              <Button
+                variant="primary"
                 type="button"
-                className={`${controls.btn} ${controls.btnPrimary}`}
                 disabled={busy || !status}
                 onClick={() => void run(cliShimInstall)}
               >
                 {status?.installed ? t('prefs.cliReinstall') : t('prefs.cliInstall')}
-              </button>
+              </Button>
               {status?.installed ? (
-                <button
+                <Button
+                  variant="danger"
                   type="button"
-                  className={`${controls.btn} ${controls.btnDanger}`}
                   disabled={busy}
                   onClick={() => void run(cliShimUninstall)}
                 >
                   {t('prefs.cliUninstall')}
-                </button>
+                </Button>
               ) : null}
             </div>
 
@@ -134,8 +135,7 @@ export function IntegrationsPage() {
         <div className={preferencesModalStyles.integrationFields}>
           <label>
             <span>{t('prefs.spotifyClientId')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={spotifyClientId}
               onChange={(event) => setPreferences({ spotifyClientId: event.target.value })}
               spellCheck={false}
@@ -143,8 +143,7 @@ export function IntegrationsPage() {
           </label>
           <label>
             <span>{t('prefs.spotifyClientSecret')}</span>
-            <input
-              className={controls.input}
+            <Input
               type="password"
               value={spotifyClientSecret}
               onChange={(event) => setPreferences({ spotifyClientSecret: event.target.value })}

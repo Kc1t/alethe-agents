@@ -8,6 +8,8 @@ import {
   pluginIds,
 } from '../../../../lib/orchestrationSettings'
 import { useProjectsStore } from '../../../../stores/projectsStore'
+import { IconButton } from '../../../ui/IconButton'
+import { Input, Textarea } from '../../../ui/Input'
 import controls from '../../controls.module.css'
 import orchestrationStyles from './Orchestration.module.css'
 import { Disclosure, SettingRow, Switch } from './rowControls'
@@ -41,33 +43,31 @@ export function WorkersSettings() {
           hint={t('prefs.orchestrationConcurrencyHint')}
         >
           <div className={styles.stepper}>
-            <button
+            <IconButton
               type="button"
-              className={controls.iconBtn}
               onClick={() => save({ maxConcurrent: concurrency - 1 })}
               disabled={concurrency <= MAX_CONCURRENT_LIMITS.min}
               aria-label={t('prefs.orchestrationConcurrencyDecrease')}
             >
               <Minus size={14} />
-            </button>
+            </IconButton>
             <strong className={controls.stepperValue}>{concurrency}</strong>
-            <button
+            <IconButton
               type="button"
-              className={controls.iconBtn}
               onClick={() => save({ maxConcurrent: concurrency + 1 })}
               disabled={concurrency >= MAX_CONCURRENT_LIMITS.max}
               aria-label={t('prefs.orchestrationConcurrencyIncrease')}
             >
               <Plus size={14} />
-            </button>
+            </IconButton>
           </div>
         </SettingRow>
         <SettingRow
           label={t('prefs.orchestrationDefaultTimeout')}
           hint={t('prefs.orchestrationTimeoutHint')}
         >
-          <input
-            className={`${controls.input} ${orchestrationStyles.number}`}
+          <Input
+            className={orchestrationStyles.number}
             type="number"
             min={0}
             max={MAX_TIMEOUT_SECONDS}
@@ -90,8 +90,8 @@ export function WorkersSettings() {
             label={t('prefs.orchestrationWorkerPlugins')}
             hint={t('prefs.orchestrationWorkerPluginsHint')}
           >
-            <textarea
-              className={`${controls.input} ${styles.textarea}`}
+            <Textarea
+              className={styles.textarea}
               aria-label={t('prefs.orchestrationWorkerPlugins')}
               rows={3}
               spellCheck={false}

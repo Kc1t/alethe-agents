@@ -27,7 +27,7 @@ import {
 import { useProjectsStore } from '../../stores/projectsStore'
 import type { MemorySample } from '../../stores/uiStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import styles from './MemoryAnalyticsModal.module.css'
 import { Modal } from './Modal'
 
@@ -347,24 +347,25 @@ function LeftoverProcesses({ open }: { open: boolean }) {
           <p>{t('mod.leftoversSubtitle', { count: leftovers.length, total: formatMb(totalMb) })}</p>
         </div>
         <div className={styles.leftoverActions}>
-          <button
+          <Button
+            size="sm"
             type="button"
-            className={`${controls.btn} ${controls.btnSm}`}
             onClick={refresh}
             aria-label={t('mod.leftoversRefresh')}
             title={t('mod.leftoversRefresh')}
           >
             <RefreshCw size={12} />
-          </button>
+          </Button>
           {leftovers.length > 1 ? (
-            <button
+            <Button
+              variant="danger-quiet"
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
               onClick={() => void end(leftovers)}
               disabled={busy.size > 0}
             >
               {t('mod.leftoversKillAll')}
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
@@ -395,15 +396,16 @@ function LeftoverProcesses({ open }: { open: boolean }) {
               </span>
               <span>{leftover.processCount} proc.</span>
               <strong>{formatMb(leftover.memoryMb)}</strong>
-              <button
+              <Button
+                variant="danger-quiet"
+                size="sm"
                 type="button"
-                className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                 onClick={() => void end([leftover])}
                 disabled={busy.has(leftover.pid)}
               >
                 <X size={12} />
                 {t('mod.leftoversKill')}
-              </button>
+              </Button>
             </div>
           ))
         )}
@@ -460,15 +462,10 @@ export function MemoryAnalyticsModal() {
       title={t('mod.memoryAnalyticsTitle')}
       width={760}
       footer={
-        <button
-          type="button"
-          className={controls.btn}
-          onClick={clearMemoryHistory}
-          disabled={history.length === 0}
-        >
+        <Button type="button" onClick={clearMemoryHistory} disabled={history.length === 0}>
           <Trash2 size={14} />
           {t('mod.clearHistory')}
-        </button>
+        </Button>
       }
     >
       <div className={styles.layout}>
@@ -495,14 +492,10 @@ export function MemoryAnalyticsModal() {
               <AlertTriangle size={16} />
             </div>
             <div className={styles.crashActions}>
-              <button
-                type="button"
-                className={controls.btn}
-                onClick={() => void openLogsFolder().catch(() => {})}
-              >
+              <Button type="button" onClick={() => void openLogsFolder().catch(() => {})}>
                 <FolderOpen size={14} />
                 {t('mod.openLogs')}
-              </button>
+              </Button>
             </div>
           </section>
         ) : null}

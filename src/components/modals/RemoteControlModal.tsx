@@ -13,7 +13,7 @@ import {
 } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 import styles from './RemoteControlModal.module.css'
 import { RemoteControlSettingsFields } from './RemoteControlSettingsFields'
@@ -81,29 +81,29 @@ export function RemoteControlModal() {
       footer={
         <>
           {enabled ? (
-            <button
+            <Button
+              variant="danger"
               type="button"
-              className={`${controls.btn} ${controls.btnDanger}`}
               onClick={() => requestRemoteControlPreference(false, preferences, setPreferences, t)}
               disabled={busy}
             >
               <WifiOff size={14} />
               {t('remote.disable')}
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
               onClick={() => requestRemoteControlPreference(true, preferences, setPreferences, t)}
               disabled={busy}
             >
               <Wifi size={14} />
               {t('remote.enable')}
-            </button>
+            </Button>
           )}
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('common.close')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -150,14 +150,14 @@ export function RemoteControlModal() {
               ) : (
                 <section className={styles.qrCard}>
                   <span className={styles.scanHint}>{t('remote.pairingClosedHint')}</span>
-                  <button
+                  <Button
+                    variant="primary"
                     type="button"
-                    className={`${controls.btn} ${controls.btnPrimary}`}
                     onClick={() => void run(openRemoteControlPairing)}
                     disabled={busy}
                   >
                     {t('remote.pairingOpenAction')}
-                  </button>
+                  </Button>
                 </section>
               )}
 
@@ -173,14 +173,9 @@ export function RemoteControlModal() {
                       : t('remote.devicePlural')}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className={controls.btn}
-                  onClick={() => void run(remoteControlRevoke)}
-                  disabled={busy}
-                >
+                <Button type="button" onClick={() => void run(remoteControlRevoke)} disabled={busy}>
                   {t('remote.revoke')}
-                </button>
+                </Button>
               </section>
             </div>
           </div>
@@ -199,16 +194,16 @@ export function RemoteControlModal() {
         )}
       </p>
 
-      <button
+      <Button
         type="button"
-        className={`${controls.btn} ${styles.advancedLink}`}
+        className={styles.advancedLink}
         onClick={() => {
           closeModal()
           openModal('preferences', { category: 'remoteControl' })
         }}
       >
         {t('remote.openSettings')}
-      </button>
+      </Button>
     </Modal>
   )
 }

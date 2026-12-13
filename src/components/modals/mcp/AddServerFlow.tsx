@@ -16,6 +16,8 @@ import {
 import type { McpAgent, McpCapability, McpScope } from '../../../lib/types'
 import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../../lib/types'
 import { useUiStore } from '../../../stores/uiStore'
+import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
 import controls from '../controls.module.css'
 import { Modal } from '../Modal'
 import styles from './AddServerFlow.module.css'
@@ -304,19 +306,19 @@ export function AddServerFlow({
       width={620}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={onClose} disabled={busy}>
+          <Button type="button" onClick={onClose} disabled={busy}>
             {t('common.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             disabled={!canSubmit}
             onClick={() => void submit()}
           >
             {selectable.length > 0
               ? t('mcp.addActionCount', { count: selectable.length })
               : t('mcp.addAction')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -479,9 +481,9 @@ export function AddServerFlow({
                         />
                         {t('mcp.fieldPassthrough')}
                       </label>
-                      <button
+                      <IconButton
+                        size="sm"
                         type="button"
-                        className={controls.iconBtnSm}
                         onClick={() =>
                           setRows((current) =>
                             current.length === 1
@@ -492,7 +494,7 @@ export function AddServerFlow({
                         aria-label={t('common.remove')}
                       >
                         <X size={12} />
-                      </button>
+                      </IconButton>
                     </div>
                     {missingRequired.includes(row.key.trim()) ? (
                       <span className={styles.fieldError} role="alert">
@@ -508,14 +510,14 @@ export function AddServerFlow({
                       {key}: {t('mcp.requiredValue')}
                     </span>
                   ))}
-                <button
+                <Button
+                  variant="link"
                   type="button"
-                  className={controls.btnLink}
                   onClick={() => setRows((current) => [...current, { ...EMPTY_ROW }])}
                 >
                   <Plus size={12} />
                   {t('mcp.addEnvRow')}
-                </button>
+                </Button>
               </div>
             </div>
 

@@ -4,7 +4,7 @@ import { useT } from '../../lib/i18n'
 import type { CodexUsage } from '../../lib/tauri'
 import { consumeCodexResetCredit } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 import styles from './ResetCreditModal.module.css'
 
@@ -54,25 +54,20 @@ export function ResetCreditModal() {
                   {t('widget.resetCreditExpires', { date: formatExpiry(credit.expires_at_ms) })}
                 </small>
               </div>
-              <button
+              <Button
+                variant="primary"
                 type="button"
-                className={`${controls.btn} ${controls.btnPrimary}`}
                 onClick={() => void consume(credit.id)}
                 disabled={busy}
               >
                 {busy ? t('widget.resetCreditWorking') : t('widget.useResetCredit')}
-              </button>
+              </Button>
             </div>
           ))
         ) : (
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
-            onClick={() => void consume()}
-            disabled={busy}
-          >
+          <Button variant="primary" type="button" onClick={() => void consume()} disabled={busy}>
             {busy ? t('widget.resetCreditWorking') : t('widget.useResetCredit')}
-          </button>
+          </Button>
         )}
       </div>
     </Modal>

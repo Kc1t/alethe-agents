@@ -18,7 +18,7 @@ import type { MergePhase } from '../../stores/mergeStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import { deriveCardStatus, type GateResult } from '../ProjectSidebar/mergeCardStatus'
 import type { PendingMergeCard } from '../ProjectSidebar/SidebarMergePanel'
-import controls from './controls.module.css'
+import { IconButton } from '../ui/IconButton'
 import styles from './MergeCenterModal.module.css'
 import { Modal } from './Modal'
 
@@ -155,27 +155,25 @@ export function MergeCenterModal({
       width={480}
       footer={
         <div className={styles.footerRow}>
-          <button
+          <IconButton
             type="button"
-            className={controls.iconBtn}
             onClick={goPrev}
             disabled={total <= 1}
             aria-label={t('merge.centerPrev')}
           >
             <ChevronLeft size={14} />
-          </button>
+          </IconButton>
           <span className={styles.pagerLabel}>
             {t('merge.centerPagerLabel', { index: index + 1, total })}
           </span>
-          <button
+          <IconButton
             type="button"
-            className={controls.iconBtn}
             onClick={goNext}
             disabled={total <= 1}
             aria-label={t('merge.centerNext')}
           >
             <ChevronRight size={14} />
-          </button>
+          </IconButton>
         </div>
       }
     >

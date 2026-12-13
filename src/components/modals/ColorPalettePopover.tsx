@@ -2,7 +2,8 @@ import { Pipette, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { useT } from '../../lib/i18n'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 
 export type ColorPalettePopoverProps = {
   open: boolean
@@ -111,14 +112,9 @@ export function ColorPalettePopover({
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>
             {t('crud.colorPaletteTitle')}
           </span>
-          <button
-            type="button"
-            className={controls.iconBtn}
-            onClick={onClose}
-            aria-label={t('crud.cancel')}
-          >
+          <IconButton type="button" onClick={onClose} aria-label={t('crud.cancel')}>
             <X size={14} />
-          </button>
+          </IconButton>
         </div>
 
         <div
@@ -183,9 +179,8 @@ export function ColorPalettePopover({
         >
           <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{t('crud.customColor')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
+            <Button
               type="button"
-              className={controls.btn}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -197,7 +192,7 @@ export function ColorPalettePopover({
             >
               <Pipette size={14} />
               <span>{t('crud.pickColor')}</span>
-            </button>
+            </Button>
             <input
               ref={colorInputRef}
               type="color"

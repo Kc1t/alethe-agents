@@ -14,7 +14,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
 import { AgentIcon } from '../icons/AgentIcons'
-import controls from '../modals/controls.module.css'
+import { IconButton } from '../ui/IconButton'
 import styles from './McpPanel.module.css'
 import { ScopeSwitch } from './ScopeSwitch'
 import { ServerRow } from './ServerRow'
@@ -142,9 +142,9 @@ export function McpPanel() {
             </button>
           ))}
         </div>
-        <button
+        <IconButton
+          size="sm"
           type="button"
-          className={controls.iconBtnSm}
           onClick={() =>
             showingServers
               ? void refresh()
@@ -157,7 +157,7 @@ export function McpPanel() {
           aria-label={t('mcp.refresh')}
         >
           <RefreshCw size={13} className={loading ? styles.spinning : undefined} />
-        </button>
+        </IconButton>
       </div>
 
       <div className={styles.search}>

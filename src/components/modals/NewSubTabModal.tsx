@@ -14,6 +14,9 @@ import { type AgentRuntimeProfile, type AgentType, isShellAgentType } from '../.
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
+import { Button } from '../ui/Button'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
 import picker from './agentPicker.module.css'
 import controls from './controls.module.css'
 import { Modal } from './Modal'
@@ -96,22 +99,17 @@ export function NewSubTabModal() {
       title={t('term.newSubTabTitle')}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('term.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
-            onClick={submit}
-            disabled={!context?.terminalId}
-          >
+          </Button>
+          <Button variant="primary" type="button" onClick={submit} disabled={!context?.terminalId}>
             {t('term.add')}
-          </button>
+          </Button>
         </>
       }
     >
-      <div className={controls.field}>
-        <label className={controls.label}>{t('term.type')}</label>
+      <Field>
+        <FieldLabel>{t('term.type')}</FieldLabel>
         <div className={picker.list}>
           {visibleAgents.map((a) => {
             const active = type === a.type
@@ -172,10 +170,10 @@ export function NewSubTabModal() {
             )
           })}
         </div>
-      </div>
+      </Field>
       {!isShellAgentType(type) ? (
-        <div className={controls.field}>
-          <label className={controls.label}>{t('term.runtimeProfile')}</label>
+        <Field>
+          <FieldLabel>{t('term.runtimeProfile')}</FieldLabel>
           <div className={controls.pillRow}>
             {(['full', 'lean', 'diagnostic'] as const).map((profile) => (
               <button
@@ -189,12 +187,12 @@ export function NewSubTabModal() {
               </button>
             ))}
           </div>
-          <span className={controls.hint}>
+          <FieldHint>
             {type === 'opencode'
               ? t('term.runtimeProfile.opencodeNote')
               : t(`term.runtimeProfile.${runtimeProfile}.desc`)}
-          </span>
-        </div>
+          </FieldHint>
+        </Field>
       ) : null}
       {isWindows() && type === 'shell' ? (
         <button
@@ -217,26 +215,24 @@ export function NewSubTabModal() {
           </span>
         </button>
       ) : null}
-      <div className={controls.field}>
-        <label className={controls.label}>{t('term.folderCwd')}</label>
+      <Field>
+        <FieldLabel>{t('term.folderCwd')}</FieldLabel>
         <div className={controls.cwdRow}>
-          <input
-            className={controls.input}
+          <Input
             value={cwd}
             onChange={(e) => setCwd(e.target.value)}
             placeholder={inheritedCwd || t('term.defaultPlaceholder')}
           />
-          <button
+          <Button
             type="button"
-            className={controls.btn}
             onClick={browse}
             aria-label={t('term.chooseFolder')}
             title={t('term.chooseFolder')}
           >
             <Folder size={14} />
-          </button>
+          </Button>
         </div>
-      </div>
+      </Field>
     </Modal>
   )
 }

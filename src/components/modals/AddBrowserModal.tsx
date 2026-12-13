@@ -6,9 +6,12 @@ import { useT } from '../../lib/i18n'
 import type { BrowserResourceMode } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { Button } from '../ui/Button'
 import { Dropdown } from '../ui/Dropdown'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
+import { inputClassName } from '../ui/Input/inputClassName'
 import styles from './AddBrowserModal.module.css'
-import controls from './controls.module.css'
 import { Modal } from './Modal'
 
 const BROWSER_ZOOM_OPTIONS = [0.75, 1, 1.25, 1.5]
@@ -69,17 +72,17 @@ export function AddBrowserModal() {
       width={520}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('common.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             onClick={addBrowser}
             disabled={!project || !normalizedUrl}
           >
             {t('browser.addToGrid')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -91,13 +94,10 @@ export function AddBrowserModal() {
         </div>
       </div>
 
-      <div className={controls.field}>
-        <label className={controls.label} htmlFor="add-browser-url">
-          {t('browser.url')}
-        </label>
-        <input
+      <Field>
+        <FieldLabel htmlFor="add-browser-url">{t('browser.url')}</FieldLabel>
+        <Input
           id="add-browser-url"
-          className={controls.input}
           type="url"
           value={urlInput}
           onChange={(event) => setUrlInput(event.target.value)}
@@ -110,31 +110,26 @@ export function AddBrowserModal() {
         {urlInput && !normalizedUrl ? (
           <span className={styles.error}>{t('browser.invalidUrl')}</span>
         ) : (
-          <span className={controls.hint}>{t('browser.urlHint')}</span>
+          <FieldHint>{t('browser.urlHint')}</FieldHint>
         )}
-      </div>
+      </Field>
 
-      <div className={controls.field}>
-        <label className={controls.label} htmlFor="add-browser-name">
-          {t('browser.name')}
-        </label>
-        <input
+      <Field>
+        <FieldLabel htmlFor="add-browser-name">{t('browser.name')}</FieldLabel>
+        <Input
           id="add-browser-name"
-          className={controls.input}
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder={t('browser.namePlaceholder')}
         />
-      </div>
+      </Field>
 
       <div className={styles.settingsGrid}>
-        <div className={controls.field}>
-          <label className={controls.label} htmlFor="add-browser-zoom">
-            {t('browser.zoom')}
-          </label>
+        <Field>
+          <FieldLabel htmlFor="add-browser-zoom">{t('browser.zoom')}</FieldLabel>
           <Dropdown
             id="add-browser-zoom"
-            className={controls.input}
+            className={inputClassName}
             value={String(zoom)}
             onChange={(value) => setZoom(Number(value))}
             ariaLabel={t('browser.zoom')}
@@ -143,7 +138,7 @@ export function AddBrowserModal() {
               label: `${Math.round(value * 100)}%`,
             }))}
           />
-        </div>
+        </Field>
 
         <label className={styles.toggleCard}>
           <input
@@ -158,13 +153,11 @@ export function AddBrowserModal() {
         </label>
       </div>
 
-      <div className={controls.field}>
-        <label className={controls.label} htmlFor="add-browser-resource-mode">
-          {t('browser.resourceMode')}
-        </label>
+      <Field>
+        <FieldLabel htmlFor="add-browser-resource-mode">{t('browser.resourceMode')}</FieldLabel>
         <Dropdown
           id="add-browser-resource-mode"
-          className={controls.input}
+          className={inputClassName}
           value={resourceMode}
           onChange={(value) => setResourceMode(value as BrowserResourceMode)}
           ariaLabel={t('browser.resourceMode')}
@@ -174,10 +167,8 @@ export function AddBrowserModal() {
             { value: 'keep-alive', label: t('browser.resourceModeKeepAlive') },
           ]}
         />
-        <span className={controls.hint}>
-          {t(`browser.resourceModeDescription.${resourceMode}`)}
-        </span>
-      </div>
+        <FieldHint>{t(`browser.resourceModeDescription.${resourceMode}`)}</FieldHint>
+      </Field>
 
       {project ? (
         <p className={styles.destination}>{t('browser.destination', { project: project.name })}</p>

@@ -18,6 +18,8 @@ import {
 import { SPAWN_CONCURRENCY_LIMITS, useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { AgentIcon } from '../../icons/AgentIcons'
+import { Field, FieldHint, FieldLabel } from '../../ui/Field'
+import { Input } from '../../ui/Input'
 import controls from '../controls.module.css'
 import preferencesModalStyles from '../PreferencesModal.module.css'
 import { CustomAgentsSection } from './CustomAgentsSection'
@@ -259,8 +261,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         <div className={preferencesModalStyles.integrationFields}>
           <label>
             <span>{t('prefs.terminalFontFamily')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={fontDraft}
               placeholder={DEFAULT_TERMINAL_FONT_FAMILY}
               // Committing per keystroke would reflow every mounted terminal on partial font names.
@@ -303,8 +304,8 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
             <span>{t('router9.alwaysRoute')}</span>
           </label>
         ) : null}
-        <div className={controls.field}>
-          <span className={controls.label}>{t('term.runtimeProfile')}</span>
+        <Field>
+          <FieldLabel as="span">{t('term.runtimeProfile')}</FieldLabel>
           <div className={controls.pillRow}>
             {(['full', 'lean', 'diagnostic'] as const).map((profile) => (
               <button
@@ -318,10 +319,8 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
               </button>
             ))}
           </div>
-          <span className={controls.hint}>
-            {t(`term.runtimeProfile.${defaultRuntimeProfile ?? 'lean'}.desc`)}
-          </span>
-        </div>
+          <FieldHint>{t(`term.runtimeProfile.${defaultRuntimeProfile ?? 'lean'}.desc`)}</FieldHint>
+        </Field>
       </SettingsSection>
 
       <SettingsSection

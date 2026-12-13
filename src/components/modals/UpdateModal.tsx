@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useT } from '../../lib/i18n'
 import { installPendingUpdate } from '../../lib/updater'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 import styles from './UpdateModal.module.css'
 
@@ -41,17 +41,17 @@ export function UpdateModal() {
       title={t('update.availableTitle', { version: info.version })}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal} disabled={installing}>
+          <Button type="button" onClick={closeModal} disabled={installing}>
             {t('update.later')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             onClick={() => void onInstall()}
             disabled={installing}
           >
             {installing ? t('update.installing', { percent }) : t('update.installNow')}
-          </button>
+          </Button>
         </>
       }
     >

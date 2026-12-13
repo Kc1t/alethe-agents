@@ -17,7 +17,7 @@ import {
 import { useT } from '../../../lib/i18n'
 import { aiMemoryDetect } from '../../../lib/tauri'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import styles from './AiMemoryPanel.module.css'
 
 // A 46 MB binary opening SQLite and a git wiki has not necessarily bound the port the instant
@@ -126,35 +126,33 @@ export function AiMemoryPanel() {
 
       <div className={styles.actions}>
         {offerInstall(status) ? (
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             disabled={busy !== null}
             onClick={() => void run('install', aiMemoryInstall, 'aiMemory.installError')}
           >
             {busy === 'install' ? t('aiMemory.installing') : t('aiMemory.install')}
-          </button>
+          </Button>
         ) : null}
         {status?.running && status.ours ? (
-          <button
+          <Button
             type="button"
-            className={controls.btn}
             disabled={busy !== null}
             onClick={() => void run('stop', aiMemoryStop, 'aiMemory.stopError')}
           >
             {busy === 'stop' ? t('aiMemory.stopping') : t('aiMemory.stop')}
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
-            className={controls.btn}
             disabled={busy !== null || !canStart(status)}
             onClick={() =>
               void run('start', () => aiMemoryStart(AI_MEMORY_DEFAULT_PORT), 'aiMemory.startError')
             }
           >
             {busy === 'start' ? t('aiMemory.starting') : t('aiMemory.start')}
-          </button>
+          </Button>
         )}
         <a className={styles.link} href={AI_MEMORY_REPO} target="_blank" rel="noreferrer">
           {t('aiMemory.openRepo')}

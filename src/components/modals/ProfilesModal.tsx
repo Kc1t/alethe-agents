@@ -34,7 +34,9 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ToolingManifestPanel } from '../ToolingManifestPanel'
 import { Avatar } from '../ui/Avatar'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
+import { Field, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
 import { Modal } from './Modal'
 import styles from './ProfilesModal.module.css'
 
@@ -290,8 +292,7 @@ export function ProfilesModal() {
             <p>{t('profiles.createDescription')}</p>
           </div>
           <div className={styles.createRow}>
-            <input
-              className={controls.input}
+            <Input
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
               placeholder={t('profiles.createPlaceholder')}
@@ -300,9 +301,9 @@ export function ProfilesModal() {
               }}
               disabled={busy !== null}
             />
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
               onClick={() => void create()}
               disabled={busy !== null}
             >
@@ -312,7 +313,7 @@ export function ProfilesModal() {
                 <Plus size={14} />
               )}
               {t('profiles.createButton')}
-            </button>
+            </Button>
           </div>
         </section>
 
@@ -369,8 +370,7 @@ export function ProfilesModal() {
                     </div>
                     {isEditing ? (
                       <div className={styles.renameRow}>
-                        <input
-                          className={controls.input}
+                        <Input
                           value={editingName}
                           onChange={(event) => setEditingName(event.target.value)}
                           placeholder={t('profiles.renamePlaceholder')}
@@ -380,31 +380,26 @@ export function ProfilesModal() {
                             if (event.key === 'Escape') setEditingId(null)
                           }}
                         />
-                        <button
+                        <Button
+                          variant="primary"
                           type="button"
-                          className={`${controls.btn} ${controls.btnPrimary}`}
                           onClick={() => void saveRename()}
                           disabled={isBusy}
                         >
                           <Check size={14} />
                           {t('common.save')}
-                        </button>
-                        <button
-                          type="button"
-                          className={controls.btn}
-                          onClick={() => setEditingId(null)}
-                          disabled={isBusy}
-                        >
+                        </Button>
+                        <Button type="button" onClick={() => setEditingId(null)} disabled={isBusy}>
                           <X size={14} />
                           {t('common.cancel')}
-                        </button>
+                        </Button>
                       </div>
                     ) : (
                       <div className={styles.actions}>
                         {!profile.is_active ? (
-                          <button
+                          <Button
+                            variant="primary"
                             type="button"
-                            className={`${controls.btn} ${controls.btnPrimary}`}
                             onClick={() => void switchProfile(profile)}
                             disabled={isBusy}
                           >
@@ -414,11 +409,10 @@ export function ProfilesModal() {
                               <ArrowLeftRight size={14} />
                             )}
                             {t('profiles.switchButton')}
-                          </button>
+                          </Button>
                         ) : null}
-                        <button
+                        <Button
                           type="button"
-                          className={controls.btn}
                           onClick={() => {
                             setEditingId(profile.id)
                             setEditingName(profile.name)
@@ -428,16 +422,16 @@ export function ProfilesModal() {
                         >
                           <PencilLine size={14} />
                           {t('profiles.renameButton')}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="danger"
                           type="button"
-                          className={`${controls.btn} ${controls.btnDanger}`}
                           onClick={() => startDelete(profile)}
                           disabled={isBusy || items.length <= 1}
                         >
                           <Trash2 size={14} />
                           {t('profiles.deleteButton')}
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </article>
@@ -489,9 +483,8 @@ export function ProfilesModal() {
                 <X size={15} />
               </button>
             </div>
-            <button
+            <Button
               type="button"
-              className={controls.btn}
               onClick={() => void exportPendingBackup()}
               disabled={busy !== null || backupReady}
             >
@@ -501,29 +494,23 @@ export function ProfilesModal() {
                 <Download size={14} />
               )}
               {backupReady ? t('profiles.backupDone') : t('profiles.exportBackup')}
-            </button>
-            <label className={controls.field}>
-              <span className={controls.label}>{t('profiles.confirmDeleteInput')}</span>
-              <input
-                className={controls.input}
+            </Button>
+            <Field as="label">
+              <FieldLabel as="span">{t('profiles.confirmDeleteInput')}</FieldLabel>
+              <Input
                 value={confirmName}
                 onChange={(event) => setConfirmName(event.target.value)}
                 placeholder={pendingDelete.name}
                 disabled={!backupReady || busy !== null}
               />
-            </label>
+            </Field>
             <div className={styles.deleteActions}>
-              <button
-                type="button"
-                className={controls.btn}
-                onClick={() => setPendingDelete(null)}
-                disabled={busy !== null}
-              >
+              <Button type="button" onClick={() => setPendingDelete(null)} disabled={busy !== null}>
                 {t('common.cancel')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 type="button"
-                className={`${controls.btn} ${controls.btnDanger}`}
                 onClick={() => void removeProfile()}
                 disabled={
                   !backupReady || confirmName.trim() !== pendingDelete.name || busy !== null
@@ -535,7 +522,7 @@ export function ProfilesModal() {
                   <Trash2 size={14} />
                 )}
                 {t('profiles.confirmDeleteButton')}
-              </button>
+              </Button>
             </div>
           </section>
         ) : null}

@@ -28,7 +28,7 @@ import { getProfileImageUrl, getProfileInitial } from '../../lib/profile'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { AccountPage } from './preferences/AccountPage'
 import { AiMemoryPage } from './preferences/AiMemoryPage'
 import { AppearancePage } from './preferences/AppearancePage'
@@ -828,31 +828,32 @@ function OpenPreferencesModal() {
                   {leaving.canSave ? t('playbooks.leaveBody') : t('playbooks.leaveBodyBlocked')}
                 </p>
                 <div className={styles.leaveActions}>
-                  <button
+                  <Button
+                    variant="link"
                     type="button"
-                    className={controls.btnLink}
                     disabled={leaveSaving}
                     autoFocus
                     onClick={() => setLeaving(null)}
                   >
                     {t('common.cancel')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm}`}
                     disabled={leaveSaving}
                     onClick={() => void finishLeaving(false)}
                   >
                     {t('playbooks.leaveDiscard')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm} ${controls.btnPrimary}`}
                     disabled={!leaving.canSave || leaveSaving}
                     onClick={() => void finishLeaving(true)}
                   >
                     {leaveSaving ? t('playbooks.saving') : t('playbooks.leaveSave')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

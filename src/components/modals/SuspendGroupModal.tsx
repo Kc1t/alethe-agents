@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useT } from '../../lib/i18n'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 
 export function SuspendGroupModal() {
@@ -46,16 +46,12 @@ export function SuspendGroupModal() {
       title={t('term.suspendGroupTitle')}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('term.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnDanger}`}
-            onClick={onConfirm}
-          >
+          </Button>
+          <Button variant="danger" type="button" onClick={onConfirm}>
             {t('term.suspend')}
-          </button>
+          </Button>
         </>
       }
     >

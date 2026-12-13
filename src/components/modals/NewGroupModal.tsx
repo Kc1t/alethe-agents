@@ -4,7 +4,7 @@ import { useT } from '../../lib/i18n'
 import { GROUP_COLORS } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { GroupFields } from './GroupFields'
 import { Modal } from './Modal'
 
@@ -54,17 +54,12 @@ export function NewGroupModal() {
       }
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('crud.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
-            disabled={!name.trim()}
-            onClick={submit}
-          >
+          </Button>
+          <Button variant="primary" type="button" disabled={!name.trim()} onClick={submit}>
             {t('crud.create')}
-          </button>
+          </Button>
         </>
       }
     >

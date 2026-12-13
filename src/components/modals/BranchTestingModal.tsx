@@ -14,7 +14,8 @@ import {
 import { useState } from 'react'
 
 import { type MessageKey, useT } from '../../lib/i18n'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
 import { Modal } from './Modal'
 
 export type ProcedureCategory = 'setup' | 'action' | 'verify'
@@ -103,22 +104,21 @@ export function BranchTestingModal({
       width={560}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={onClose}>
+          <Button type="button" onClick={onClose}>
             {t('merge.testModalClose')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={controls.btn}
             disabled={!hasAnyFeedback}
             onClick={() => onSendFeedback(buildFeedbackSummary())}
             title={t('merge.testSendFeedbackTooltip')}
           >
             <Send size={14} style={{ marginRight: 6 }} />
             {t('merge.testSendFeedback')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             onClick={() => {
               onStartTesting()
               onClose()
@@ -126,7 +126,7 @@ export function BranchTestingModal({
           >
             <Play size={14} style={{ marginRight: 6 }} />
             {t('merge.testModalStart')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -509,31 +509,28 @@ export function BranchTestingModal({
                           })()
                         : null}
                       <span style={{ color: 'var(--fg)', flex: 1 }}>{item.text}</span>
-                      <button
+                      <Button
                         type="button"
-                        className={controls.btn}
                         style={{ padding: '2px 8px', fontSize: 11 }}
                         onClick={() => setItemState(item.id, 'pass')}
                         title={t('merge.testItemPass')}
                         aria-pressed={state === 'pass'}
                       >
                         {t('merge.testItemPass')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className={controls.btn}
                         style={{ padding: '2px 8px', fontSize: 11 }}
                         onClick={() => setItemState(item.id, 'fail')}
                         title={t('merge.testItemFail')}
                         aria-pressed={state === 'fail'}
                       >
                         {t('merge.testItemFail')}
-                      </button>
+                      </Button>
                     </div>
                     {state === 'fail' ? (
-                      <input
+                      <Input
                         type="text"
-                        className={controls.input}
                         style={{ marginLeft: 23, fontSize: 11, padding: '4px 8px' }}
                         placeholder={t('merge.testItemNotePlaceholder')}
                         value={entry?.note ?? ''}

@@ -28,7 +28,7 @@ import type { GridCell, GridLayout, GridLayoutHistoryEntry } from '../../lib/typ
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import styles from './LayoutDesignerModal.module.css'
 
 type DesignerChild = {
@@ -250,9 +250,9 @@ function DesignerInner({ context, onClose }: { context: Context; onClose: () => 
               onDec={() => setDimensions(draft.cols, Math.max(1, draft.rows - 1))}
               onInc={() => setDimensions(draft.cols, Math.min(8, draft.rows + 1))}
             />
-            <button type="button" className={controls.btn} onClick={resetAuto}>
+            <Button type="button" onClick={resetAuto}>
               {t('mod.autoArrange')}
-            </button>
+            </Button>
             <span className={styles.hint}>{t('mod.layoutHint')}</span>
           </div>
 
@@ -355,25 +355,16 @@ function DesignerInner({ context, onClose }: { context: Context; onClose: () => 
 
           <footer className={styles.footer}>
             {clearWorkspace ? (
-              <button
-                type="button"
-                className={controls.btn}
-                onClick={clearWorkspace}
-                style={{ marginRight: 'auto' }}
-              >
+              <Button type="button" onClick={clearWorkspace} style={{ marginRight: 'auto' }}>
                 {t('mod.removeCustomLayout')}
-              </button>
+              </Button>
             ) : null}
-            <button type="button" className={controls.btn} onClick={onClose}>
+            <Button type="button" onClick={onClose}>
               {t('mod.cancel')}
-            </button>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
-              onClick={save}
-            >
+            </Button>
+            <Button variant="primary" type="button" onClick={save}>
               {t('mod.saveLayout')}
-            </button>
+            </Button>
           </footer>
         </Dialog.Content>
       </Dialog.Portal>

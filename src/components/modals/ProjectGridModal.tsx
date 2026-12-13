@@ -10,8 +10,10 @@ import {
 import type { Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { Button } from '../ui/Button'
 import { Dropdown } from '../ui/Dropdown'
-import controls from './controls.module.css'
+import { Field, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
 import { Modal } from './Modal'
 import styles from './ProjectGridModal.module.css'
 
@@ -95,37 +97,32 @@ function GridForm({ project, context }: { project: Project; context: Context }) 
       width={540}
       footer={
         <div className={styles.actions}>
-          <button type="button" className={controls.btn} disabled={busy} onClick={close}>
+          <Button type="button" disabled={busy} onClick={close}>
             {t('common.cancel')}
-          </button>
+          </Button>
           {deleting ? (
             <>
-              <button
-                type="button"
-                className={controls.btn}
-                disabled={busy}
-                onClick={() => void remove('move')}
-              >
+              <Button type="button" disabled={busy} onClick={() => void remove('move')}>
                 {t('projectGrid.keepTerminals')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 type="button"
-                className={`${controls.btn} ${controls.btnDanger}`}
                 disabled={busy}
                 onClick={() => void remove('delete')}
               >
                 {t('projectGrid.deleteTerminals')}
-              </button>
+              </Button>
             </>
           ) : (
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
               onClick={submit}
               disabled={context.action === 'move' && targets.length === 0}
             >
               {t('common.save')}
-            </button>
+            </Button>
           )}
         </div>
       }
@@ -138,20 +135,19 @@ function GridForm({ project, context }: { project: Project; context: Context }) 
           })}
         </p>
       ) : context.action === 'move' ? (
-        <div className={controls.field}>
-          <span className={controls.label}>{t('projectGrid.destination')}</span>
+        <Field>
+          <FieldLabel as="span">{t('projectGrid.destination')}</FieldLabel>
           <Dropdown
             value={target}
             onChange={setTarget}
             ariaLabel={t('projectGrid.destination')}
             options={targets.map((item) => ({ value: item.id, label: item.name }))}
           />
-        </div>
+        </Field>
       ) : (
-        <label className={controls.field}>
-          <span className={controls.label}>{t('projectGrid.name')}</span>
-          <input
-            className={controls.input}
+        <Field as="label">
+          <FieldLabel as="span">{t('projectGrid.name')}</FieldLabel>
+          <Input
             value={name}
             onChange={(event) => {
               setName(event.target.value)
@@ -164,7 +160,7 @@ function GridForm({ project, context }: { project: Project; context: Context }) 
               }
             }}
           />
-        </label>
+        </Field>
       )}
       {error && <p role="alert">{error}</p>}
     </Modal>

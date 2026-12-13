@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 
 import controls from '../../components/modals/controls.module.css'
 import { Modal } from '../../components/modals/Modal'
+import { Button } from '../../components/ui/Button'
+import { Field, FieldLabel } from '../../components/ui/Field'
+import { Input } from '../../components/ui/Input'
 import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
 import { ensureTodoTemplate } from '../../lib/tauri'
@@ -85,88 +88,77 @@ export function TodoSettingsModal() {
       width={520}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
-            onClick={() => void save()}
-            disabled={saving}
-          >
+          </Button>
+          <Button variant="primary" type="button" onClick={() => void save()} disabled={saving}>
             {t('common.save')}
-          </button>
+          </Button>
         </>
       }
     >
-      <div className={controls.field}>
-        <label className={controls.label}>{t('todo.pathLabel')}</label>
+      <Field>
+        <FieldLabel>{t('todo.pathLabel')}</FieldLabel>
         <div className={controls.cwdRow}>
-          <input
-            className={controls.input}
+          <Input
             value={path}
             onChange={(event) => setPath(event.target.value)}
             placeholder={t('todo.pathPlaceholder')}
           />
-          <button
+          <Button
             type="button"
-            className={controls.btn}
             onClick={browse}
             title={t('todo.choosePath')}
             aria-label={t('todo.choosePath')}
           >
             <Folder size={14} />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={controls.btn}
             onClick={() => setPath('')}
             title={t('todo.clearPath')}
             aria-label={t('todo.clearPath')}
           >
             <RotateCcw size={14} />
-          </button>
+          </Button>
         </div>
-      </div>
-      <div className={controls.field}>
-        <label className={controls.label}>{t('pomodoro.settingsWorkMinutes')}</label>
-        <input
+      </Field>
+      <Field>
+        <FieldLabel>{t('pomodoro.settingsWorkMinutes')}</FieldLabel>
+        <Input
           type="number"
           min={1}
           max={120}
-          className={controls.input}
           value={workMinutes}
           onChange={(event) => setWorkMinutes(Number(event.target.value))}
         />
-      </div>
-      <div className={controls.field}>
-        <label className={controls.label}>{t('pomodoro.settingsShortBreakMinutes')}</label>
-        <input
+      </Field>
+      <Field>
+        <FieldLabel>{t('pomodoro.settingsShortBreakMinutes')}</FieldLabel>
+        <Input
           type="number"
           min={1}
           max={120}
-          className={controls.input}
           value={shortBreakMinutes}
           onChange={(event) => setShortBreakMinutes(Number(event.target.value))}
         />
-      </div>
-      <div className={controls.field}>
-        <label className={controls.label}>{t('pomodoro.settingsLongBreakMinutes')}</label>
-        <input
+      </Field>
+      <Field>
+        <FieldLabel>{t('pomodoro.settingsLongBreakMinutes')}</FieldLabel>
+        <Input
           type="number"
           min={1}
           max={120}
-          className={controls.input}
           value={longBreakMinutes}
           onChange={(event) => setLongBreakMinutes(Number(event.target.value))}
         />
-      </div>
-      <div className={controls.field}>
-        <label className={controls.label}>{t('todo.defaultLabel')}</label>
-        <button type="button" className={controls.btn} onClick={resetDefault}>
+      </Field>
+      <Field>
+        <FieldLabel>{t('todo.defaultLabel')}</FieldLabel>
+        <Button type="button" onClick={resetDefault}>
           {t('todo.resetDefault')}
-        </button>
-      </div>
+        </Button>
+      </Field>
     </Modal>
   )
 }

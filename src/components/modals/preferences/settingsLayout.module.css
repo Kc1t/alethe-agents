@@ -34,7 +34,7 @@
 }
 
 .field {
-  composes: field from '../controls.module.css';
+  composes: field from '../../ui/Field/Field.module.css';
   min-width: 0;
   max-width: 100%;
   margin: 0;

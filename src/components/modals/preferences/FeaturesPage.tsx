@@ -1,7 +1,7 @@
 import { useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import { FeaturesStep } from '../onboarding/FeaturesStep'
 
 export function FeaturesPage() {
@@ -18,13 +18,13 @@ export function FeaturesPage() {
         }
       />
       {mcpEnabled ? (
-        <button
+        <Button
+          variant="link"
           type="button"
-          className={controls.btnLink}
           onClick={() => useUiStore.getState().openModal_('mcpIntro')}
         >
           {t('mcp.runSetup')}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

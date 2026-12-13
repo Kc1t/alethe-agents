@@ -5,7 +5,7 @@ import { archivedProjectGrids, gridTerminals, openProjectGrids } from '../../lib
 import type { Project, ProjectGrid } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 import styles from './ProjectGridManagerModal.module.css'
 
@@ -39,9 +39,9 @@ function Manager({ project }: { project: Project }) {
       width={460}
       footer={
         <div className={styles.footer}>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('common.close')}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -63,13 +63,9 @@ function Manager({ project }: { project: Project }) {
             >
               {grid.tabHidden ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
-              onClick={() => archive(project.id, grid.id)}
-            >
+            <Button size="sm" type="button" onClick={() => archive(project.id, grid.id)}>
               {t('projectGrid.archive')}
-            </button>
+            </Button>
           </div>
         ))}
       </section>
@@ -83,16 +79,16 @@ function Manager({ project }: { project: Project }) {
             <Archive size={13} className={styles.icon} />
             <span className={styles.name}>{grid.name}</span>
             <span className={styles.count}>{count(grid)}</span>
-            <button
+            <Button
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
               onClick={() => {
                 showGrid(project.id, grid.id)
                 useUiStore.getState().setActiveView('workspace')
               }}
             >
               {t('projectGrid.restore')}
-            </button>
+            </Button>
           </div>
         ))}
       </section>

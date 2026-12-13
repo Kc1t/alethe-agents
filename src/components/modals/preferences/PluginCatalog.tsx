@@ -19,7 +19,7 @@ import {
 import { useUiStore } from '../../../stores/uiStore'
 import { PluginDetailsModal } from '../../PluginsSidebar/PluginDetailsModal'
 import { PluginMarketFilters } from '../../PluginsSidebar/PluginMarketFilters'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import { CapabilityList } from './pluginCapabilities'
 import styles from './PluginCatalog.module.css'
 import pluginsPageStyles from './PluginsPage.module.css'
@@ -100,15 +100,10 @@ export function PluginCatalog() {
       description={t('prefs.pluginsCatalogDesc')}
     >
       <div className={styles.catalogHead}>
-        <button
-          type="button"
-          className={`${controls.btn} ${controls.btnSm}`}
-          disabled={loading}
-          onClick={() => void load(true)}
-        >
+        <Button size="sm" type="button" disabled={loading} onClick={() => void load(true)}>
           <RefreshCw size={13} />
           {t('prefs.pluginsCatalogRefresh')}
-        </button>
+        </Button>
         {stale ? (
           <span className={styles.catalogStale}>
             <CloudOff size={13} />
@@ -194,9 +189,9 @@ export function PluginCatalog() {
                   </div>
                   <div className={pluginsPageStyles.catalogActions}>
                     {plugin.package ? (
-                      <button
+                      <Button
+                        size="sm"
                         type="button"
-                        className={`${controls.btn} ${controls.btnSm}`}
                         disabled={busy || installing !== null}
                         onClick={() => void install(plugin)}
                       >
@@ -208,16 +203,12 @@ export function PluginCatalog() {
                             : alreadyInstalled
                               ? t('prefs.pluginsCatalogReinstall')
                               : t('prefs.pluginsCatalogInstall')}
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
-                        className={`${controls.btn} ${controls.btnSm}`}
-                        onClick={() => void open(plugin)}
-                      >
+                      <Button size="sm" type="button" onClick={() => void open(plugin)}>
                         <Download size={13} />
                         {t('prefs.pluginsCatalogGet')}
-                      </button>
+                      </Button>
                     )}
                     <button
                       type="button"

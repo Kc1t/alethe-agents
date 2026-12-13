@@ -10,6 +10,9 @@ import { type AgentType, type BuiltinAgentType, PROVIDER_MODELS } from '../../li
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
+import { Button } from '../ui/Button'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { Input, Textarea } from '../ui/Input'
 import controls from './controls.module.css'
 import styles from './EditProjectAgentSettings.module.css'
 import editProjectModalStyles from './EditProjectModal.module.css'
@@ -187,8 +190,8 @@ export function EditProjectAgentSettings({
         </div>
       ) : null}
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('crud.editProjectWorktreeMode')}</label>
+      <Field>
+        <FieldLabel>{t('crud.editProjectWorktreeMode')}</FieldLabel>
         <div className={styles.choiceRow}>
           <label className={styles.choice}>
             <input
@@ -211,45 +214,43 @@ export function EditProjectAgentSettings({
             {t('crud.editProjectLocalCopy')}
           </label>
         </div>
-      </div>
+      </Field>
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('crud.editProjectValidationCommands')}</label>
-        <textarea
-          className={`${controls.input} ${styles.commandInput}`}
+      <Field>
+        <FieldLabel>{t('crud.editProjectValidationCommands')}</FieldLabel>
+        <Textarea
+          className={styles.commandInput}
           placeholder={t('crud.editProjectValidationPlaceholder')}
           value={validationCommandsStr}
           onChange={(e) => onValidationCommandsChange(e.target.value)}
         />
-      </div>
+      </Field>
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('crud.editProjectHealthCheckCommand')}</label>
-        <input
+      <Field>
+        <FieldLabel>{t('crud.editProjectHealthCheckCommand')}</FieldLabel>
+        <Input
           type="text"
-          className={controls.input}
           placeholder={t('crud.editProjectHealthCheckCommandPlaceholder')}
           value={healthCheckCommand}
           onChange={(e) => onHealthCheckCommandChange(e.target.value)}
         />
-        <p className={controls.hint}>{t('crud.editProjectHealthCheckCommandHint')}</p>
-      </div>
+        <FieldHint as="p">{t('crud.editProjectHealthCheckCommandHint')}</FieldHint>
+      </Field>
 
       {healthCheckCommand.trim() ? (
-        <div className={controls.field}>
-          <label className={controls.label}>{t('crud.editProjectHealthCheckPath')}</label>
-          <input
+        <Field>
+          <FieldLabel>{t('crud.editProjectHealthCheckPath')}</FieldLabel>
+          <Input
             type="text"
-            className={controls.input}
             placeholder={t('crud.editProjectHealthCheckPathPlaceholder')}
             value={healthCheckPath}
             onChange={(e) => onHealthCheckPathChange(e.target.value)}
           />
-        </div>
+        </Field>
       ) : null}
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('merge.providerLabel')}</label>
+      <Field>
+        <FieldLabel>{t('merge.providerLabel')}</FieldLabel>
         <div className={controls.agentGrid}>
           {conflictAgents.map((agent) => {
             const active = conflictProvider === agent.type
@@ -269,12 +270,12 @@ export function EditProjectAgentSettings({
             )
           })}
         </div>
-      </div>
+      </Field>
 
-      <div className={controls.field} style={{ marginTop: 10 }}>
-        <label className={controls.label}>
+      <Field style={{ marginTop: 10 }}>
+        <FieldLabel>
           {t('merge.modelLabel', { provider: conflictProvider.toUpperCase() })}
-        </label>
+        </FieldLabel>
         <ModelSearchablePicker
           value={conflictModel}
           onChange={onConflictModelChange}
@@ -282,9 +283,9 @@ export function EditProjectAgentSettings({
           loading={loadingModels}
           providerName={conflictProvider.toUpperCase()}
         />
-      </div>
+      </Field>
 
-      <div className={`${controls.field} ${styles.toggleRow}`}>
+      <Field className={styles.toggleRow}>
         <input
           type="checkbox"
           id="autoWorktree"
@@ -294,16 +295,15 @@ export function EditProjectAgentSettings({
         <label htmlFor="autoWorktree" className={styles.toggleLabel}>
           {t('multiAgent.autoWorktree')}
         </label>
-      </div>
+      </Field>
 
       {/* Migrating ALREADY existing terminals is an explicit, separate action
           from the toggle above — the toggle only affects new agents. Migrating
           existing ones kills/suspends the PTY and restarts the agent from
           scratch on the new worktree (no conversation continuity). */}
       <div style={{ marginTop: 4, marginBottom: 4 }}>
-        <button
+        <Button
           type="button"
-          className={controls.btn}
           disabled={migratingWorktrees}
           onClick={() => {
             if (migratingWorktrees) return
@@ -317,13 +317,13 @@ export function EditProjectAgentSettings({
           {migratingWorktrees
             ? t('multiAgent.migrateExistingBusy')
             : t('multiAgent.migrateExisting')}
-        </button>
+        </Button>
         <p style={{ fontSize: 10, color: 'var(--fg-muted)', marginTop: 4 }}>
           {t('multiAgent.migrateExistingHint')}
         </p>
       </div>
 
-      <div className={`${controls.field} ${styles.toggleRow}`}>
+      <Field className={styles.toggleRow}>
         <input
           type="checkbox"
           id="graphifyEnabled"
@@ -333,10 +333,10 @@ export function EditProjectAgentSettings({
         <label htmlFor="graphifyEnabled" className={styles.toggleLabel}>
           {t('project.graphifyEnabled')}
         </label>
-      </div>
+      </Field>
 
       {gsdSyncEnabled ? (
-        <div className={`${controls.field} ${styles.toggleRow}`}>
+        <Field className={styles.toggleRow}>
           <input
             type="checkbox"
             id="gsdWatcher"
@@ -346,7 +346,7 @@ export function EditProjectAgentSettings({
           <label htmlFor="gsdWatcher" className={styles.toggleLabel}>
             {t('crud.editProjectGsdWatcher')}
           </label>
-        </div>
+        </Field>
       ) : null}
     </>
   )

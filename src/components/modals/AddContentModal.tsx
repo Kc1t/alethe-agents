@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react'
 import { useT } from '../../lib/i18n'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { Button } from '../ui/Button'
 import styles from './AddContentModal.module.css'
-import controls from './controls.module.css'
 import { Modal } from './Modal'
 
 type AddKind = 'readme' | null
@@ -70,9 +70,9 @@ export function AddContentModal() {
       width={500}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('common.cancel')}
-          </button>
+          </Button>
         </>
       }
     >

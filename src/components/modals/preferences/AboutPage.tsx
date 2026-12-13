@@ -35,7 +35,7 @@ import {
 import { openDataFolder, openInBrowser, openLogsFolder } from '../../../lib/tauri/filesystem'
 import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/updater'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import styles from '../PreferencesModal.module.css'
 import about from './AboutPage.module.css'
 import { SettingsSection } from './primitives'
@@ -49,18 +49,16 @@ const CREATOR_LINKS: { label: string; url: string; Icon: LucideIcon }[] = [
   { label: 'LinkedIn', url: 'https://www.linkedin.com/in/kaua-miguel', Icon: Linkedin },
 ]
 
-const smallButton = `${controls.btn} ${controls.btnSm}`
-
 function percentOf(downloaded: number, total: number): number {
   return total > 0 ? Math.min(100, Math.round((downloaded / total) * 100)) : 0
 }
 
 function LinkButton({ Icon, label, url }: { Icon: LucideIcon; label: string; url: string }) {
   return (
-    <button type="button" className={smallButton} onClick={() => void openInBrowser(url)}>
+    <Button size="sm" type="button" onClick={() => void openInBrowser(url)}>
       <Icon size={13} aria-hidden="true" />
       {label}
-    </button>
+    </Button>
   )
 }
 
@@ -115,14 +113,15 @@ function VersionSection({ version }: { version: string }) {
           </div>
           <span className={about.versionCardNumber}>{version ? `v${version}` : '—'}</span>
         </div>
-        <button
+        <Button
+          size="sm"
           type="button"
-          className={`${smallButton} ${styles.alignStart}`}
+          className={styles.alignStart}
           onClick={() => openModal('whatsNew')}
         >
           <ScrollText size={13} aria-hidden="true" />
           {t('prefs.aboutWhatsNew')}
-        </button>
+        </Button>
       </div>
     </SettingsSection>
   )
@@ -224,14 +223,15 @@ function UpdatesSection({ version }: { version: string }) {
               <div className={about.updateProgressBar} style={{ width: `${percent}%` }} />
             </div>
           ) : null}
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary} ${styles.alignStart}`}
+            className={styles.alignStart}
             onClick={() => void onInstall()}
             disabled={installing}
           >
             {installing ? t('update.installing', { percent }) : t('update.installNow')}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className={about.updateBlock}>
@@ -346,25 +346,25 @@ function OlderVersionsSection({ version }: { version: string }) {
                       ) : null}
                     </div>
                     {release.installable ? (
-                      <button
+                      <Button
+                        size="sm"
                         type="button"
-                        className={smallButton}
                         disabled={installing !== null}
                         onClick={() => ask(release.version)}
                       >
                         <History size={13} aria-hidden="true" />
                         {t('prefs.aboutOlderInstall')}
-                      </button>
+                      </Button>
                     ) : (
-                      <button
+                      <Button
+                        size="sm"
                         type="button"
-                        className={smallButton}
                         title={t('prefs.aboutOlderManualHint')}
                         onClick={() => void openInBrowser(releasePageUrl(release.version))}
                       >
                         <ExternalLink size={13} aria-hidden="true" />
                         {t('prefs.aboutOlderDownload')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                   {confirming === release.version ? (
@@ -390,9 +390,9 @@ function OlderVersionsSection({ version }: { version: string }) {
                         </>
                       ) : (
                         <div className={about.confirmActions}>
-                          <button
+                          <Button
+                            size="sm"
                             type="button"
-                            className={smallButton}
                             disabled={backup === 'saving'}
                             onClick={() => void onBackup()}
                           >
@@ -400,21 +400,18 @@ function OlderVersionsSection({ version }: { version: string }) {
                             {backup === 'saved'
                               ? t('prefs.aboutOlderBackupDone')
                               : t('prefs.aboutOlderBackup')}
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="primary"
+                            size="sm"
                             type="button"
-                            className={`${controls.btn} ${controls.btnSm} ${controls.btnPrimary}`}
                             onClick={() => void onInstall(release.version)}
                           >
                             {t('prefs.aboutOlderConfirmInstall', { version: release.version })}
-                          </button>
-                          <button
-                            type="button"
-                            className={controls.btnLink}
-                            onClick={() => setConfirming(null)}
-                          >
+                          </Button>
+                          <Button variant="link" type="button" onClick={() => setConfirming(null)}>
                             {t('common.cancel')}
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -424,28 +421,30 @@ function OlderVersionsSection({ version }: { version: string }) {
             </ul>
           )
         ) : (
-          <button
+          <Button
+            size="sm"
             type="button"
-            className={`${smallButton} ${styles.alignStart}`}
+            className={styles.alignStart}
             disabled={list.status === 'loading'}
             onClick={() => void load()}
           >
             <History size={13} aria-hidden="true" />
             {list.status === 'loading' ? t('prefs.aboutOlderLoading') : t('prefs.aboutOlderShow')}
-          </button>
+          </Button>
         )}
         {list.status === 'error' ? (
           <p className={about.updateError}>{t('prefs.aboutOlderError', { error: list.error })}</p>
         ) : null}
         {error ? <p className={about.updateError}>{error}</p> : null}
-        <button
+        <Button
+          variant="link"
           type="button"
-          className={`${controls.btnLink} ${styles.alignStart}`}
+          className={styles.alignStart}
           onClick={() => void openInBrowser(ALL_RELEASES_URL)}
         >
           {t('prefs.aboutOlderAll')}
           <ExternalLink size={12} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </SettingsSection>
   )
@@ -530,10 +529,10 @@ function InfoSection() {
           <div key={label} className={about.infoRow}>
             <dt>{label}</dt>
             <dd>
-              <button type="button" className={controls.btnLink} onClick={() => void run()}>
+              <Button variant="link" type="button" onClick={() => void run()}>
                 {action}
                 <Icon size={12} aria-hidden="true" />
-              </button>
+              </Button>
             </dd>
           </div>
         ))}

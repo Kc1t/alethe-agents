@@ -25,7 +25,7 @@ import { hasMessages } from '../../stores/chatStore.persistence'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ChatAgentIcon } from '../ChatView/ChatAgentIcon'
-import controls from './controls.module.css'
+import { Input } from '../ui/Input'
 import { openChatConversation, showTerminal } from './findJumpActions'
 import styles from './FindJumpModal.module.css'
 import { type JumpCandidate, rankJumpCandidates } from './findJumpRanking'
@@ -222,9 +222,8 @@ export function FindJumpModal() {
 
   return (
     <Modal open={open} onClose={closeModal} title={t('term.findTerminalTitle')} width={520}>
-      <input
+      <Input
         ref={inputRef}
-        className={controls.input}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)

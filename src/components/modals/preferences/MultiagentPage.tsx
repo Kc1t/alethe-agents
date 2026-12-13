@@ -24,8 +24,9 @@ import {
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useSchedulerStore } from '../../../stores/schedulerStore'
 import { useUiStore } from '../../../stores/uiStore'
+import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
-import controls from '../controls.module.css'
+import { Input } from '../../ui/Input'
 import styles from '../PreferencesModal.module.css'
 import multiagentStyles from './MultiagentPage.module.css'
 import { SettingsSection } from './primitives'
@@ -396,13 +397,9 @@ export function MultiagentPage() {
         {shortcuts.length === 0 ? (
           <div className={multiagentStyles.shortcutsEmpty}>
             <span className={multiagentStyles.emptyNote}>{t('prefs.shortcutsEmpty')}</span>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
-              onClick={restoreDefaults}
-            >
+            <Button size="sm" type="button" onClick={restoreDefaults}>
               {t('prefs.shortcutsRestoreDefaults')}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className={multiagentStyles.shortcutList}>
@@ -410,8 +407,7 @@ export function MultiagentPage() {
               const isBuiltin = builtins.some((entry) => entry.id === shortcut.id)
               return (
                 <div key={shortcut.id} className={multiagentStyles.shortcut}>
-                  <input
-                    className={controls.input}
+                  <Input
                     value={shortcut.name}
                     aria-label={t('prefs.shortcutName')}
                     onChange={(event) => updateShortcut(index, { name: event.target.value })}
@@ -431,9 +427,9 @@ export function MultiagentPage() {
                     onChange={(event) => updateShortcut(index, { text: event.target.value })}
                   />
                   <div className={multiagentStyles.shortcutActions}>
-                    <button
+                    <Button
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm}`}
                       disabled={!isBuiltin}
                       onClick={() => {
                         const original = builtins.find((entry) => entry.id === shortcut.id)
@@ -441,14 +437,15 @@ export function MultiagentPage() {
                       }}
                     >
                       {t('prefs.shortcutRestore')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="danger-quiet"
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                       onClick={() => saveShortcuts(shortcuts.filter((_, i) => i !== index))}
                     >
                       {t('prefs.shortcutDelete')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )
@@ -456,9 +453,9 @@ export function MultiagentPage() {
           </div>
         )}
         <p className={multiagentStyles.shortcutHint}>{t('prefs.shortcutPlaceholders')}</p>
-        <button
+        <Button
+          size="sm"
           type="button"
-          className={`${controls.btn} ${controls.btnSm}`}
           onClick={() =>
             saveShortcuts([
               ...shortcuts,
@@ -472,7 +469,7 @@ export function MultiagentPage() {
           }
         >
           {t('prefs.shortcutAdd')}
-        </button>
+        </Button>
       </SettingsSection>
 
       <SettingsSection
@@ -497,21 +494,16 @@ export function MultiagentPage() {
         ) : ruleEditorState === 'unavailable' ? (
           <div className={multiagentStyles.ruleUnavailable}>
             <span className={multiagentStyles.errorNote}>{t('prefs.ruleSetsUnavailable')}</span>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
-              onClick={() => void loadDefaultRuleSets()}
-            >
+            <Button size="sm" type="button" onClick={() => void loadDefaultRuleSets()}>
               {t('prefs.ruleSetsRetry')}
-            </button>
+            </Button>
           </div>
         ) : ruleSets.length === 0 ? (
           <p className={multiagentStyles.shortcutHint}>{t('prefs.ruleSetsEmpty')}</p>
         ) : null}
         <div className={multiagentStyles.ruleActions}>
-          <button
+          <Button
             type="button"
-            className={controls.btn}
             disabled={!canEditRuleSets}
             onClick={() =>
               saveRuleSets([
@@ -527,14 +519,10 @@ export function MultiagentPage() {
             }
           >
             {t('prefs.ruleSetAdd')}
-          </button>
-          <button
-            type="button"
-            className={controls.btn}
-            onClick={() => setPreferences({ workerRuleSets: null })}
-          >
+          </Button>
+          <Button type="button" onClick={() => setPreferences({ workerRuleSets: null })}>
             {t('prefs.ruleSetsRestoreAll')}
-          </button>
+          </Button>
         </div>
       </SettingsSection>
     </>
@@ -594,8 +582,7 @@ function RuleSetCard({
 
   return (
     <div className={multiagentStyles.ruleSet}>
-      <input
-        className={controls.input}
+      <Input
         value={draftName}
         disabled={isGeneral}
         aria-label={t('prefs.ruleSetName')}
@@ -629,9 +616,9 @@ function RuleSetCard({
           {t('prefs.ruleSetSize', { count: set.text.length })}
         </span>
         {ours ? (
-          <button
+          <Button
+            size="sm"
             type="button"
-            className={`${controls.btn} ${controls.btnSm}`}
             onClick={() => {
               // Another set may have taken our name while this one was renamed; restoring the text
               // is still right, restoring the name on top of it would not be.
@@ -644,16 +631,12 @@ function RuleSetCard({
             }}
           >
             {t('prefs.shortcutRestore')}
-          </button>
+          </Button>
         ) : null}
         {!isGeneral ? (
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
-            onClick={onDelete}
-          >
+          <Button variant="danger-quiet" size="sm" type="button" onClick={onDelete}>
             {t('prefs.shortcutDelete')}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

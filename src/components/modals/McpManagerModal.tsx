@@ -27,6 +27,7 @@ import { useMcpStore } from '../../stores/mcpStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
+import { Button } from '../ui/Button'
 import controls from './controls.module.css'
 import { AddServerFlow } from './mcp/AddServerFlow'
 import { SkillsBrowser } from './mcp/SkillsBrowser'
@@ -250,9 +251,9 @@ export function McpManagerModal() {
           <span className={styles.footerNote}>
             {scope === 'project' ? (repo ?? '') : t('mcp.scopeGlobalHint')}
           </span>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('common.close')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -358,16 +359,12 @@ export function McpManagerModal() {
           width={420}
           footer={
             <>
-              <button type="button" className={controls.btn} onClick={() => setConfirmTarget(null)}>
+              <Button type="button" onClick={() => setConfirmTarget(null)}>
                 {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnDanger}`}
-                onClick={() => void confirmRemove()}
-              >
+              </Button>
+              <Button variant="danger" type="button" onClick={() => void confirmRemove()}>
                 {t('mcp.removeAction')}
-              </button>
+              </Button>
             </>
           }
         >
@@ -441,9 +438,10 @@ function ServerDetail({
           {group.managed ? (
             <span className={styles.badge}>{t('mcp.managedByAlethe')}</span>
           ) : (
-            <button
+            <Button
+              variant="danger-quiet"
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
               disabled={pending !== null}
               onClick={() => onRemove(group.records)}
             >
@@ -451,7 +449,7 @@ function ServerDetail({
               {group.records.length > 1
                 ? t('mcp.removeAllAction', { count: group.records.length })
                 : t('mcp.removeAction')}
-            </button>
+            </Button>
           )}
         </div>
         <span className={styles.detailSummary}>{transportSummary(primary.server.transport)}</span>
@@ -470,15 +468,15 @@ function ServerDetail({
         <div className={styles.sectionTitle}>
           {t('mcp.detailAgents')}
           {group.missingAgents.length > 0 ? (
-            <button
+            <Button
+              variant="link"
               type="button"
-              className={controls.btnLink}
               disabled={pending !== null}
               onClick={() => onSync(primary.agent, group.missingAgents, group.name)}
             >
               <Copy size={11} />
               {t('mcp.copyToAll', { count: group.missingAgents.length })}
-            </button>
+            </Button>
           ) : null}
         </div>
         <div className={styles.agentCards}>
@@ -497,15 +495,15 @@ function ServerDetail({
                   </span>
                   {group.missingAgents.includes(agent) ? (
                     <span className={styles.agentActions}>
-                      <button
+                      <Button
+                        size="sm"
                         type="button"
-                        className={`${controls.btn} ${controls.btnSm}`}
                         disabled={pending !== null}
                         onClick={() => onSync(primary.agent, [agent], group.name)}
                       >
                         <Copy size={11} />
                         {t('mcp.copyHere')}
-                      </button>
+                      </Button>
                     </span>
                   ) : null}
                 </div>,
@@ -537,37 +535,38 @@ function ServerDetail({
                 </span>
                 <span className={styles.agentActions}>
                   {MCP_HEALTH_AGENTS.includes(agent) ? (
-                    <button
+                    <Button
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm}`}
                       disabled={checking !== null}
                       onClick={() => onCheck(agent)}
                       title={t('mcp.healthCheckHint')}
                     >
                       {checking === agent ? t('mcp.healthChecking') : t('mcp.healthCheck')}
-                    </button>
+                    </Button>
                   ) : null}
                   {enabledFlagFor(agent) && !record.managedByAlethe ? (
-                    <button
+                    <Button
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm}`}
                       disabled={pending !== null}
                       onClick={() => onToggle(record)}
                     >
                       {record.server.enabled ? t('mcp.disable') : t('mcp.enable')}
-                    </button>
+                    </Button>
                   ) : null}
                   {record.managedByAlethe ? null : (
-                    <button
+                    <Button
+                      variant="danger-quiet"
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                       disabled={pending !== null}
                       onClick={() => onRemove([record])}
                       title={t('mcp.removeAction')}
                       aria-label={t('mcp.removeAction')}
                     >
                       <Trash2 size={12} />
-                    </button>
+                    </Button>
                   )}
                 </span>
               </div>
@@ -634,14 +633,10 @@ function EnvTable({ record, entries, header, revealed, onReveal }: EnvTableProps
               ) : null}
             </span>
             {entry.literal && !entry.literal.empty && shown === undefined ? (
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
-                onClick={() => onReveal(record, key, header)}
-              >
+              <Button size="sm" type="button" onClick={() => onReveal(record, key, header)}>
                 <Eye size={11} />
                 {t('mcp.reveal')}
-              </button>
+              </Button>
             ) : null}
           </div>
         )

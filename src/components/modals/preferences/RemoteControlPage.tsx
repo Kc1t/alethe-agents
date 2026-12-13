@@ -14,7 +14,7 @@ import {
   type TailscaleStatus,
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import { RemoteControlSettingsFields } from '../RemoteControlSettingsFields'
 import { RemotePairingQr } from '../RemotePairingQr'
 import { SettingsSection } from './primitives'
@@ -113,9 +113,9 @@ export function RemoteControlPage() {
                 : t('remote.disabledDescription')}
             </p>
           </div>
-          <button
+          <Button
+            variant={enabled ? 'danger' : 'primary'}
             type="button"
-            className={`${controls.btn} ${enabled ? controls.btnDanger : controls.btnPrimary}`}
             onClick={() =>
               requestRemoteControlPreference(
                 !preferences.remoteEnabled,
@@ -127,7 +127,7 @@ export function RemoteControlPage() {
             disabled={busy}
           >
             {enabled ? t('remote.disable') : t('remote.enable')}
-          </button>
+          </Button>
         </div>
         <p className={styles.startupNote}>{t('remote.startupNote')}</p>
       </SettingsSection>
@@ -168,16 +168,16 @@ export function RemoteControlPage() {
                     : t('remote.pairingClosedHint')}
               </p>
             </div>
-            <button
+            <Button
+              variant={pairingOpen ? 'secondary' : 'primary'}
               type="button"
-              className={`${controls.btn} ${pairingOpen ? '' : controls.btnPrimary}`}
               onClick={() =>
                 void update(pairingOpen ? closeRemoteControlPairing : openRemoteControlPairing)
               }
               disabled={busy}
             >
               {pairingOpen ? t('remote.pairingClose') : t('remote.pairingOpenAction')}
-            </button>
+            </Button>
           </div>
           {pairingOpen && info?.qr_svg && info.pairing_url ? (
             <div className={styles.pairingCredentials}>
@@ -229,14 +229,14 @@ export function RemoteControlPage() {
                     })}
                   </span>
                 </div>
-                <button
+                <Button
+                  variant="danger"
                   type="button"
-                  className={`${controls.btn} ${controls.btnDanger}`}
                   onClick={() => void update(() => revokeRemoteControlDevice(device.id))}
                   disabled={busy}
                 >
                   {t('remote.revokeDevice')}
-                </button>
+                </Button>
               </div>
             ))
           ) : (
@@ -244,14 +244,14 @@ export function RemoteControlPage() {
           )}
         </div>
         {info?.devices.length ? (
-          <button
+          <Button
+            variant="danger"
             type="button"
-            className={`${controls.btn} ${controls.btnDanger}`}
             onClick={() => void update(remoteControlRevoke)}
             disabled={busy}
           >
             {t('remote.revokeAll')}
-          </button>
+          </Button>
         ) : null}
       </SettingsSection>
 

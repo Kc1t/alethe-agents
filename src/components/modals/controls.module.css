@@ -1,3 +1,7 @@
+/* The field, input, label, hint and button classes below are only here for
+   preferences/voice/*, which moves to components/ui after the voice rework.
+   Everything else uses components/ui (Button, IconButton, Field, Input). */
+
 .field {
   display: flex;
   flex-direction: column;
@@ -62,7 +66,7 @@ select.input {
   border-color: var(--accent);
 }
 
-.cwdInputWrap .input {
+.cwdInputWrap .cwdInput {
   min-width: 0;
   border: 0;
   background: transparent;
@@ -74,7 +78,7 @@ select.input {
   display: flex;
   gap: 6px;
 }
-.inputActionRow .input {
+.inputActionRow .actionInput {
   flex: 1;
   min-width: 0;
 }

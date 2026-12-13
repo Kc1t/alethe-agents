@@ -12,6 +12,8 @@ import {
 import type { OrchestrationRole, Theme } from '../../../../lib/types'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { Dropdown } from '../../../ui/Dropdown'
+import { IconButton } from '../../../ui/IconButton'
+import { Input } from '../../../ui/Input'
 import controls from '../../controls.module.css'
 import styles from './RoleCard.module.css'
 import { Switch } from './rowControls'
@@ -142,22 +144,21 @@ export function RoleCard({
           </span>
           <ChevronDown size={14} className={styles.chevron} />
         </button>
-        <button
+        <IconButton
+          size="sm"
           type="button"
-          className={controls.iconBtnSm}
           aria-label={t('prefs.orchestrationRemoveRole', { name: label })}
           onClick={onRemove}
         >
           <Trash2 size={14} />
-        </button>
+        </IconButton>
       </div>
 
       {open ? (
         <div className={styles.body} id={bodyId}>
           <label className={styles.field}>
             <span className={styles.fieldLabel}>{t('prefs.orchestrationRoleName')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={nameDraft ?? role.name}
               aria-label={t('prefs.orchestrationRoleNameFor', { name: label })}
               aria-invalid={nameDraft !== null}
@@ -210,8 +211,7 @@ export function RoleCard({
           </div>
           <label className={styles.field}>
             <span className={styles.fieldLabel}>{t('prefs.orchestrationBudget')}</span>
-            <input
-              className={controls.input}
+            <Input
               type="number"
               min={0}
               max={MAX_TIMEOUT_SECONDS}

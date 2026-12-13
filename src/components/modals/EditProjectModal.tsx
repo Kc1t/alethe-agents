@@ -20,7 +20,11 @@ import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore
 import { useUiStore } from '../../stores/uiStore'
 import { OfficialSkillsForProject } from '../OfficialSkills'
 import { ToolingManifestPanel } from '../ToolingManifestPanel'
+import { Button } from '../ui/Button'
 import { Dropdown } from '../ui/Dropdown'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
+import { inputClassName } from '../ui/Input/inputClassName'
 import { ColorPalettePopover } from './ColorPalettePopover'
 import controls from './controls.module.css'
 import { EditProjectAgentSettings } from './EditProjectAgentSettings'
@@ -319,17 +323,12 @@ export function EditProjectModal() {
       width={760}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('crud.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
-            disabled={!name.trim()}
-            onClick={submit}
-          >
+          </Button>
+          <Button variant="primary" type="button" disabled={!name.trim()} onClick={submit}>
             {t('crud.save')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -393,18 +392,17 @@ export function EditProjectModal() {
           ) : null}
           {activeTab === 'focus' ? (
             <div>
-              <div className={controls.field}>
-                <label className={controls.label}>{t('crud.nameLabel')}</label>
-                <input
-                  className={controls.input}
+              <Field>
+                <FieldLabel>{t('crud.nameLabel')}</FieldLabel>
+                <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
                 />
-              </div>
+              </Field>
 
-              <div className={controls.field}>
-                <label className={controls.label}>{t('crud.projectColorLabel')}</label>
+              <Field>
+                <FieldLabel>{t('crud.projectColorLabel')}</FieldLabel>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   {GROUP_COLORS.map((c) => (
                     <button
@@ -479,7 +477,7 @@ export function EditProjectModal() {
                     }}
                   />
                 </div>
-              </div>
+              </Field>
 
               <ImageInput
                 label={t('crud.iconLabel')}
@@ -587,7 +585,7 @@ export function EditProjectModal() {
                   <OfficialSkillsForProject projectPath={toolingRepo} />
                 </>
               ) : (
-                <p className={controls.hint}>{t('tooling.projectNeedsFolder')}</p>
+                <FieldHint as="p">{t('tooling.projectNeedsFolder')}</FieldHint>
               )}
             </div>
           ) : null}
@@ -738,22 +736,21 @@ export function EditProjectModal() {
 
               {/* 2.7 — gatilho manual de worktree */}
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <input
-                  className={controls.input}
+                <Input
                   style={{ flex: 1 }}
                   placeholder={t('multiAgent.newEnvPlaceholder')}
                   value={newAgentName}
                   onChange={(e) => setNewAgentName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && void handleCreateAgentEnv()}
                 />
-                <button
+                <Button
+                  variant="primary"
                   type="button"
-                  className={`${controls.btn} ${controls.btnPrimary}`}
                   disabled={!newAgentName.trim() || creatingAgent || !project.terminals[0]?.cwd}
                   onClick={() => void handleCreateAgentEnv()}
                 >
                   {creatingAgent ? t('multiAgent.creatingEnv') : t('multiAgent.createEnv')}
-                </button>
+                </Button>
               </div>
 
               {/* --- RFC-006/007/008 — Ciclo de merge seguro --- */}
@@ -780,30 +777,30 @@ export function EditProjectModal() {
               ) : (
                 <>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-                    <div className={controls.field} style={{ flex: 1 }}>
-                      <label className={controls.label}>{t('merge.sourceLabel')}</label>
+                    <Field style={{ flex: 1 }}>
+                      <FieldLabel>{t('merge.sourceLabel')}</FieldLabel>
                       <Dropdown
-                        className={controls.input}
+                        className={inputClassName}
                         value={mergeSource}
                         onChange={setMergeSource}
                         ariaLabel={t('merge.sourceLabel')}
                         options={branches.map((b) => ({ value: b, label: b }))}
                       />
-                    </div>
-                    <div className={controls.field} style={{ flex: 1 }}>
-                      <label className={controls.label}>{t('merge.targetLabel')}</label>
+                    </Field>
+                    <Field style={{ flex: 1 }}>
+                      <FieldLabel>{t('merge.targetLabel')}</FieldLabel>
                       <Dropdown
-                        className={controls.input}
+                        className={inputClassName}
                         value={mergeTarget}
                         onChange={setMergeTarget}
                         ariaLabel={t('merge.targetLabel')}
                         options={branches.map((b) => ({ value: b, label: b }))}
                       />
-                    </div>
+                    </Field>
                   </div>
 
-                  <div className={controls.field} style={{ marginTop: 8 }}>
-                    <label className={controls.label}>{t('merge.postActionLabel')}</label>
+                  <Field style={{ marginTop: 8 }}>
+                    <FieldLabel>{t('merge.postActionLabel')}</FieldLabel>
                     <div style={{ display: 'flex', gap: 16, marginTop: 4, flexWrap: 'wrap' }}>
                       <label
                         style={{
@@ -869,12 +866,11 @@ export function EditProjectModal() {
                     <div style={{ fontSize: 11, color: 'var(--status-waiting)', marginTop: 4 }}>
                       {t('merge.postActionRelocateSessionDisabledHint')}
                     </div>
-                  </div>
+                  </Field>
 
                   <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                    <button
+                    <Button
                       type="button"
-                      className={controls.btn}
                       disabled={
                         !mergeSource ||
                         !mergeTarget ||
@@ -888,10 +884,10 @@ export function EditProjectModal() {
                       }}
                     >
                       {merge.phase === 'analyzing' ? t('merge.analyzing') : t('merge.analyze')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="primary"
                       type="button"
-                      className={`${controls.btn} ${controls.btnPrimary}`}
                       disabled={
                         !mergeSource ||
                         !mergeTarget ||
@@ -908,47 +904,43 @@ export function EditProjectModal() {
                       }}
                     >
                       {t('merge.start')}
-                    </button>
+                    </Button>
                     {merge.phase === 'resolving' && (
                       <>
-                        <button
+                        <Button
                           type="button"
-                          className={controls.btn}
                           disabled={merge.isFinalizing}
                           onClick={() => void merge.finalize()}
                         >
                           {merge.isFinalizing ? t('merge.finalizing') : t('merge.finalize')}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
-                          className={controls.btn}
                           disabled={merge.isFinalizing}
                           onClick={() => void merge.abort()}
                         >
                           {t('merge.abort')}
-                        </button>
+                        </Button>
                       </>
                     )}
                     {merge.phase === 'failed' && (
                       <>
-                        <button
+                        <Button
                           type="button"
-                          className={controls.btn}
                           disabled={merge.isFinalizing}
                           onClick={() => void merge.retry()}
                         >
                           {merge.isFinalizing
                             ? t('merge.finalizing')
                             : t('merge.retry', { count: merge.retryCount })}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
-                          className={controls.btn}
                           disabled={merge.isFinalizing}
                           onClick={() => void merge.abort()}
                         >
                           {t('merge.abort')}
-                        </button>
+                        </Button>
                       </>
                     )}
                     {(merge.phase === 'finalizing_commit' ||
@@ -966,14 +958,13 @@ export function EditProjectModal() {
                       </div>
                     )}
                     {merge.phase === 'terminal_error' && (
-                      <button
+                      <Button
                         type="button"
-                        className={controls.btn}
                         disabled={merge.isFinalizing}
                         onClick={() => void merge.abort()}
                       >
                         {merge.isFinalizing ? t('merge.cleaningUp') : t('merge.forceCleanup')}
-                      </button>
+                      </Button>
                     )}
                   </div>
 

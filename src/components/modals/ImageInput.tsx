@@ -2,6 +2,9 @@ import { Upload, X } from 'lucide-react'
 import { useRef } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { IconButton } from '../ui/IconButton'
+import { Input } from '../ui/Input'
 import controls from './controls.module.css'
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -55,8 +58,8 @@ export function ImageInput({
   const initial = (projectName || 'P').trim().charAt(0).toUpperCase()
 
   return (
-    <div className={controls.field}>
-      <label className={controls.label}>{label}</label>
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
       <div className={controls.inputActionRow} style={{ alignItems: 'center' }}>
         {}
         <div
@@ -91,32 +94,30 @@ export function ImageInput({
             <span>{initial}</span>
           )}
         </div>
-        <input
-          className={controls.input}
+        <Input
+          className={controls.actionInput}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? t('image.placeholder')}
           onKeyDown={(e) => e.key === 'Enter' && onEnter?.()}
         />
-        <button
+        <IconButton
           type="button"
-          className={controls.iconBtn}
           onClick={pickImage}
           title={t('image.pickLocal')}
           aria-label={t('image.pickLocal')}
         >
           <Upload size={14} />
-        </button>
+        </IconButton>
         {value ? (
-          <button
+          <IconButton
             type="button"
-            className={controls.iconBtn}
             onClick={() => onChange('')}
             title={t('image.remove')}
             aria-label={t('image.remove')}
           >
             <X size={14} />
-          </button>
+          </IconButton>
         ) : null}
       </div>
       <input
@@ -129,7 +130,7 @@ export function ImageInput({
           e.currentTarget.value = ''
         }}
       />
-      {hint ? <span className={controls.hint}>{hint}</span> : null}
-    </div>
+      {hint ? <FieldHint>{hint}</FieldHint> : null}
+    </Field>
   )
 }

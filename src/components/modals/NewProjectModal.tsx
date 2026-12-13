@@ -9,7 +9,11 @@ import { GROUP_COLORS, type Project } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { Button } from '../ui/Button'
 import { Dropdown } from '../ui/Dropdown'
+import { Field, FieldHint, FieldLabel } from '../ui/Field'
+import { Input } from '../ui/Input'
+import { inputClassName } from '../ui/Input/inputClassName'
 import { ColorPalettePopover } from './ColorPalettePopover'
 import controls from './controls.module.css'
 import { ImageInput } from './ImageInput'
@@ -159,36 +163,35 @@ export function NewProjectModal() {
       title={t('crud.newProjectTitle')}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('crud.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             disabled={!name.trim() || (mode === 'agentSandbox' && !defaultCwd.trim())}
             onClick={() => void submit()}
           >
             {mode === 'agentSandbox'
               ? t('crud.createAgentSandboxProject')
               : t('crud.createProjectAndOpenTerminal')}
-          </button>
+          </Button>
         </>
       }
     >
-      <div className={controls.field}>
-        <label className={controls.label}>{t('crud.nameLabel')}</label>
-        <input
-          className={controls.input}
+      <Field>
+        <FieldLabel>{t('crud.nameLabel')}</FieldLabel>
+        <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           placeholder={t('crud.projectNamePlaceholder')}
         />
-      </div>
+      </Field>
 
       {AGENT_SANDBOX_ENABLED ? (
-        <div className={controls.field}>
-          <label className={controls.label}>{t('crud.projectModeLabel')}</label>
+        <Field>
+          <FieldLabel>{t('crud.projectModeLabel')}</FieldLabel>
           <div
             className={controls.modeChoices}
             role="radiogroup"
@@ -223,15 +226,15 @@ export function NewProjectModal() {
               <span className={controls.modeChoiceIndicator} aria-hidden="true" />
             </button>
           </div>
-          <span className={controls.hint}>{t('crud.projectModeSelectionHint')}</span>
-        </div>
+          <FieldHint>{t('crud.projectModeSelectionHint')}</FieldHint>
+        </Field>
       ) : null}
 
       {groups.length > 0 ? (
-        <div className={controls.field}>
-          <label className={controls.label}>{t('crud.groupLabel')}</label>
+        <Field>
+          <FieldLabel>{t('crud.groupLabel')}</FieldLabel>
           <Dropdown
-            className={controls.input}
+            className={inputClassName}
             value={groupId ?? ''}
             onChange={(value) => setGroupId(value || null)}
             ariaLabel={t('crud.groupLabel')}
@@ -240,28 +243,28 @@ export function NewProjectModal() {
               ...groups.map((g) => ({ value: g.id, label: g.name })),
             ]}
           />
-        </div>
+        </Field>
       ) : null}
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('crud.projectPathLabel')}</label>
+      <Field>
+        <FieldLabel>{t('crud.projectPathLabel')}</FieldLabel>
         <div className={controls.cwdRow}>
           <div className={controls.cwdInputWrap}>
             <Folder size={15} aria-hidden="true" />
-            <input
-              className={controls.input}
+            <Input
+              className={controls.cwdInput}
               value={defaultCwd}
               onChange={(event) => setDefaultCwd(event.target.value)}
               placeholder={t('crud.projectPathPlaceholder')}
               title={defaultCwd}
             />
           </div>
-          <button type="button" className={controls.btn} onClick={() => void browse()}>
+          <Button type="button" onClick={() => void browse()}>
             {t('term.browse')}
-          </button>
+          </Button>
           <WslPathPicker onPick={pickDistroPath} />
         </div>
-        <span className={controls.hint}>{t('crud.projectPathHint')}</span>
+        <FieldHint>{t('crud.projectPathHint')}</FieldHint>
         {wslTarget ? (
           <span className={controls.wslHint}>
             {t('crud.wslHint', { distro: wslTarget.distro })}
@@ -283,34 +286,30 @@ export function NewProjectModal() {
             }}
           >
             <span>{t('crud.detectedConfigFound', { name: detectedConfig.name })}</span>
-            <button type="button" className={controls.btn} onClick={restoreDetected}>
+            <Button type="button" onClick={restoreDetected}>
               {t('crud.detectedConfigRestore')}
-            </button>
+            </Button>
           </div>
         ) : null}
-      </div>
+      </Field>
 
       {mode === 'agentSandbox' ? null : (
-        <div className={controls.field}>
-          <label
-            className={controls.label}
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
+        <Field>
+          <FieldLabel style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <GitBranch size={12} />
             <span>{t('crud.githubUrlLabel')}</span>
-          </label>
-          <input
-            className={controls.input}
+          </FieldLabel>
+          <Input
             value={githubUrl}
             onChange={(e) => setGithubUrl(e.target.value)}
             placeholder="https://github.com/user/repository"
           />
-          <span className={controls.hint}>{t('crud.githubUrlHint')}</span>
-        </div>
+          <FieldHint>{t('crud.githubUrlHint')}</FieldHint>
+        </Field>
       )}
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('crud.colorLabel')}</label>
+      <Field>
+        <FieldLabel>{t('crud.colorLabel')}</FieldLabel>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {GROUP_COLORS.map((c) => (
             <button
@@ -368,7 +367,7 @@ export function NewProjectModal() {
             <Palette size={13} />
           </button>
         </div>
-      </div>
+      </Field>
 
       <ImageInput
         label={t('crud.iconLabel')}

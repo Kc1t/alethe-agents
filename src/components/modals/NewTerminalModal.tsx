@@ -34,6 +34,8 @@ import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsSto
 import { useUiStore } from '../../stores/uiStore'
 import { startPermissionMode } from '../ChatView/chatOptions'
 import { AgentIcon } from '../icons/AgentIcons'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
 import controls from './controls.module.css'
 import { Modal } from './Modal'
 import styles from './NewTerminalModal.module.css'
@@ -456,12 +458,13 @@ export function NewTerminalModal() {
             </button>
           )}
           <span className={styles.footerFill} />
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('term.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary} ${styles.submitButton}`}
+            className={styles.submitButton}
             onClick={guarded.submit}
             disabled={!context?.projectId || guarded.pending}
           >
@@ -471,7 +474,7 @@ export function NewTerminalModal() {
                 ? t('term.openChat')
                 : t('term.openAgent', { agent: selectedAgent.label })}
             <span className={styles.shortcut}>Ctrl+↵</span>
-          </button>
+          </Button>
         </>
       }
     >
@@ -590,8 +593,7 @@ export function NewTerminalModal() {
                     title={gridTitle}
                   />
                   {selectedGridId === NEW_GRID ? (
-                    <input
-                      className={controls.input}
+                    <Input
                       value={newGridName}
                       placeholder={t('projectGrid.name')}
                       aria-label={t('projectGrid.name')}

@@ -4,7 +4,7 @@ import { CHANGELOG_RELEASES, CURRENT_VERSION, formatReleaseDate } from '../../li
 import { intlLocale, useT } from '../../lib/i18n'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 import styles from './WhatsNewModal.module.css'
 
@@ -28,17 +28,13 @@ export function WhatsNewModal() {
       width={480}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={closeModal}>
+          <Button type="button" onClick={closeModal}>
             {t('whatsNew.close')}
-          </button>
+          </Button>
           {hasUpdate ? (
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
-              onClick={() => openModal('updateAvailable')}
-            >
+            <Button variant="primary" type="button" onClick={() => openModal('updateAvailable')}>
               {t('whatsNew.update')}
-            </button>
+            </Button>
           ) : null}
         </>
       }

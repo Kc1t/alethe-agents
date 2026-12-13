@@ -6,7 +6,7 @@ import { useT } from '../../../../lib/i18n'
 import { isOrchestrationName } from '../../../../lib/orchestrationSettings'
 import type { OrchestrationRole } from '../../../../lib/types'
 import { useProjectsStore } from '../../../../stores/projectsStore'
-import controls from '../../controls.module.css'
+import { Button } from '../../../ui/Button'
 import { RoleCard } from './RoleCard'
 import styles from './RolesSettings.module.css'
 import { useCodexModels } from './useCodexModels'
@@ -116,14 +116,10 @@ export function RolesSettings() {
           )
         })
       )}
-      <button
-        type="button"
-        className={`${controls.btn} ${controls.btnSm} ${styles.addButton}`}
-        onClick={addRole}
-      >
+      <Button size="sm" type="button" className={styles.addButton} onClick={addRole}>
         <Plus size={14} />
         {t('prefs.orchestrationAddRole')}
-      </button>
+      </Button>
     </div>
   )
 }

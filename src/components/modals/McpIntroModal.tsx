@@ -1,7 +1,7 @@
 import { useT } from '../../lib/i18n'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import controls from './controls.module.css'
+import { Button } from '../ui/Button'
 import { Modal } from './Modal'
 import { McpStep } from './onboarding/McpStep'
 
@@ -31,19 +31,19 @@ export function McpIntroModal() {
       width={640}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={dismiss}>
+          <Button type="button" onClick={dismiss}>
             {t('mcp.introLater')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             onClick={() => {
               setPreferences({ mcpOnboardingSeen: true })
               openModal('mcpManager')
             }}
           >
             {t('mcp.introOpen')}
-          </button>
+          </Button>
         </>
       }
     >

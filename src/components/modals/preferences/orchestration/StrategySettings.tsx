@@ -11,6 +11,7 @@ import type {
 } from '../../../../lib/types'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { AgentIcon } from '../../../icons/AgentIcons'
+import { Button } from '../../../ui/Button'
 import { Dropdown } from '../../../ui/Dropdown'
 import controls from '../../controls.module.css'
 import { StrategyArchitecture } from '../StrategyArchitecture'
@@ -166,14 +167,10 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
       </Disclosure>
 
       {onOpenPlaybooks ? (
-        <button
-          type="button"
-          className={`${controls.btn} ${controls.btnSm} ${styles.footerLink}`}
-          onClick={onOpenPlaybooks}
-        >
+        <Button size="sm" type="button" className={styles.footerLink} onClick={onOpenPlaybooks}>
           <Route size={14} />
           {t('prefs.strategyDiagramOpenPlaybooks')}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

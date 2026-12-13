@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import type { WorktreePendingChange } from '../../lib/tauri'
+import { Button } from '../ui/Button'
+import { Field, FieldLabel } from '../ui/Field'
+import { Textarea } from '../ui/Input'
 import styles from './ConfirmWorktreeCommitModal.module.css'
-import controls from './controls.module.css'
 import { Modal } from './Modal'
 
 export type ConfirmWorktreeCommitModalProps = {
@@ -43,16 +45,12 @@ export function ConfirmWorktreeCommitModal({
       width={520}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={onClose}>
+          <Button type="button" onClick={onClose}>
             {t('merge.testModalClose')}
-          </button>
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
-            onClick={() => onConfirm(message)}
-          >
+          </Button>
+          <Button variant="primary" type="button" onClick={() => onConfirm(message)}>
             {t('merge.commitConfirmAction')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -67,16 +65,16 @@ export function ConfirmWorktreeCommitModal({
         ))}
       </div>
 
-      <div className={controls.field}>
-        <label className={controls.label}>{t('merge.commitConfirmMessageLabel')}</label>
-        <textarea
-          className={`${controls.input} ${styles.messageInput}`}
+      <Field>
+        <FieldLabel>{t('merge.commitConfirmMessageLabel')}</FieldLabel>
+        <Textarea
+          className={styles.messageInput}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t('merge.commitConfirmMessagePlaceholder')}
           autoFocus
         />
-      </div>
+      </Field>
     </Modal>
   )
 }

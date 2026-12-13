@@ -6,6 +6,8 @@ import { adoptSharedVersion, keepOnThisMachine } from '../../lib/sync'
 import { onCloudStatusChanged } from '../../lib/sync/events'
 import { cloudSyncStatus } from '../../lib/tauri'
 import type { Project, ProjectOverrideGroup } from '../../lib/types'
+import { Button } from '../ui/Button'
+import { FieldHint } from '../ui/Field'
 import controls from './controls.module.css'
 import styles from './LocalOverrideToggle.module.css'
 
@@ -63,31 +65,27 @@ export function LocalOverrideToggle({ project, group, onAdopted }: Props) {
           {t('projectSync.keepLocal')}
         </label>
       </div>
-      <span className={controls.hint}>{t('projectSync.keepLocalHint')}</span>
+      <FieldHint>{t('projectSync.keepLocalHint')}</FieldHint>
       {leaving ? (
         <div className={styles.leave}>
           <span className={styles.leaveTitle}>{t('projectSync.leaveLocalTitle')}</span>
           <div className={styles.leaveActions}>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
-              onClick={() => void adopt()}
-            >
+            <Button size="sm" type="button" onClick={() => void adopt()}>
               {t('projectSync.useShared')}
-            </button>
-            <button
+            </Button>
+            <Button
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
               onClick={() => {
                 keepOnThisMachine(project.id, group, false)
                 setLeaving(false)
               }}
             >
               {t('projectSync.shareThis')}
-            </button>
-            <button type="button" className={controls.btnLink} onClick={() => setLeaving(false)}>
+            </Button>
+            <Button variant="link" type="button" onClick={() => setLeaving(false)}>
               {t('common.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
