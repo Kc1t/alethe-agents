@@ -43,6 +43,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **The bundled alethe skill is now version 24.** Installing it from MCP & Skills gives the current
   skill: Antigravity quota readings, consent before costly orchestrations, native OpenCode and
   Copilot workers, and checks that keep workers inside their worktree.
+- **The playbooks editor keeps what the newer skill writes.** OpenCode and Copilot are built-in
+  providers, the provider panel shows an adapter's prompt flag and denied arguments and each
+  model's cost and efforts, effort pickers offer only the efforts the chosen model accepts, and
+  saving keeps settings the editor does not show, such as the skill's `passive` block.
 
 ### Fixed
 
