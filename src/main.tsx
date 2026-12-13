@@ -2,6 +2,7 @@ import './bootstrap'
 import './styles/reset.css'
 import './styles/theme.css'
 import './styles/visual-clean.css'
+import './styles/accessibility.css'
 
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import React from 'react'

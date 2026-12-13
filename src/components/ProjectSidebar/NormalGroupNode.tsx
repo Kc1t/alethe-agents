@@ -6,6 +6,7 @@ import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDra
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
 import styles from './NormalProjectSidebar.module.css'
+import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowCount, RowLead } from './SidebarRowLead'
 
 export type NormalGroupNodeProps = {
@@ -80,6 +81,7 @@ export function NormalGroupNode({
         }`}
         data-sidebar-row
         onClick={onTagClick}
+        onKeyDown={activateOnEnterOrSpace(onToggle)}
         onDoubleClick={(e) => {
           e.stopPropagation()
           onOpenOnly()

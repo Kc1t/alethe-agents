@@ -17,6 +17,7 @@ import { DotmCircular2 } from '../ui/dotm-circular-2'
 import { ChatSessionIcon } from './ChatSessionIcon'
 import styles from './NormalProjectSidebar.module.css'
 import { useSessionsLayout } from './sessionLine'
+import { activateOnEnterOrSpace } from './sidebarRowKeys'
 
 export type NormalTerminalNodeProps = {
   project: Project
@@ -73,6 +74,7 @@ export function NormalTerminalNode({
         !selected ? styles.terminalHidden : ''
       } ${terminal.disabled ? styles.terminalDisabled : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
       onClick={() => onClick()}
+      onKeyDown={activateOnEnterOrSpace(onClick)}
       onDoubleClick={(event) => {
         event.stopPropagation()
         onDoubleClick()

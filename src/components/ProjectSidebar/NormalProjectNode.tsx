@@ -11,6 +11,7 @@ import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
 import { ProjectGrids } from './ProjectGrids'
+import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowCount, RowLead } from './SidebarRowLead'
 
 export type NormalProjectNodeProps = {
@@ -86,6 +87,7 @@ export function NormalProjectNode({
         } ${isDragging ? styles.dragSource : ''} ${dropClass}`}
         data-sidebar-row
         onClick={onActivate}
+        onKeyDown={activateOnEnterOrSpace(onActivate)}
         onContextMenu={(e) => {
           e.preventDefault()
           e.stopPropagation()

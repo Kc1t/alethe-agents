@@ -131,6 +131,7 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
   | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy the selection / paste, in a terminal (`Ctrl+Shift+C` never interrupts) |
   | `Ctrl+C` ×3 | Force-stop a terminal: the second `Ctrl+C` within 2 s shows a hint, the third kills its process |
   | `Ctrl+Shift+R` | Restart the selected terminal, from the UI or from inside the terminal |
+  | `Enter` / `Space` | On a focused sidebar row, act like a click (open the terminal or project, fold the group) |
   | `Esc` | Close the open menu, then the open modal, or leave fullscreen (not while typing in a terminal, where `Esc` goes to the program) |
 
 ## System Integration

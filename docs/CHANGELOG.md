@@ -61,6 +61,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Sidebar rows for terminals, projects and groups can be opened from the keyboard: Tab to a row and
+  press Enter or Space, the same as clicking it. Keyboard focus now shows a clear outline in the
+  theme's accent colour on buttons, rows and other controls (clicking looks the same as before).
+  With the system's reduce-motion setting on, transitions and animations finish at once; loading
+  spinners keep turning, more slowly.
 - Ctrl+1 to Ctrl+9 open the projects in the order the sidebar lists them (groups and your
   drag-and-drop order included) instead of the order they were stored in.
 - While a dialog is open, app shortcuts such as Ctrl+T and Ctrl+P no longer replace it and lose what

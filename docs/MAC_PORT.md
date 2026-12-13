@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view DOM and CSS; SwiftUI gives keyboard activation, focus rings and Reduce Motion natively) · `ui` · fix(a11y): open sidebar rows from the keyboard, show keyboard focus and honour reduced motion
+  - Files: `src/components/ProjectSidebar/sidebarRowKeys.ts`, `src/styles/accessibility.css`, `src/main.tsx`
 - `pending` · `ui` · fix(keys): number Ctrl+1..9 in sidebar order
   - Files: `src/hooks/useKeybindings.ts`, `src/lib/sidebarOrder.ts`
 - `pending` · `ui` · fix(keys): keep global shortcuts out of open dialogs and give Shift+Tab back
