@@ -43,10 +43,3 @@
 .lead:has(.toggle:focus-visible) .iconToggles {
   opacity: 0;
 }
-
-.count {
-  flex: none;
-  color: var(--fg-faint);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}

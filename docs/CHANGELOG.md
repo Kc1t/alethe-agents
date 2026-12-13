@@ -36,6 +36,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   the terminal that is working: the project row spins only for work hidden behind a collapsed
   project, grid or archived grid. A planner's worker badge keeps its count without a second
   spinner, and the planner row's loader also stays on while its workers run.
+- **No item counts in the sidebar.** Collapsed groups and projects no longer show how many items
+  they hold at the end of the row, where the row's buttons appear on hover.
 
 ### Fixed
 

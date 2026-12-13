@@ -12,7 +12,7 @@ import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectSidebar.module.css'
-import { RowCount, RowLead } from './SidebarRowLead'
+import { RowLead } from './SidebarRowLead'
 import { TerminalNode } from './TerminalNode'
 
 export type ProjectNodeProps = {
@@ -112,7 +112,6 @@ export function ProjectNode({
           <span className={styles.projectNameText}>{project.name}</span>
         </span>
         {allDisabled ? <Pause size={10} className={styles.projectPauseIcon} /> : null}
-        {!expanded && !isEmpty ? <RowCount count={visibleTerminals.length} /> : null}
         <button
           type="button"
           className={styles.projectAddTerminalButton}

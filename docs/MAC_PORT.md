@@ -562,6 +562,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/components/XTermView/terminalWebgl.ts`
 - `pending` · `ui` · fix(pty): drop the cut escape sequence at the start of a truncated scrollback replay
   - Files: `src/lib/pty/replayStart.ts`, `src/lib/tauri/pty.ts`
+- `pending` · `ui` · refactor(sidebar): drop the item count from collapsed group and project rows
+  - Files: `src/components/ProjectSidebar/SidebarRowLead.tsx`, `src/components/ProjectSidebar/GroupNode.tsx`, `src/components/ProjectSidebar/ProjectNode.tsx`
 
 ## Since 1.7.0
 

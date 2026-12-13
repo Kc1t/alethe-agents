@@ -12,7 +12,7 @@ import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
 import { ProjectGrids } from './ProjectGrids'
-import { RowCount, RowLead } from './SidebarRowLead'
+import { RowLead } from './SidebarRowLead'
 
 export type NormalProjectNodeProps = {
   project: Project
@@ -109,7 +109,6 @@ export function NormalProjectNode({
           <Network size={12} className={styles.agentProjectIcon} />
         ) : null}
         {allDisabled ? <Pause size={11} className={styles.projectPauseIcon} /> : null}
-        {project.collapsed && !isEmpty ? <RowCount count={visibleTerminals.length} /> : null}
         <button
           type="button"
           className={styles.rowHoverBtn}

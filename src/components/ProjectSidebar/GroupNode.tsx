@@ -6,7 +6,7 @@ import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDra
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
 import styles from './ProjectSidebar.module.css'
-import { RowCount, RowLead } from './SidebarRowLead'
+import { RowLead } from './SidebarRowLead'
 
 export type GroupNodeProps = {
   group: Group
@@ -91,7 +91,6 @@ export function GroupNode({
         </RowLead>
         <span className={styles.groupTagName}>{group.name}</span>
         {group.suspended && <Pause size={10} className={styles.groupSuspendedIcon} />}
-        {group.collapsed ? <RowCount count={projects.length + childGroups.length} /> : null}
         <button
           type="button"
           className={styles.groupActionButton}

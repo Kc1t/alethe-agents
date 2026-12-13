@@ -36,7 +36,3 @@ export function RowLead({
     </span>
   )
 }
-
-export function RowCount({ count }: { count: number }) {
-  return <span className={styles.count}>{count}</span>
-}
