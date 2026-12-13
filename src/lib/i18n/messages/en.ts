@@ -4711,6 +4711,8 @@ export const en = {
   'chatMode.empty.title': 'What are we working on?',
   'chatMode.empty.subtitle':
     'A chat on top of the {agent} CLI you are already signed into. No API key.',
+  'chatMode.fresh.greeting': '{greeting}, {name}.',
+  'chatMode.fresh.prompt': 'What are we orchestrating today?',
   'chatMode.placeholder': 'Ask, paste an error, or describe a change…',
   'chatMode.send': 'Send',
   'chatMode.stop': 'Stop (Esc)',

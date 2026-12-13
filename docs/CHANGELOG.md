@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- **Greeting in empty chats.** A new chat with no messages yet shows the agent's logo, a
+  time-of-day greeting with your name, and "What are we orchestrating today?" instead of a blank
+  area above the composer.
+
 ### Changed
 
 - **Chat input bar on narrow panes.** The bar under the chat input no longer drops to a second

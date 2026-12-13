@@ -48,6 +48,7 @@ import { ChatOfferCard } from './ChatOfferCard'
 import { agentName } from './chatOptions'
 import { OrchestrationStep } from './ChatOrchestration'
 import { openFile, relativePath } from './chatPaths'
+import { ChatThreadEmpty } from './ChatThreadEmpty'
 import styles from './ChatView.module.css'
 import { formatStamp, formatTokens } from './format'
 
@@ -691,6 +692,7 @@ export const ChatThread = memo(function ChatThread({
           ),
         )}
       </div>
+      <ChatThreadEmpty conv={conv} busy={live.busy} />
       {away ? (
         <button
           type="button"

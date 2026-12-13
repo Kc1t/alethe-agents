@@ -4768,6 +4768,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.empty.title': 'No que vamos trabalhar?',
   'chatMode.empty.subtitle':
     'Conversa em bolhas usando o CLI do {agent} que já está logado. Sem chave de API.',
+  'chatMode.fresh.greeting': '{greeting}, {name}.',
+  'chatMode.fresh.prompt': 'O que vamos orquestrar hoje?',
   'chatMode.placeholder': 'Pergunte, cole um erro ou descreva uma mudança…',
   'chatMode.send': 'Enviar',
   'chatMode.stop': 'Parar (Esc)',
