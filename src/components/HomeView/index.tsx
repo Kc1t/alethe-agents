@@ -29,7 +29,7 @@ import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsSto
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
 import { AgentIcon } from '../icons/AgentIcons'
-import { AsciiEffect } from '../ui/ascii-effect'
+import { AsciiEffect } from '../ui/AsciiEffect'
 import { Avatar } from '../ui/Avatar'
 import { ActivityGraph } from './ActivityGraph'
 import { computeStreak } from './activityStreak'

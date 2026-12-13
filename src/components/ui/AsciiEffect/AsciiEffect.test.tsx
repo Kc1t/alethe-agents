@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AsciiEffect } from './ascii-effect'
+import { AsciiEffect } from '.'
 
 type FrameCallback = (time: number) => void
 

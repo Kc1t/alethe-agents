@@ -34,7 +34,7 @@ import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentInstallButton } from '../AgentInstall/AgentInstallButton'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { DotmCircular2 } from '../ui/DotmCircular2'
 import {
   type DetectedTerminalLink,
   relativeTerminalPath,

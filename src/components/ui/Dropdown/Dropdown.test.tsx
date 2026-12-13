@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { Modal } from '../modals/Modal'
-import { Dropdown } from './Dropdown'
+import { Modal } from '../../modals/Modal'
+import { Dropdown } from '.'
 
 afterEach(cleanup)
 

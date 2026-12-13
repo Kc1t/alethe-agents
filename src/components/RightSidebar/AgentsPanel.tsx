@@ -52,7 +52,7 @@ import { AgentGlyph } from '../OrchestratorPane/AgentGlyph'
 import { formatElapsed } from '../OrchestratorPane/nodeFormat'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { Monogram } from '../ProjectSidebar/normalSidebarPrimitives'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { DotmCircular2 } from '../ui/DotmCircular2'
 import styles from './AgentsPanel.module.css'
 import { AgentsSettingsModal } from './AgentsSettingsModal'
 

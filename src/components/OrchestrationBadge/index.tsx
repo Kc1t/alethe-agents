@@ -2,7 +2,7 @@ import { Network } from 'lucide-react'
 
 import { openPlannerActivity, type PlannerActivity } from '../../hooks/usePlannerJobs'
 import { useT } from '../../lib/i18n'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { DotmCircular2 } from '../ui/DotmCircular2'
 import styles from './OrchestrationBadge.module.css'
 
 export function OrchestrationBadge({

@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { Dropdown } from './Dropdown'
+import { Dropdown } from '.'
 
 afterEach(cleanup)
 

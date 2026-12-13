@@ -15,7 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { DotmCircular2 } from '../../components/ui/dotm-circular-2'
+import { DotmCircular2 } from '../../components/ui/DotmCircular2'
 import {
   type GsdSyncSession,
   useGsdSyncAvailable,

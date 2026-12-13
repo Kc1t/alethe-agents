@@ -55,7 +55,7 @@ import { ContributedView } from '../ContributedView'
 import { McpPanel } from '../McpPanel'
 import { PluginsSidebar } from '../PluginsSidebar'
 import { PullRequestsSidebar } from '../PullRequestsSidebar'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { DotmCircular2 } from '../ui/DotmCircular2'
 import { AgentsPanel } from './AgentsPanel'
 import styles from './RightSidebar.module.css'
 
