@@ -834,7 +834,7 @@ pub fn ai_memory_counts(app: AppHandle, command: Option<String>) -> Result<Optio
     Ok(Some(parse_counts(&String::from_utf8_lossy(&output.stdout))))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_memory_start(
     app: AppHandle,
     state: tauri::State<'_, AiMemoryProcess>,

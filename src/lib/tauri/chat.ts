@@ -97,12 +97,23 @@ export async function chatScratchDir(id: string): Promise<string> {
   return invoke<string>('chat_scratch_dir', { id })
 }
 
+/** The saved conversation list; each conversation's messages are read with `chatMessagesLoad`. */
 export async function chatStoreLoad(): Promise<string | null> {
   return invoke<string | null>('chat_store_load')
 }
 
 export async function chatStoreSave(contents: string): Promise<void> {
   await invoke('chat_store_save', { contents })
+}
+
+/** One conversation's saved messages, as a JSON array, or null when it has none on disk. */
+export async function chatMessagesLoad(id: string): Promise<string | null> {
+  return invoke<string | null>('chat_store_load', { id })
+}
+
+/** Saves one conversation's messages, or deletes them when given null. */
+export async function chatMessagesSave(id: string, contents: string | null): Promise<void> {
+  await invoke('chat_store_save', { id, contents })
 }
 
 export function listenChatEvents(

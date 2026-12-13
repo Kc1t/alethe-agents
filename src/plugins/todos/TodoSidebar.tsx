@@ -22,6 +22,7 @@ import {
   useGsdSyncSessions,
 } from '../../hooks/useGsdSyncSessions'
 import { useT } from '../../lib/i18n'
+import { isPlainCtrlOutsideTerminal } from '../../lib/keyboard/appShortcuts'
 import { type PlanningStatus, readPlanningStatus } from '../../lib/tauri'
 import { TODO_TITLE_MAX_LENGTH } from '../../lib/todos'
 import type { Terminal, TodoItem } from '../../lib/types'
@@ -180,8 +181,7 @@ export function TodoSidebar() {
 
   useEffect(() => {
     const focusComposer = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
-      if (event.key.toLowerCase() !== 'n') return
+      if (!isPlainCtrlOutsideTerminal(event, 'n')) return
       event.preventDefault()
       setComposerExpanded(true)
       addInputRef.current?.focus()

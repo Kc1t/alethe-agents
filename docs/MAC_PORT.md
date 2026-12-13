@@ -36,14 +36,93 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `ui` · fix(chat): keep the composer bar on one line, folding labels as the pane narrows
+- `pending` · `ui` · fix(chat): keep the composer bar on one line on narrow panes
   - Files: `src/components/ChatView/ComposerBar.module.css`, `src/components/ChatView/ComposerMenu.tsx`, `src/components/ChatView/ChatComposer.tsx`
-- `pending` · `ui` · feat(chat): Full access toggle under Advanced when creating a chat from the new-terminal window
+- `pending` · `ui` · feat(chat): offer Full access when creating a chat
   - Files: `src/components/modals/NewTerminalModal.tsx`, `src/components/ChatView/chatOptions.ts`, `src/stores/chatStore.ts`
-- `pending` · `ui` · feat(chat): empty-chat greeting with the agent logo and a time-of-day message
+- `pending` · `ui` · feat(chat): greet empty chats with the agent logo and a time-of-day message
   - Files: `src/components/ChatView/ChatThreadEmpty.tsx`, `src/components/ChatView/ChatThreadEmpty.module.css`, `src/components/ChatView/ChatThread.tsx`
-- `pending` · `ui` · feat(orchestration): tabbed Agent settings with setting rows and collapsible role cards
+- `pending` · `ui` · feat(orchestration): split Agent settings into tabs with one-line rows
   - Files: `src/components/RightSidebar/AgentsSettingsModal.tsx`, `src/components/modals/preferences/orchestration/RolesSettings.tsx`, `src/components/modals/preferences/orchestration/StrategySettings.tsx`
+- `skip` (web view CSS only; nothing to port) · `ui` · fix(ui): color the folder browser and PR review dialogs with theme tokens
+  - Files: `src/components/modals/FsBrowserModal.module.css`, `src/components/PullRequestReview/PullRequestReviewModal.module.css`
+- `skip` (web view error messages; the Mac app reports its own errors) · `ui` · fix(ui): report failed saves, VS Code opens, terminal launches and new-terminal errors
+  - Files: `src/stores/projectsStore.saveNotice.ts`, `src/components/modals/useGuardedSubmit.ts`, `src/components/XTermView/launchFailure.ts`
+- `pending` · `ui` · feat(ui): keep chat drafts, sidebar tabs and the last view across restarts
+  - Files: `src/components/ChatView/chatDrafts.ts`, `src/lib/startup/uiRestore.ts`, `src/lib/startup/startView.ts`
+- `skip` (web view search UI; the Mac app has its own quick open) · `ui` · feat(search): find projects and chats in quick open and rank by match and recent use
+  - Files: `src/components/modals/FindJumpModal.tsx`, `src/components/modals/findJumpRanking.ts`, `src/components/modals/findJumpActions.ts`
+- `skip` (web view launch preparation; nothing to port) · `ui` · perf(terminals): prepare agent launches in parallel and look up each launcher once
+  - Files: `src/lib/claudeMcpConfigs.ts`, `src/lib/tauri/cliLauncher.ts`, `src/components/XTermView/repoAgentConfigs.ts`
+- `skip` (web view DOM and CSS; SwiftUI gives keyboard activation, focus rings and Reduce Motion natively) · `ui` · fix(a11y): open sidebar rows from the keyboard, show keyboard focus and honour reduced motion
+  - Files: `src/components/ProjectSidebar/sidebarRowKeys.ts`, `src/styles/accessibility.css`, `src/main.tsx`
+- `pending` · `ui` · fix(keys): number Ctrl+1..9 in sidebar order
+  - Files: `src/hooks/useKeybindings.ts`, `src/lib/sidebarOrder.ts`
+- `pending` · `ui` · fix(keys): keep global shortcuts out of open dialogs and give Shift+Tab back
+  - Files: `src/hooks/useKeybindings.ts`, `src/lib/keyboard/focusTargets.ts`
+- `pending` · `ui` · fix(terminals): force-stop a terminal only on a third Ctrl+C
+  - Files: `src/components/XTermView/ctrlCEscalation.ts`, `src/components/XTermView/terminalKeyHandler.ts`
+- `pending` · `ui` · fix(keys): leave Ctrl+B/N/T/P/W to the program in a focused terminal
+  - Files: `src/hooks/useKeybindings.ts`, `src/components/XTermView/terminalKeyHandler.ts`, `src/lib/keyboard/appShortcuts.ts`
+- `pending` · `ui` · fix(keys): keep Escape for the terminal and for open menus
+  - Files: `src/hooks/useKeybindings.ts`, `src/lib/keyboard/focusTargets.ts`
+- `pending` · `ui` · fix(keys): close the focused pane on Ctrl+W and focus its neighbour
+  - Files: `src/lib/workspace/paneFocus.ts`, `src/lib/workspace/paneActions.ts`, `src/hooks/useRefocusAfterPaneClose.ts`
+- `pending` · `ui` · fix(keys): restart the active agent with Ctrl+Shift+R instead of a bare R
+  - Files: `src/hooks/useKeybindings.ts`, `src/components/XTermView/useXtermSession.ts`
+- `pending` · `contract` · fix(chat): delete a chat's scratch folder and unused attachments
+  - Files: `src-tauri/src/chat_cleanup.rs`, `src-tauri/src/chat_store.rs`, `src/stores/chatStore.persistence.ts`
+  - Contract: `chat_store_save` with an `id` and no `contents` also removes `chat-scratch/<id>/` (unless a listed chat's `cwd` is in it) and the `chat-attachments/` files only that chat named; the frontend saves the list before it deletes; at startup, attachments older than 30 days that no chat names are removed
+- `pending` · `ui` · fix(terminals): keep the saved conversation when the agent CLI is missing
+  - Files: `src/components/XTermView/agentExit.ts`, `src-tauri/src/pty_spawn_response.rs`, `src-tauri/src/pty.rs`
+  - Contract: `spawn_pty` / `restart_pty` answer `{ id, launcherResolved }`; `launcherResolved` is false when an agent command's launcher was not found (outside WSL)
+- `pending` · `contract` · fix(storage): keep 400 days of activity and sweep scrollback in every profile
+  - Files: `src-tauri/src/activity_stats/mod.rs`, `src-tauri/src/pty_scrollback_sweep.rs`, `src-tauri/src/paths.rs`
+  - Contract: `activity-stats.json` keeps only days within 400 of its newest day; a scrollback file is `<id>.bin` with `: / \ < > " | ? *` and control characters folded to `_`
+- `pending` · `backend` · perf(startup): check the previous session and sweep orphans off the main thread
+  - Files: `src-tauri/src/crash_watch.rs`, `src-tauri/src/process_tree_exit.rs`, `src-tauri/src/lib.rs`
+- `pending` · `backend` · fix(security): load .env only in development builds
+  - Files: `src-tauri/src/child_env.rs`, `src-tauri/src/lib.rs`
+- `pending` · `backend` · fix(logs): cap the app, resource, spawn and 9router logs at 5 MB
+  - Files: `src-tauri/src/log_rotation.rs`, `src-tauri/src/logging.rs`, `src-tauri/src/crash_watch.rs`
+- `pending` · `backend` · perf(startup): read projects and restore orchestration off the main thread
+  - Files: `src-tauri/src/projects.rs`, `src-tauri/src/orchestrator.rs`, `src-tauri/src/orchestrator_setup.rs`
+  - Contract: `orchestrator_apply_settings` takes an optional `sequence` (a rising stamp); a call older than the last one applied is dropped
+- `skip` (web view React code; nothing to port) · `ui` · perf(chat): render a streaming reply's markdown about ten times a second
+  - Files: `src/components/ChatView/ChatMarkdown.tsx`, `src/hooks/useThrottledValue.ts`
+- `skip` (web view terminal code; nothing to port) · `ui` · perf(terminals): fit the terminal once the divider is released
+  - Files: `src/components/XTermView/useXtermSession.ts`
+- `pending` · `backend` · feat(window): reopen the main window where it was left
+  - Files: `src-tauri/src/desktop_window.rs`, `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`
+- `skip` (web view CSS only; nothing to port) · `ui` · perf(ui): ease colours only while the theme changes, not on every element
+  - Files: `src/styles/theme.css`, `src/lib/appearance/themeSwitch.ts`, `src/App.tsx`
+- `pending` · `backend` · perf(telemetry): keep the telemetry log open between events
+  - Files: `src-tauri/src/telemetry.rs`
+- `skip` (web view event wiring; nothing to port) · `ui` · perf(terminals): share one drop listener and one hook listener across terminals
+  - Files: `src/components/XTermView/useXtermSession.ts`, `src/lib/events/webviewDragDrop.ts`, `src/lib/events/agentHookEvents.ts`
+- `skip` (web view font format; the Mac app bundles its own font) · `ui` · perf(fonts): ship the terminal font as WOFF2
+  - Files: `src/styles/theme.css`, `src/assets/fonts/`, `src-tauri/src/remote/http.rs`
+- `skip` (Tauri window background; the Mac app draws its own window) · `ui` · fix(window): paint the window with the theme background instead of white
+  - Files: `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json`, `src/lib/bootAppearance.ts`, `src/lib/tauri/window.ts`
+- `skip` (web bundle prefetch and React view switch; nothing to port) · `ui` · perf(startup): fetch views and panes ahead while idle and open on the right view
+  - Files: `src/lib/startup/idlePrefetch.ts`, `src/lib/startup/startView.ts`, `src/hooks/usePrefetchWhenIdle.ts`, `src/App.tsx`, `src/main.tsx`
+- `skip` (web bundle splitting; nothing to port) · `ui` · perf(startup): load the heavier panes and the board window on first use
+  - Files: `src/components/WorkspaceView/corePanes.tsx`, `src/components/WorkspaceView/corePaneChunks.ts`, `src/components/WorkspaceView/corePaneViews.tsx`, `src/windowRoots.tsx`, `src/main.tsx`
+- `skip` (web view font loading; the Mac app bundles its font natively) · `ui` · perf(terminals): load the terminal font while the workspace hydrates
+  - Files: `src/main.tsx`, `src/components/XTermView/terminalFont.ts`
+- `skip` (web view CSS only; nothing to port) · `ui` · perf(orchestration): pan and zoom the board without a transform transition
+  - Files: `src/components/OrchestratorPane/OrchestratorPane.module.css`
+- `skip` (React render batching; the Mac app draws its chat natively) · `ui` · perf(chat): apply streamed tokens once per frame and redraw only the pane that changed
+  - Files: `src/stores/chatStore.streamQueue.ts`, `src/stores/chatStore.records.ts`, `src/components/ChatView/ChatPane.tsx`, `src/components/ChatView/ChatThread.tsx`
+- `pending` · `backend` · perf(chat): read a conversation's messages only when it is opened
+  - Files: `src-tauri/src/chat_store.rs`, `src-tauri/src/chat.rs`, `src-tauri/src/lib.rs`, `src/stores/chatStore.persistence.ts`, `src/stores/chatStore.ts`, `src/lib/tauri/chat.ts`, `src/components/ChatView/ChatHistoryMenu.tsx`
+  - Contract: `chats.json` is version 2, a list whose entries carry `messageCount` instead of `messages`; each conversation's messages are a JSON array in `chats/<id>.json`. `chat_store_load({ id? })` returns the list, or with `id` that conversation's messages; `chat_store_save({ contents?, id? })` saves the list, or with `id` the messages, and deletes them when `contents` is missing. A version 1 store is split on load (messages first, list last) and kept as `chats.v1.json`
+- `pending` · `backend` · perf(pty): cap each terminal's unread output queue at 64 reads (2 MB)
+  - Files: `src-tauri/src/pty.rs`
+- `pending` · `ui` · perf(orchestration): stop mirroring the subagent canvas once no detached board is open
+  - Files: `src/lib/agentCanvasMirror.ts`, `src/lib/tauri/agents.ts`, `src-tauri/src/agent_events/canvas_mirror.rs`, `src-tauri/src/agent_events/mod.rs`, `src-tauri/src/orchestrator.rs`, `src-tauri/src/lib.rs`
+- `pending` · `ui` · perf(workspace): stop streaming a hidden tab's terminals 5 minutes after it was left
+  - Files: `src/components/WorkspaceView/streamingBackgroundTabs.ts`, `src/components/WorkspaceView/index.tsx`
 - `pending` · `ui` · `0083dde8` Blocked dots pulse via transform/opacity instead of box-shadow; focus-mode terminal and markdown panes drop backdrop-filter blur (background 94% opaque)
   - Files: src/components/OrchestratorPane/OrchestratorPane.module.css, src/components/WorkerPane/WorkerPane.module.css, src/components/TerminalPane/TerminalPane.module.css, src/components/MarkdownPane/MarkdownPane.module.css
 - `ported` · `ui` · `6ba06277` Chat orchestration views keep their job list until their own workers change
@@ -558,9 +637,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/projectGrids.ts`, `src/components/ProjectSidebar/ProjectNode.tsx`, `src/components/OrchestrationBadge/index.tsx`
 - `pending` · `ui` · feat(chat): switch a Claude or Codex terminal to a chat in place
   - Files: `src/stores/chatStore.terminalSwitch.ts`, `src/stores/projectsStore.chatPanes.ts`, `src/components/ChatView/sessionChatMenu.tsx`
-- `skip` (web terminal renderer only; the Mac app draws its own terminal) · `ui` · fix(terminal): redraw the WebGL glyph atlas after a GPU reset or when the app is back in use
+- `skip` (web terminal renderer only; the Mac app draws its own terminal) · `ui` · fix(terminals): redraw the glyph atlas after the GPU resets or the app is back in use
   - Files: `src/components/XTermView/terminalWebgl.ts`
-- `pending` · `ui` · fix(pty): drop the cut escape sequence at the start of a truncated scrollback replay
+- `pending` · `ui` · fix(pty): drop a cut escape sequence at the start of a restored terminal
   - Files: `src/lib/pty/replayStart.ts`, `src/lib/tauri/pty.ts`
 - `pending` · `ui` · refactor(sidebar): drop the item count from collapsed group and project rows
   - Files: `src/components/ProjectSidebar/SidebarRowLead.tsx`, `src/components/ProjectSidebar/GroupNode.tsx`, `src/components/ProjectSidebar/ProjectNode.tsx`

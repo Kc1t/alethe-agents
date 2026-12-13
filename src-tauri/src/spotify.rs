@@ -14,8 +14,13 @@ use tauri::AppHandle;
 use crate::paths::app_data_dir;
 use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
 
+#[path = "spotify_client_secret.rs"]
+mod client_secret;
 #[path = "spotify_oauth_callback.rs"]
 mod oauth_callback;
+pub(crate) use client_secret::{
+    migrate_client_secret_content, migrate_client_secret_value, sanitize_client_secret_content,
+};
 use oauth_callback::wait_for_oauth_callback;
 
 const REDIRECT_URI: &str = "http://127.0.0.1:8888/callback";
@@ -248,54 +253,6 @@ fn delete_spotify_secrets(store: &impl SecretStore, profile_id: &str) -> Result<
         }
     }
     Ok(())
-}
-
-pub(crate) fn migrate_client_secret_content(
-    content: &str,
-    profile_id: &str,
-    store: &impl SecretStore,
-) -> Result<String, String> {
-    let mut value: serde_json::Value =
-        serde_json::from_str(content).map_err(|_| "invalid_projects_file".to_string())?;
-    let Some(preferences) = value
-        .get_mut("preferences")
-        .and_then(serde_json::Value::as_object_mut)
-    else {
-        return Ok(content.to_string());
-    };
-    let Some(legacy_value) = preferences.get("spotifyClientSecret") else {
-        return Ok(content.to_string());
-    };
-    let plaintext = legacy_value.as_str().unwrap_or_default().trim().to_string();
-    if !plaintext.is_empty() {
-        let existing = store
-            .get(profile_id, SecretKind::SpotifyClientSecret)
-            .map_err(|error| error.to_string())?
-            .filter(|secret| !secret.trim().is_empty());
-        if existing.is_none() {
-            replace_secrets(
-                store,
-                profile_id,
-                &[(SecretKind::SpotifyClientSecret, plaintext.as_str())],
-            )?;
-        }
-    }
-    preferences.remove("spotifyClientSecret");
-    serde_json::to_string_pretty(&value).map_err(|_| "invalid_projects_file".to_string())
-}
-
-pub(crate) fn sanitize_client_secret_content(content: &str) -> Result<String, String> {
-    let mut value: serde_json::Value =
-        serde_json::from_str(content).map_err(|_| "invalid_projects_file".to_string())?;
-    let removed = value
-        .get_mut("preferences")
-        .and_then(serde_json::Value::as_object_mut)
-        .and_then(|preferences| preferences.remove("spotifyClientSecret"))
-        .is_some();
-    if !removed {
-        return Ok(content.to_string());
-    }
-    serde_json::to_string_pretty(&value).map_err(|_| "invalid_projects_file".to_string())
 }
 
 fn load_tokens_from(
@@ -608,7 +565,7 @@ pub fn spotify_logout(app: AppHandle) -> Result<(), String> {
     delete_tokens(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn spotify_status(app: AppHandle) -> Result<bool, String> {
     Ok(load_tokens(&app)?.is_some())
 }

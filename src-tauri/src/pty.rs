@@ -12,6 +12,8 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::cli_resolver::{command_builder_for_terminal, find_windows_cli_launcher};
 use crate::diagnostics::append_spawn_log;
+#[path = "pty_scrollback_sweep.rs"]
+mod scrollback_sweep;
 use crate::paths::{scrollback_dir, scrollback_path};
 use crate::process_tree;
 use crate::provider_common::now_ms;
@@ -20,9 +22,13 @@ use crate::pty_output::{self, Utf8Stream};
 pub use crate::pty_scrollback::ScrollbackBuffer;
 use crate::pty_scrollback::{flush_scrollback, push_scrollback, SCROLLBACK_RING_BYTES};
 use crate::pty_wait::block_until_child_exits;
+pub use scrollback_sweep::cleanup_orphan_scrollback;
 
 #[path = "pty_spawn_cleanup.rs"]
 mod spawn_cleanup;
+#[path = "pty_spawn_response.rs"]
+mod spawn_response;
+pub use spawn_response::SpawnPtyResponse;
 
 /// History kept on disk per PTY. Memory keeps only its newest `SCROLLBACK_RING_BYTES`.
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
@@ -331,11 +337,6 @@ fn reserve_spawn(sessions: &PtySessions, id: &str) -> Result<Option<SpawnReserva
     }
 }
 
-#[derive(Serialize)]
-pub struct SpawnPtyResponse {
-    pub id: String,
-}
-
 #[derive(Clone, Serialize)]
 pub struct PtyExitPayload {
     pub code: Option<i32>,
@@ -396,7 +397,7 @@ pub async fn spawn_pty(
         let requested_command = command.clone();
 
         let Some(_spawn_reservation) = reserve_spawn(&sessions, &id)? else {
-            return Ok(SpawnPtyResponse { id });
+            return Ok(SpawnPtyResponse::new(id, true));
         };
 
         // `prepare_memory_for_boot`).
@@ -475,6 +476,7 @@ pub async fn spawn_pty(
             command
         };
         let resolve_ms = resolve_started.elapsed().as_millis();
+        let launcher_resolved = !agent_launch || wsl_target.is_some() || resolved_launcher.is_some();
         let builder_ms = spawn_started.elapsed().as_millis();
         let effective_path_preview = command
             .get_env("Path")
@@ -542,8 +544,8 @@ pub async fn spawn_pty(
         let thread_hidden_output = Arc::clone(&hidden_output);
         let remote_pty_id = id.clone();
 
-        // Output is batched: one IPC event and one scrollback push per batch.
-        let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(1024);
+        // Batched output; at most 64 reads (2 MB) wait here before the reader blocks on the pty.
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(64);
         let watch_child_exit = wsl_target.is_some();
         let child_gone = Arc::new(tokio::sync::Notify::new());
         if watch_child_exit {
@@ -878,7 +880,7 @@ pub async fn spawn_pty(
             });
         }
 
-        Ok(SpawnPtyResponse { id })
+        Ok(SpawnPtyResponse::new(id, launcher_resolved))
     })
     .await
     .map_err(|error| format!("spawn_pty: blocking task failed: {error}"))?
@@ -1817,43 +1819,6 @@ pub fn delete_scrollback(app: &AppHandle, id: &str) -> Result<(), String> {
     }
     let _ = scrollback_dir(app);
     Ok(())
-}
-
-pub fn cleanup_orphan_scrollback(app: &AppHandle) {
-    let Ok(dir) = scrollback_dir(app) else {
-        return;
-    };
-    if !dir.is_dir() {
-        return;
-    }
-    let projects_text = match crate::paths::projects_file_path(app) {
-        Ok(path) => fs::read_to_string(&path).unwrap_or_default(),
-        Err(_) => return,
-    };
-
-    if projects_text.is_empty() {
-        return;
-    }
-    let Ok(entries) = fs::read_dir(&dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        // Left by a write interrupted before its rename; the .bin beside it is intact.
-        if path.to_string_lossy().ends_with(".bin.tmp") {
-            let _ = fs::remove_file(&path);
-            continue;
-        }
-        if path.extension().and_then(|e| e.to_str()) != Some("bin") {
-            continue;
-        }
-        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        if !projects_text.contains(stem) {
-            let _ = fs::remove_file(&path);
-        }
-    }
 }
 
 /// How long shutdown waits for terminal processes to die before giving up on them.

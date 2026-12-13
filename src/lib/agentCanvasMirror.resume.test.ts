@@ -4,7 +4,7 @@ import { resumeAgentCanvasMirror } from './agentCanvasMirror'
 import { agentCanvasMirror, setAgentCanvasMirror } from './tauri'
 
 vi.mock('./tauri', () => ({
-  setAgentCanvasMirror: vi.fn(async () => undefined),
+  setAgentCanvasMirror: vi.fn(async () => true),
   agentCanvasMirror: vi.fn(async () => null),
 }))
 

@@ -4,6 +4,7 @@ import { lazy, memo, Suspense, useEffect, useRef } from 'react'
 import { Group as PanelGroup, Panel, Separator, usePanelRef } from 'react-resizable-panels'
 
 import styles from './App.module.css'
+import { loadChatView, loadHomeView } from './appViewChunks'
 import homeBackground from './assets/home-bg-right.png'
 import { AgentSandbox } from './components/AgentSandbox'
 import { ContributedOverlays } from './components/ContributedOverlays'
@@ -32,6 +33,7 @@ import { useKeybindings } from './hooks/useKeybindings'
 import { useOpenRouterUsage } from './hooks/useOpenRouterUsage'
 import { useOrchestrationSettingsSync } from './hooks/useOrchestrationSettingsSync'
 import { usePlaybooksSync } from './hooks/usePlaybooksSync'
+import { usePrefetchWhenIdle } from './hooks/usePrefetchWhenIdle'
 import { useRemoteControlService } from './hooks/useRemoteControlService'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
@@ -40,6 +42,7 @@ import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { startActivityTracker } from './lib/activityTracker'
 import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
+import { markThemeSwitch } from './lib/appearance/themeSwitch'
 import { APP_SHELL_ID } from './lib/appShell'
 import { rememberBootAppearance } from './lib/bootAppearance'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
@@ -60,12 +63,8 @@ import { useSidebarViews } from './lib/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
-const ChatView = lazy(() =>
-  import('./components/ChatView').then((module) => ({ default: module.ChatView })),
-)
-const HomeView = lazy(() =>
-  import('./components/HomeView').then((module) => ({ default: module.HomeView })),
-)
+const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.ChatView })))
+const HomeView = lazy(() => loadHomeView().then((module) => ({ default: module.HomeView })))
 
 const TitleBar = memo(TitleBarView)
 const ProjectSidebar = memo(ProjectSidebarView)
@@ -127,7 +126,6 @@ export default function App() {
   const uiTheme = useProjectsStore((s) => s.preferences.uiTheme)
   const appliedTheme = useAppliedTheme(uiTheme)
   const visualStyle = useProjectsStore((s) => s.preferences.visualStyle ?? 'normal')
-  const motionPreference = useProjectsStore((s) => s.preferences.motionPreference)
   const appIconTheme = useProjectsStore((s) => s.preferences.appIconTheme)
   const uiZoom = useProjectsStore((s) => s.preferences.uiZoom)
   const language = useProjectsStore((s) => s.preferences.language)
@@ -186,6 +184,7 @@ export default function App() {
   useOpenRouterUsage()
   useAgentsSidebarAutoOpen()
   useCliOpenRequests(hydrated)
+  usePrefetchWhenIdle(hydrated)
 
   useEffect(() => {
     void hydrate()
@@ -206,6 +205,9 @@ export default function App() {
   useEffect(() => {
     // Before hydration the preferences are defaults; keep the boot theme applied.
     if (!hydrated) return
+    const root = document.documentElement
+    if (root.dataset.theme !== appliedTheme || root.dataset.visualStyle !== visualStyle)
+      markThemeSwitch(root)
     document.documentElement.dataset.theme = appliedTheme
     document.documentElement.dataset.visualStyle = visualStyle
     rememberBootAppearance({ theme: appliedTheme, visualStyle })
@@ -375,7 +377,6 @@ export default function App() {
     if (preferences.accountCreated && preferences.onboardingDone) {
       useUiStore.getState().openModal_('welcome')
     }
-    useUiStore.getState().setActiveView(preferences.alwaysStartOnHome ? 'home' : 'workspace')
   }, [hydrated])
 
   useEffect(() => {
@@ -539,9 +540,7 @@ export default function App() {
           <Panel id="alethe-main" minSize="360px">
             <main className={styles.mainView}>
               <ErrorBoundary label="view">
-                <Suspense
-                  fallback={<LoadingScreen reducedMotion={motionPreference === 'reduced'} />}
-                >
+                <Suspense fallback={null}>
                   {activeView === 'home' ? (
                     <HomeView />
                   ) : activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED ? (

@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { ChatAgent, Terminal } from '../../lib/types'
 import { useChatStore } from '../../stores/chatStore'
+import { conversationById } from '../../stores/chatStore.records'
 
 export type ChatPaneStatus = {
   title: string | null
@@ -14,7 +15,7 @@ export function useChatPaneStatus(terminal: Terminal): ChatPaneStatus {
   const id = terminal.kind === 'chat' ? (terminal.chatConversationId ?? null) : null
   return useChatStore(
     useShallow((s) => {
-      const conv = id ? s.conversations.find((item) => item.id === id) : undefined
+      const conv = conversationById(s.conversations, id)
       return {
         title: conv && !conv.untitled ? conv.title : null,
         agent: conv?.agent ?? null,

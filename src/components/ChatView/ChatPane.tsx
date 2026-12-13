@@ -45,6 +45,7 @@ import {
   type QueuedMessage,
   useChatStore,
 } from '../../stores/chatStore'
+import { conversationById, knownSessionIds } from '../../stores/chatStore.records'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { OrchestrationBadge } from '../OrchestrationBadge'
@@ -118,7 +119,7 @@ function sessionLabel(session: ClaudeSessionMeta): string | null {
   return null
 }
 
-function useRecentSessions(cwd: string | null, known: Set<string>): ClaudeSessionMeta[] {
+function useRecentSessions(cwd: string | null, known: ReadonlySet<string>): ClaudeSessionMeta[] {
   const [sessions, setSessions] = useState<ClaudeSessionMeta[]>([])
   useEffect(() => {
     if (!cwd) {
@@ -168,8 +169,9 @@ export function ChatPane({
       id: paneConversation(s, pane),
       paneCount: embedded ? 1 : s.panes.length,
       focused: s.focusedPane === pane,
-      conversations: s.conversations,
-      live: s.live,
+      conv: conversationById(s.conversations, paneConversation(s, pane)),
+      live: s.live[paneConversation(s, pane) ?? ''] ?? IDLE_LIVE,
+      knownSessions: knownSessionIds(s.conversations),
       draftAgent: s.draftAgent,
       claudeModels: s.claudeModels,
       codexModels: s.codexModels,
@@ -182,8 +184,8 @@ export function ChatPane({
       catalogs: s.catalogs,
       codexSkills: s.codexSkills,
       files: s.fileIndex,
-      queued: s.queued,
-      approvals: s.approvals,
+      queued: s.queued[paneConversation(s, pane) ?? ''] ?? NO_QUEUE,
+      approvals: s.approvals[paneConversation(s, pane) ?? ''] ?? NO_APPROVALS,
       composerInsert: s.composerInsert?.pane === pane ? s.composerInsert : null,
     })),
   )
@@ -233,8 +235,7 @@ export function ChatPane({
   attachmentsRef.current = attachments
   const [dropping, setDropping] = useState(false)
 
-  const conv = state.conversations.find((item) => item.id === state.id) ?? null
-  const live = (conv && state.live[conv.id]) || IDLE_LIVE
+  const { conv, live, approvals } = state
   const convId = conv?.id ?? null
   const plannerIds = useMemo(() => (convId ? [chatPlannerId(convId)] : []), [convId])
   const plannerActivity = usePlannerJobs(plannerIds)
@@ -242,7 +243,6 @@ export function ChatPane({
   const otherAgent: ChatAgent = agent === 'claude' ? 'codex' : 'claude'
   const currentModel = conv?.model ?? state.draftModel
   const usage = useUsagePercent(agent)
-  const approvals = (conv && state.approvals[conv.id]) || NO_APPROVALS
   const { loadCodexModels, loadClaudeModels, loadCatalog, loadCodexSkills, loadFiles } = actions
   const workCwd =
     conv?.cwd ??
@@ -298,14 +298,11 @@ export function ChatPane({
   })
 
   const project = conv?.projectId ? projects.find((item) => item.id === conv.projectId) : undefined
-  const knownSessions = new Set(
-    state.conversations.map((item) => item.sessionId).filter((id): id is string => Boolean(id)),
-  )
   const draftCwd =
     !conv && agent === 'claude' && state.draftTarget && !('scratch' in state.draftTarget)
       ? state.draftTarget.cwd
       : null
-  const recent = useRecentSessions(draftCwd, knownSessions)
+  const recent = useRecentSessions(draftCwd, state.knownSessions)
 
   const defaultModelFor = (target: ChatAgent) =>
     target === 'claude'
@@ -791,7 +788,7 @@ export function ChatPane({
       commands={commands}
       files={workCwd ? (state.files[workCwd]?.files ?? null) : []}
       onNeedFiles={needFiles}
-      queued={conv ? (state.queued[conv.id] ?? NO_QUEUE) : NO_QUEUE}
+      queued={state.queued}
       context={conv?.context ?? null}
       onCompact={
         conv && conv.sessionId

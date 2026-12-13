@@ -360,7 +360,7 @@ pub fn ensure_profiles_index(app: &AppHandle) -> Result<ProfilesIndex, String> {
     let path = registry_path(&root);
     if path.exists() {
         let index = load_index(&root)?;
-        ensure_profile_dirs(&root, &index)?;
+        crate::paths::ensure_profile_dirs_when_stale(&root, &index)?;
         return Ok(index);
     }
 
@@ -566,7 +566,7 @@ pub fn active_profile_state(app: &AppHandle) -> Result<ProfileMeta, String> {
         .ok_or_else(|| "active profile not found".to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_profiles(app: AppHandle) -> Result<ProfilesState, String> {
     list_profiles_state(&app)
 }

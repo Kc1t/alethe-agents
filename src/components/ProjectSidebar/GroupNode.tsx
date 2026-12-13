@@ -6,6 +6,7 @@ import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDra
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
 import styles from './ProjectSidebar.module.css'
+import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowLead } from './SidebarRowLead'
 
 export type GroupNodeProps = {
@@ -78,6 +79,7 @@ export function GroupNode({
         }`}
         data-sidebar-row
         onClick={onTagClick}
+        onKeyDown={activateOnEnterOrSpace(onToggle)}
         title={
           group.suspended
             ? t('ui.sidebar.groupSuspendedHint')

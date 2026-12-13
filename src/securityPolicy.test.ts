@@ -149,6 +149,7 @@ describe('production renderer security policy', () => {
       'core:window:allow-is-fullscreen',
       'core:window:allow-set-icon',
       'core:window:allow-set-title',
+      'core:window:allow-set-background-color',
       'core:webview:allow-create-webview',
       'core:webview:allow-webview-close',
       'core:webview:allow-webview-hide',

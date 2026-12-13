@@ -29,8 +29,17 @@ export type SpawnPtyArgs = {
   router9KeyEnv?: string[]
 }
 
-export async function spawnPty(args: SpawnPtyArgs): Promise<{ id: string }> {
-  return invoke<{ id: string }>('spawn_pty', {
+export type SpawnPtyResponse = {
+  id: string
+  /**
+   * False when the command's CLI could not be found, so the PTY runs a launch that fails at once.
+   * Missing from a backend that predates it.
+   */
+  launcherResolved?: boolean
+}
+
+export async function spawnPty(args: SpawnPtyArgs): Promise<SpawnPtyResponse> {
+  return invoke<SpawnPtyResponse>('spawn_pty', {
     cols: args.cols,
     rows: args.rows,
     id: args.id,

@@ -6,6 +6,7 @@ import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { type MessageKey, useT } from '../../lib/i18n'
 import { openInFileExplorer, openInVscode, type OrchestratorJob } from '../../lib/tauri'
 import { chatPlannerId, paneConversation, useChatStore } from '../../stores/chatStore'
+import { conversationById } from '../../stores/chatStore.records'
 import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -35,7 +36,7 @@ function useFocusedChat() {
   return useChatStore(
     useShallow((s) => {
       const id = paneConversation(s, s.focusedPane)
-      const conv = id ? (s.conversations.find((item) => item.id === id) ?? null) : null
+      const conv = conversationById(s.conversations, id)
       const draftCwd = s.draftTarget && !('scratch' in s.draftTarget) ? s.draftTarget.cwd : ''
       const cwd = conv?.cwd ?? draftCwd
       return {

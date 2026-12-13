@@ -24,6 +24,7 @@ import { type ComposerMenu, Menu, type MenuOption } from './ComposerMenu'
 import { insertMention, mentionAt, rankFiles } from './fileMentions'
 import { formatTokens } from './format'
 import { findCommand, matchCommands, matchOptions } from './slashCommands'
+import { useChatDraft } from './useChatDraft'
 import { useDictation } from './useDictation'
 
 export type ChatFolderOption = { key: string; label: string; hint: string; select: () => void }
@@ -89,9 +90,6 @@ export function AttachmentChip({
     </div>
   )
 }
-
-// Unsent text stays with its conversation when the pane switches to another one
-const textDrafts = new Map<string, string>()
 
 const CONTEXT_WARN_AT = 0.8
 
@@ -210,9 +208,8 @@ export function ChatComposer({
   autoFocus?: boolean
 }) {
   const t = useT()
-  const [text, setText] = useState(() => textDrafts.get(autoFocusKey) ?? '')
-  const textRef = useRef(text)
-  textRef.current = text
+  // Unsent text stays with its conversation, across pane switches and restarts.
+  const [text, setText] = useChatDraft(autoFocusKey)
   const [slashIndex, setSlashIndex] = useState(0)
   const [slashDismissed, setSlashDismissed] = useState(false)
   const [argDismissed, setArgDismissed] = useState<string | null>(null)
@@ -299,7 +296,7 @@ export function ChatComposer({
     if (!insertRequest) return
     setText(insertRequest.text)
     inputRef.current?.focus()
-  }, [insertRequest])
+  }, [insertRequest, setText])
 
   const pickCommand = (command: SlashCommand) => {
     if (command.run && !command.options?.length && !command.hint) {
@@ -318,11 +315,6 @@ export function ChatComposer({
 
   useEffect(() => {
     setBrowsing(null)
-    setText(textDrafts.get(autoFocusKey) ?? '')
-    return () => {
-      if (textRef.current) textDrafts.set(autoFocusKey, textRef.current)
-      else textDrafts.delete(autoFocusKey)
-    }
   }, [autoFocusKey])
 
   const recall = (step: -1 | 1): boolean => {

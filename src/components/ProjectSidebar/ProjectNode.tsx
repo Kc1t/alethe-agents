@@ -12,6 +12,7 @@ import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectSidebar.module.css'
+import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowLead } from './SidebarRowLead'
 import { TerminalNode } from './TerminalNode'
 
@@ -75,6 +76,10 @@ export function ProjectNode({
         : dropEdge === 'inside'
           ? styles.dropInside
           : ''
+  const activateRow = () => {
+    if (!expanded) toggleCollapsed(project.id)
+    onActivate()
+  }
 
   return (
     <div
@@ -90,10 +95,8 @@ export function ProjectNode({
           isEmpty ? styles.projectEmpty : ''
         } ${dropClass}`}
         data-sidebar-row
-        onClick={() => {
-          if (!expanded) toggleCollapsed(project.id)
-          onActivate()
-        }}
+        onClick={activateRow}
+        onKeyDown={activateOnEnterOrSpace(activateRow)}
         onContextMenu={(event) => {
           event.preventDefault()
           event.stopPropagation()

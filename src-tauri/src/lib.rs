@@ -30,6 +30,8 @@ mod contract_check;
 mod crash_watch;
 mod cursor_sessions;
 mod custom_agent_icons;
+#[cfg(desktop)]
+mod desktop_window;
 mod diagnostics;
 mod discord_presence;
 mod economy_agents;
@@ -211,18 +213,7 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
 
-    let _ = dotenvy::dotenv();
-    // `npm run app` injects EDITOR=vi and GIT_EDITOR=true into the environment; strip those
-    // exact npm defaults so child shells do not inherit unintended vi-mode settings.
-    if std::env::var_os("npm_lifecycle_event").is_some() {
-        if std::env::var("EDITOR").as_deref() == Ok("vi") {
-            std::env::remove_var("EDITOR");
-        }
-        if std::env::var("GIT_EDITOR").as_deref() == Ok("true") {
-            std::env::remove_var("GIT_EDITOR");
-        }
-    }
-
+    child_env::prepare_process_environment();
     logging::install_panic_hook();
 
     // Built once and handed to `build()` below: `generate_context!` embeds the
@@ -318,9 +309,7 @@ pub fn run() {
 
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            cli_launch::handle_second_instance(app, argv, cwd);
-        }));
+        builder = desktop_window::with_desktop_plugins(builder);
     }
 
     builder
@@ -355,12 +344,14 @@ pub fn run() {
             if let Ok(dir) = paths::profile_data_dir(app.handle()) {
                 process_tree::set_roots_file_dir(dir);
             }
+            crash_watch::start(app.handle().clone());
             let startup_app = app.handle().clone();
             let _ = std::thread::Builder::new()
                 .name("alethe-startup-housekeeping".to_string())
                 .spawn(move || {
+                    crash_watch::check_previous_session();
                     pty::cleanup_orphan_scrollback(&startup_app);
-                    let _ = process_tree::sweep_orphans_from_previous_session();
+                    chat::store::sweep_old_attachments(&startup_app);
                     process_tree::start_orphan_sweeper();
                     // Keep the terminal launcher available after installation.
                     #[cfg(not(debug_assertions))]
@@ -371,7 +362,6 @@ pub fn run() {
             cli_launch::capture_cold_start(app.handle());
             event_bus::set_app_handle(app.handle().clone());
 
-            crash_watch::start(app.handle().clone());
             resources::start(
                 app.handle().clone(),
                 Arc::clone(&sessions_for_resources),
@@ -396,8 +386,8 @@ pub fn run() {
             agent_events::codex_mcp_config_write,
             agent_events::agent_hooks_endpoint,
             agent_events::agent_hooks_token,
-            agent_events::set_agent_canvas_mirror,
-            agent_events::agent_canvas_mirror,
+            agent_events::canvas_mirror::set_agent_canvas_mirror,
+            agent_events::canvas_mirror::agent_canvas_mirror,
             agent_events::agent_permission_decide,
             agent_events::voice_set_targets,
             agent_events::agent_voice_hooked_ptys,
@@ -464,8 +454,8 @@ pub fn run() {
             chat::chat_interrupt,
             chat::chat_stop,
             chat::chat_scratch_dir,
-            chat::chat_store_load,
-            chat::chat_store_save,
+            chat::store::chat_store_load,
+            chat::store::chat_store_save,
             chat::chat_session_history,
             activity_stats::record_activity_samples,
             activity_stats::get_activity_summary,

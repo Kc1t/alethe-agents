@@ -140,7 +140,7 @@ vi.mock('../../lib/tauri', async (importOriginal) => ({
       exits.delete(id)
     }
   }),
-  findCliLauncher: vi.fn(async () => 'claude'),
+  cachedCliLauncher: vi.fn(async () => 'claude'),
   claudeSessionExists: vi.fn(async () => true),
   snapshotCodexSessions: vi.fn(async () => []),
   agentHooksSettingsPath: vi.fn(async () => 'hooks.json'),
@@ -177,7 +177,7 @@ function params(): Parameters<typeof useXtermSession>[0] {
     containerRef: ref(document.createElement('div')),
     terminalRef: ref(null),
     ptyIdRef: ref(null),
-    lastCtrlCRef: ref(0),
+    ctrlCStreakRef: ref({ firstAt: 0, count: 0 }),
     linkActionsRef: ref(null),
     spawnedAtRef: ref(0),
     usedResumeRef: ref(false),

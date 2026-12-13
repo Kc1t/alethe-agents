@@ -4,7 +4,7 @@
 //! tree, pinned to a known version, and started only on explicit user action. Nothing here runs
 //! on its own: the app never installs, updates, or launches 9router without a click.
 
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
@@ -217,7 +217,9 @@ pub fn router9_uninstall_command(app: AppHandle) -> Result<String, String> {
     ))
 }
 
-#[tauri::command]
+/// Off the main thread: the port probe can wait up to `PORT_PROBE_TIMEOUT_MS`, and autostart
+/// calls this while the window first paints.
+#[tauri::command(async)]
 pub fn router9_start(
     app: AppHandle,
     state: tauri::State<'_, Router9Process>,
@@ -239,10 +241,8 @@ pub fn router9_start(
     if let Some(parent) = log.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("create_dir_failed:{e}"))?;
     }
-    let out = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log)
+    // Each start appends to the same log, so it moves to 9router.log.1 once it is full.
+    let out = crate::logging::open_capped(&log, crate::logging::MAX_LOG_BYTES)
         .map_err(|e| format!("log_open_failed:{e}"))?;
     let err = out
         .try_clone()

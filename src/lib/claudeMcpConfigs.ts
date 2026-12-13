@@ -66,50 +66,57 @@ export async function claudeLaunchExtras({
   const { enabledFeatures, playwrightBrowserMode, playwrightDedicatedHeadless } =
     useProjectsStore.getState().preferences
   const wslTarget = wslTargetFor(cwd, enabledFeatures.wsl)
-  const mcpConfigPaths: string[] = []
 
-  if (graphifyRepo && !wslTarget) {
+  // Every lookup below is independent, so they run at once instead of one after another; each
+  // still falls back to "not there" on its own failure, and the paths keep their fixed order.
+  const graphifyPath = async (): Promise<string | undefined> => {
+    if (!graphifyRepo || wslTarget) return undefined
     void graphifyEnsureGraph(graphifyRepo).catch(() => undefined)
-    const path = await graphifyMcpConfigPath(graphifyRepo).catch(() => undefined)
-    if (path) mcpConfigPaths.push(path)
+    return graphifyMcpConfigPath(graphifyRepo).catch(() => undefined)
   }
-
-  if (enabledFeatures.aiMemory && cwd && !wslTarget) {
+  const aiMemoryPath = async (): Promise<string | undefined> => {
+    if (!enabledFeatures.aiMemory || !cwd || wslTarget) return undefined
     const status = await aiMemoryDetect().catch(() => undefined)
-    if (status?.installed) {
-      const path = await aiMemoryMcpConfigPath(cwd).catch(() => undefined)
-      if (path) mcpConfigPaths.push(path)
-    } else {
+    if (!status?.installed) {
       onAiMemoryMissing?.()
+      return undefined
     }
+    return aiMemoryMcpConfigPath(cwd).catch(() => undefined)
   }
-
-  if (enabledFeatures.playwright) {
-    const path = await playwrightMcpConfigPath({
+  const playwrightPath = async (): Promise<string | undefined> => {
+    if (!enabledFeatures.playwright) return undefined
+    return playwrightMcpConfigPath({
       dedicated: playwrightBrowserMode === 'dedicated',
       headless: playwrightDedicatedHeadless,
     }).catch(() => undefined)
-    if (path) mcpConfigPaths.push(path)
+  }
+  const orchestratorConfigPath = async (): Promise<string | undefined> => {
+    if (!enabledFeatures.orchestrator) return undefined
+    return orchestratorMcpConfigPath(
+      ptyId,
+      plannerLabelFor(ptyId, 'claude'),
+      'claude',
+      cwd ?? null,
+    ).catch(() => undefined)
   }
 
-  const orchestratorPath = enabledFeatures.orchestrator
-    ? await orchestratorMcpConfigPath(
-        ptyId,
-        plannerLabelFor(ptyId, 'claude'),
-        'claude',
-        cwd ?? null,
-      ).catch(() => undefined)
-    : undefined
-  if (orchestratorPath) mcpConfigPaths.push(orchestratorPath)
-
-  // Tags the pane's hooks with its pty, so SessionStart/UserPromptSubmit keep it on the right
-  // conversation; with the orchestrator on, the same file carries the subagent and tool hooks.
-  const hooksSettingsPath = await agentHooksSettingsPath(
-    ptyId,
-    enabledFeatures.orchestrator,
-    undefined,
-    voiceConversationHooksEnabled(),
-  ).catch(() => undefined)
+  const [graphify, aiMemory, playwright, orchestratorPath, hooksSettingsPath] = await Promise.all([
+    graphifyPath(),
+    aiMemoryPath(),
+    playwrightPath(),
+    orchestratorConfigPath(),
+    // Tags the pane's hooks with its pty, so SessionStart/UserPromptSubmit keep it on the right
+    // conversation; with the orchestrator on, the same file carries the subagent and tool hooks.
+    agentHooksSettingsPath(
+      ptyId,
+      enabledFeatures.orchestrator,
+      undefined,
+      voiceConversationHooksEnabled(),
+    ).catch(() => undefined),
+  ])
+  const mcpConfigPaths = [graphify, aiMemory, playwright, orchestratorPath].filter(
+    (path): path is string => Boolean(path),
+  )
 
   if (wslTarget) {
     return {

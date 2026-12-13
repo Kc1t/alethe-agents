@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useT } from '../../lib/i18n'
 import type { PaneProps } from '../../lib/plugins'
 import { useChatStore } from '../../stores/chatStore'
+import { conversationById } from '../../stores/chatStore.records'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { ChatPane } from './ChatPane'
 import styles from './ChatView.module.css'
@@ -26,7 +27,7 @@ export function ChatGridPane({ projectId, terminal, paneDragEnabled = true }: Pa
       useShallow((s) => ({
         loaded: s.loaded,
         bound: s.gridPanes[terminal.id] ?? null,
-        savedExists: saved !== null && s.conversations.some((conv) => conv.id === saved),
+        savedExists: conversationById(s.conversations, saved) !== null,
         load: s.load,
         bindGridPane: s.bindGridPane,
         createConversation: s.createConversation,

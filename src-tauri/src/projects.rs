@@ -9,6 +9,7 @@ use tokio::sync::Mutex as AsyncMutex;
 
 use crate::paths::projects_file_path;
 use crate::provider_common::now_ms;
+use crate::secure_store::{OsSecretStore, SecretStore};
 
 static SAVE_MUTEX: OnceLock<AsyncMutex<()>> = OnceLock::new();
 
@@ -16,12 +17,13 @@ static LAST_WRITE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 const STALE_WRITE_THRESHOLD_MS: i64 = 2000;
 
+const INVALID_PROJECTS_FILE: &str = "invalid_projects_file";
+
 fn save_mutex() -> &'static AsyncMutex<()> {
     SAVE_MUTEX.get_or_init(|| AsyncMutex::new(()))
 }
 
-fn external_todo_path(content: &str) -> Option<PathBuf> {
-    let parsed: Value = serde_json::from_str(content).ok()?;
+fn external_todo_path(parsed: &Value) -> Option<PathBuf> {
     let directory = parsed
         .get("preferences")?
         .get("todoStoragePath")?
@@ -33,8 +35,10 @@ fn external_todo_path(content: &str) -> Option<PathBuf> {
     Some(PathBuf::from(directory).join("todos.jsonc"))
 }
 
-fn merge_external_todos(content: String) -> String {
-    let Some(path) = external_todo_path(&content) else {
+/// Puts the external todo list into the projects file. `parsed` is `content` already parsed, so
+/// the file is read once; without external todos `content` comes back as is.
+fn merge_external_todos(content: String, mut parsed: Value) -> String {
+    let Some(path) = external_todo_path(&parsed) else {
         return content;
     };
     let Ok(external) = fs::read_to_string(path) else {
@@ -44,9 +48,6 @@ fn merge_external_todos(content: String) -> String {
         return content;
     };
     let Some(todos) = external_json.get("todos").filter(|value| value.is_array()) else {
-        return content;
-    };
-    let Ok(mut parsed) = serde_json::from_str::<Value>(&content) else {
         return content;
     };
     parsed["todos"] = todos.clone();
@@ -64,15 +65,14 @@ fn write_if_changed(path: &Path, bytes: &[u8], temporary: &Path) -> Result<bool,
     Ok(true)
 }
 
-fn save_external_todos(content: &str) -> Result<(), String> {
-    let Some(path) = external_todo_path(content) else {
+fn save_external_todos(parsed: &Value) -> Result<(), String> {
+    let Some(path) = external_todo_path(parsed) else {
         return Ok(());
     };
     let Some(parent) = path.parent() else {
         return Ok(());
     };
     fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    let parsed: Value = serde_json::from_str(content).map_err(|error| error.to_string())?;
     let external = serde_json::json!({
         "version": 1,
         "todos": parsed.get("todos").cloned().unwrap_or_else(|| Value::Array(Vec::new())),
@@ -81,25 +81,68 @@ fn save_external_todos(content: &str) -> Result<(), String> {
     write_if_changed(&path, json.as_bytes(), &path.with_extension("jsonc.tmp")).map(|_| ())
 }
 
-#[tauri::command]
-pub fn load_projects(app: AppHandle) -> Result<Option<String>, String> {
-    let path = projects_file_path(&app)?;
+/// `projects.json` parsed once, with a legacy plaintext Spotify secret moved out of it.
+struct ParsedProjects {
+    /// The text to store: the input as is, or rewritten when the migration changed it.
+    content: String,
+    parsed: Value,
+    migrated: bool,
+}
+
+fn parse_and_migrate(
+    content: String,
+    profile_id: &str,
+    store: &impl SecretStore,
+) -> Result<ParsedProjects, String> {
+    let mut parsed: Value =
+        serde_json::from_str(&content).map_err(|_| INVALID_PROJECTS_FILE.to_string())?;
+    if !crate::spotify::migrate_client_secret_value(&mut parsed, profile_id, store)? {
+        return Ok(ParsedProjects {
+            content,
+            parsed,
+            migrated: false,
+        });
+    }
+    let content =
+        serde_json::to_string_pretty(&parsed).map_err(|_| INVALID_PROJECTS_FILE.to_string())?;
+    Ok(ParsedProjects {
+        content,
+        parsed,
+        migrated: true,
+    })
+}
+
+fn load_projects_from(
+    path: &Path,
+    profile_id: &str,
+    store: &impl SecretStore,
+) -> Result<Option<String>, String> {
     if !path.exists() {
         return Ok(None);
     }
-    let content = fs::read_to_string(&path).map_err(|error| error.to_string())?;
-    let profile_id = crate::profiles::ensure_profiles_index(&app)?.active_profile_id;
-    let migrated = crate::spotify::migrate_client_secret_content(
-        &content,
-        &profile_id,
-        &crate::secure_store::OsSecretStore,
-    )?;
-    if migrated != content {
+    let content = fs::read_to_string(path).map_err(|error| error.to_string())?;
+    let projects = parse_and_migrate(content, profile_id, store)?;
+    if projects.migrated {
         let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, &migrated).map_err(|error| error.to_string())?;
-        fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
+        fs::write(&temporary, &projects.content).map_err(|error| error.to_string())?;
+        fs::rename(&temporary, path).map_err(|error| error.to_string())?;
     }
-    Ok(Some(merge_external_todos(migrated)))
+    Ok(Some(merge_external_todos(
+        projects.content,
+        projects.parsed,
+    )))
+}
+
+/// Runs off the main thread: the read, the parse and a keychain call used to hold up the
+/// window's first paint.
+#[tauri::command]
+pub async fn load_projects(app: AppHandle) -> Result<Option<String>, String> {
+    let path = projects_file_path(&app)?;
+    let profile_id = crate::paths::active_profile_id(&app)?;
+    run_blocking("load_projects", move || {
+        load_projects_from(&path, &profile_id, &OsSecretStore)
+    })
+    .await
 }
 
 fn corrupt_backup_path(path: &std::path::Path, stamp_ms: u64) -> PathBuf {
@@ -141,20 +184,19 @@ pub async fn save_projects(app: AppHandle, content: String, sequence: u64) -> Re
     }
 
     let path = projects_file_path(&app)?;
-    let profile_id = crate::profiles::ensure_profiles_index(&app)?.active_profile_id;
-    let content = crate::spotify::migrate_client_secret_content(
-        &content,
-        &profile_id,
-        &crate::secure_store::OsSecretStore,
-    )?;
-    // Slow disks (network, AV scan) must not block the async runtime.
+    let profile_id = crate::paths::active_profile_id(&app)?;
+    // Slow disks (network, AV scan) and the keychain must not block the async runtime.
     let changed = run_blocking("save_projects", move || -> Result<bool, String> {
+        let projects = parse_and_migrate(content, &profile_id, &OsSecretStore)?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
-        let changed =
-            write_if_changed(&path, content.as_bytes(), &path.with_extension("json.tmp"))?;
-        save_external_todos(&content)?;
+        let changed = write_if_changed(
+            &path,
+            projects.content.as_bytes(),
+            &path.with_extension("json.tmp"),
+        )?;
+        save_external_todos(&projects.parsed)?;
         Ok(changed)
     })
     .await?;
@@ -354,6 +396,36 @@ mod tests {
         );
     }
 
+    use crate::secure_store::{SecretKind, SecureStoreError};
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    struct MemoryStore(Mutex<HashMap<(String, SecretKind), String>>);
+
+    impl SecretStore for MemoryStore {
+        fn get(&self, profile: &str, kind: SecretKind) -> Result<Option<String>, SecureStoreError> {
+            let values = self.0.lock().unwrap();
+            Ok(values.get(&(profile.to_string(), kind)).cloned())
+        }
+
+        fn set(
+            &self,
+            profile: &str,
+            kind: SecretKind,
+            value: &str,
+        ) -> Result<(), SecureStoreError> {
+            let mut values = self.0.lock().unwrap();
+            values.insert((profile.to_string(), kind), value.to_string());
+            Ok(())
+        }
+
+        fn delete(&self, profile: &str, kind: SecretKind) -> Result<(), SecureStoreError> {
+            self.0.lock().unwrap().remove(&(profile.to_string(), kind));
+            Ok(())
+        }
+    }
+
     fn temp_dir(label: &str) -> PathBuf {
         let dir =
             std::env::temp_dir().join(format!("alethe-projects-{label}-{}", nanoid::nanoid!(8)));
@@ -410,16 +482,18 @@ mod tests {
         let content = serde_json::json!({
             "preferences": { "todoStoragePath": dir.to_str().unwrap() },
             "todos": [{ "id": "t1" }],
-        })
-        .to_string();
+        });
         save_external_todos(&content).unwrap();
 
         let without_todos = serde_json::json!({
             "preferences": { "todoStoragePath": dir.to_str().unwrap() },
             "todos": [],
-        })
-        .to_string();
-        let merged: Value = serde_json::from_str(&merge_external_todos(without_todos)).unwrap();
+        });
+        let merged: Value = serde_json::from_str(&merge_external_todos(
+            without_todos.to_string(),
+            without_todos,
+        ))
+        .unwrap();
         assert_eq!(merged["todos"][0]["id"], "t1");
         let _ = fs::remove_dir_all(dir);
     }
@@ -427,7 +501,74 @@ mod tests {
     #[test]
     fn merge_without_external_path_returns_content_unchanged() {
         let content = r#"{"preferences":{"todoStoragePath":"  "},"todos":[]}"#.to_string();
-        assert_eq!(merge_external_todos(content.clone()), content);
+        let parsed: Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(merge_external_todos(content.clone(), parsed), content);
+    }
+
+    #[test]
+    fn loading_returns_the_file_as_is_when_nothing_migrates() {
+        let dir = temp_dir("load");
+        let path = dir.join("projects.json");
+        let content = "{\n  \"projects\": [],  \"preferences\": {}\n}";
+        fs::write(&path, content).unwrap();
+        let store = MemoryStore::default();
+        let loaded = load_projects_from(&path, "profile-a", &store).unwrap();
+        assert_eq!(loaded.as_deref(), Some(content));
+        assert_eq!(fs::read_to_string(&path).unwrap(), content);
+        assert_eq!(
+            load_projects_from(&dir.join("none.json"), "p", &store),
+            Ok(None)
+        );
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn loading_moves_a_plaintext_spotify_secret_out_and_merges_todos_once() {
+        let dir = temp_dir("load-migrate");
+        let path = dir.join("projects.json");
+        save_external_todos(&serde_json::json!({
+            "preferences": { "todoStoragePath": dir.to_str().unwrap() },
+            "todos": [{ "id": "external" }],
+        }))
+        .unwrap();
+        let content = serde_json::json!({
+            "preferences": {
+                "todoStoragePath": dir.to_str().unwrap(),
+                "spotifyClientSecret": "plain-secret",
+            },
+            "todos": [],
+        })
+        .to_string();
+        fs::write(&path, &content).unwrap();
+        let store = MemoryStore::default();
+        let loaded = load_projects_from(&path, "profile-a", &store)
+            .unwrap()
+            .unwrap();
+        let loaded: Value = serde_json::from_str(&loaded).unwrap();
+        assert_eq!(loaded["todos"][0]["id"], "external");
+        assert!(loaded["preferences"].get("spotifyClientSecret").is_none());
+        assert!(!fs::read_to_string(&path).unwrap().contains("plain-secret"));
+        assert_eq!(
+            store
+                .get("profile-a", SecretKind::SpotifyClientSecret)
+                .unwrap()
+                .as_deref(),
+            Some("plain-secret")
+        );
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn loading_an_invalid_file_reports_it() {
+        let dir = temp_dir("load-invalid");
+        let path = dir.join("projects.json");
+        fs::write(&path, "{not json").unwrap();
+        let store = MemoryStore::default();
+        assert_eq!(
+            load_projects_from(&path, "p", &store),
+            Err(INVALID_PROJECTS_FILE.to_string())
+        );
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

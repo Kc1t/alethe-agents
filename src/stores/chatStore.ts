@@ -8,7 +8,6 @@ import {
   applyCodexEvent,
   applyProcessExit,
   type ChatLive,
-  closeOpenTurns,
   codexCommandText,
   codexTurnsToMessages,
   handoffContext,
@@ -35,8 +34,6 @@ import {
   chatSessionHistory,
   chatStart,
   chatStop,
-  chatStoreLoad,
-  chatStoreSave,
   chatWrite,
   type ClaudeCatalog,
   codexMcpConfigWrite,
@@ -62,12 +59,19 @@ import {
   switchesLive,
   text,
 } from './chatStore.approvals'
-import { withoutKey } from './chatStore.records'
+import {
+  loadConversations,
+  messagesLoader,
+  messagesOnDisk,
+  saveConversations,
+  withoutSavedMessages,
+} from './chatStore.persistence'
+import { withConversation, withoutKey } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
+import { type ConversationChange, createStreamQueue, isStreamDelta } from './chatStore.streamQueue'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
-const STORE_VERSION = 1
 const SAVE_DEBOUNCE_MS = 500
 const SAVE_MAX_WAIT_MS = 5000
 const API_IMAGE_LIMIT = 5 * 1024 * 1024
@@ -331,7 +335,8 @@ function codexThreadParams(conv: ChatConversation): Record<string, unknown> {
 
 const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 'claude'
 
-export const useChatStore = create<ChatState>((set, get) => {
+export const useChatStore = create<ChatState>((set, get, api) => {
+  const diskMessages = messagesLoader<ChatState>(set)
   const scheduleSave = () => {
     if (!get().loaded || saveBlocked) return
     if (saveTimer) {
@@ -343,18 +348,14 @@ export const useChatStore = create<ChatState>((set, get) => {
     }
     saveTimer = setTimeout(() => {
       saveTimer = null
-      const contents = JSON.stringify({
-        version: STORE_VERSION,
-        conversations: get().conversations,
-      })
-      void chatStoreSave(contents).catch((error) => console.warn('[chat] save failed', error))
+      void saveConversations(() => get().conversations).then(() =>
+        set((state) => withoutSavedMessages(state) ?? state),
+      )
     }, SAVE_DEBOUNCE_MS)
   }
-
-  const update = (
-    id: string,
-    change: (conv: ChatConversation, live: ChatLive) => { conv: ChatConversation; live: ChatLive },
-  ) => {
+  const applyChange = (id: string, change: ConversationChange<ChatConversation, ChatLive>) => {
+    if (messagesOnDisk(id))
+      return void diskMessages.show(id).then(() => !messagesOnDisk(id) && update(id, change))
     let finished = false
     set((state) => {
       const conv = state.conversations.find((item) => item.id === id)
@@ -363,7 +364,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       const next = change(conv, before)
       finished = before.busy && !next.live.busy
       return {
-        conversations: state.conversations.map((item) => (item.id === id ? next.conv : item)),
+        conversations: withConversation(state.conversations, next.conv),
         live: { ...state.live, [id]: next.live },
       }
     })
@@ -375,6 +376,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       window.setTimeout(() => flushQueue(id), 0)
     }
   }
+  const { update, push: updateStream } = createStreamQueue(applyChange)
 
   const deliverTurn = async (
     conversationId: string,
@@ -664,7 +666,8 @@ export const useChatStore = create<ChatState>((set, get) => {
       failTurn(id, error.message ?? 'codex refused the turn')
       return
     }
-    update(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
+    const apply = isStreamDelta('codex', message) ? updateStream : update
+    apply(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
   }
 
   const ensureProcess = async (conv: ChatConversation) => {
@@ -736,7 +739,8 @@ export const useChatStore = create<ChatState>((set, get) => {
         return
       }
       const wasBusy = liveOf(get(), conv.id).busy
-      update(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
+      const apply = isStreamDelta('claude', event) ? updateStream : update
+      apply(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
       const running = processes.get(conv.id)
       const mode = get().conversations.find((item) => item.id === conv.id)?.permissionMode
       if (running && mode && switchesLive(mode) && event.type === 'system')
@@ -888,12 +892,8 @@ export const useChatStore = create<ChatState>((set, get) => {
     load: () => {
       loading ??= (async () => {
         try {
-          const raw = await chatStoreLoad()
-          const parsed = raw ? (JSON.parse(raw) as { conversations?: ChatConversation[] }) : null
-          const conversations = Array.isArray(parsed?.conversations)
-            ? parsed.conversations.map(closeOpenTurns)
-            : []
-          set({ conversations, loaded: true })
+          api.subscribe(diskMessages.showShown)
+          set({ conversations: await loadConversations(), loaded: true })
         } catch (error) {
           console.warn('[chat] load failed; saving is off until the next launch', error)
           saveBlocked = true

@@ -702,13 +702,8 @@ mod unix_clipboard {
 pub fn append_spawn_log(app: &AppHandle, message: &str) -> Result<(), String> {
     use std::io::Write;
     let path = spawn_log_path(app)?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
-    let mut file = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
+    // Rotated to spawn.log.1 at MAX_LOG_BYTES, so a long-lived profile's log stays bounded.
+    let mut file = crate::logging::open_capped(&path, crate::logging::MAX_LOG_BYTES)
         .map_err(|error| error.to_string())?;
     writeln!(file, "[{}] {message}", timestamp_ms()).map_err(|error| error.to_string())
 }

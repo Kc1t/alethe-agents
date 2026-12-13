@@ -609,7 +609,7 @@ pub async fn cloud_billing_refresh(app: AppHandle) -> Result<Value, String> {
     Ok(body)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cloud_sync_state_read(app: AppHandle) -> Result<Value, String> {
     match fs::read_to_string(app_data_dir(&app)?.join(STATE_FILE)) {
         Ok(raw) => Ok(serde_json::from_str(&raw).unwrap_or(Value::Null)),

@@ -1,5 +1,4 @@
 import { listen } from '@tauri-apps/api/event'
-import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
@@ -36,7 +35,6 @@ import { preparePtyRuntimeLaunch } from '../../lib/agentRuntimeAdapter'
 import {
   type ClaudeLaunchExtras,
   claudeLaunchExtras,
-  plannerLabelFor,
   recordClaudeLaunch,
 } from '../../lib/claudeMcpConfigs'
 import { claudeSessionFromHook, shortSessionId } from '../../lib/claudeSessionTracking'
@@ -45,6 +43,8 @@ import {
   noteCodexPaneInput,
   onCodexSessionAdopted,
 } from '../../lib/codexSessionTracking'
+import { onAgentHook } from '../../lib/events/agentHookEvents'
+import { isDragOver, onWebviewDragDrop } from '../../lib/events/webviewDragDrop'
 import { getLocale, translate } from '../../lib/i18n'
 import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
 import { isWindows } from '../../lib/platform'
@@ -72,20 +72,12 @@ import {
 } from '../../lib/sessionResume'
 import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/spawnQueue'
 import {
-  aiMemoryCodexConfigWrite,
-  aiMemoryDetect,
-  aiMemoryOpenCodeConfigWrite,
   attachPty,
+  cachedCliLauncher,
   claudeSessionExists,
   clearPtyScrollback,
-  codexHooksConfigWrite,
-  codexMcpConfigWrite,
   createCursorChat,
-  findCliLauncher,
   findWslCli,
-  graphifyCodexConfigWrite,
-  graphifyEnsureGraph,
-  graphifyOpenCodeConfigWrite,
   gsdOpenCodePluginWrite,
   killPty,
   listenPtyActivity,
@@ -112,11 +104,13 @@ import {
   type Theme,
 } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
-import type { AgentHookPayload } from '../../stores/agentCanvasStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { agentExitAction, agentExitNotice } from './agentExit'
 import { createHiddenPaneRelease } from './hiddenPaneRelease'
+import { noteLaunchFailure } from './launchFailure'
+import { writeRepoAgentConfigs } from './repoAgentConfigs'
 import { keepTerminalTextareaClean } from './terminalComposition'
 import {
   loadTerminalFonts,
@@ -133,6 +127,7 @@ import {
   normalizePastedText,
   resolveWheelTarget,
 } from './terminalInput'
+import { createTerminalKeyHandler, type TerminalKeyHandlerDeps } from './terminalKeyHandler'
 import {
   type DetectedTerminalLink,
   detectTerminalLinks,
@@ -157,8 +152,6 @@ import {
 } from './terminalWrite'
 import { getMinimumContrastRatio, getXtermTheme, type LinkActionState } from './xtermThemes'
 
-// Early exits trigger a single fresh-session retry.
-const EARLY_EXIT_MS = 4000
 // Codex reports a resume conflict while it boots; after this long from its first output, stop looking.
 const CODEX_RESUME_CONFLICT_WINDOW_MS = 15_000
 
@@ -203,7 +196,7 @@ export function useXtermSession(params: {
   containerRef: MutableRefObject<HTMLDivElement | null>
   terminalRef: MutableRefObject<Terminal | null>
   ptyIdRef: MutableRefObject<string | null>
-  lastCtrlCRef: MutableRefObject<number>
+  ctrlCStreakRef: TerminalKeyHandlerDeps['ctrlCStreakRef']
   linkActionsRef: MutableRefObject<LinkActionState | null>
   spawnedAtRef: MutableRefObject<number>
   usedResumeRef: MutableRefObject<boolean>
@@ -249,7 +242,7 @@ export function useXtermSession(params: {
     containerRef,
     terminalRef,
     ptyIdRef,
-    lastCtrlCRef,
+    ctrlCStreakRef,
     linkActionsRef,
     spawnedAtRef,
     usedResumeRef,
@@ -656,132 +649,44 @@ export function useXtermSession(params: {
       }
     }
 
-    const isOverThisPane = (pos: { x: number; y: number }) => {
-      const dpr = window.devicePixelRatio || 1
-      const el = document.elementFromPoint(pos.x / dpr, pos.y / dpr)
-      return !!el && container.contains(el)
-    }
-    void getCurrentWebview()
-      .onDragDropEvent((event) => {
-        const p = event.payload
-        if (p.type === 'enter' || p.type === 'over') {
-          setDropActive(isOverThisPane(p.position))
-        } else if (p.type === 'leave') {
-          setDropActive(false)
-        } else if (p.type === 'drop') {
-          setDropActive(false)
-          if (isOverThisPane(p.position) && p.paths.length > 0) {
-            pasteText(formatDroppedPaths(p.paths))
-            terminal.focus()
-          }
-        }
-      })
-      .then((un) => {
-        if (disposed) un()
-        else unlistenDragDrop = un
-      })
-      .catch(() => {})
-
-    terminal.attachCustomKeyEventHandler((event) => {
-      if (event.type !== 'keydown') return true
-      // xterm.js sends a bare \r for Shift+Enter, so it submitted instead of
-      // adding a line. ESC+CR is what Claude Code's /terminal-setup binds: both
-      // Claude Code and Codex read it as a newline, and line editors ignore it.
-      if (
-        (command === 'claude' || command === 'codex') &&
-        event.key === 'Enter' &&
-        event.shiftKey &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !event.isComposing
-      ) {
-        event.preventDefault()
-        const id = ptyIdRef.current
-        if (!readOnly && id) queueInput(id, '\x1b\r')
-        return false
-      }
-      const ctrl = event.ctrlKey || event.metaKey
-      // Ctrl/Cmd+Enter sends right away, like Warp: in Claude Code that is its
-      // ctrl+x ctrl+s "send now", which submits the typed text whether the
-      // agent is idle or mid-turn (where a plain Enter only queues it).
-      if (
-        ctrl &&
-        event.key === 'Enter' &&
-        !event.shiftKey &&
-        !event.altKey &&
-        !event.isComposing &&
-        command === 'claude'
-      ) {
-        event.preventDefault()
-        const id = ptyIdRef.current
-        if (!readOnly && id) {
-          queueInput(id, '\x18')
-          window.setTimeout(() => queueInput(id, '\x13'), 60)
-        }
-        return false
-      }
-      // App shortcuts like Ctrl+Alt+F are handled on window first; the shell must not also get them
-      if (ctrl && event.altKey && event.defaultPrevented) return false
-      if (!ctrl || event.altKey) return true
-
-      const key = event.key.toLowerCase()
-
-      if (
-        key === '+' ||
-        key === '=' ||
-        key === '-' ||
-        key === '_' ||
-        key === '0' ||
-        event.code === 'NumpadAdd' ||
-        event.code === 'NumpadSubtract' ||
-        event.code === 'Numpad0'
-      ) {
-        return false
-      }
-
-      if (key === 'c' && terminal.hasSelection()) {
-        const selection = terminal.getSelection()
-        if (selection) {
-          void writeClipboardText(selection).catch(() => navigator.clipboard?.writeText(selection))
-          terminal.clearSelection()
-          return false
+    unlistenDragDrop = onWebviewDragDrop((event) => {
+      const p = event.payload
+      if (p.type === 'enter' || p.type === 'over') {
+        setDropActive(isDragOver(event, container))
+      } else if (p.type === 'leave') {
+        setDropActive(false)
+      } else if (p.type === 'drop') {
+        setDropActive(false)
+        if (isDragOver(event, container) && p.paths.length > 0) {
+          pasteText(formatDroppedPaths(p.paths))
+          terminal.focus()
         }
       }
-      if (key === 'c' && !readOnly) {
-        const now = Date.now()
-        const id = ptyIdRef.current
-        if (id && now - lastCtrlCRef.current < 1500) {
-          lastCtrlCRef.current = 0
-          terminal.write('\r\n\x1b[33m[force kill — PTY terminated]\x1b[0m\r\n')
-          void killPty(id)
-          return false
-        }
-        lastCtrlCRef.current = now
-      }
-
-      if (key === 'v' && !readOnly) {
-        event.preventDefault()
-        void resolveClipboardPaste()
-          .catch(() => navigator.clipboard?.readText() ?? '')
-          .then(pasteText)
-          .catch(() => {
-            terminal.focus()
-          })
-        return false
-      }
-
-      // Ctrl+B toggles the left sidebar; the shell must not also receive it.
-      if (key === 'b' && !event.shiftKey) return false
-      if (key === 'n' && !event.shiftKey) return false
-      if (key === 'd' && event.shiftKey) return false
-
-      if (!readOnly && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-        navigateHistory(event.key === 'ArrowUp' ? 'up' : 'down')
-        return false
-      }
-      return true
     })
+
+    terminal.attachCustomKeyEventHandler(
+      createTerminalKeyHandler({
+        terminal,
+        command,
+        readOnly: Boolean(readOnly),
+        ptyIdRef,
+        ctrlCStreakRef,
+        queueInput: (id, data) => queueInput(id, data),
+        copySelection: (selection) => {
+          void writeClipboardText(selection).catch(() => navigator.clipboard?.writeText(selection))
+        },
+        pasteClipboard: () => {
+          void resolveClipboardPaste()
+            .catch(() => navigator.clipboard?.readText() ?? '')
+            .then(pasteText)
+            .catch(() => {
+              terminal.focus()
+            })
+        },
+        killPty: (id) => void killPty(id),
+        navigateHistory,
+      }),
+    )
 
     let shouldRestoreTerminalFocus = false
     const focusTerminal = () => {
@@ -887,7 +792,8 @@ export function useXtermSession(params: {
       resizeTimer = null
       const id = ptyIdRef.current
       if (!id) return
-
+      // Reflowing the buffer on every pause of a divider drag is the costly part: fit on release.
+      if (isDividerDragging()) return scheduleResize()
       const rect = container.getBoundingClientRect()
       if (rect.width < 50 || rect.height < 30) return
       let proposed: ReturnType<FitAddon['proposeDimensions']>
@@ -1235,9 +1141,9 @@ export function useXtermSession(params: {
         // Subscribe before either spawning or attaching. A SessionStart can arrive
         // before spawnPty resolves, and remounting a live PTY must restore tracking.
         if (command === 'claude' && !readOnly) {
-          const off = await listen<AgentHookPayload>('agent-hook', (event) => {
-            if (event.payload.plannerId !== attachedPtyId) return
-            const reported = claudeSessionFromHook(event.payload)
+          const off = await onAgentHook((payload) => {
+            if (payload.plannerId !== attachedPtyId) return
+            const reported = claudeSessionFromHook(payload)
             if (reported) adoptSession(reported)
           })
           if (disposed) {
@@ -1321,8 +1227,10 @@ export function useXtermSession(params: {
             }
           }
           if (!launcherOverride) {
-            const auto = await findCliLauncher(resolveAgentCliCommand(command) ?? command)
-            console.info(`[pty-launch] ${command} findCliLauncher → ${auto ?? 'null (NOT FOUND)'}`)
+            const auto = await cachedCliLauncher(resolveAgentCliCommand(command) ?? command)
+            console.info(
+              `[pty-launch] ${command} cachedCliLauncher → ${auto ?? 'null (NOT FOUND)'}`,
+            )
             if (!auto) {
               console.warn(
                 `[pty-launch] ${command} unresolved — showing the not-found overlay and staying offline`,
@@ -1481,53 +1389,17 @@ export function useXtermSession(params: {
           if (disposed) return
         }
 
-        // Codex and OpenCode read in-repo config files instead, written once here. Graphify and
-        // ai-memory run Windows-side binaries over Windows paths, so neither crosses into a distro.
-        if (graphifyRepo && !wslTarget && (command === 'codex' || command === 'opencode')) {
-          void graphifyEnsureGraph(graphifyRepo).catch(() => undefined)
-          if (command === 'opencode') {
-            await graphifyOpenCodeConfigWrite(graphifyRepo).catch(() => {})
-          } else {
-            await graphifyCodexConfigWrite(graphifyRepo).catch(() => {})
-          }
-          if (disposed) return
-        }
-
-        const aiMemoryEnabled = useProjectsStore.getState().preferences.enabledFeatures.aiMemory
-        if (
-          aiMemoryEnabled &&
-          cwd &&
-          !wslTarget &&
-          (command === 'codex' || command === 'opencode')
-        ) {
-          const status = await aiMemoryDetect().catch(() => undefined)
-          if (status?.installed) {
-            if (command === 'opencode') {
-              await aiMemoryOpenCodeConfigWrite(cwd).catch(() => {})
-            } else {
-              await aiMemoryCodexConfigWrite(cwd).catch(() => {})
-            }
-          } else {
-            warnAiMemoryMissing()
-          }
-          if (disposed) return
-        }
-
-        const orchestratorEnabled =
-          useProjectsStore.getState().preferences.enabledFeatures.orchestrator
-
-        if (orchestratorEnabled && command === 'codex' && cwd) {
-          // Same idea for Codex: it has its own native subagents (SubagentStart/Stop), just no http
-          // hook handler — codexHooksConfigWrite points them at a generated forwarder instead.
-          await codexHooksConfigWrite(cwd, ptyId).catch(() => undefined)
-          if (disposed) return
-
-          // Registers this Codex terminal as a planner too, so it can call alethe_delegate.
-          await codexMcpConfigWrite(cwd, ptyId, plannerLabelFor(ptyId, command), command).catch(
-            () => undefined,
-          )
-          if (disposed) return
-        }
+        // Codex and OpenCode read in-repo config files instead, written once here.
+        const configsWritten = await writeRepoAgentConfigs({
+          command,
+          cwd,
+          ptyId,
+          graphifyRepo,
+          inWsl: Boolean(wslTarget),
+          isDisposed: () => disposed,
+          onAiMemoryMissing: warnAiMemoryMissing,
+        })
+        if (!configsWritten) return
 
         const { preferences } = useProjectsStore.getState()
         if (
@@ -1600,7 +1472,7 @@ export function useXtermSession(params: {
         // A pty that is still alive is reattached, not relaunched: its process keeps whatever it
         // was launched with, so only a real launch is recorded.
         const launchesClaude = claudeExtras ? !(await ptyExists(ptyId).catch(() => true)) : false
-        let response: { id: string }
+        let response: Awaited<ReturnType<typeof spawnPty>>
         try {
           response = await spawnPty({
             cols: terminal.cols,
@@ -1779,42 +1651,35 @@ export function useXtermSession(params: {
             completionMonitor = null
             return
           }
-          const isAgent = command ? RESUMABLE_AGENTS.includes(command) : false
           const elapsed = Date.now() - spawnedAtRef.current
-
-          if (
-            isAgent &&
-            elapsed < EARLY_EXIT_MS &&
-            usedResumeRef.current &&
-            !earlyExitRetriedRef.current
-          ) {
+          // A missing CLI keeps the saved conversation (see agentExit): restarting resumes it.
+          const action = agentExitAction({
+            command,
+            resumable: command ? RESUMABLE_AGENTS.includes(command) : false,
+            elapsedMs: elapsed,
+            usedResume: usedResumeRef.current,
+            alreadyRetried: earlyExitRetriedRef.current,
+            launcherResolved: response.launcherResolved,
+            code: payload.code,
+          })
+          if (action !== 'exited') {
+            console.warn(`[pty-launch] ${command} exited after ${elapsed}ms → ${action}`)
+          }
+          const notice = agentExitNotice(action, command ?? 'shell', payload.code, getLocale())
+          if (action === 'retryFresh') {
             earlyExitRetriedRef.current = true
             forceFreshRef.current = true
-            console.warn(
-              `[pty-launch] ${command} exited after ${elapsed}ms with resume — opening a fresh session (fallback)`,
-            )
             useTerminalsStore.getState().markExited(response.id)
             completionMonitor?.dispose()
             completionMonitor = null
             recordSessionDrop('early_exit', attachedSessionId)
             removeSession(sessionPersistenceKey)
             emitSessionId?.(undefined)
-            terminal.write(
-              `\r\n\x1b[33m[alethe] ${translate(getLocale(), 'xterm.previousSessionUnavailable')}\x1b[0m\r\n`,
-            )
+            if (notice) terminal.write(notice)
             setRetryKey((v) => v + 1)
             return
           }
-
-          if (isAgent && elapsed < EARLY_EXIT_MS) {
-            console.warn(
-              `[pty-launch] ${command} exited after ${elapsed}ms (code ${payload.code ?? '—'}) — no retry`,
-            )
-            terminal.write(
-              `\r\n\x1b[31m[alethe] ${translate(getLocale(), 'xterm.exitedImmediately', { agent: command ?? 'shell', code: String(payload.code ?? '—') })}\x1b[0m\r\n` +
-                `\x1b[90m${translate(getLocale(), 'xterm.exitedImmediatelyHint')}\x1b[0m\r\n`,
-            )
-          }
+          if (notice) terminal.write(notice)
           useTerminalsStore.getState().markExited(response.id)
           afterQueuedWrites(() => {
             // Checked once the output is in: a restart may have revived the pane meanwhile.
@@ -1825,7 +1690,7 @@ export function useXtermSession(params: {
           completionMonitor?.dispose()
           completionMonitor = null
 
-          removeSession(sessionPersistenceKey)
+          if (action !== 'cliMissing') removeSession(sessionPersistenceKey)
           onExitRef.current?.(payload.code)
         })
         if (disposed) {
@@ -1954,9 +1819,9 @@ export function useXtermSession(params: {
           setBootPhase('ready')
         }
       } catch (err) {
-        console.error(`[pty-launch] ${command ?? 'shell'} FAILED to start:`, err)
+        const failureText = noteLaunchFailure(command, err)
         onLaunchErrorRef.current?.(err)
-        if (!disposed) terminal.writeln(`Failed to start PTY: ${String(err)}`)
+        if (!disposed) terminal.writeln(failureText)
         if (!disposed) {
           setMemoryWait?.(null)
           setBootPhase('ready')

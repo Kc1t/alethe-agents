@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::AppHandle;
 
 use crate::event_bus::EventBusPayload;
@@ -73,7 +74,7 @@ fn telemetry_log_path(app: &AppHandle) -> io::Result<PathBuf> {
         .map_err(io::Error::other)
 }
 
-fn open_telemetry_log(path: &Path, truncate: bool) -> io::Result<std::fs::File> {
+fn open_telemetry_log(path: &Path, truncate: bool) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.create(true).write(true);
     if truncate {
@@ -97,36 +98,79 @@ fn open_telemetry_log(path: &Path, truncate: bool) -> io::Result<std::fs::File> 
     Ok(file)
 }
 
-/// Appends a minimized event, replacing older telemetry when the size cap would be exceeded.
-/// Returns `false` without changing the file when one serialized event exceeds the cap.
-fn append_telemetry_log_at(path: &Path, event: &EventBusPayload) -> io::Result<bool> {
-    let line = persisted_telemetry_line(event).map_err(io::Error::other)?;
-    let line_len = u64::try_from(line.len()).unwrap_or(u64::MAX);
-    if line_len > TELEMETRY_LOG_MAX_BYTES {
-        return Ok(false);
-    }
+/// How long the writer keeps the log open before checking it on disk again, so a log deleted or
+/// replaced by something else is picked up without a size check on every event.
+const TELEMETRY_LOG_RECHECK: Duration = Duration::from_secs(60);
 
-    let existing_len = match std::fs::metadata(path) {
-        Ok(metadata) => metadata.len(),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => 0,
-        Err(error) => return Err(error),
-    };
-    let replace_existing = existing_len
-        .checked_add(line_len)
-        .is_none_or(|new_len| new_len > TELEMETRY_LOG_MAX_BYTES);
-
-    let mut file = open_telemetry_log(path, replace_existing)?;
-    file.write_all(&line)?;
-    Ok(true)
+/// The telemetry log, held open between events by the writer thread. Its size is tracked in
+/// memory, so an event costs one write instead of a directory create, a metadata read and an open.
+struct TelemetryLog {
+    path: PathBuf,
+    file: Option<File>,
+    len: u64,
+    checked_at: Instant,
 }
 
-fn append_telemetry_log(app: &AppHandle, event: &EventBusPayload) {
-    if let Ok(path) = telemetry_log_path(app) {
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
+impl TelemetryLog {
+    fn new(path: PathBuf) -> Self {
+        Self {
+            path,
+            file: None,
+            len: 0,
+            checked_at: Instant::now(),
         }
-        let _ = append_telemetry_log_at(&path, event);
     }
+
+    /// Appends a minimized event, replacing older telemetry when the size cap would be exceeded.
+    /// Returns `false` without changing the file when one serialized event exceeds the cap.
+    fn append(&mut self, event: &EventBusPayload) -> io::Result<bool> {
+        let line = persisted_telemetry_line(event).map_err(io::Error::other)?;
+        let line_len = u64::try_from(line.len()).unwrap_or(u64::MAX);
+        if line_len > TELEMETRY_LOG_MAX_BYTES {
+            return Ok(false);
+        }
+        if self.file.is_none() || self.checked_at.elapsed() >= TELEMETRY_LOG_RECHECK {
+            self.file = None;
+            self.len = self.len_on_disk()?;
+        }
+        let replace_existing = self
+            .len
+            .checked_add(line_len)
+            .is_none_or(|new_len| new_len > TELEMETRY_LOG_MAX_BYTES);
+        if replace_existing || self.file.is_none() {
+            self.file = Some(open_telemetry_log(&self.path, replace_existing)?);
+            self.checked_at = Instant::now();
+            if replace_existing {
+                self.len = 0;
+            }
+        }
+        let written = match self.file.as_mut() {
+            Some(file) => file.write_all(&line),
+            None => Ok(()),
+        };
+        if let Err(error) = written {
+            self.file = None;
+            return Err(error);
+        }
+        self.len += line_len;
+        Ok(true)
+    }
+
+    fn len_on_disk(&self) -> io::Result<u64> {
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        match std::fs::metadata(&self.path) {
+            Ok(metadata) => Ok(metadata.len()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(0),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+#[cfg(test)]
+fn append_telemetry_log_at(path: &Path, event: &EventBusPayload) -> io::Result<bool> {
+    TelemetryLog::new(path.to_path_buf()).append(event)
 }
 
 fn update_metrics(event: &EventBusPayload) {
@@ -182,8 +226,11 @@ fn is_persisted_event(event: &EventBusPayload) -> bool {
 fn spawn_telemetry_writer(app: AppHandle) -> mpsc::Sender<EventBusPayload> {
     let (tx, rx) = mpsc::channel::<EventBusPayload>();
     std::thread::spawn(move || {
+        let mut log = telemetry_log_path(&app).ok().map(TelemetryLog::new);
         for event in rx {
-            append_telemetry_log(&app, &event);
+            if let Some(log) = log.as_mut() {
+                let _ = log.append(&event);
+            }
         }
     });
     tx
@@ -358,6 +405,28 @@ mod tests {
             );
             assert!(append_telemetry_log_at(&path, &event).unwrap());
             assert!(std::fs::metadata(&path).unwrap().len() <= TELEMETRY_LOG_MAX_BYTES);
+        }
+
+        let contents = std::fs::read_to_string(&path).unwrap();
+        assert!(contents.contains("event-5-"));
+        assert!(!contents.contains("event-0-"));
+    }
+
+    #[test]
+    fn an_open_log_tracks_its_size_and_still_replaces_old_content_at_the_cap() {
+        let temp = TempTelemetryDir::new();
+        let path = temp.log_path();
+        let mut log = TelemetryLog::new(path.clone());
+        let padding = "x".repeat(700 * 1024);
+
+        for index in 0..6 {
+            let event = payload(
+                format!("event-{index}-{padding}"),
+                serde_json::json!({ "memory_mb": index }),
+            );
+            assert!(log.append(&event).unwrap());
+            assert_eq!(std::fs::metadata(&path).unwrap().len(), log.len);
+            assert!(log.len <= TELEMETRY_LOG_MAX_BYTES);
         }
 
         let contents = std::fs::read_to_string(&path).unwrap();

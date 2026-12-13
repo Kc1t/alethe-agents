@@ -235,7 +235,7 @@ fn extract_routes(files: &[PathBuf], root: &Path) -> Vec<ApiRouteSite> {
     routes
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn contract_check(env_path: String) -> Result<Vec<ContractWarning>, String> {
     let root = Path::new(&env_path);
     if !root.is_dir() {

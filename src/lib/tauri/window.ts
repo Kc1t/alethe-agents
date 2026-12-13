@@ -1,10 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
 export async function setWindowOpacity(opacity: number): Promise<void> {
   await invoke('set_window_opacity', { opacity })
+}
+
+/** Paints the native window behind the web view, which shows while it resizes or first loads. */
+export async function setWindowBackground(hex: string): Promise<void> {
+  await getCurrentWindow().setBackgroundColor(hex)
 }
 
 export async function quitApp(): Promise<void> {

@@ -116,7 +116,7 @@ export function XTermView({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const ptyIdRef = useRef<string | null>(null)
-  const lastCtrlCRef = useRef(0)
+  const ctrlCStreakRef = useRef({ firstAt: 0, count: 0 })
   const linkMenuRef = useRef<HTMLDivElement | null>(null)
   const linkActionsRef = useRef<LinkActionState | null>(null)
 
@@ -388,7 +388,7 @@ export function XTermView({
     containerRef,
     terminalRef,
     ptyIdRef,
-    lastCtrlCRef,
+    ctrlCStreakRef,
     linkActionsRef,
     spawnedAtRef,
     usedResumeRef,

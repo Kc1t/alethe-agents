@@ -15,31 +15,32 @@
    Cascadia Code itself, full glyph coverage, SIL OFL 1.1 — see
    src/assets/fonts/LICENSE-CascadiaCode.txt) as the FIRST option for the
    terminal font — the same visual family on every OS, guaranteed, with no
-   dependency on any fallback. */
+   dependency on any fallback. The faces ship as WOFF2: the same glyphs as the
+   TTF release, at about 43% of the size. */
 @font-face {
   font-family: 'Caskaydia Cove Nerd Font Mono';
-  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Regular.ttf') format('truetype');
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: 'Caskaydia Cove Nerd Font Mono';
-  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Bold.ttf') format('truetype');
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: 'Caskaydia Cove Nerd Font Mono';
-  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Italic.ttf') format('truetype');
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
   font-display: block;
 }
 @font-face {
   font-family: 'Caskaydia Cove Nerd Font Mono';
-  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.ttf') format('truetype');
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2') format('woff2');
   font-weight: 700;
   font-style: italic;
   font-display: block;
@@ -52,28 +53,22 @@
   font-display: block;
 }
 
-/* Smooth transition when switching theme (App.tsx sets
-   document.documentElement.dataset.theme = uiTheme, instant by default).
-   Custom properties themselves aren't animatable, but the properties that
-   CONSUME them are — so transitioning those is what makes the palette swap
-   look smooth. Short (150ms) on purpose: fast enough to not become a
-   "perceptible delay" on hover/status feedback that's instant today; more
-   specific selectors (e.g. .activityCell:hover) still win the cascade with
-   their own transition, so it's not 100% universal, but it covers most of
-   the UI without touching every component. Turns off if the user asked for
-   less animation at the OS level. */
-*,
-*::before,
-*::after {
+/* Smooth palette swap when the theme changes. Custom properties are not animatable, but the
+   properties that consume them are, so those ease while App.tsx marks the root with
+   data-theme-switching (see lib/appearance/themeSwitch.ts) for a moment around the change.
+   Outside a theme switch nothing transitions by default: a universal transition made every hover,
+   class change and inline transform start a transition on every element. Components that want
+   motion declare their own. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
   transition:
     background-color 0.18s ease,
     color 0.18s ease,
     border-color 0.18s ease,
     fill 0.18s ease,
     stroke 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 0.18s ease;
 }
 
 /* Terminal internals repaint constantly (rows, cursor, selection); a transition there only adds

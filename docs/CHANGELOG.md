@@ -38,6 +38,65 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   spinner, and the planner row's loader also stays on while its workers run.
 - **No item counts in the sidebar.** Collapsed groups and projects no longer show how many items
   they hold at the end of the row, where the row's buttons appear on hover.
+- Alethe reopens where you left it: unsent chat messages are kept per conversation across restarts
+  (and dropped once sent or when the chat is deleted), the right sidebar and left sidebar keep the
+  tab you had open, and the window reopens on the view you were last in unless the always-start-on-Home
+  setting is on.
+- Quick open (Ctrl+P) also finds projects and chat conversations, matches every word you type
+  across names and projects regardless of case and accents, lists exact and prefix matches first,
+  then terminals by most recent use, projects, chats and commands, and keeps the selected entry in
+  view while you move with the arrow keys. Opening a chat shows its pane in the workspace, adding
+  one to its project when it has none.
+- Opening a new agent terminal waits less: Claude's MCP and hook settings are prepared at the same
+  time instead of one after another, the agent's launcher is looked up once per session instead of
+  on every terminal, and Codex and OpenCode check for AI memory while their first config file is
+  written.
+- After a crash, the next start no longer scans every process on the system before the window
+  appears: the check and the orphan cleanup run in the background, and the crash notice shows once
+  they finish. A clean exit with no terminal left also removes its process registry, so the next
+  start skips that scan.
+- The window paints sooner after launch: the saved workspace is read and parsed once, off the main
+  thread, instead of two or three times on it, and the orchestration history, 9router and
+  ai-memory autostart and a few other startup reads no longer hold up the first frame.
+- The two most recent hidden workspace tabs keep their terminals live for 5 minutes after you leave
+  them, instead of for as long as they stay among the two most recent. After that they work like any
+  older hidden tab: their output waits, their terminal memory is freed 5 minutes later, and coming
+  back redraws them from the saved output.
+- A terminal printing faster than Alethe can show holds at most about 2 MB of unread output before
+  the program waits, instead of up to 32 MB.
+- A detached orchestration board's live copy of the subagent canvas stops being sent, and is freed,
+  once the last board window is closed. Detaching a board again starts it over.
+- The chat reads a conversation's messages only when you open it, and frees them from memory once
+  it is saved and no pane shows it. Saved chats move to one file per conversation on the first
+  launch; the previous `chats.json` is kept as `chats.v1.json`.
+- A streaming chat reply updates the window at most once per frame instead of once per token, and
+  other chat panes no longer redraw while one of them streams.
+- Panning and zooming the orchestration board follows the pointer at once instead of easing behind it.
+- The terminal font starts loading as soon as the window opens, so the first terminal no longer waits
+  for it after the workspace appears.
+- The app starts with less code to read: the orchestration board, worker, web, video and chat panes,
+  and the detached board window, load the first time they are used (about 175 KB less at startup).
+- Home, Chat, Settings and the heavier panes are fetched in idle moments after startup, so opening
+  them the first time no longer waits for their code. Switching to a view that is still loading leaves
+  the main area blank for that moment instead of showing the full-screen startup animation, and a
+  window set to start on Home no longer shows the workspace for a frame first.
+- The window opens black instead of white while the interface loads, and after loading it takes your
+  theme's background, so resizing no longer flashes white at the edges.
+- The built-in terminal font ships as WOFF2 instead of TTF, so the app is about 6 MB smaller and the
+  font loads faster. The glyphs are the same.
+- Each terminal no longer opens its own native listeners for file drops and Claude hooks; all panes
+  share one, so opening many terminals adds less work per drag and per hook.
+- Saving telemetry events no longer re-checks the log folder and file size and reopens the file for
+  every event; the log stays open and is checked again once a minute.
+- Hover and state changes across the interface respond at once instead of easing in over 0.18 s.
+  Colours still fade when you change the theme. Elements with their own animation keep it.
+- The main window now opens with the size, position and maximized state it had when you closed it,
+  instead of 1280×800 every time. A position on a monitor that is no longer connected is
+  ignored.
+- Dragging a divider next to a terminal no longer reflows the terminal each time the drag pauses; it
+  fits once, when you let go.
+- A streaming chat reply re-renders its markdown about ten times a second instead of on every token,
+  and always ends on the full text.
 
 ### Fixed
 
@@ -63,6 +122,57 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   also when images or long blocks finish loading. Scrolling up stops it at once (even mid-reply and
   while selecting text), scrolling back to the end resumes it, and sending a message brings you to
   the end. The jump-to-latest button now floats on the right.
+- The folder browser and the pull request review dialog take their colours from your theme instead
+  of fixed dark ones (and an indigo accent), so they read correctly in the light theme.
+- Errors that used to fail silently now say so: a failed "Open in VS Code" shows a notice with the
+  reason; when your projects cannot be saved, one notice says why and that Alethe keeps retrying
+  (with a Retry now button), and another confirms once a save works again; the New terminal dialog
+  disables its button while opening and shows an error inside the dialog if it fails; and a terminal
+  that cannot start prints a translated message with a hint to use Restart from the terminal's menu.
+- Sidebar rows for terminals, projects and groups can be opened from the keyboard: Tab to a row and
+  press Enter or Space, the same as clicking it. Keyboard focus now shows a clear outline in the
+  theme's accent colour on buttons, rows and other controls (clicking looks the same as before).
+  With the system's reduce-motion setting on, transitions and animations finish at once; loading
+  spinners keep turning, more slowly.
+- Ctrl+1 to Ctrl+9 open the projects in the order the sidebar lists them (groups and your
+  drag-and-drop order included) instead of the order they were stored in.
+- While a dialog is open, app shortcuts such as Ctrl+T and Ctrl+P no longer replace it and lose what
+  you had entered; only Esc and zoom work. Shift+Tab moves focus backwards again in dialogs, menus
+  and the sidebar instead of jumping to the next terminal; cycling terminals is Ctrl+PageUp and
+  Ctrl+PageDown.
+- A double Ctrl+C in a shell or in Claude Code no longer force-kills the terminal and wipes its
+  session. The second press shows a dim hint, "Press Ctrl+C again to force-stop this terminal", and
+  only a third press within 2 seconds of the first kills the process.
+- Programs in a terminal get their own keys back: while you type in a terminal, Ctrl+B, Ctrl+N,
+  Ctrl+T, Ctrl+P and Ctrl+W go to the program (readline, Claude Code's background task and todo
+  list) instead of the app, and a shortcut the app handles is never also typed into the terminal.
+  The app actions also work with Ctrl+Shift and the same letter everywhere, and the plain Ctrl
+  version still works outside terminals. To make room, Find is also Ctrl+Shift+P, New project moves
+  to Ctrl+Alt+P, and Reopen closed tab moves to Ctrl+Alt+Shift+T. Ctrl+Shift+C in a terminal only
+  copies and no longer interrupts the program.
+- Esc typed into a terminal in fullscreen goes only to the program (Claude Code's interrupt key)
+  instead of also leaving fullscreen. With a dropdown menu open inside a dialog, Esc closes the menu
+  instead of the whole dialog.
+- Ctrl+W closes the pane you are working in instead of the first pane of the project, and focus
+  moves to the terminal next to it. Closing a pane any other way (its button, a menu) also moves
+  focus to a neighbouring terminal instead of leaving it nowhere.
+- Restarting the selected agent from the keyboard is now Ctrl+Shift+R, and works from inside the
+  terminal too. A bare R no longer restarts it (it did so with no confirmation whenever focus was
+  outside a text field), and Ctrl+Shift+R no longer reloads the whole app.
+- Deleting a chat now also deletes its scratch folder and the attachments no other chat uses, and
+  attachments no chat has used for 30 days are cleared at startup, so they no longer pile up on disk.
+- A terminal whose agent CLI is missing no longer forgets the conversation it was resuming. It now
+  says "<CLI> was not found. Check that it is installed and on PATH (or set its path in Preferences),
+  then restart this terminal." and keeps the conversation, so restarting the terminal once the CLI is
+  installed picks it up again, instead of starting a fresh session.
+- Saved terminal output is no longer deleted at startup for terminals whose id contains a colon,
+  and terminals deleted while another profile was active now have their saved output cleaned up
+  too. Activity statistics keep the last 400 days instead of every day forever.
+- A release build no longer loads a `.env` file from the folder Alethe was started in, so its values
+  no longer reach every terminal and agent. Development builds still read it.
+- Alethe's own logs no longer grow without limit: `app-events.log`, `resource.log`, `spawn.log` and
+  `9router.log` move to `<name>.1` at about 5 MB, keeping one older copy, and only the 20 newest
+  unclean-exit reports are kept, like crash and frontend error reports.
 
 ## [1.7.8] — 2026-12-12
 

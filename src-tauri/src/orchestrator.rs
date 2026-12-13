@@ -4,14 +4,13 @@
 //! lives next to the UI instead of in a sidecar.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
+use std::sync::{atomic::AtomicBool, Arc};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::cli_resolver;
 use crate::orchestrator_core::{Core, Launcher, OrchestrationSettings, Planner};
+use crate::{agent_events::canvas_mirror::ORCHESTRATION_WINDOW_PREFIX, cli_resolver};
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
 const JOB_ACTIVITY_EVENT: &str = "orchestrator://job-activity";
@@ -37,6 +36,11 @@ pub struct OrchestratorState {
 impl OrchestratorState {
     pub fn core(&self) -> &Core {
         &self.core
+    }
+
+    /// The board as `orchestrator_jobs` returns it, for the remote control view.
+    pub(crate) fn board(&self) -> Value {
+        self.core.snapshot()
     }
 }
 
@@ -142,13 +146,6 @@ pub fn orchestrator_mcp_config_path(
     let body = serde_json::to_string_pretty(&config).map_err(|error| error.to_string())?;
     std::fs::write(&path, body).map_err(|error| format!("write_failed:{error}"))?;
     Ok(path.to_string_lossy().into_owned())
-}
-
-impl OrchestratorState {
-    /// The board as `orchestrator_jobs` returns it, for the remote control view.
-    pub(crate) fn board(&self) -> Value {
-        self.core.snapshot()
-    }
 }
 
 #[tauri::command]
@@ -302,17 +299,20 @@ fn write_skill_policy(settings: &OrchestrationSettings) -> Result<(), String> {
 }
 
 /// The Orchestration settings from Preferences, sent when the app loads and whenever they change.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn orchestrator_apply_settings(
     app: AppHandle,
     state: tauri::State<'_, OrchestratorState>,
     settings: OrchestrationSettings,
+    sequence: Option<u64>,
 ) -> Result<(), String> {
-    write_skill_policy(&settings)?;
-    // Restored first, so the stored limit never overwrites the one being applied.
-    restore(&app, &state);
-    state.core.apply_settings(settings);
-    Ok(())
+    crate::orchestrator_setup::apply_in_order(sequence, || {
+        write_skill_policy(&settings)?;
+        // Restored first, so the stored limit never overwrites the one being applied.
+        restore(&app, &state);
+        state.core.apply_settings(settings);
+        Ok(())
+    })
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -511,7 +511,7 @@ fn orchestration_window_label(terminal_id: &str) -> String {
             }
         })
         .collect();
-    format!("orchestration-{safe}")
+    format!("{ORCHESTRATION_WINDOW_PREFIX}{safe}")
 }
 
 /// Opens an orchestration pane's board in its own window, or brings back the one already open.

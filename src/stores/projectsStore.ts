@@ -60,6 +60,7 @@ import {
 import { createChatPanesSlice } from './projectsStore.chatPanes'
 import { migrate } from './projectsStore.migrations'
 import { createGroupsSlice, createProjectsSlice } from './projectsStore.projectSlices'
+import { noteProjectsSaved, noteProjectsSaveFailed } from './projectsStore.saveNotice'
 import { createPreferencesSlice, createSubTabsSlice } from './projectsStore.slices'
 import { createContainersSlice, createTerminalsSlice } from './projectsStore.terminalSlices'
 import { createWorkspaceSlice } from './projectsStore.workspaceSlices'
@@ -395,7 +396,6 @@ export type ProjectsState = ProjectsFile & {
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 let pendingSave = false
-let lastSaveErrorLoggedAt = 0
 let readOnly = false
 let savesPausedAfterLoadFailure = false
 
@@ -448,19 +448,17 @@ function scheduleSave(getState: () => ProjectsState) {
     pendingSave = false
     const state = getState()
     const payload = projectsPayload(state)
-    void saveProjectsFile(JSON.stringify(payload, null, 2), nextWriteSequence()).catch((error) => {
-      pendingSave = true
-      console.error('Failed to persist projects.json; retrying.', error)
-      const now = Date.now()
-      if (now - lastSaveErrorLoggedAt >= 30_000) {
-        lastSaveErrorLoggedAt = now
-        void recordFrontendError(String(error), null, 'projects.save')
-      }
-      saveTimer = setTimeout(() => {
-        saveTimer = null
-        scheduleSave(getState)
-      }, SAVE_RETRY_MS)
-    })
+    void saveProjectsFile(JSON.stringify(payload, null, 2), nextWriteSequence()).then(
+      noteProjectsSaved,
+      (error: unknown) => {
+        pendingSave = true
+        noteProjectsSaveFailed(error, () => scheduleSave(getState))
+        saveTimer = setTimeout(() => {
+          saveTimer = null
+          scheduleSave(getState)
+        }, SAVE_RETRY_MS)
+      },
+    )
   }, SAVE_DEBOUNCE_MS)
 }
 

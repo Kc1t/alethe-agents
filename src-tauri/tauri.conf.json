@@ -19,6 +19,7 @@
         "minHeight": 500,
         "resizable": true,
         "decorations": false,
+        "backgroundColor": "#000000",
         "backgroundThrottling": "disabled"
       }
     ],

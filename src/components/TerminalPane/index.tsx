@@ -49,6 +49,7 @@ import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { SubTabsLane } from '../SubTabsLane'
 import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import { XTermView } from '../XTermView'
+import { notifyOpenInVscodeFailed } from './openInVscodeNotice'
 import styles from './TerminalPane.module.css'
 import { WslBadge } from './WslBadge'
 
@@ -211,9 +212,7 @@ export const TerminalPane = memo(function TerminalPane({
       target = (await getPtyCwd(activeTab.ptyId).catch(() => null)) ?? ''
     }
     if (!target) return
-    await openInVscode(target).catch((err) => {
-      console.error('open vscode failed', err)
-    })
+    await openInVscode(target).catch(notifyOpenInVscodeFailed)
   }
 
   // Whether this terminal already has its orchestration board next to it.
