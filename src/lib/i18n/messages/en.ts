@@ -4822,7 +4822,7 @@ export const en = {
   'chatMode.slash.effort': 'Set how hard it thinks',
   'chatMode.slash.permissions': 'Change what it may do without asking',
   'chatMode.slash.plan': 'Plan first, without editing (plan mode)',
-  'chatMode.slash.tools': 'Show commands, skills, MCP servers and subagents',
+  'chatMode.slash.tools': 'Show MCP servers and subagents in the chat',
   'chatMode.slash.resume': 'Open an earlier conversation in this pane',
   'chatMode.slash.rename': 'Rename this conversation',
   'chatMode.slash.renameHint': '<name>',
@@ -4920,6 +4920,8 @@ export const en = {
   'chatMode.tools.mcpFailed': 'failed',
   'chatMode.tools.mcpNeedsAuth': 'needs sign-in',
   'chatMode.tools.mcpPending': 'connecting',
+  'chatMode.mcp.codexNote':
+    'Codex reads its MCP servers from ~/.codex/config.toml and does not report their status to the chat.',
   'chatMode.tools.subagents': 'Subagents',
   'chatMode.tools.orchestration': 'Orchestration',
   'chatMode.tools.openWorkers': 'Open workers',

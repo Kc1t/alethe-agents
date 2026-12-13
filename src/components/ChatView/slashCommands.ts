@@ -1,5 +1,33 @@
 import type { MenuOption, SlashCommand } from './ChatComposer'
 
+// Claude Code answers these with "isn't available in this environment" when run headless
+export const TERMINAL_ONLY_COMMANDS = new Set([
+  'doctor',
+  'color',
+  'focus',
+  'reload-plugins',
+  'exit',
+  'status',
+  'logout',
+  'memory',
+  'hooks',
+  'theme',
+  'terminal-setup',
+  'ide',
+  'release-notes',
+  'privacy-settings',
+  'diff',
+  'copy',
+  'branch',
+  'btw',
+  'plugin',
+  'tasks',
+  'bashes',
+  'feedback',
+  'statusline',
+  'vim',
+])
+
 function commandNames(command: SlashCommand): string[] {
   return [command.name, ...(command.aliases ?? [])].map((name) => name.toLowerCase())
 }

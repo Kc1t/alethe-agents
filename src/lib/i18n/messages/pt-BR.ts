@@ -4880,7 +4880,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.effort': 'Ajustar o quanto ele pensa',
   'chatMode.slash.permissions': 'Mudar o que ele pode fazer sem perguntar',
   'chatMode.slash.plan': 'Planejar antes, sem editar (modo plano)',
-  'chatMode.slash.tools': 'Ver comandos, skills, servidores MCP e subagentes',
+  'chatMode.slash.tools': 'Mostrar servidores MCP e subagentes no chat',
   'chatMode.slash.resume': 'Abrir uma conversa anterior neste painel',
   'chatMode.slash.rename': 'Renomear esta conversa',
   'chatMode.slash.renameHint': '<nome>',
@@ -4978,6 +4978,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.tools.mcpFailed': 'falhou',
   'chatMode.tools.mcpNeedsAuth': 'precisa login',
   'chatMode.tools.mcpPending': 'conectando',
+  'chatMode.mcp.codexNote':
+    'O Codex lê os servidores MCP de ~/.codex/config.toml e não informa o status deles ao chat.',
   'chatMode.tools.subagents': 'Subagentes',
   'chatMode.tools.orchestration': 'Orquestração',
   'chatMode.tools.openWorkers': 'Abrir workers',

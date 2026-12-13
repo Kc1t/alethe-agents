@@ -564,6 +564,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/pty/replayStart.ts`, `src/lib/tauri/pty.ts`
 - `pending` · `ui` · refactor(sidebar): drop the item count from collapsed group and project rows
   - Files: `src/components/ProjectSidebar/SidebarRowLead.tsx`, `src/components/ProjectSidebar/GroupNode.tsx`, `src/components/ProjectSidebar/ProjectNode.tsx`
+- `pending` · `ui` · fix(chat): show /mcp as a card in the chat instead of the side panel
+  - Files: `src/components/ChatView/ChatMcpCard.tsx`, `src/components/ChatView/ChatPane.tsx`
 
 ## Since 1.7.0
 

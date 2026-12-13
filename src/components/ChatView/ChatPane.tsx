@@ -69,6 +69,7 @@ import { chatErrorText } from './chatErrors'
 import { ChatFind } from './ChatFind'
 import { ChatHistoryMenu } from './ChatHistoryMenu'
 import { ChatMediaContext } from './chatLightbox'
+import { ChatMcpCard } from './ChatMcpCard'
 import { ChatLightbox } from './ChatMedia'
 import {
   agentName,
@@ -83,38 +84,11 @@ import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
 import styles from './ChatView.module.css'
 import { formatClock, shortPath } from './format'
-import { matchOptions } from './slashCommands'
+import { matchOptions, TERMINAL_ONLY_COMMANDS } from './slashCommands'
 
 const MAX_PANES = 3
 const NO_QUEUE: QueuedMessage[] = []
 const NO_APPROVALS: ChatApproval[] = []
-// Claude Code answers these with "isn't available in this environment" when run headless
-const TERMINAL_ONLY_COMMANDS = new Set([
-  'doctor',
-  'color',
-  'focus',
-  'reload-plugins',
-  'exit',
-  'status',
-  'logout',
-  'memory',
-  'hooks',
-  'theme',
-  'terminal-setup',
-  'ide',
-  'release-notes',
-  'privacy-settings',
-  'diff',
-  'copy',
-  'branch',
-  'btw',
-  'plugin',
-  'tasks',
-  'bashes',
-  'feedback',
-  'statusline',
-  'vim',
-])
 const NO_HISTORY: string[] = []
 const RECENT_SESSIONS = 4
 const LIMIT_WARN_AT = 90
@@ -250,6 +224,7 @@ export function ChatPane({
   const threadRef = useRef<HTMLElement | null>(null)
   const [historyRequest, setHistoryRequest] = useState(0)
   const [findOpen, setFindOpen] = useState(false)
+  const [mcpOpen, setMcpOpen] = useState(false)
   const sidebarVisible = useProjectsStore((s) => s.preferences.rightSidebarVisible)
   const sidebarMode = useUiStore((s) => s.rightSidebarMode)
   const toolsOpen = sidebarVisible && sidebarMode === 'chat'
@@ -461,11 +436,6 @@ export function ChatPane({
     )
   }
 
-  const openTools = () => {
-    useUiStore.getState().setRightSidebarMode('chat')
-    useProjectsStore.getState().setPreferences({ rightSidebarVisible: true })
-  }
-
   const runOption = (
     command: string,
     options: MenuOption[],
@@ -569,7 +539,7 @@ export function ChatPane({
       name: 'mcp',
       aliases: ['agents', 'skills', 'help'],
       description: t('chatMode.slash.tools'),
-      run: () => openTools(),
+      run: () => setMcpOpen(true),
     },
     ...(typeof pane === 'string'
       ? [
@@ -754,16 +724,18 @@ export function ChatPane({
           <SquareTerminal size={14} />
         </button>
       ) : null}
-      <button
-        type="button"
-        className={`${styles.iconBtn} ${toolsOpen ? styles.iconBtnOn : ''}`}
-        onClick={toggleTools}
-        title={t('chatMode.tools.title')}
-        aria-label={t('chatMode.tools.title')}
-        aria-pressed={toolsOpen}
-      >
-        <PanelRight size={14} />
-      </button>
+      {embedded ? null : (
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${toolsOpen ? styles.iconBtnOn : ''}`}
+          onClick={toggleTools}
+          title={t('chatMode.tools.title')}
+          aria-label={t('chatMode.tools.title')}
+          aria-pressed={toolsOpen}
+        >
+          <PanelRight size={14} />
+        </button>
+      )}
       {embedded ? null : (
         <button
           type="button"
@@ -901,6 +873,10 @@ export function ChatPane({
     />
   )
 
+  const mcpCard = mcpOpen ? (
+    <ChatMcpCard agent={agent} cwd={workCwd} onClose={() => setMcpOpen(false)} />
+  ) : null
+
   const errorBanner = state.error ? (
     <div className={styles.banner} role="alert">
       {chatErrorText(t, state.error, agent)}
@@ -947,6 +923,7 @@ export function ChatPane({
                 {t('chatMode.empty.subtitle', { agent: agentName(t, agent) })}
               </p>
               {errorBanner}
+              {mcpCard}
               {composer}
               <div className={styles.starts}>
                 {folderOptions.slice(-4).map((option) => (
@@ -1101,6 +1078,7 @@ export function ChatPane({
                 }
               />
             ) : null}
+            {mcpCard}
             {composer}
           </div>
         </div>

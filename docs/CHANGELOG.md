@@ -48,6 +48,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Stray characters at the top of a restored terminal.** A terminal rebuilt from its saved
   output no longer starts with leftovers such as `;117m` when the saved tail began in the middle
   of a color or cursor sequence.
+- **`/mcp` in the chat.** `/mcp` (and `/agents`) now opens a card above the chat input that lists
+  the MCP servers with their status and errors, plus the subagents, instead of a side panel that
+  did not open for a chat inside the workspace.
 
 ## [1.7.8] — 2026-12-12
 
