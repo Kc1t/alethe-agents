@@ -1,0 +1,26 @@
+/* Smooth palette swap when the theme changes. Custom properties are not animatable, but the
+   properties that consume them are, so those ease while App.tsx marks the root with
+   data-theme-switching (see lib/appearance/themeSwitch.ts) for a moment around the change.
+   Outside a theme switch nothing transitions by default: a universal transition made every hover,
+   class change and inline transform start a transition on every element. Components that want
+   motion declare their own. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    fill 0.18s ease,
+    stroke 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* Terminal internals repaint constantly (rows, cursor, selection); a transition there only adds
+   style work on every write, so they switch instantly. */
+.xterm,
+.xterm *,
+.xterm *::before,
+.xterm *::after {
+  transition: none !important;
+}

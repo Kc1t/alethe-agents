@@ -138,7 +138,7 @@ export type GridLayoutHistoryEntry = {
   layout: GridLayout
 }
 
-/** Themes whose token blocks live in `src/styles/theme.css`. */
+/** Themes whose token blocks live in `src/styles/themes/`. */
 export type BuiltinTheme =
   | 'dark'
   | 'light'

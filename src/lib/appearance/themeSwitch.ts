@@ -4,7 +4,7 @@ export const THEME_SWITCH_MS = 250
 let clearTimer: number | null = null
 
 /**
- * Lets the palette ease for a moment: theme.css transitions colours only while the root carries
+ * Lets the palette ease for a moment: motion.css transitions colours only while the root carries
  * `data-theme-switching`. Call it right before the theme or visual style changes.
  */
 export function markThemeSwitch(root: HTMLElement = document.documentElement): void {

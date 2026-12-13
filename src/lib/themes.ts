@@ -6,7 +6,7 @@ import type { BuiltinTheme, Theme } from './types'
 export type ThemeOption = {
   id: Theme
   colors: [string, string, string]
-  /** Absent for built-ins, whose tokens live in `src/styles/theme.css`. */
+  /** Absent for built-ins, whose tokens live in `src/styles/themes/`. */
   contribution?: ThemeContribution
 }
 

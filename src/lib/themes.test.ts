@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -9,7 +9,11 @@ import { en } from './i18n/messages/en'
 import { BUILTIN_THEME_OPTIONS } from './themes'
 import { sanitizeThemeTokens } from './themeTokens'
 
-const css = readFileSync(join(process.cwd(), 'src/styles/theme.css'), 'utf8')
+const THEMES_DIR = join(process.cwd(), 'src/styles/themes')
+const css = readdirSync(THEMES_DIR)
+  .filter((file) => file.endsWith('.css'))
+  .map((file) => readFileSync(join(THEMES_DIR, file), 'utf8'))
+  .join('\n')
 const cssThemeIds = new Set([...css.matchAll(/data-theme='([^']+)'/g)].map((match) => match[1]!))
 const builtinIds = BUILTIN_THEME_OPTIONS.map((option) => option.id)
 const packIds = THEME_PACK_THEMES.map((theme) => theme.id)

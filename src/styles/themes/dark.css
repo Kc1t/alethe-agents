@@ -1,0 +1,114 @@
+:root,
+[data-theme='dark'] {
+  --anim-instant: 80ms;
+  --anim-fast: 140ms;
+  --anim-normal: 220ms;
+  --anim-slow: 350ms;
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-out-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-fluid: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --bg: #101114;
+  --bg-elevated: #1f2125;
+  --bg-sunken: #1a1c1f;
+  --panel: #2a2d33;
+  --panel-hover: #34373e;
+  --border: #2a2d33;
+  --border-strong: rgba(243, 244, 246, 0.22);
+
+  /* texto */
+  --fg: #f3f4f6;
+  --fg-muted: #c8c8d0;
+  --fg-faint: #8b8b95;
+  --text-primary: #f3f4f6;
+  --text-secondary: #c8c8d0;
+  --text-tertiary: #8b8b95;
+  --text-quaternary: #6b6b75;
+
+  /* accent (off-white em dark — segue Alethe) */
+  --accent: #f3f4f6;
+  --accent-strong: #ffffff;
+  --accent-on: #101114;
+  --accent-soft: rgba(243, 244, 246, 0.06);
+  --accent-faint: rgba(243, 244, 246, 0.06);
+  --accent-border: rgba(243, 244, 246, 0.22);
+  --accent-ring: rgba(243, 244, 246, 0.1);
+  --accent-bg-soft: rgba(243, 244, 246, 0.06);
+  --accent-border-soft: rgba(243, 244, 246, 0.22);
+
+  --surface-modal: #1f2125;
+  --surface-card-default: #2a2d33;
+  --surface-card-default-strong: #34373e;
+  --surface-card-selected: rgba(243, 244, 246, 0.06);
+  --border-subtle: #2a2d33;
+  --border-accent: rgba(243, 244, 246, 0.22);
+
+  /* status (working/waiting/stopped/disabled/offline) */
+  --status-working: #10b981;
+  --status-working-soft: rgba(16, 185, 129, 0.16);
+  --status-waiting: #f59e0b;
+  --status-waiting-soft: rgba(245, 158, 11, 0.16);
+  --status-stopped: #8b8b95;
+  --status-stopped-soft: rgba(139, 139, 149, 0.14);
+  --status-disabled: #4b5563;
+  --status-offline: #ef4444;
+  --status-offline-soft: rgba(239, 68, 68, 0.16);
+  --status-active: var(--status-working);
+  --status-idle: var(--status-stopped);
+
+  /* agent colors */
+  --agent-shell: #10b981;
+  --agent-claude: #ec9333;
+  --agent-codex: #06b6d4;
+  --agent-opencode: #8b8b95;
+  --agent-freebuff: #7c5cff;
+  --agent-mimo: #ff7a1a;
+  --agent-antigravity: #4285f4;
+  --agent-kiro: #9046ff;
+  --agent-cursor: #78849b;
+  --agent-kimi: #2e6be6;
+  --agent-grok: #1da1f2;
+  --agent-codewhale: #0ea5e9;
+  --agent-shell-soft: rgba(16, 185, 129, 0.14);
+  --agent-claude-soft: rgba(236, 147, 51, 0.15);
+  --agent-codex-soft: rgba(6, 182, 212, 0.15);
+  --agent-opencode-soft: rgba(139, 139, 149, 0.15);
+  --agent-freebuff-soft: rgba(124, 92, 255, 0.15);
+  --agent-mimo-soft: rgba(255, 122, 26, 0.15);
+  --agent-antigravity-soft: rgba(66, 133, 244, 0.15);
+  --agent-kiro-soft: rgba(144, 70, 255, 0.15);
+  --agent-cursor-soft: rgba(120, 132, 155, 0.15);
+  --agent-kimi-soft: rgba(46, 107, 230, 0.15);
+  --agent-grok-soft: rgba(29, 161, 242, 0.15);
+  --agent-codewhale-soft: rgba(14, 165, 233, 0.15);
+
+  --project-orange: #f97316;
+  --project-pink: #ec4899;
+  --project-purple: #8b5cf6;
+  --project-blue: #0ea5e9;
+  --project-teal: #14b8a6;
+  --project-green: #84cc16;
+  --project-yellow: #eab308;
+  --project-red: #ef4444;
+  --project-gray: #64748b;
+  --project-black: #0a0a0a;
+
+  /* foco dotted (Alethe focus mode) */
+  --focus-ring: #38bdf8;
+
+  /* shape-tabs-lane matches the pane chrome */
+  --shape-tabs-lane-bg: #1a1c1f;
+  --shape-tabs-lane-border: rgba(255, 255, 255, 0.06);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Caskaydia Cove Nerd Font Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+}
