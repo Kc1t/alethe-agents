@@ -1,0 +1,46 @@
+.code {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-sunken);
+  margin: 0 0 10px;
+}
+
+.codeHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border-soft);
+  font: 11px var(--font-mono);
+  color: var(--fg-faint);
+}
+
+.codeHead button {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 11px var(--font-sans);
+  color: var(--fg-faint);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.codeHead button:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.code pre {
+  margin: 0;
+  padding: 12px 14px;
+  font: 12.5px/1.6 var(--font-mono);
+  color: var(--fg-muted);
+  overflow: auto;
+  user-select: text;
+}

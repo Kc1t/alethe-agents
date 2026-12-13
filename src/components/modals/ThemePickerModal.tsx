@@ -8,6 +8,7 @@ import { useUiStore } from '../../stores/uiStore'
 import controls from './controls.module.css'
 import { Modal } from './Modal'
 import prefs from './PreferencesModal.module.css'
+import styles from './ThemePickerModal.module.css'
 
 const VISUAL_STYLES: VisualStyle[] = ['normal', 'clean']
 
@@ -90,23 +91,23 @@ export function ThemePickerModal() {
                 aria-pressed={active}
               >
                 <span
-                  className={`${prefs.visualStylePreview} ${
-                    clean ? prefs.visualStylePreviewClean : prefs.visualStylePreviewNormal
+                  className={`${styles.visualStylePreview} ${
+                    clean ? styles.visualStylePreviewClean : styles.visualStylePreviewNormal
                   }`}
                   aria-hidden
                 >
-                  <span className={prefs.previewToolbar} />
-                  <span className={prefs.previewSidebar}>
+                  <span className={styles.previewToolbar} />
+                  <span className={styles.previewSidebar}>
                     <span />
                     <span />
                     <span />
                   </span>
-                  <span className={prefs.previewWorkspace}>
+                  <span className={styles.previewWorkspace}>
                     <span />
                     <span />
                   </span>
                 </span>
-                <span className={prefs.visualStyleCopy}>
+                <span className={styles.visualStyleCopy}>
                   <strong>{t(clean ? 'prefs.visualStyleClean' : 'prefs.visualStyleNormal')}</strong>
                   <small>
                     {t(clean ? 'prefs.visualStyleCleanDesc' : 'prefs.visualStyleNormalDesc')}

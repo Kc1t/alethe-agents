@@ -1,5 +1,5 @@
 import { useT } from '../../lib/i18n'
-import styles from './NewTerminalModal.module.css'
+import styles from './SubmitError.module.css'
 
 /** The inline line that says why the last submit failed. */
 export function SubmitError({ error }: { error: string | null }) {

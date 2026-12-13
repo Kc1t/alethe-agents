@@ -19,9 +19,10 @@ import { SPAWN_CONCURRENCY_LIMITS, useProjectsStore } from '../../../stores/proj
 import { useUiStore } from '../../../stores/uiStore'
 import { AgentIcon } from '../../icons/AgentIcons'
 import controls from '../controls.module.css'
-import styles from '../PreferencesModal.module.css'
+import preferencesModalStyles from '../PreferencesModal.module.css'
 import { CustomAgentsSection } from './CustomAgentsSection'
 import { SettingsSection } from './primitives'
+import styles from './TerminalPage.module.css'
 
 // Shells first, then coding agents.
 const AGENTS: { id: AgentType; label: string }[] = [
@@ -159,7 +160,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
           <p className={styles.resourceHint}>{t('prefs.resourcePolicyManualHint')}</p>
           <button
             type="button"
-            className={styles.secondaryButton}
+            className={preferencesModalStyles.secondaryButton}
             onClick={() => openModal('memoryAnalytics')}
           >
             <Activity size={15} />
@@ -173,7 +174,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         title={t('prefs.spawnConcurrency')}
         description={t('prefs.spawnConcurrencyDesc')}
       >
-        <div className={styles.zoomControl}>
+        <div className={preferencesModalStyles.zoomControl}>
           <button
             type="button"
             onClick={() => setConcurrency(concurrency - SPAWN_CONCURRENCY_LIMITS.step)}
@@ -255,7 +256,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         title={t('prefs.terminalFont')}
         description={t('prefs.terminalFontDesc')}
       >
-        <div className={styles.integrationFields}>
+        <div className={preferencesModalStyles.integrationFields}>
           <label>
             <span>{t('prefs.terminalFontFamily')}</span>
             <input
@@ -390,17 +391,17 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         title={t('prefs.limitResetNotify')}
         description={t('prefs.limitResetNotifyDesc')}
       >
-        <div className={styles.segmented}>
+        <div className={preferencesModalStyles.segmented}>
           <button
             type="button"
-            className={notifyOnLimitReset ? styles.segmentActive : undefined}
+            className={notifyOnLimitReset ? preferencesModalStyles.segmentActive : undefined}
             onClick={() => setPreferences({ notifyOnLimitReset: true })}
           >
             {t('prefs.limitResetNotifyOn')}
           </button>
           <button
             type="button"
-            className={!notifyOnLimitReset ? styles.segmentActive : undefined}
+            className={!notifyOnLimitReset ? preferencesModalStyles.segmentActive : undefined}
             onClick={() => setPreferences({ notifyOnLimitReset: false })}
           >
             {t('prefs.limitResetNotifyOff')}
@@ -413,10 +414,14 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
         title={t('prefs.experimentalPermissions')}
         description={t('prefs.experimentalPermissionsDesc')}
       >
-        <div className={styles.segmented}>
+        <div className={preferencesModalStyles.segmented}>
           <button
             type="button"
-            className={experimentalAgentPermissionMode === 'ask' ? styles.segmentActive : undefined}
+            className={
+              experimentalAgentPermissionMode === 'ask'
+                ? preferencesModalStyles.segmentActive
+                : undefined
+            }
             aria-pressed={experimentalAgentPermissionMode === 'ask'}
             onClick={() => setPreferences({ experimentalAgentPermissionMode: 'ask' })}
           >
@@ -425,7 +430,9 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
           <button
             type="button"
             className={
-              experimentalAgentPermissionMode === 'bypass' ? styles.segmentActive : undefined
+              experimentalAgentPermissionMode === 'bypass'
+                ? preferencesModalStyles.segmentActive
+                : undefined
             }
             aria-pressed={experimentalAgentPermissionMode === 'bypass'}
             onClick={() => setPreferences({ experimentalAgentPermissionMode: 'bypass' })}
@@ -447,7 +454,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
       >
         <button
           type="button"
-          className={styles.secondaryButton}
+          className={preferencesModalStyles.secondaryButton}
           onClick={() => void onResetLastSession()}
           disabled={resetting}
         >

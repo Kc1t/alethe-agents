@@ -21,7 +21,8 @@ import { PluginDetailsModal } from '../../PluginsSidebar/PluginDetailsModal'
 import { PluginMarketFilters } from '../../PluginsSidebar/PluginMarketFilters'
 import controls from '../controls.module.css'
 import { CapabilityList } from './pluginCapabilities'
-import styles from './PluginsPage.module.css'
+import styles from './PluginCatalog.module.css'
+import pluginsPageStyles from './PluginsPage.module.css'
 import { SettingsSection } from './primitives'
 
 export function PluginCatalog() {
@@ -130,15 +131,15 @@ export function PluginCatalog() {
       />
 
       {error ? (
-        <div className={styles.emptyNote}>{t('prefs.pluginsCatalogError')}</div>
+        <div className={pluginsPageStyles.emptyNote}>{t('prefs.pluginsCatalogError')}</div>
       ) : entries === null ? (
-        <div className={styles.emptyNote}>{t('prefs.pluginsCatalogLoading')}</div>
+        <div className={pluginsPageStyles.emptyNote}>{t('prefs.pluginsCatalogLoading')}</div>
       ) : entries.length === 0 ? (
-        <div className={styles.emptyNote}>{t('prefs.pluginsCatalogEmpty')}</div>
+        <div className={pluginsPageStyles.emptyNote}>{t('prefs.pluginsCatalogEmpty')}</div>
       ) : filtered.length === 0 ? (
-        <div className={styles.emptyNote}>{t('pluginsTab.empty')}</div>
+        <div className={pluginsPageStyles.emptyNote}>{t('pluginsTab.empty')}</div>
       ) : (
-        <div className={styles.list}>
+        <div className={pluginsPageStyles.list}>
           {filtered.map((plugin) => {
             const local = installedById.get(plugin.id)
             const alreadyInstalled = local !== undefined
@@ -148,37 +149,39 @@ export function PluginCatalog() {
               local.manifest.version !== plugin.version
             const busy = installing === plugin.id
             return (
-              <div key={plugin.id} className={styles.row}>
-                <div className={styles.rowHead}>
-                  <div className={styles.identity}>
-                    <div className={styles.titleLine}>
+              <div key={plugin.id} className={pluginsPageStyles.row}>
+                <div className={pluginsPageStyles.rowHead}>
+                  <div className={pluginsPageStyles.identity}>
+                    <div className={pluginsPageStyles.titleLine}>
                       <button
                         type="button"
-                        className={styles.profileLink}
+                        className={pluginsPageStyles.profileLink}
                         onClick={() => setSelected(plugin)}
                       >
                         {plugin.name}
                       </button>
                       {plugin.version ? (
-                        <span className={styles.version}>
+                        <span className={pluginsPageStyles.version}>
                           {t('prefs.pluginsVersion', { version: plugin.version })}
                         </span>
                       ) : null}
                       {outdated ? (
-                        <span className={styles.badge}>
+                        <span className={pluginsPageStyles.badge}>
                           {t('prefs.pluginsCatalogUpdateAvailable', {
                             version: local.manifest.version,
                           })}
                         </span>
                       ) : alreadyInstalled ? (
-                        <span className={styles.badge}>{t('prefs.pluginsCatalogInstalled')}</span>
+                        <span className={pluginsPageStyles.badge}>
+                          {t('prefs.pluginsCatalogInstalled')}
+                        </span>
                       ) : null}
                     </div>
                     {plugin.description ? (
-                      <p className={styles.description}>{plugin.description}</p>
+                      <p className={pluginsPageStyles.description}>{plugin.description}</p>
                     ) : null}
                     {plugin.author ? (
-                      <p className={styles.description}>
+                      <p className={pluginsPageStyles.description}>
                         {t('prefs.pluginsCatalogBy', { author: plugin.author })}
                       </p>
                     ) : null}
@@ -189,7 +192,7 @@ export function PluginCatalog() {
                       </p>
                     ) : null}
                   </div>
-                  <div className={styles.catalogActions}>
+                  <div className={pluginsPageStyles.catalogActions}>
                     {plugin.package ? (
                       <button
                         type="button"
@@ -233,7 +236,7 @@ export function PluginCatalog() {
         </div>
       )}
 
-      <p className={styles.importHint}>{t('prefs.pluginsCatalogHint')}</p>
+      <p className={pluginsPageStyles.importHint}>{t('prefs.pluginsCatalogHint')}</p>
       {selected ? (
         <PluginDetailsModal
           pluginId={selected.id}

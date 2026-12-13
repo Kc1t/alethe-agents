@@ -7,9 +7,10 @@ import { deletePlaybook, duplicatePlaybook } from '../../../../lib/playbooks/flo
 import type { FlowNode, RoleNode } from '../../../../lib/playbooks/graph'
 import type { Playbook, PlaybookWorkflow } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
+import styles from './DocPanels.module.css'
 import { Field, Hint, PanelHead, Section, TextField } from './fields'
 import { CondEditor, PhaseEditor } from './PhaseEditors'
-import styles from './Playbooks.module.css'
+import playbooksStyles from './Playbooks.module.css'
 
 export function Problems({ wf, node }: { wf: PlaybookWorkflow; node?: string }) {
   const { t, select } = usePlaybooks()
@@ -28,10 +29,10 @@ export function Problems({ wf, node }: { wf: PlaybookWorkflow; node?: string }) 
 
 function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void }) {
   return (
-    <div className={styles.actions}>
+    <div className={playbooksStyles.actions}>
       <button
         type="button"
-        className={`${styles.button} ${styles.dangerButton}`}
+        className={`${playbooksStyles.button} ${playbooksStyles.dangerButton}`}
         onClick={onDelete}
       >
         <Trash2 size={12} />
@@ -184,10 +185,10 @@ export function PlaybookManager({ wf }: { wf: PlaybookWorkflow }) {
           />
         </Field>
       ))}
-      <div className={styles.actions}>
+      <div className={playbooksStyles.actions}>
         <button
           type="button"
-          className={styles.button}
+          className={playbooksStyles.button}
           onClick={() => {
             const copy = duplicatePlaybook(s, wf, t('playbooks.copyName', { name: wf.pb.name }))
             s.wf = copy.id
@@ -201,7 +202,7 @@ export function PlaybookManager({ wf }: { wf: PlaybookWorkflow }) {
         {confirming ? (
           <button
             type="button"
-            className={`${styles.button} ${styles.dangerButton}`}
+            className={`${playbooksStyles.button} ${playbooksStyles.dangerButton}`}
             onClick={() => {
               deletePlaybook(s, wf)
               select(null)
@@ -212,7 +213,11 @@ export function PlaybookManager({ wf }: { wf: PlaybookWorkflow }) {
             {t('playbooks.deleteConfirm', { name: wf.pb.name })}
           </button>
         ) : (
-          <button type="button" className={styles.button} onClick={() => setConfirming(true)}>
+          <button
+            type="button"
+            className={playbooksStyles.button}
+            onClick={() => setConfirming(true)}
+          >
             <Trash2 size={12} />
             {t('playbooks.deletePlaybook')}
           </button>

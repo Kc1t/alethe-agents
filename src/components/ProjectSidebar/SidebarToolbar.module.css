@@ -1,0 +1,108 @@
+/* Final minimal tree: toolbar → new agent → group label → project row → indented terminal row. */
+.newAgentButton {
+  width: calc(100% - 16px);
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 8px 0;
+  padding: 0 10px;
+  flex: none;
+  color: var(--fg);
+  background: transparent;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.newAgentButton:hover,
+.newAgentButton:focus-visible {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.newAgentIcon {
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.newAgentButton:hover .newAgentIcon,
+.newAgentButton:focus-visible .newAgentIcon {
+  color: var(--fg-muted);
+}
+
+.newAgentButton kbd {
+  margin-left: auto;
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.sidebarToolbar {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  flex: none;
+}
+
+.toolbarButton {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex: 0 1 auto;
+  min-width: 20px;
+  color: var(--fg-faint);
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.toolbarButton:hover,
+.toolbarButtonActive {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.toolbarDivider {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--border);
+}
+
+.toolbarSpacer {
+  flex: 1;
+}
+
+.toolbarCreateButton {
+  background: transparent;
+}
+
+.toolbarCreateButton:hover {
+  color: var(--accent);
+  background: var(--panel-hover);
+}
+
+/* Normal mode preserves the production sidebar's surfaced, color-bordered hierarchy. */
+:global([data-visual-style='normal']) .sidebarToolbar {
+  min-height: 34px;
+  gap: 1px;
+  padding: 4px 6px;
+}
+
+:global([data-visual-style='normal']) .toolbarButton {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+}
+
+:global([data-visual-style='normal']) .toolbarButtonActive {
+  background: var(--panel-hover);
+  color: var(--fg);
+}

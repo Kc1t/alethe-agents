@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import styles from './Appearance.module.css'
+import styles from './appearanceControls.module.css'
 
 export type SegmentOption<T extends string> = { value: T; label: string; icon?: ReactNode }
 

@@ -7,7 +7,8 @@ import {
   setSectionCollapsed,
   subscribeCollapsedSections,
 } from '../../../lib/settingsSections'
-import styles from '../PreferencesModal.module.css'
+import preferencesModalStyles from '../PreferencesModal.module.css'
+import styles from './primitives.module.css'
 
 export function SettingsSection({
   id,
@@ -72,11 +73,11 @@ export function Avatar({
       src={url}
       alt=""
       draggable={false}
-      className={`${styles.avatar} ${large ? styles.avatarLarge : ''}`}
+      className={`${preferencesModalStyles.avatar} ${large ? preferencesModalStyles.avatarLarge : ''}`}
     />
   ) : (
     <span
-      className={`${styles.avatar} ${styles.avatarFallback} ${large ? styles.avatarLarge : ''}`}
+      className={`${preferencesModalStyles.avatar} ${preferencesModalStyles.avatarFallback} ${large ? preferencesModalStyles.avatarLarge : ''}`}
     >
       {initial}
     </span>

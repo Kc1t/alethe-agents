@@ -1,0 +1,9 @@
+.tabCount {
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--panel-hover) 60%, transparent);
+  color: var(--text-tertiary);
+  flex: none;
+}

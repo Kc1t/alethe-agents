@@ -3,7 +3,7 @@ import router9Logo from '../../../../assets/router9-official.svg'
 import { ROUTES } from '../../../../lib/playbooks/catalog'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { usePlaybooks } from './context'
-import styles from './Playbooks.module.css'
+import styles from './ProviderMark.module.css'
 
 export function ProviderMark({ id, size = 13 }: { id: string; size?: number }) {
   const { s, theme } = usePlaybooks()

@@ -48,8 +48,9 @@ import { ChatOfferCard } from './ChatOfferCard'
 import { agentName } from './chatOptions'
 import { OrchestrationStep } from './ChatOrchestration'
 import { openFile, relativePath } from './chatPaths'
+import styles from './ChatThread.module.css'
 import { ChatThreadEmpty } from './ChatThreadEmpty'
-import styles from './ChatView.module.css'
+import chatViewStyles from './ChatView.module.css'
 import { formatStamp, formatTokens } from './format'
 import { useStickToBottom } from './useStickToBottom'
 
@@ -498,7 +499,9 @@ const AssistantMessage = memo(function AssistantMessage({
             : t('chatMode.retryingOnce')}
         </div>
       ) : null}
-      {waiting ? <span className={styles.caret} aria-label={t('chatMode.responding')} /> : null}
+      {waiting ? (
+        <span className={chatViewStyles.caret} aria-label={t('chatMode.responding')} />
+      ) : null}
       {!streaming
         ? offers.map((block) => <ChatOfferCard key={block.id} tool={block} conv={conv} />)
         : null}
@@ -607,7 +610,7 @@ export const ChatThread = memo(function ChatThread({
 
   return (
     <section ref={attachThread} className={styles.thread}>
-      <div ref={stick.setContentElement} className={styles.col}>
+      <div ref={stick.setContentElement} className={chatViewStyles.col}>
         {conv.handoff ? (
           <div className={styles.handoffNote}>
             <ChatAgentIcon agent={conv.handoff.fromAgent} size={14} />
@@ -625,7 +628,7 @@ export const ChatThread = memo(function ChatThread({
           message.role === 'user' ? (
             <div key={message.id} className={styles.msgUser}>
               {message.attachments && message.attachments.length > 0 ? (
-                <div className={styles.userAtt}>
+                <div className={chatViewStyles.userAtt}>
                   {message.attachments.map((attachment) => (
                     <AttachmentChip key={attachment.path} attachment={attachment} />
                   ))}

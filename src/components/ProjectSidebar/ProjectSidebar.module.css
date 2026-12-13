@@ -384,12 +384,6 @@
   margin-right: 0;
 }
 
-.groupEmpty {
-  padding: 7px 8px;
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
 .groupCollapsed {
   display: flex;
   align-items: center;
@@ -450,18 +444,9 @@
   filter: grayscale(1);
   opacity: 0.6;
 }
-.projectPauseIcon {
-  color: var(--fg-faint);
-  flex-shrink: 0;
-}
 
 .groupSuspended .groupTagName {
   color: var(--text-quaternary);
-}
-
-.groupSuspendedIcon {
-  color: var(--fg-faint);
-  flex-shrink: 0;
 }
 
 @keyframes sidebarEnter {
@@ -671,16 +656,6 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
 }
 
-.layoutFooter {
-  padding: 8px 12px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-shrink: 0;
-  min-width: 0;
-}
-
 .systemFooter {
   display: flex;
   align-items: center;
@@ -722,35 +697,7 @@
   border-color: var(--border-strong);
 }
 
-.layoutLabel {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--fg-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.layoutLead {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.layoutSwitch {
-  display: flex;
-  flex-shrink: 0;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  padding: 2px;
-  gap: 2px;
-}
-
 @media (max-width: 900px) {
-  .layoutLabel {
-    display: none;
-  }
 }
 
 .projectRow > .iconBtn,
@@ -783,38 +730,6 @@
 .projectQuickBtn:hover {
   color: var(--fg);
   background: var(--panel-hover);
-}
-
-.layoutBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 22px;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition:
-    background 0.1s ease,
-    color 0.1s ease;
-}
-.layoutBtn:hover {
-  color: var(--fg);
-}
-.layoutBtnActive {
-  background: var(--panel-hover);
-  color: var(--fg);
-  box-shadow: var(--shadow-sm);
-}
-
-.tabCount {
-  font-size: 9px;
-  font-weight: 600;
-  background: var(--panel);
-  border-radius: 9px;
-  padding: 0 5px;
-  line-height: 14px;
-  color: var(--fg-faint);
 }
 
 /* Navigation Quick Items at Top */
@@ -1105,96 +1020,6 @@
   white-space: nowrap;
 }
 
-/* Final minimal tree: toolbar → new agent → group label → project row → indented terminal row. */
-.newAgentButton {
-  width: calc(100% - 16px);
-  height: 30px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 8px 0;
-  padding: 0 10px;
-  flex: none;
-  color: var(--fg);
-  background: transparent;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 400;
-  text-align: left;
-}
-
-.newAgentButton:hover,
-.newAgentButton:focus-visible {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.newAgentIcon {
-  flex: none;
-  color: var(--fg-faint);
-}
-
-.newAgentButton:hover .newAgentIcon,
-.newAgentButton:focus-visible .newAgentIcon {
-  color: var(--fg-muted);
-}
-
-.newAgentButton kbd {
-  margin-left: auto;
-  color: var(--fg-faint);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 400;
-}
-
-.sidebarToolbar {
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 8px;
-  flex: none;
-}
-
-.toolbarButton {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  flex: 0 1 auto;
-  min-width: 20px;
-  color: var(--fg-faint);
-  background: transparent;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.toolbarButton:hover,
-.toolbarButtonActive {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.toolbarDivider {
-  width: 1px;
-  height: 14px;
-  margin: 0 3px;
-  background: var(--border);
-}
-
-.toolbarSpacer {
-  flex: 1;
-}
-
-.toolbarCreateButton {
-  background: transparent;
-}
-
-.toolbarCreateButton:hover {
-  color: var(--accent);
-  background: var(--panel-hover);
-}
-
 .list {
   padding: 4px 8px 10px;
 }
@@ -1276,11 +1101,6 @@
 
 .groupBody .groupBox {
   margin-left: 0;
-}
-
-.groupEmpty {
-  padding: 4px 10px;
-  font-size: 11px;
 }
 
 .ungroupedSection {
@@ -1514,19 +1334,6 @@
   display: none;
 }
 
-.tabCount {
-  display: inline-block;
-  flex: none;
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--panel-hover) 60%, transparent);
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1;
-}
-
 .terminalMenuBtn {
   width: 20px;
   height: 20px;
@@ -1579,25 +1386,6 @@
 
 .rowEndSlot .rowEndAction {
   flex: none;
-}
-
-/* Normal mode preserves the production sidebar's surfaced, color-bordered hierarchy. */
-:global([data-visual-style='normal']) .sidebarToolbar {
-  min-height: 34px;
-  gap: 1px;
-  padding: 4px 6px;
-}
-
-:global([data-visual-style='normal']) .toolbarButton {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-}
-
-:global([data-visual-style='normal']) .toolbarButtonActive {
-  background: var(--panel-hover);
-  color: var(--fg);
 }
 
 :global([data-visual-style='normal']) .list {
@@ -1689,26 +1477,6 @@
 .groupLogo {
   border-radius: var(--radius-sm);
   object-fit: cover;
-}
-
-/* Keep Organization aligned with the 40 px profile and playback footer rows. */
-.layoutFooter {
-  min-height: 40px;
-  padding: 4px 10px;
-}
-
-.layoutSwitch {
-  gap: 1px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.layoutBtn {
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
 }
 
 .chatWaiting {

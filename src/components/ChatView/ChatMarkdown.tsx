@@ -6,8 +6,9 @@ import remarkGfm from 'remark-gfm'
 import { useThrottledValue } from '../../hooks/useThrottledValue'
 import { useT } from '../../lib/i18n'
 import { openInBrowser } from '../../lib/tauri'
+import styles from './ChatMarkdown.module.css'
 import { ChatImage, ChatVideoEmbeds } from './ChatMedia'
-import styles from './ChatView.module.css'
+import chatViewStyles from './ChatView.module.css'
 
 function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
@@ -25,7 +26,7 @@ function CodeBlock({ lang, code }: { lang: string | null; code: string }) {
     <div className={styles.code}>
       <div className={styles.codeHead}>
         <span>{lang ?? t('chatMode.code.plain')}</span>
-        <span className={styles.spacer} />
+        <span className={chatViewStyles.spacer} />
         <button
           type="button"
           onClick={() => {
@@ -104,7 +105,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 }) {
   const shown = useThrottledValue(content, STREAMING_RENDER_MS, streaming)
   return (
-    <div className={`${styles.prose} ${streaming ? styles.streaming : ''}`}>
+    <div className={`${chatViewStyles.prose} ${streaming ? chatViewStyles.streaming : ''}`}>
       <MarkdownBody content={shown} />
       {streaming ? null : <ChatVideoEmbeds text={content} />}
     </div>

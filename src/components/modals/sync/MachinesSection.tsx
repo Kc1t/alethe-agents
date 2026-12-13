@@ -11,7 +11,8 @@ import {
   type MachinesView,
 } from '../../../lib/sync'
 import type { ProjectOverrideGroup } from '../../../lib/types'
-import styles from '../SyncModal.module.css'
+import syncModalStyles from '../SyncModal.module.css'
+import styles from './MachinesSection.module.css'
 
 const GROUP_LABEL: Record<ProjectOverrideGroup, MessageKey> = {
   agents: 'sync.machines.group.agents',
@@ -88,12 +89,12 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
   }
 
   return (
-    <div className={styles.section}>
-      <div className={styles.sectionRow}>
-        <span className={styles.sectionLabel}>{t('sync.machines.title')}</span>
+    <div className={syncModalStyles.section}>
+      <div className={syncModalStyles.sectionRow}>
+        <span className={syncModalStyles.sectionLabel}>{t('sync.machines.title')}</span>
         <button
           type="button"
-          className={filter === 'all' ? styles.chipActive : styles.chip}
+          className={filter === 'all' ? syncModalStyles.chipActive : syncModalStyles.chip}
           onClick={() => {
             setFilter('all')
             setConfirmForget(false)
@@ -105,7 +106,7 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
           <button
             key={machine.id}
             type="button"
-            className={filter === machine.id ? styles.chipActive : styles.chip}
+            className={filter === machine.id ? syncModalStyles.chipActive : syncModalStyles.chip}
             onClick={() => {
               setFilter(machine.id)
               setConfirmForget(false)
@@ -117,22 +118,22 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
         ))}
       </div>
 
-      {!view.synced ? <p className={styles.hint}>{t('sync.machines.notSynced')}</p> : null}
+      {!view.synced ? <p className={syncModalStyles.hint}>{t('sync.machines.notSynced')}</p> : null}
 
       {rows.length === 0 ? (
-        <p className={styles.hint}>{t('sync.machines.empty')}</p>
+        <p className={syncModalStyles.hint}>{t('sync.machines.empty')}</p>
       ) : (
-        <ul className={`${styles.list} ${styles.machineList}`}>
+        <ul className={`${syncModalStyles.list} ${syncModalStyles.machineList}`}>
           {rows.map((row) => {
             const meta = rowMeta(row)
             return (
-              <li key={row.id} className={styles.listRow}>
+              <li key={row.id} className={syncModalStyles.listRow}>
                 <span
                   className={styles.projectDot}
                   style={row.color ? { background: row.color } : undefined}
                 />
                 <span className={styles.machineRowMain}>
-                  <span className={styles.listMain}>{row.name}</span>
+                  <span className={syncModalStyles.listMain}>{row.name}</span>
                   <span className={styles.machineTags}>
                     {row.machines.map((machine) => (
                       <span
@@ -154,7 +155,10 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
                 </span>
                 {row.localId || filter !== 'all' ? (
                   meta ? (
-                    <span className={`${styles.listMeta} ${styles.machinePath}`} title={meta}>
+                    <span
+                      className={`${syncModalStyles.listMeta} ${syncModalStyles.machinePath}`}
+                      title={meta}
+                    >
                       {meta}
                     </span>
                   ) : null
@@ -164,7 +168,7 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
                     {row.foundPath ? (
                       <button
                         type="button"
-                        className={styles.chip}
+                        className={syncModalStyles.chip}
                         title={t('sync.machines.foundAt', { path: row.foundPath })}
                         onClick={() => void add(row, 'found')}
                       >
@@ -175,7 +179,7 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
                       <>
                         <button
                           type="button"
-                          className={styles.chip}
+                          className={syncModalStyles.chip}
                           onClick={() => void add(row, 'choose')}
                         >
                           <FolderOpen size={11} />
@@ -183,7 +187,7 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
                         </button>
                         <button
                           type="button"
-                          className={styles.link}
+                          className={syncModalStyles.link}
                           onClick={() => void add(row, 'none')}
                         >
                           {t('sync.machines.addWithoutFolder')}
@@ -198,21 +202,25 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
         </ul>
       )}
 
-      {view.synced ? <p className={styles.hint}>{t('sync.machines.asOf')}</p> : null}
+      {view.synced ? <p className={syncModalStyles.hint}>{t('sync.machines.asOf')}</p> : null}
 
       {selected && !selected.current ? (
         confirmForget ? (
-          <div className={styles.confirm}>
+          <div className={syncModalStyles.confirm}>
             <p>{t('sync.machines.confirmForget', { name: selected.name })}</p>
-            <div className={styles.confirmActions}>
+            <div className={syncModalStyles.confirmActions}>
               <button
                 type="button"
-                className={styles.btnGhost}
+                className={syncModalStyles.btnGhost}
                 onClick={() => setConfirmForget(false)}
               >
                 {t('common.cancel')}
               </button>
-              <button type="button" className={styles.btnDanger} onClick={() => void forget()}>
+              <button
+                type="button"
+                className={syncModalStyles.btnDanger}
+                onClick={() => void forget()}
+              >
                 {t('sync.machines.forget')}
               </button>
             </div>
@@ -220,7 +228,7 @@ export function MachinesSection({ open, refreshKey, onNotice, onError }: Props) 
         ) : (
           <button
             type="button"
-            className={styles.linkDanger}
+            className={syncModalStyles.linkDanger}
             onClick={() => setConfirmForget(true)}
           >
             {t('sync.machines.forget')}

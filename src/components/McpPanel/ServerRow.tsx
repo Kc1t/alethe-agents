@@ -3,7 +3,8 @@ import type { McpServerGroup } from '../../lib/mcp'
 import { transportSummary } from '../../lib/mcp'
 import { AGENT_TYPE_LABELS, MCP_AGENTS, type Theme } from '../../lib/types'
 import { AgentIcon } from '../icons/AgentIcons'
-import styles from './McpPanel.module.css'
+import mcpPanelStyles from './McpPanel.module.css'
+import styles from './ServerRow.module.css'
 
 type Props = {
   group: McpServerGroup
@@ -19,9 +20,9 @@ export function ServerRow({ group, theme, onOpen }: Props) {
   const missing = group.missingAgents.map((agent) => AGENT_TYPE_LABELS[agent]).join(', ')
 
   return (
-    <button type="button" className={styles.row} onClick={() => onOpen(group.name)}>
-      <span className={styles.rowTop}>
-        <span className={styles.name}>{group.name}</span>
+    <button type="button" className={mcpPanelStyles.row} onClick={() => onOpen(group.name)}>
+      <span className={mcpPanelStyles.rowTop}>
+        <span className={mcpPanelStyles.name}>{group.name}</span>
         {group.hasDisabled ? <span className={styles.badge}>{t('mcp.badgeDisabled')}</span> : null}
         {group.managed ? (
           <span className={styles.badge} title={t('mcp.managedByAletheHint')}>
@@ -37,7 +38,7 @@ export function ServerRow({ group, theme, onOpen }: Props) {
           </span>
         ) : null}
         <span
-          className={styles.agentIcons}
+          className={mcpPanelStyles.agentIcons}
           title={
             missing
               ? `${t('mcp.presentOn', { agents: present })} · ${t('mcp.missingOn', { agents: missing })}`
@@ -49,14 +50,16 @@ export function ServerRow({ group, theme, onOpen }: Props) {
           ).map((agent) => (
             <i
               key={agent}
-              className={group.agents.includes(agent) ? styles.agentOn : styles.agentOff}
+              className={
+                group.agents.includes(agent) ? mcpPanelStyles.agentOn : mcpPanelStyles.agentOff
+              }
             >
               <AgentIcon type={agent} size={13} theme={theme} />
             </i>
           ))}
         </span>
       </span>
-      <span className={styles.summary}>{transportSummary(primary.server.transport)}</span>
+      <span className={mcpPanelStyles.summary}>{transportSummary(primary.server.transport)}</span>
     </button>
   )
 }

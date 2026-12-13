@@ -16,7 +16,7 @@ import {
   useProjectsStore,
 } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import styles from './ProjectSidebar.module.css'
+import styles from './LayoutFooter.module.css'
 
 const LAYOUTS: { id: LayoutMode; label: string; Icon: LucideIcon }[] = [
   { id: 'auto', label: 'Auto', Icon: LayoutGrid },

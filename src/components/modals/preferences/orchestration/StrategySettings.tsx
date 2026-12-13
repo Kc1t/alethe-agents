@@ -14,8 +14,9 @@ import { AgentIcon } from '../../../icons/AgentIcons'
 import { Dropdown } from '../../../ui/Dropdown'
 import controls from '../../controls.module.css'
 import { StrategyArchitecture } from '../StrategyArchitecture'
-import styles from './Orchestration.module.css'
+import orchestrationStyles from './Orchestration.module.css'
 import { ChoiceChips, Disclosure, SettingRow } from './rowControls'
+import styles from './StrategySettings.module.css'
 import { useOrchestrationSettings } from './useOrchestrationSettings'
 
 const STRATEGIES: readonly OrchestrationStrategy[] = [
@@ -80,7 +81,7 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
   const skill = settings.skill
 
   return (
-    <div className={styles.stack}>
+    <div className={orchestrationStyles.stack}>
       <ChoiceChips
         label={t('prefs.orchestrationSkillStrategy')}
         value={skill.defaultStrategy}
@@ -97,13 +98,13 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
         lightTheme={isLightTheme(appliedTheme)}
       />
 
-      <div className={styles.group}>
+      <div className={orchestrationStyles.group}>
         <SettingRow
           label={t('prefs.orchestrationSkillPreferred')}
           hint={t('prefs.orchestrationSkillPreferredHint')}
         >
           <Dropdown
-            rootClassName={styles.select}
+            rootClassName={orchestrationStyles.select}
             value={skill.preferredProvider ?? ''}
             ariaLabel={t('prefs.orchestrationSkillPreferred')}
             options={providerOptions(t('prefs.orchestrationSkillProviderAuto'), uiTheme)}
@@ -115,7 +116,7 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
           hint={t('prefs.orchestrationSkillConserveHint')}
         >
           <Dropdown
-            rootClassName={styles.select}
+            rootClassName={orchestrationStyles.select}
             value={skill.conserveProvider ?? ''}
             ariaLabel={t('prefs.orchestrationSkillConserve')}
             options={providerOptions(t('prefs.orchestrationSkillProviderNone'), uiTheme)}
@@ -125,7 +126,7 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
         {skill.conserveProvider ? (
           <SettingRow label={t('prefs.orchestrationSkillSwitch')}>
             <Dropdown
-              rootClassName={styles.select}
+              rootClassName={orchestrationStyles.select}
               value={skill.providerSwitch}
               ariaLabel={t('prefs.orchestrationSkillSwitch')}
               options={SWITCH_POLICIES.map((value) => ({
@@ -142,13 +143,13 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
       </div>
 
       <Disclosure label={t('prefs.orchestrationAdvanced')}>
-        <div className={styles.group}>
+        <div className={orchestrationStyles.group}>
           <SettingRow
             label={t('prefs.orchestrationSkillBackend')}
             hint={t('prefs.orchestrationSkillBackendHint')}
           >
             <Dropdown
-              rootClassName={styles.select}
+              rootClassName={orchestrationStyles.select}
               value={skill.backend}
               ariaLabel={t('prefs.orchestrationSkillBackend')}
               options={BACKENDS.map((value) => ({

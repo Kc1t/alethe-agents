@@ -25,9 +25,10 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'
 import { registerCorePanes, TERMINAL_PANE_ID } from './corePanes'
+import styles from './PaneArea.module.css'
 import { PersistentPanelGroup as Group } from './PersistentPanelGroup'
 import { useWorkspaceSurface } from './workspaceSurface'
-import styles from './WorkspaceView.module.css'
+import workspaceViewStyles from './WorkspaceView.module.css'
 
 registerCorePanes()
 
@@ -90,7 +91,7 @@ function PaneContent({
 
 function UnavailablePane({ kind }: { kind: string }) {
   const t = useT()
-  return <div className={styles.paneLoading}>{t('ws.paneUnavailable', { kind })}</div>
+  return <div className={workspaceViewStyles.paneLoading}>{t('ws.paneUnavailable', { kind })}</div>
 }
 
 function PaneGroupView({ projectId, group }: { projectId: string; group: PaneGroup }) {
@@ -158,7 +159,7 @@ export function PaneArea({ projectId, gridId, idPrefix, terminals, layoutMode }:
   const visibleTerminals = terminals.filter((terminal) => !groupedIds.has(terminal.id))
   if (visibleTerminals.length === 1) {
     return (
-      <div className={styles.singlePane}>
+      <div className={workspaceViewStyles.singlePane}>
         <Pane projectId={projectId} terminal={visibleTerminals[0]} paneDragEnabled={false} />
       </div>
     )
@@ -202,7 +203,10 @@ function GridLayoutComponent({
     rowSizes: rows?.map((share) => share * reconciled.rows) ?? reconciled.rowSizes,
   }
   return (
-    <div className={motion ? styles.emphasisMotion : undefined} style={gridContainerStyle(shown)}>
+    <div
+      className={motion ? workspaceViewStyles.emphasisMotion : undefined}
+      style={gridContainerStyle(shown)}
+    >
       {freeCells(reconciled, ids).map((slot) => (
         <EmptyGridSlot
           key={`slot-${slot.col}-${slot.row}`}
@@ -215,7 +219,7 @@ function GridLayoutComponent({
         const cell = reconciled.cells[t.id]
         if (!cell) return null
         return (
-          <div key={t.id} className={styles.gridCell} style={cellStyle(cell)}>
+          <div key={t.id} className={workspaceViewStyles.gridCell} style={cellStyle(cell)}>
             <Pane projectId={projectId} terminal={t} />
             {focused ? null : (
               <GridCellHandles
@@ -284,7 +288,7 @@ function WorkersLayout({
         const cell = layout.cells[terminal.id]
         if (!cell) return null
         return (
-          <div key={terminal.id} className={styles.gridCell} style={cellStyle(cell)}>
+          <div key={terminal.id} className={workspaceViewStyles.gridCell} style={cellStyle(cell)}>
             <Pane projectId={projectId} terminal={terminal} />
           </div>
         )
@@ -298,7 +302,7 @@ function EmptyGridSlot({ dropId, col, row }: { dropId: string; col: number; row:
   return (
     <div
       ref={setNodeRef}
-      className={`${styles.emptySlot} ${isOver ? styles.emptySlotOver : ''}`}
+      className={`${workspaceViewStyles.emptySlot} ${isOver ? workspaceViewStyles.emptySlotOver : ''}`}
       style={{ gridColumn: col, gridRow: row }}
     />
   )
@@ -323,7 +327,7 @@ function AutoLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps) {
     return (
       <Group
         orientation="horizontal"
-        className={styles.fullSize}
+        className={workspaceViewStyles.fullSize}
         persistenceId={`pane-${idPrefix}-auto-columns`}
         panelIds={panelIds}
         emphasis={emphasisFor(emphasis, panelIds.slice(emphasis, emphasis + 1))}
@@ -331,7 +335,7 @@ function AutoLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps) {
         <Panel id={`${idPrefix}-p-${terminals[0].id}`} minSize="15%">
           <Pane projectId={projectId} terminal={terminals[0]} />
         </Panel>
-        <Separator className={styles.sepH} />
+        <Separator className={workspaceViewStyles.sepH} />
         <Panel id={`${idPrefix}-p-${terminals[1].id}`} minSize="15%">
           <Pane projectId={projectId} terminal={terminals[1]} />
         </Panel>
@@ -346,7 +350,7 @@ function AutoLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps) {
   return (
     <Group
       orientation="vertical"
-      className={styles.fullSize}
+      className={workspaceViewStyles.fullSize}
       persistenceId={`pane-${idPrefix}-auto-rows`}
       panelIds={rowPanelIds}
       emphasis={emphasisFor(emphasis, rowPanelIds.slice(focusedRow, focusedRow + 1))}
@@ -390,7 +394,7 @@ function RowFragment({
         ) : (
           <Group
             orientation="horizontal"
-            className={styles.fullSize}
+            className={workspaceViewStyles.fullSize}
             persistenceId={`pane-${idPrefix}-columns`}
             panelIds={panelIds}
             emphasis={
@@ -411,7 +415,7 @@ function RowFragment({
           </Group>
         )}
       </Panel>
-      {isLast ? null : <Separator className={styles.sepV} />}
+      {isLast ? null : <Separator className={workspaceViewStyles.sepV} />}
     </>
   )
 }
@@ -432,7 +436,7 @@ function FragmentCol({
       <Panel id={`${idPrefix}-p-${terminal.id}`} minSize="10%">
         <Pane projectId={projectId} terminal={terminal} />
       </Panel>
-      {isLast ? null : <Separator className={styles.sepH} />}
+      {isLast ? null : <Separator className={workspaceViewStyles.sepH} />}
     </>
   )
 }
@@ -453,7 +457,7 @@ function FragmentRow({
       <Panel id={`${idPrefix}-p-${terminal.id}`} minSize="10%">
         <Pane projectId={projectId} terminal={terminal} />
       </Panel>
-      {isLast ? null : <Separator className={styles.sepV} />}
+      {isLast ? null : <Separator className={workspaceViewStyles.sepV} />}
     </>
   )
 }
@@ -466,7 +470,7 @@ function SpotlightLayout({ projectId, idPrefix, terminals, emphasis }: LayoutPro
   return (
     <Group
       orientation="horizontal"
-      className={styles.fullSize}
+      className={workspaceViewStyles.fullSize}
       persistenceId={`pane-${idPrefix}-spotlight`}
       panelIds={[mainPanelId, stackPanelId]}
       emphasis={emphasisFor(emphasis, [emphasis === 0 ? mainPanelId : stackPanelId])}
@@ -474,11 +478,11 @@ function SpotlightLayout({ projectId, idPrefix, terminals, emphasis }: LayoutPro
       <Panel id={mainPanelId} defaultSize="65%" minSize="25%">
         <Pane projectId={projectId} terminal={main} />
       </Panel>
-      <Separator className={styles.sepH} />
+      <Separator className={workspaceViewStyles.sepH} />
       <Panel id={stackPanelId} defaultSize="35%" minSize="15%">
         <Group
           orientation="vertical"
-          className={styles.fullSize}
+          className={workspaceViewStyles.fullSize}
           persistenceId={`pane-${idPrefix}-spotlight-stack`}
           panelIds={stackIds}
           emphasis={emphasisFor(emphasis, stackIds.slice(emphasis - 1, emphasis))}
@@ -506,7 +510,7 @@ function SidebarLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps
   return (
     <Group
       orientation="horizontal"
-      className={styles.fullSize}
+      className={workspaceViewStyles.fullSize}
       persistenceId={`pane-${idPrefix}-sidebar`}
       panelIds={[listPanelId, mainPanelId]}
       emphasis={emphasisFor(emphasis, [emphasis === 0 ? mainPanelId : listPanelId])}
@@ -514,7 +518,7 @@ function SidebarLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps
       <Panel id={listPanelId} defaultSize="22%" minSize="15%">
         <Group
           orientation="vertical"
-          className={styles.fullSize}
+          className={workspaceViewStyles.fullSize}
           persistenceId={`pane-${idPrefix}-sidebar-list`}
           panelIds={listIds}
           emphasis={emphasisFor(emphasis, listIds.slice(emphasis - 1, emphasis))}
@@ -530,7 +534,7 @@ function SidebarLayout({ projectId, idPrefix, terminals, emphasis }: LayoutProps
           ))}
         </Group>
       </Panel>
-      <Separator className={styles.sepH} />
+      <Separator className={workspaceViewStyles.sepH} />
       <Panel id={mainPanelId} defaultSize="78%" minSize="40%">
         <Pane projectId={projectId} terminal={main} />
       </Panel>

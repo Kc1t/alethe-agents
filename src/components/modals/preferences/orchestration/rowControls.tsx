@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 
-import styles from './Orchestration.module.css'
+import styles from './rowControls.module.css'
 
 type SettingRowProps = {
   label: string

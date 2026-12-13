@@ -6,7 +6,8 @@ import type {
   PluginMarketSource,
   PluginMarketStatus,
 } from '../../lib/pluginMarket'
-import styles from './PluginsSidebar.module.css'
+import styles from './PluginMarketFilters.module.css'
+import pluginsSidebarStyles from './PluginsSidebar.module.css'
 
 export function PluginMarketFilters({
   query,
@@ -52,7 +53,7 @@ export function PluginMarketFilters({
         <label className={styles.filterLabel}>
           {t('pluginsTab.filterStatus')}
           <select
-            className={styles.filterSelect}
+            className={pluginsSidebarStyles.filterSelect}
             value={status}
             onChange={(event) => setStatus(event.target.value as PluginMarketStatus)}
           >
@@ -68,7 +69,7 @@ export function PluginMarketFilters({
         <label className={styles.filterLabel}>
           {t('pluginsTab.filterSource')}
           <select
-            className={styles.filterSelect}
+            className={pluginsSidebarStyles.filterSelect}
             value={source}
             onChange={(event) => setSource(event.target.value as PluginMarketSource)}
           >
@@ -82,7 +83,7 @@ export function PluginMarketFilters({
         <label className={styles.filterLabel}>
           {t('pluginsTab.sort')}
           <select
-            className={styles.filterSelect}
+            className={pluginsSidebarStyles.filterSelect}
             value={sort}
             onChange={(event) => setSort(event.target.value as PluginMarketSort)}
           >

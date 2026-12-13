@@ -7,7 +7,8 @@ import { type ActivitySummary, getActivitySummary } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { AgentIcon } from '../icons/AgentIcons'
-import styles from './HomeView.module.css'
+import homeViewStyles from './HomeView.module.css'
+import styles from './TimeAnalytics.module.css'
 
 type Range = 'today' | '7d' | '30d' | 'all'
 const RANGE_KEYS: Record<Range, MessageKey> = {
@@ -87,7 +88,7 @@ export function TimeAnalytics() {
   const inactive = Math.max(0, (totals?.appOpenMs ?? 0) - (totals?.agentWallMs ?? 0))
 
   return (
-    <div className={styles.timeAnalytics}>
+    <div className={homeViewStyles.timeAnalytics}>
       <div className={styles.timeAnalyticsHead}>
         <div>
           <div className={styles.timeAnalyticsTitle}>{t('time.title')}</div>
@@ -112,7 +113,7 @@ export function TimeAnalytics() {
             title={t('time.refresh')}
             aria-label={t('time.refresh')}
           >
-            <RefreshCw size={12} className={loading ? styles.iconBtnSpin : undefined} />
+            <RefreshCw size={12} className={loading ? homeViewStyles.iconBtnSpin : undefined} />
           </button>
         </div>
       </div>

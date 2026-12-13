@@ -14,7 +14,8 @@ import {
 } from '../../../lib/sync/bundle'
 import { readTextFile, writeTextFile } from '../../../lib/tauri'
 import { notifyMissingProfileTooling } from '../../../lib/toolingNotice'
-import styles from '../SyncModal.module.css'
+import syncModalStyles from '../SyncModal.module.css'
+import styles from './FileCard.module.css'
 import { syncErrorText } from './syncText'
 
 type Feedback = { kind: 'error' | 'notice'; text: string } | null
@@ -102,50 +103,54 @@ export function FileCard({ open }: { open: boolean }) {
   }
 
   return (
-    <section className={styles.card}>
-      <header className={styles.cardHead}>
-        <span className={styles.cardIcon}>
+    <section className={syncModalStyles.card}>
+      <header className={syncModalStyles.cardHead}>
+        <span className={syncModalStyles.cardIcon}>
           <FileDown size={18} />
         </span>
-        <div className={styles.cardTitleWrap}>
-          <h3 className={styles.cardTitle}>{t('sync.file.title')}</h3>
-          <p className={styles.cardDesc}>{t('sync.file.desc')}</p>
+        <div className={syncModalStyles.cardTitleWrap}>
+          <h3 className={syncModalStyles.cardTitle}>{t('sync.file.title')}</h3>
+          <p className={syncModalStyles.cardDesc}>{t('sync.file.desc')}</p>
         </div>
       </header>
 
       {pending ? (
-        <div className={styles.confirm}>
+        <div className={syncModalStyles.confirm}>
           <p>{t('sync.file.previewTitle')}</p>
           <ul className={styles.previewList}>
             {PREVIEW_LINES.filter(({ key }) => pending.preview[key] > 0).map(({ key, label }) => (
               <li key={key}>{t(label, { count: pending.preview[key] })}</li>
             ))}
           </ul>
-          <div className={styles.confirmActions}>
-            <button type="button" className={styles.btnGhost} onClick={() => setPending(null)}>
+          <div className={syncModalStyles.confirmActions}>
+            <button
+              type="button"
+              className={syncModalStyles.btnGhost}
+              onClick={() => setPending(null)}
+            >
               {t('common.cancel')}
             </button>
             <button
               type="button"
-              className={styles.btnPrimary}
+              className={syncModalStyles.btnPrimary}
               disabled={busy !== null}
               onClick={applyImport}
             >
-              {busy === 'apply' ? <Loader2 size={14} className={styles.spin} /> : null}
+              {busy === 'apply' ? <Loader2 size={14} className={syncModalStyles.spin} /> : null}
               {t('sync.file.apply')}
             </button>
           </div>
         </div>
       ) : (
-        <div className={styles.actions}>
+        <div className={syncModalStyles.actions}>
           <button
             type="button"
-            className={styles.btn}
+            className={syncModalStyles.btn}
             disabled={busy !== null}
             onClick={exportBundle}
           >
             {busy === 'export' ? (
-              <Loader2 size={14} className={styles.spin} />
+              <Loader2 size={14} className={syncModalStyles.spin} />
             ) : (
               <FileDown size={14} />
             )}
@@ -153,12 +158,12 @@ export function FileCard({ open }: { open: boolean }) {
           </button>
           <button
             type="button"
-            className={styles.btn}
+            className={syncModalStyles.btn}
             disabled={busy !== null}
             onClick={chooseImport}
           >
             {busy === 'import' ? (
-              <Loader2 size={14} className={styles.spin} />
+              <Loader2 size={14} className={syncModalStyles.spin} />
             ) : (
               <FileUp size={14} />
             )}
@@ -168,7 +173,9 @@ export function FileCard({ open }: { open: boolean }) {
       )}
 
       {feedback ? (
-        <p className={feedback.kind === 'error' ? styles.error : styles.notice}>{feedback.text}</p>
+        <p className={feedback.kind === 'error' ? syncModalStyles.error : syncModalStyles.notice}>
+          {feedback.text}
+        </p>
       ) : null}
     </section>
   )

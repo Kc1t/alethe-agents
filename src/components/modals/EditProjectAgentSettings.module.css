@@ -1,0 +1,43 @@
+.choiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 9px;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  cursor: pointer;
+}
+.choice:has(input:checked) {
+  color: var(--fg);
+  border-color: var(--accent);
+  background: var(--accent-faint);
+}
+.commandInput {
+  min-height: 76px;
+  padding: 7px 9px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.toggleRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.toggleLabel {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 11px;
+  line-height: 1.35;
+  cursor: pointer;
+}

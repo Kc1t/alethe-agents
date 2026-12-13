@@ -5,7 +5,8 @@ import { useT } from '../../lib/i18n'
 import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
-import styles from './ProjectSidebar.module.css'
+import styles from './GroupNode.module.css'
+import projectSidebarStyles from './ProjectSidebar.module.css'
 import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowLead } from './SidebarRowLead'
 
@@ -54,7 +55,11 @@ export function GroupNode({
     draggable.setNodeRef(node)
   }
   const reorderClass =
-    reorderEdge === 'before' ? styles.dropBefore : reorderEdge === 'after' ? styles.dropAfter : ''
+    reorderEdge === 'before'
+      ? projectSidebarStyles.dropBefore
+      : reorderEdge === 'after'
+        ? projectSidebarStyles.dropAfter
+        : ''
 
   // The group row only controls disclosure; workspace actions remain explicit.
   const onTagClick = (e: React.MouseEvent) => {
@@ -66,7 +71,7 @@ export function GroupNode({
   return (
     <div
       ref={draggable.setNodeRef}
-      className={`${styles.groupBox} ${isDragging ? styles.dragSource : ''} ${group.suspended ? styles.groupSuspended : ''}`}
+      className={`${projectSidebarStyles.groupBox} ${isDragging ? projectSidebarStyles.dragSource : ''} ${group.suspended ? projectSidebarStyles.groupSuspended : ''}`}
       onContextMenu={(e) => {
         e.preventDefault()
         onMenu(e)
@@ -74,8 +79,10 @@ export function GroupNode({
     >
       <div
         ref={group.collapsed ? setCollapsedRefs : headerDropZone.setNodeRef}
-        className={`${styles.groupTag} ${reorderClass} ${
-          dropInside && (group.collapsed || dragKind === 'project') ? styles.dropInside : ''
+        className={`${projectSidebarStyles.groupTag} ${reorderClass} ${
+          dropInside && (group.collapsed || dragKind === 'project')
+            ? projectSidebarStyles.dropInside
+            : ''
         }`}
         data-sidebar-row
         onClick={onTagClick}
@@ -91,11 +98,11 @@ export function GroupNode({
         <RowLead collapsed={group.collapsed} onToggle={onToggle}>
           <Layers size={14} />
         </RowLead>
-        <span className={styles.groupTagName}>{group.name}</span>
+        <span className={projectSidebarStyles.groupTagName}>{group.name}</span>
         {group.suspended && <Pause size={10} className={styles.groupSuspendedIcon} />}
         <button
           type="button"
-          className={styles.groupActionButton}
+          className={projectSidebarStyles.groupActionButton}
           onClick={(e) => {
             e.stopPropagation()
             onAddProject()
@@ -107,7 +114,7 @@ export function GroupNode({
         </button>
         <button
           type="button"
-          className={styles.groupActionButton}
+          className={projectSidebarStyles.groupActionButton}
           onClick={(e) => {
             e.stopPropagation()
             onMenu(e)
@@ -121,7 +128,7 @@ export function GroupNode({
       <Collapse open={!group.collapsed}>
         <div
           ref={bodyDropZone.setNodeRef}
-          className={`${styles.groupBody} ${dropInside && (dragKind === 'group' || dragKind === 'project') ? styles.dropInside : ''}`}
+          className={`${projectSidebarStyles.groupBody} ${dropInside && (dragKind === 'group' || dragKind === 'project') ? projectSidebarStyles.dropInside : ''}`}
         >
           {childGroups.map((cg) => renderChildGroup(cg))}
           {projects.length === 0 && childGroups.length === 0 ? (

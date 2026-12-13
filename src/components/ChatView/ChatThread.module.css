@@ -1,0 +1,469 @@
+.mono {
+  font-family: var(--font-mono);
+}
+
+.thread {
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.msgUser {
+  align-self: flex-end;
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.bubble {
+  background: var(--panel);
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.when {
+  font: 10.5px/1 var(--font-mono);
+  color: var(--text-quaternary);
+}
+
+.msgAi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.aiHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.aiHead b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.aiHead .mono {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.steps {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 12px;
+  font: 12px var(--font-sans);
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  cursor: default;
+}
+
+button.step[aria-expanded] {
+  cursor: pointer;
+}
+
+.step + .step,
+.stepOut + .step {
+  border-top: 1px solid var(--border-soft);
+}
+
+.step:hover {
+  background: var(--panel-hover);
+}
+
+.step > svg {
+  flex: none;
+}
+
+.stepKey {
+  color: var(--fg);
+  font-weight: 500;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stepArg {
+  font: 11.5px var(--font-mono);
+  color: var(--fg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.stepRight {
+  margin-left: auto;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-faint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stepError .stepRight {
+  color: var(--status-offline);
+}
+
+.chevOpen {
+  transform: rotate(90deg);
+}
+
+.spin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--panel-hover);
+  border-top-color: var(--status-working);
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stepOut {
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-sunken);
+  padding: 10px 12px 10px 34px;
+  font: 11.5px/1.6 var(--font-mono);
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: min(280px, 50cqh);
+  overflow: auto;
+  user-select: text;
+}
+
+.stepProse {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
+
+.stepDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 10px 34px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-sunken);
+}
+
+.stepDetail + .step {
+  border-top: 1px solid var(--border-soft);
+}
+
+.stepDetail > .stepOut {
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+
+.stepCmd {
+  margin: 0;
+  color: var(--fg);
+  font: 11.5px/1.55 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.subSteps {
+  background: var(--bg-elevated);
+}
+
+.subText {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 12.5px;
+}
+
+.subText:first-child {
+  border-top: 0;
+}
+
+.stepProgress {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+}
+
+.openLink {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 11.5px var(--font-sans);
+  cursor: pointer;
+}
+
+.openLink:hover {
+  text-decoration: underline;
+}
+
+.noticeLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-faint);
+  font-size: 11.5px;
+}
+
+.noticeLine::before,
+.noticeLine::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.retryNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--status-waiting);
+  font-size: 12px;
+}
+
+.signIn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--fg);
+  font: 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.signIn:hover {
+  background: var(--panel-hover);
+}
+
+.turnError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--status-offline-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font: 12px/1.5 var(--font-mono);
+  color: var(--status-offline);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.aiFoot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
+.aiFoot button {
+  width: 26px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--fg-faint);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.aiFoot button:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.footMeta {
+  margin-left: 6px;
+}
+
+@container chatpane (max-width: 620px) {
+  .msgUser {
+    max-width: 90%;
+  }
+}
+
+@container chatpane (max-width: 440px) {
+  .stepArg {
+    display: none;
+  }
+}
+
+.handoffNote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.handoffNote button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--fg);
+  font: 500 12px var(--font-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.userFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.userActions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.msgUser:hover .userActions,
+.userActions:focus-within {
+  opacity: 1;
+}
+
+.userActions button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.userActions button:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.toBottom {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  height: 32px;
+  margin: -44px 16px 12px auto;
+  padding: 0 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+
+.toBottom:hover {
+  color: var(--fg);
+}
+
+.stepImage {
+  padding: 4px 0 6px 22px;
+}
+
+.thinkingWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.thinkingLine {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.thinkingLine:hover {
+  color: var(--fg);
+}
+
+.thinkingTime {
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
+.thinkingText {
+  max-height: min(220px, 40cqh);
+  overflow: auto;
+  padding-left: 12px;
+  border-left: 2px solid var(--border-soft);
+  color: var(--fg-faint);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}

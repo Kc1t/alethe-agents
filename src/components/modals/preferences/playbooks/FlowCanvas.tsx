@@ -30,9 +30,10 @@ import { condShortText, shortModel } from '../../../../lib/playbooks/labels'
 import { formatUsd, modelPrice } from '../../../../lib/playbooks/prices'
 import { isProblemCond, type Point } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
+import styles from './FlowCanvas.module.css'
 import { type Tone, trunc } from './flowShared'
 import { ghostParts } from './ghostParts'
-import styles from './Playbooks.module.css'
+import playbooksStyles from './Playbooks.module.css'
 import { SvgProviderMark } from './ProviderMark'
 
 function wrapLines(text: string, width: number): string[] {
@@ -73,7 +74,7 @@ function Edge({
   const special = edge.kind === 'fail' || edge.kind === 'recheck'
   const tone: Tone = !on ? 'idle' : blocked ? 'danger' : special ? 'warn' : 'on'
   return (
-    <g className={styles.edge} data-tone={tone}>
+    <g className={playbooksStyles.edge} data-tone={tone}>
       <path
         d={rounded(points)}
         fill="none"
@@ -81,10 +82,10 @@ function Edge({
         strokeDasharray={on && !blocked ? undefined : '5 5'}
         strokeLinejoin="round"
       />
-      <path className={styles.arrow} d={arrowHead(points)} />
+      <path className={playbooksStyles.arrow} d={arrowHead(points)} />
       {edge.label === 'recheck' ? (
         <text
-          className={on ? styles.edgeLabel : styles.svgMuted}
+          className={on ? playbooksStyles.edgeLabel : playbooksStyles.svgMuted}
           x={(points[1][0] + points[2][0]) / 2}
           y={points[1][1] - 7}
           fontSize={10.5}
@@ -125,10 +126,10 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
     note = condShortText(s, t, chosen.cond)
   return (
     <>
-      <g className={styles.node} data-node={n.id} opacity={reached ? 1 : 0.36}>
+      <g className={playbooksStyles.node} data-node={n.id} opacity={reached ? 1 : 0.36}>
         {n.workers > 1 ? (
           <rect
-            className={styles.shape}
+            className={playbooksStyles.shape}
             data-tone="border"
             x={n.x + 5}
             y={n.y - 5}
@@ -140,7 +141,7 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
           />
         ) : null}
         <rect
-          className={styles.shape}
+          className={playbooksStyles.shape}
           data-tone={tone}
           x={n.x}
           y={n.y}
@@ -175,12 +176,18 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
             faded={fallbackOn}
           />
         ) : null}
-        <text className={styles.svgText} x={n.x + 40} y={n.y + 24} fontSize={13} fontWeight={600}>
+        <text
+          className={playbooksStyles.svgText}
+          x={n.x + 40}
+          y={n.y + 24}
+          fontSize={13}
+          fontWeight={600}
+        >
           {trunc(n.title, 20)}
         </text>
         {n.workers > 1 ? (
           <text
-            className={styles.svgMuted}
+            className={playbooksStyles.svgMuted}
             x={n.x + n.w - 10}
             y={n.y + 22}
             fontSize={11.5}
@@ -191,7 +198,7 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
         ) : null}
         {n.lead ? (
           <text
-            className={styles.svgMuted}
+            className={playbooksStyles.svgMuted}
             x={n.x + n.w - 10}
             y={n.y + 22}
             fontSize={11}
@@ -202,7 +209,7 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
           </text>
         ) : null}
         <text
-          className={`${styles.svgMuted} ${styles.mono}`}
+          className={`${playbooksStyles.svgMuted} ${playbooksStyles.mono}`}
           x={n.x + 40}
           y={n.y + 41}
           fontSize={11}
@@ -213,7 +220,7 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
         </text>
         {price ? (
           <text
-            className={`${styles.svgMuted} ${styles.mono}`}
+            className={`${playbooksStyles.svgMuted} ${playbooksStyles.mono}`}
             x={n.x + n.w - 10}
             y={n.y + 41}
             fontSize={10}
@@ -226,7 +233,7 @@ export function Role({ n, graph }: { n: RoleNode; graph: FlowGraph }) {
       </g>
       {note ? (
         <text
-          className={stuck ? styles.svgWarn : styles.svgMuted}
+          className={stuck ? playbooksStyles.svgWarn : playbooksStyles.svgMuted}
           x={n.cx + 10}
           y={n.y + n.h + 15}
           fontSize={10.5}
@@ -248,9 +255,9 @@ export function Decision({ n, graph }: { n: DecisionNode; graph: FlowGraph }) {
   const open = graph.sim.openOf[n.id] ?? new Set<number>()
   return (
     <>
-      <g className={styles.node} data-node={n.id} opacity={reached ? 1 : 0.36}>
+      <g className={playbooksStyles.node} data-node={n.id} opacity={reached ? 1 : 0.36}>
         <path
-          className={styles.shape}
+          className={playbooksStyles.shape}
           data-tone={selected ? 'selected' : 'border'}
           d={`M${n.cx} ${n.y} L${n.x + n.w} ${n.cy} L${n.cx} ${n.y + n.h} L${n.x} ${n.cy} Z`}
           strokeWidth={selected ? 2 : 1.3}
@@ -259,7 +266,7 @@ export function Decision({ n, graph }: { n: DecisionNode; graph: FlowGraph }) {
         {shown.map((line, i) => (
           <text
             key={i}
-            className={styles.svgText}
+            className={playbooksStyles.svgText}
             x={n.cx}
             y={n.cy + 4 + (i - (shown.length - 1) / 2) * 14}
             fontSize={11.5}
@@ -274,9 +281,9 @@ export function Decision({ n, graph }: { n: DecisionNode; graph: FlowGraph }) {
         const isOpen = reached && open.has(i)
         const className = isOpen
           ? n.gate && i === 1
-            ? styles.svgWarn
-            : styles.svgOn
-          : styles.svgMuted
+            ? playbooksStyles.svgWarn
+            : playbooksStyles.svgOn
+          : playbooksStyles.svgMuted
         const [x, y] = i === 0 ? [n.cx + 7, n.y + n.h + 15] : [n.x + n.w + 7, n.cy - 7]
         return (
           <text key={i} className={className} x={x} y={y} fontSize={11} opacity={isOpen ? 1 : 0.8}>
@@ -291,9 +298,9 @@ export function Decision({ n, graph }: { n: DecisionNode; graph: FlowGraph }) {
 function Entry({ n }: { n: EntryNode }) {
   const { t, selectedId } = usePlaybooks()
   return (
-    <g className={styles.node} data-node={n.id}>
+    <g className={playbooksStyles.node} data-node={n.id}>
       <rect
-        className={styles.shape}
+        className={playbooksStyles.shape}
         data-tone={selectedId === n.id ? 'selected' : 'border'}
         x={n.x}
         y={n.y}
@@ -302,11 +309,17 @@ function Entry({ n }: { n: EntryNode }) {
         rx={10}
         strokeWidth={1.3}
       />
-      <text className={styles.svgText} x={n.x + 16} y={n.y + 23} fontSize={13.5} fontWeight={700}>
+      <text
+        className={playbooksStyles.svgText}
+        x={n.x + 16}
+        y={n.y + 23}
+        fontSize={13.5}
+        fontWeight={700}
+      >
         {t('playbooks.planner')}
       </text>
       <text
-        className={styles.svgMuted}
+        className={playbooksStyles.svgMuted}
         x={n.x + n.w - 10}
         y={n.y + 22}
         fontSize={11}
@@ -315,7 +328,7 @@ function Entry({ n }: { n: EntryNode }) {
       >
         {t('playbooks.you')}
       </text>
-      <text className={styles.svgMuted} x={n.x + 16} y={n.y + 41} fontSize={12}>
+      <text className={playbooksStyles.svgMuted} x={n.x + 16} y={n.y + 41} fontSize={12}>
         {t('playbooks.plannerHint')}
       </text>
     </g>
@@ -333,9 +346,9 @@ export function End({ n, graph }: { n: EndNode; graph: FlowGraph }) {
       : null
   return (
     <>
-      <g className={styles.node} data-node={n.id} opacity={reached ? 1 : 0.36}>
+      <g className={playbooksStyles.node} data-node={n.id} opacity={reached ? 1 : 0.36}>
         <rect
-          className={styles.shape}
+          className={playbooksStyles.shape}
           data-tone={blocked ? 'danger' : 'border'}
           x={n.x}
           y={n.y}
@@ -345,7 +358,7 @@ export function End({ n, graph }: { n: EndNode; graph: FlowGraph }) {
           strokeWidth={1.3}
         />
         <text
-          className={blocked ? styles.svgDanger : styles.svgText}
+          className={blocked ? playbooksStyles.svgDanger : playbooksStyles.svgText}
           x={n.cx}
           y={n.cy + 4.5}
           fontSize={13}
@@ -357,7 +370,7 @@ export function End({ n, graph }: { n: EndNode; graph: FlowGraph }) {
       </g>
       {sub ? (
         <text
-          className={blocked ? styles.svgDanger : styles.svgMuted}
+          className={blocked ? playbooksStyles.svgDanger : playbooksStyles.svgMuted}
           x={n.cx}
           y={n.y + n.h + 16}
           fontSize={10.5}
@@ -471,7 +484,9 @@ export function FlowCanvas({
     <>
       <svg
         ref={svgRef}
-        className={panning ? `${styles.canvas} ${styles.panning}` : styles.canvas}
+        className={
+          panning ? `${playbooksStyles.canvas} ${playbooksStyles.panning}` : playbooksStyles.canvas
+        }
         role="img"
         aria-label={t('playbooks.canvasLabel')}
         onPointerDown={(event) => {
@@ -538,7 +553,7 @@ export function FlowCanvas({
             patternUnits="userSpaceOnUse"
             patternTransform={view ? `translate(${view.x} ${view.y}) scale(${view.k})` : undefined}
           >
-            <circle className={styles.gridDot} cx={1} cy={1} r={1} />
+            <circle className={playbooksStyles.gridDot} cx={1} cy={1} r={1} />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill={`url(#${gridId})`} />
@@ -558,11 +573,11 @@ export function FlowCanvas({
               )}
             </g>
             <g>{links}</g>
-            <g className={styles.nodes}>{nodes}</g>
+            <g className={playbooksStyles.nodes}>{nodes}</g>
           </g>
         ) : null}
       </svg>
-      <div className={styles.zoom}>
+      <div className={playbooksStyles.zoom}>
         <button
           type="button"
           aria-label={t('playbooks.zoomIn')}

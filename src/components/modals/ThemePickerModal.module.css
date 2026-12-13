@@ -1,0 +1,79 @@
+.visualStylePreview {
+  grid-column: 1 / -1;
+  height: 104px;
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  grid-template-rows: 18px 1fr;
+  overflow: hidden;
+  color: var(--fg-muted);
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+}
+
+.previewToolbar {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-elevated);
+}
+
+.previewSidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 5px;
+  border-right: 1px solid var(--border-soft);
+}
+
+.previewSidebar span,
+.previewWorkspace span {
+  display: block;
+  min-height: 15px;
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+}
+
+.previewWorkspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 6px;
+}
+
+.visualStylePreviewNormal {
+  border-radius: 8px;
+}
+
+.visualStylePreviewNormal .previewSidebar span,
+.visualStylePreviewNormal .previewWorkspace span {
+  border-top-color: var(--accent);
+  border-radius: 6px;
+}
+
+.visualStylePreviewClean,
+.visualStylePreviewClean .previewSidebar span,
+.visualStylePreviewClean .previewWorkspace span {
+  border-radius: 0;
+}
+
+.visualStylePreviewClean .previewSidebar span {
+  min-height: 12px;
+  background: transparent;
+  border-width: 0 0 1px;
+}
+
+.visualStyleCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.visualStyleCopy strong {
+  font-size: 12px;
+}
+
+.visualStyleCopy small {
+  color: var(--fg-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}

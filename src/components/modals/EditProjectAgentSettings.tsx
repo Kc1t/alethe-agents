@@ -11,7 +11,8 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import controls from './controls.module.css'
-import styles from './EditProjectModal.module.css'
+import styles from './EditProjectAgentSettings.module.css'
+import editProjectModalStyles from './EditProjectModal.module.css'
 import { type ModelOption, ModelSearchablePicker } from './ModelSearchablePicker'
 
 // Cache module-level (sobrevive a troca de aba/remount deste componente) —
@@ -160,7 +161,7 @@ export function EditProjectAgentSettings({
 
   return (
     <>
-      <div className={styles.sectionIntro}>
+      <div className={editProjectModalStyles.sectionIntro}>
         <h3>{t('crud.editProjectAgentSettings')}</h3>
         <p>{t('crud.editProjectAgentSettingsDesc')}</p>
       </div>

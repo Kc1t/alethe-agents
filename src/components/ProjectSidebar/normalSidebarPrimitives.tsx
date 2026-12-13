@@ -1,4 +1,5 @@
-import styles from './NormalProjectSidebar.module.css'
+import normalProjectSidebarStyles from './NormalProjectSidebar.module.css'
+import styles from './normalSidebarPrimitives.module.css'
 
 function initialsOf(name: string): string {
   const parts = name
@@ -26,7 +27,7 @@ export function Monogram({
       <img
         src={iconUrl}
         alt=""
-        className={styles.projectIcon}
+        className={normalProjectSidebarStyles.projectIcon}
         style={{ width: size, height: size }}
       />
     )

@@ -11,8 +11,9 @@ import { useProjectsStore } from '../../../stores/projectsStore'
 import { Router9Settings } from '../../Router9/Router9Settings'
 import controls from '../controls.module.css'
 import { UsageAccessStep } from '../onboarding/UsageAccessStep'
-import styles from '../PreferencesModal.module.css'
+import preferencesModalStyles from '../PreferencesModal.module.css'
 import { ContributedSettings } from './ContributedSettings'
+import styles from './IntegrationsPage.module.css'
 import { SettingsSection } from './primitives'
 
 function TerminalCommandSection() {
@@ -53,7 +54,7 @@ function TerminalCommandSection() {
       title={t('prefs.cliCommand')}
       description={t('prefs.cliCommandDesc')}
     >
-      <div className={styles.integrationFields}>
+      <div className={preferencesModalStyles.integrationFields}>
         <pre className={styles.cliUsage}>
           <code>{'alethe\nalethe .\nalethe ~/my-project'}</code>
         </pre>
@@ -84,16 +85,22 @@ function TerminalCommandSection() {
             </div>
 
             {status?.installed && status.path ? (
-              <p className={styles.cliPath}>{t('prefs.cliInstalledAt', { path: status.path })}</p>
+              <p className={preferencesModalStyles.cliPath}>
+                {t('prefs.cliInstalledAt', { path: status.path })}
+              </p>
             ) : null}
 
-            {status?.stale ? <p className={styles.cliWarning}>{t('prefs.cliStale')}</p> : null}
+            {status?.stale ? (
+              <p className={preferencesModalStyles.cliWarning}>{t('prefs.cliStale')}</p>
+            ) : null}
 
             {status?.installed && !status.onPath && status.binDir ? (
-              <p className={styles.cliWarning}>{t('prefs.cliNotOnPath', { dir: status.binDir })}</p>
+              <p className={preferencesModalStyles.cliWarning}>
+                {t('prefs.cliNotOnPath', { dir: status.binDir })}
+              </p>
             ) : null}
 
-            {error ? <p className={styles.cliWarning}>{error}</p> : null}
+            {error ? <p className={preferencesModalStyles.cliWarning}>{error}</p> : null}
           </>
         )}
       </div>
@@ -124,7 +131,7 @@ export function IntegrationsPage() {
       <Router9Settings />
 
       <SettingsSection id="spotify" title={t('prefs.spotify')} description={t('prefs.spotifyDesc')}>
-        <div className={styles.integrationFields}>
+        <div className={preferencesModalStyles.integrationFields}>
           <label>
             <span>{t('prefs.spotifyClientId')}</span>
             <input
@@ -159,17 +166,21 @@ export function IntegrationsPage() {
         title={t('prefs.discordPresence')}
         description={t('prefs.discordPresenceHint')}
       >
-        <div className={styles.segmented}>
+        <div className={preferencesModalStyles.segmented}>
           <button
             type="button"
-            className={discordRichPresenceEnabled ? styles.segmentActive : undefined}
+            className={
+              discordRichPresenceEnabled ? preferencesModalStyles.segmentActive : undefined
+            }
             onClick={() => setPreferences({ discordRichPresenceEnabled: true })}
           >
             {t('prefs.discordPresenceEnabled')}
           </button>
           <button
             type="button"
-            className={!discordRichPresenceEnabled ? styles.segmentActive : undefined}
+            className={
+              !discordRichPresenceEnabled ? preferencesModalStyles.segmentActive : undefined
+            }
             onClick={() => setPreferences({ discordRichPresenceEnabled: false })}
           >
             {t('prefs.discordPresenceDisabled')}

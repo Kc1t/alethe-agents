@@ -81,9 +81,10 @@ import {
   modelOptions,
   modeOptions,
 } from './chatOptions'
+import styles from './ChatPane.module.css'
 import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
-import styles from './ChatView.module.css'
+import chatViewStyles from './ChatView.module.css'
 import { formatClock, shortPath } from './format'
 import { matchOptions, TERMINAL_ONLY_COMMANDS } from './slashCommands'
 
@@ -659,12 +660,12 @@ export function ChatPane({
         />
       ) : null}
       {typeof pane === 'string' ? (
-        <ExpandFocusButton terminalId={pane} className={styles.iconBtn} size={14} />
+        <ExpandFocusButton terminalId={pane} className={chatViewStyles.iconBtn} size={14} />
       ) : null}
       {conv && conv.messages.length > 0 ? (
         <button
           type="button"
-          className={`${styles.iconBtn} ${styles.headSecondary}`}
+          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
           disabled={live.busy}
           onClick={() => continueIn(otherAgent)}
           title={t('chatMode.continueIn', { agent: agentName(t, otherAgent) })}
@@ -676,7 +677,7 @@ export function ChatPane({
       {conv && conv.messages.length > 0 ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={chatViewStyles.iconBtn}
           aria-pressed={findOpen}
           onClick={() => setFindOpen(!findOpen)}
           title={t('chatMode.find.open')}
@@ -688,7 +689,7 @@ export function ChatPane({
       {conv && conv.messages.length > 0 ? (
         <button
           type="button"
-          className={`${styles.iconBtn} ${styles.headSecondary}`}
+          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
           onClick={() => void exportMarkdown()}
           title={t('chatMode.export')}
           aria-label={t('chatMode.export')}
@@ -699,7 +700,7 @@ export function ChatPane({
       {workCwd ? (
         <button
           type="button"
-          className={`${styles.iconBtn} ${styles.headSecondary}`}
+          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
           onClick={() => openFolder(openInVscode)}
           title={t('chatMode.slash.code')}
           aria-label={t('chatMode.slash.code')}
@@ -710,7 +711,7 @@ export function ChatPane({
       {conv?.sessionId ? (
         <button
           type="button"
-          className={`${styles.iconBtn} ${styles.headSecondary}`}
+          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
           disabled={!conv.projectId || live.busy}
           onClick={() => void openInTerminal()}
           title={
@@ -724,7 +725,7 @@ export function ChatPane({
       {embedded ? null : (
         <button
           type="button"
-          className={`${styles.iconBtn} ${toolsOpen ? styles.iconBtnOn : ''}`}
+          className={`${chatViewStyles.iconBtn} ${toolsOpen ? chatViewStyles.iconBtnOn : ''}`}
           onClick={toggleTools}
           title={t('chatMode.tools.title')}
           aria-label={t('chatMode.tools.title')}
@@ -736,7 +737,7 @@ export function ChatPane({
       {embedded ? null : (
         <button
           type="button"
-          className={`${styles.iconBtn} ${styles.headSecondary} ${state.wide ? styles.iconBtnOn : ''}`}
+          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary} ${state.wide ? chatViewStyles.iconBtnOn : ''}`}
           onClick={actions.toggleWide}
           title={state.wide ? t('chatMode.width.narrow') : t('chatMode.width.wide')}
           aria-label={state.wide ? t('chatMode.width.narrow') : t('chatMode.width.wide')}
@@ -748,7 +749,7 @@ export function ChatPane({
       {!embedded && state.paneCount < MAX_PANES ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={chatViewStyles.iconBtn}
           onClick={actions.split}
           title={t('chatMode.split')}
           aria-label={t('chatMode.split')}
@@ -759,7 +760,7 @@ export function ChatPane({
       {state.paneCount > 1 ? (
         <button
           type="button"
-          className={styles.iconBtn}
+          className={chatViewStyles.iconBtn}
           onClick={() => actions.closePane(pane)}
           title={t('chatMode.closePane')}
           aria-label={t('chatMode.closePane')}
@@ -887,7 +888,7 @@ export function ChatPane({
           ? t('chatMode.limit.reached', { agent: agentName(t, agent) })
           : t('chatMode.limit.near', { agent: agentName(t, agent), percent: usage ?? 0 })}
       </span>
-      <span className={styles.spacer} />
+      <span className={chatViewStyles.spacer} />
       <button type="button" className={styles.bannerBtn} onClick={() => continueIn(otherAgent)}>
         <ChatAgentIcon agent={otherAgent} size={13} />
         {t('chatMode.continueIn', { agent: agentName(t, otherAgent) })}
@@ -898,7 +899,7 @@ export function ChatPane({
   const rootClass = [
     styles.main,
     embedded ? styles.embedded : '',
-    state.wide && !embedded ? styles.wide : '',
+    state.wide && !embedded ? chatViewStyles.wide : '',
     state.paneCount > 1 && state.focused ? styles.paneFocused : '',
   ].join(' ')
 
@@ -910,10 +911,10 @@ export function ChatPane({
           <div className={styles.chatHead}>
             {dragHandle}
             <h1>{t('chatMode.new')}</h1>
-            <span className={styles.spacer} />
+            <span className={chatViewStyles.spacer} />
             {headActions}
           </div>
-          <section className={styles.empty}>
+          <section className={chatViewStyles.empty}>
             <div className={styles.emptyBox}>
               <h2>{t('chatMode.empty.title')}</h2>
               <p className={styles.emptySub}>
@@ -1018,7 +1019,7 @@ export function ChatPane({
               {project ? project.name : t('chatMode.noProject')}
             </span>
           )}
-          <span className={styles.spacer} />
+          <span className={chatViewStyles.spacer} />
           {headActions}
         </div>
         {findOpen ? (
@@ -1042,7 +1043,7 @@ export function ChatPane({
           onSignIn={signIn}
         />
         <div className={styles.dock}>
-          <div className={styles.dockCol}>
+          <div className={chatViewStyles.dockCol}>
             {conv.openedInTerminalAt ? (
               <div className={styles.note}>
                 <span>{t('chatMode.inTerminal')}</span>

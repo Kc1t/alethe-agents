@@ -5,8 +5,9 @@ import { getCachedActivity } from '../../lib/activityCache'
 import { intlLocale, useT } from '../../lib/i18n'
 import type { ActivityDay } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
+import styles from './ActivityGraph.module.css'
 import { computeStreak } from './activityStreak'
-import styles from './HomeView.module.css'
+import homeViewStyles from './HomeView.module.css'
 
 const DAYS_TOTAL = 91 // 13 weeks × 7 days
 
@@ -117,9 +118,9 @@ export function ActivityGraph() {
   const hasData = !loading && days.length > 0
 
   return (
-    <div className={styles.usageCard}>
-      <div className={styles.cardHead}>
-        <div className={`${styles.badge} ${styles.badgeActivity}`}>
+    <div className={homeViewStyles.usageCard}>
+      <div className={homeViewStyles.cardHead}>
+        <div className={`${homeViewStyles.badge} ${homeViewStyles.badgeActivity}`}>
           <svg
             width="15"
             height="15"
@@ -135,41 +136,44 @@ export function ActivityGraph() {
             />
           </svg>
         </div>
-        <span className={styles.name}>{t('activity.title')}</span>
-        <span className={styles.plan}>{t('activity.range90d')}</span>
-        <div className={styles.headRight}>
+        <span className={homeViewStyles.name}>{t('activity.title')}</span>
+        <span className={homeViewStyles.plan}>{t('activity.range90d')}</span>
+        <div className={homeViewStyles.headRight}>
           {hasData && (
-            <span className={styles.live}>
-              <span className={styles.liveDot} style={{ background: 'var(--status-working)' }} />
+            <span className={homeViewStyles.live}>
+              <span
+                className={homeViewStyles.liveDot}
+                style={{ background: 'var(--status-working)' }}
+              />
               {t('widget.live')}
             </span>
           )}
           <button
             type="button"
-            className={styles.iconBtn}
+            className={homeViewStyles.iconBtn}
             onClick={handleRefresh}
             disabled={refreshing}
             title={t('widget.refreshUsage')}
           >
-            <RefreshCw size={12} className={refreshing ? styles.iconBtnSpin : undefined} />
+            <RefreshCw size={12} className={refreshing ? homeViewStyles.iconBtnSpin : undefined} />
           </button>
         </div>
       </div>
 
-      <div className={styles.hero}>
-        <div className={styles.heroNumWrap}>
-          <span className={styles.heroNum}>{loading ? '—' : totalFormatted}</span>
-          <span className={styles.heroDen}>{t('activity.messages')}</span>
+      <div className={homeViewStyles.hero}>
+        <div className={homeViewStyles.heroNumWrap}>
+          <span className={homeViewStyles.heroNum}>{loading ? '—' : totalFormatted}</span>
+          <span className={homeViewStyles.heroDen}>{t('activity.messages')}</span>
         </div>
         {deltaAbs !== null && (
-          <span className={styles.timechip}>
+          <span className={homeViewStyles.timechip}>
             <b>
               {deltaSign} {deltaAbs}%
             </b>
           </span>
         )}
       </div>
-      <div className={styles.heroSub}>{t('activity.lastDays')}</div>
+      <div className={homeViewStyles.heroSub}>{t('activity.lastDays')}</div>
 
       <div className={styles.heatWrap}>
         {loading ? (
@@ -221,12 +225,15 @@ export function ActivityGraph() {
         )}
       </div>
 
-      <div className={styles.cardFoot}>
-        <span className={styles.cardFootLeft}>
-          <span className={styles.cardFootDot} style={{ background: 'var(--status-working)' }} />
+      <div className={homeViewStyles.cardFoot}>
+        <span className={homeViewStyles.cardFootLeft}>
+          <span
+            className={homeViewStyles.cardFootDot}
+            style={{ background: 'var(--status-working)' }}
+          />
           {t('activity.streak', { n: streak })}
         </span>
-        <span className={styles.cardFootRight}>
+        <span className={homeViewStyles.cardFootRight}>
           {t('activity.total', { total: totalFormatted })}
         </span>
       </div>

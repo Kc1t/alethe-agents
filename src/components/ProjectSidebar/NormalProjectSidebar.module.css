@@ -358,12 +358,6 @@
   min-width: 0;
 }
 
-.groupEmpty {
-  padding: 7px 10px;
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
 .projectDisabled .projectName {
   color: var(--text-tertiary);
 }
@@ -372,18 +366,9 @@
   filter: grayscale(1);
   opacity: 0.6;
 }
-.projectPauseIcon {
-  color: var(--fg-faint);
-  flex-shrink: 0;
-}
 
 .groupSuspended .groupTagName {
   color: var(--text-quaternary);
-}
-
-.groupSuspendedIcon {
-  color: var(--fg-faint);
-  flex-shrink: 0;
 }
 
 @keyframes sidebarEnter {
@@ -514,20 +499,6 @@
   color: var(--fg);
 }
 
-.monogram {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 6px;
-  color: var(--accent-on);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  text-transform: lowercase;
-  box-shadow: 0 0 0 1px var(--border-soft) inset;
-}
-
 .layoutFooter {
   padding: 8px 12px 10px;
   display: flex;
@@ -625,16 +596,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.tabCount {
-  font-size: 11px;
-  line-height: 1;
-  padding: 4px 7px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--panel-hover) 60%, transparent);
-  color: var(--text-tertiary);
-  flex: none;
-}
-
 .doneBadge {
   display: inline-grid;
   place-items: center;
@@ -684,11 +645,6 @@
 
 .quickNavIcon {
   color: var(--text-tertiary);
-  flex-shrink: 0;
-}
-
-.agentProjectIcon {
-  color: var(--agent-claude);
   flex-shrink: 0;
 }
 

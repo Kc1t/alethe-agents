@@ -9,9 +9,10 @@ import {
 } from '../../../../lib/orchestrationSettings'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import controls from '../../controls.module.css'
-import styles from './Orchestration.module.css'
+import orchestrationStyles from './Orchestration.module.css'
 import { Disclosure, SettingRow, Switch } from './rowControls'
 import { secondsFrom, useOrchestrationSettings } from './useOrchestrationSettings'
+import styles from './WorkersSettings.module.css'
 
 export function WorkersSettings() {
   const t = useT()
@@ -23,8 +24,8 @@ export function WorkersSettings() {
   const concurrency = settings.maxConcurrent
 
   return (
-    <div className={styles.stack}>
-      <div className={styles.group}>
+    <div className={orchestrationStyles.stack}>
+      <div className={orchestrationStyles.group}>
         <SettingRow
           label={t('prefs.orchestrationWorkersOnScreen')}
           hint={t('prefs.orchestrationWorkersOnScreenHint')}
@@ -66,7 +67,7 @@ export function WorkersSettings() {
           hint={t('prefs.orchestrationTimeoutHint')}
         >
           <input
-            className={`${controls.input} ${styles.number}`}
+            className={`${controls.input} ${orchestrationStyles.number}`}
             type="number"
             min={0}
             max={MAX_TIMEOUT_SECONDS}
@@ -78,12 +79,12 @@ export function WorkersSettings() {
               if (typeof seconds === 'number') save({ defaultTimeoutSeconds: seconds })
             }}
           />
-          <span className={styles.unit}>{t('prefs.orchestrationSecondsUnit')}</span>
+          <span className={orchestrationStyles.unit}>{t('prefs.orchestrationSecondsUnit')}</span>
         </SettingRow>
       </div>
 
       <Disclosure label={t('prefs.orchestrationAdvanced')}>
-        <div className={styles.group}>
+        <div className={orchestrationStyles.group}>
           <SettingRow
             stacked
             label={t('prefs.orchestrationWorkerPlugins')}

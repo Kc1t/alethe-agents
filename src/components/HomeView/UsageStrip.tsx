@@ -24,7 +24,8 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
 import { ActivityGraph } from './ActivityGraph'
-import styles from './HomeView.module.css'
+import homeViewStyles from './HomeView.module.css'
+import styles from './UsageStrip.module.css'
 
 function formatDiff(diff: number): string {
   if (Number.isNaN(diff)) return '—'
@@ -151,10 +152,10 @@ function UsageOffCard({ providerId }: { providerId: UsageProviderDef['id'] }) {
   }
 
   return (
-    <div className={styles.usageCard}>
-      <div className={styles.cardHead}>
-        <div className={`${styles.badge} ${card.badgeClass}`}>{card.icon}</div>
-        <span className={styles.name}>{card.name}</span>
+    <div className={homeViewStyles.usageCard}>
+      <div className={homeViewStyles.cardHead}>
+        <div className={`${homeViewStyles.badge} ${card.badgeClass}`}>{card.icon}</div>
+        <span className={homeViewStyles.name}>{card.name}</span>
       </div>
       <div className={styles.usageEmpty}>
         <span className={styles.usageEmptyTitle}>{t('widget.usageOff')}</span>
@@ -200,25 +201,25 @@ function CardHead({
     }
   }
   return (
-    <div className={styles.cardHead}>
-      <div className={`${styles.badge} ${badgeClass}`}>{icon}</div>
-      <span className={styles.name}>{name}</span>
-      {plan && <span className={styles.plan}>{plan}</span>}
-      <div className={styles.headRight}>
+    <div className={homeViewStyles.cardHead}>
+      <div className={`${homeViewStyles.badge} ${badgeClass}`}>{icon}</div>
+      <span className={homeViewStyles.name}>{name}</span>
+      {plan && <span className={homeViewStyles.plan}>{plan}</span>}
+      <div className={homeViewStyles.headRight}>
         {hasData && (
-          <span className={styles.live}>
-            <span className={styles.liveDot} style={{ background: accent }} />
+          <span className={homeViewStyles.live}>
+            <span className={homeViewStyles.liveDot} style={{ background: accent }} />
             {t('widget.live')}
           </span>
         )}
         <button
           type="button"
-          className={styles.iconBtn}
+          className={homeViewStyles.iconBtn}
           onClick={handle}
           disabled={refreshing}
           title={hasData ? t('widget.refreshUsage') : t('widget.tryAgain')}
         >
-          <RefreshCw size={12} className={refreshing ? styles.iconBtnSpin : undefined} />
+          <RefreshCw size={12} className={refreshing ? homeViewStyles.iconBtnSpin : undefined} />
         </button>
       </div>
     </div>
@@ -238,17 +239,19 @@ function Hero({
 }) {
   return (
     <>
-      <div className={styles.hero}>
-        <div className={styles.heroNumWrap}>
-          <span className={styles.heroNum}>{pctNum(percent)}</span>
-          <span className={styles.heroDen}>%</span>
+      <div className={homeViewStyles.hero}>
+        <div className={homeViewStyles.heroNumWrap}>
+          <span className={homeViewStyles.heroNum}>{pctNum(percent)}</span>
+          <span className={homeViewStyles.heroDen}>%</span>
         </div>
-        <span className={styles.timechip}>
+        <span className={homeViewStyles.timechip}>
           <Clock size={11} />
           <b>{reset}</b>
         </span>
       </div>
-      <div className={`${styles.heroSub} ${critical ? styles.heroSubCrit : ''}`}>{sub}</div>
+      <div className={`${homeViewStyles.heroSub} ${critical ? homeViewStyles.heroSubCrit : ''}`}>
+        {sub}
+      </div>
     </>
   )
 }
@@ -289,12 +292,12 @@ function Meter({
 
 function CardFoot({ accent, left, right }: { accent: string; left: ReactNode; right: ReactNode }) {
   return (
-    <div className={styles.cardFoot}>
-      <span className={styles.cardFootLeft}>
-        <span className={styles.cardFootDot} style={{ background: accent }} />
+    <div className={homeViewStyles.cardFoot}>
+      <span className={homeViewStyles.cardFootLeft}>
+        <span className={homeViewStyles.cardFootDot} style={{ background: accent }} />
         {left}
       </span>
-      <span className={styles.cardFootRight}>{right}</span>
+      <span className={homeViewStyles.cardFootRight}>{right}</span>
     </div>
   )
 }
@@ -329,7 +332,7 @@ function ClaudeCard({ usage }: { usage: ClaudeUsage | null }) {
   if (!usage) {
     const unavailable = usageError === 'unavailable'
     return (
-      <div className={styles.usageCard}>
+      <div className={homeViewStyles.usageCard}>
         {head}
         <div className={styles.usageEmpty}>
           <span className={styles.usageEmptyTitle}>
@@ -352,7 +355,7 @@ function ClaudeCard({ usage }: { usage: ClaudeUsage | null }) {
   )
 
   return (
-    <div className={styles.usageCard}>
+    <div className={homeViewStyles.usageCard}>
       {head}
       <Hero
         percent={usage.five_hour.utilization}
@@ -456,7 +459,7 @@ function CodexCard({
 
   if (!usage) {
     return (
-      <div className={styles.usageCard}>
+      <div className={homeViewStyles.usageCard}>
         {head}
         <div className={styles.usageEmpty}>
           <span className={styles.usageEmptyTitle}>{t('widget.codexNotSignedIn')}</span>
@@ -471,7 +474,7 @@ function CodexCard({
   const headline = codexHeadlineWindow(usage)
 
   return (
-    <div className={styles.usageCard}>
+    <div className={homeViewStyles.usageCard}>
       {head}
       <Hero
         percent={headline.used_percent}
@@ -573,7 +576,7 @@ function AntigravityCard({ usage }: { usage: AntigravityUsage | null }) {
           ? t('widget.antigravityNotSignedIn')
           : t('widget.usageUnavailable')
     return (
-      <div className={styles.usageCard}>
+      <div className={homeViewStyles.usageCard}>
         {head}
         <div className={styles.usageEmpty}>
           <span className={styles.usageEmptyTitle}>{emptyTitle}</span>
@@ -585,7 +588,7 @@ function AntigravityCard({ usage }: { usage: AntigravityUsage | null }) {
 
   const primary = usage.buckets[0]
   return (
-    <div className={styles.usageCard}>
+    <div className={homeViewStyles.usageCard}>
       {head}
       <Hero
         percent={usage.used_percent}
@@ -663,7 +666,7 @@ function KimiCard() {
     }
   }
   return (
-    <div className={styles.usageCard}>
+    <div className={homeViewStyles.usageCard}>
       <CardHead
         badgeClass={styles.badgeKimi}
         icon={<KimiIcon size={16} />}
@@ -821,7 +824,7 @@ function OpenRouterCard({ usage }: { usage: OpenRouterUsage | null }) {
           ? t('openrouter.keyRejected')
           : t('widget.usageUnavailable')
     return (
-      <div className={styles.usageCard}>
+      <div className={homeViewStyles.usageCard}>
         {head}
         <div className={styles.usageEmpty}>
           <span className={styles.usageEmptyTitle}>{title}</span>
@@ -845,7 +848,7 @@ function OpenRouterCard({ usage }: { usage: OpenRouterUsage | null }) {
   ].filter(Boolean)
 
   return (
-    <div className={styles.usageCard}>
+    <div className={homeViewStyles.usageCard}>
       {head}
       {headline ? (
         <Hero
@@ -863,12 +866,14 @@ function OpenRouterCard({ usage }: { usage: OpenRouterUsage | null }) {
         />
       ) : (
         <>
-          <div className={styles.hero}>
-            <div className={styles.heroNumWrap}>
-              <span className={styles.heroNum}>{formatUsd(spentMonth ?? spentWeek ?? 0)}</span>
+          <div className={homeViewStyles.hero}>
+            <div className={homeViewStyles.heroNumWrap}>
+              <span className={homeViewStyles.heroNum}>
+                {formatUsd(spentMonth ?? spentWeek ?? 0)}
+              </span>
             </div>
           </div>
-          <div className={styles.heroSub}>
+          <div className={homeViewStyles.heroSub}>
             {spentMonth !== null ? t('openrouter.spentMonth') : t('openrouter.spentWeek')} ·{' '}
             <b>{t('openrouter.noCap')}</b>
           </div>

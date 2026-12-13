@@ -1,8 +1,9 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
-import styles from './ChatView.module.css'
+import chatViewStyles from './ChatView.module.css'
 import { bar, barClass, type BarStage } from './composerBar'
+import styles from './ComposerMenu.module.css'
 
 export type MenuOption = { value: string; label: string; description: string }
 
@@ -59,7 +60,7 @@ export function Menu({
     <div ref={ref} className={`${styles.menuAnchor} ${barClass(fold, drop)}`}>
       <button
         type="button"
-        className={`${styles.pill} ${mono ? styles.pillMono : ''} ${open ? styles.pillOpen : ''}`}
+        className={`${chatViewStyles.pill} ${mono ? chatViewStyles.pillMono : ''} ${open ? chatViewStyles.pillOpen : ''}`}
         onClick={() => setOpen((current) => !current)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -67,12 +68,12 @@ export function Menu({
         title={label}
       >
         {icon}
-        <span className={`${styles.pillLabel} ${bar.label}`}>{label}</span>
+        <span className={`${chatViewStyles.pillLabel} ${bar.label}`}>{label}</span>
         <ChevronDown size={11} className={`${styles.chev} ${bar.chev}`} />
       </button>
       {open ? (
         <div
-          className={`${styles.pop} ${align === 'right' ? styles.popRight : ''} ${wide ? styles.popWide : ''}`}
+          className={`${chatViewStyles.pop} ${align === 'right' ? chatViewStyles.popRight : ''} ${wide ? chatViewStyles.popWide : ''}`}
           role="menu"
         >
           {sections.map((section, index) => (

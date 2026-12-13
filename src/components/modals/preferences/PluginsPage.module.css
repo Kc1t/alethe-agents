@@ -179,32 +179,6 @@
   transform: rotate(180deg);
 }
 
-.capabilityList {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.capabilityList li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  color: var(--fg-muted);
-}
-
-.capabilityList li::before {
-  content: '';
-  flex-shrink: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 .capabilityRaw {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -336,12 +310,6 @@
   user-select: none;
 }
 
-.catalogHead {
-  composes: actions from './settingsLayout.module.css';
-
-  align-items: center;
-}
-
 .profileLink {
   padding: 0;
   color: var(--fg);
@@ -359,45 +327,12 @@
   outline-offset: 3px;
 }
 
-.catalogStale {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg-faint);
-  font-size: 11px;
-}
-
 .catalogActions {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
   flex-shrink: 0;
-}
-
-.catalogPinned {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-  color: var(--status-active);
-  font-size: 11px;
-}
-
-.catalogSource {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--fg-faint);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.catalogSource:hover {
-  color: var(--fg);
 }
 
 .rowHead,

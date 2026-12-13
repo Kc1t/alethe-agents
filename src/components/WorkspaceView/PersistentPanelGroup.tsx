@@ -10,8 +10,8 @@ import {
 import { emphasizedPanelLayout } from '../../lib/focusEmphasis'
 import { panelLayoutStorageId, workspacePanelScreenId } from '../../lib/panelLayoutPersistence'
 import { useProjectsStore } from '../../stores/projectsStore'
+import styles from './PersistentPanelGroup.module.css'
 import { useWorkspaceSurface } from './workspaceSurface'
-import styles from './WorkspaceView.module.css'
 
 type PersistentPanelGroupProps = Omit<
   GroupProps,

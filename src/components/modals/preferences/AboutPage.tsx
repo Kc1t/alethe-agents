@@ -103,17 +103,17 @@ function VersionSection({ version }: { version: string }) {
       description={t('prefs.aboutVersionDesc')}
     >
       <div className={about.stack}>
-        <div className={styles.versionCard}>
+        <div className={about.versionCard}>
           <div className={about.identity}>
             <span className={about.appMark} aria-hidden="true" />
-            <div className={styles.versionCardCopy}>
+            <div className={about.versionCardCopy}>
               <strong>Alethe</strong>
               <span>
                 {tauriVersion ? `com.kc1t.alethe · Tauri ${tauriVersion}` : 'com.kc1t.alethe'}
               </span>
             </div>
           </div>
-          <span className={styles.versionCardNumber}>{version ? `v${version}` : '—'}</span>
+          <span className={about.versionCardNumber}>{version ? `v${version}` : '—'}</span>
         </div>
         <button
           type="button"
@@ -208,8 +208,8 @@ function UpdatesSection({ version }: { version: string }) {
       description={t('prefs.aboutUpdatesDesc')}
     >
       {updateInfo ? (
-        <div className={styles.updateBlock}>
-          <div className={styles.updateAvailable}>
+        <div className={about.updateBlock}>
+          <div className={about.updateAvailable}>
             <DownloadCloud size={16} />
             <span>
               {t('prefs.aboutUpdateAvailable', {
@@ -218,10 +218,10 @@ function UpdatesSection({ version }: { version: string }) {
               })}
             </span>
           </div>
-          {updateInfo.notes ? <div className={styles.updateNotes}>{updateInfo.notes}</div> : null}
+          {updateInfo.notes ? <div className={about.updateNotes}>{updateInfo.notes}</div> : null}
           {installing ? (
-            <div className={styles.updateProgress} aria-hidden>
-              <div className={styles.updateProgressBar} style={{ width: `${percent}%` }} />
+            <div className={about.updateProgress} aria-hidden>
+              <div className={about.updateProgressBar} style={{ width: `${percent}%` }} />
             </div>
           ) : null}
           <button
@@ -234,7 +234,7 @@ function UpdatesSection({ version }: { version: string }) {
           </button>
         </div>
       ) : (
-        <div className={styles.updateBlock}>
+        <div className={about.updateBlock}>
           <button
             type="button"
             className={`${styles.secondaryButton} ${styles.alignStart}`}
@@ -245,13 +245,11 @@ function UpdatesSection({ version }: { version: string }) {
             {checking ? t('prefs.aboutChecking') : t('prefs.aboutCheckUpdates')}
           </button>
           {checkedUpToDate ? (
-            <span className={styles.updateCheckedNote}>
-              {t('prefs.aboutUpToDate', { version })}
-            </span>
+            <span className={about.updateCheckedNote}>{t('prefs.aboutUpToDate', { version })}</span>
           ) : null}
         </div>
       )}
-      {error ? <p className={styles.updateError}>{t('update.error', { error })}</p> : null}
+      {error ? <p className={about.updateError}>{t('update.error', { error })}</p> : null}
     </SettingsSection>
   )
 }
@@ -377,9 +375,9 @@ function OlderVersionsSection({ version }: { version: string }) {
                       </p>
                       {installing?.version === release.version ? (
                         <>
-                          <div className={styles.updateProgress} aria-hidden="true">
+                          <div className={about.updateProgress} aria-hidden="true">
                             <div
-                              className={styles.updateProgressBar}
+                              className={about.updateProgressBar}
                               style={{ width: `${installing.percent}%` }}
                             />
                           </div>
@@ -437,9 +435,9 @@ function OlderVersionsSection({ version }: { version: string }) {
           </button>
         )}
         {list.status === 'error' ? (
-          <p className={styles.updateError}>{t('prefs.aboutOlderError', { error: list.error })}</p>
+          <p className={about.updateError}>{t('prefs.aboutOlderError', { error: list.error })}</p>
         ) : null}
-        {error ? <p className={styles.updateError}>{error}</p> : null}
+        {error ? <p className={about.updateError}>{error}</p> : null}
         <button
           type="button"
           className={`${controls.btnLink} ${styles.alignStart}`}

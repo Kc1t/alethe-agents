@@ -1,0 +1,12 @@
+.svgMark {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+}
+
+.svgMark img,
+.svgMark svg {
+  display: block;
+}

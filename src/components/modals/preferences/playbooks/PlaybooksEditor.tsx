@@ -76,7 +76,8 @@ import { FlowCanvas } from './FlowCanvas'
 import { Inspector } from './Inspector'
 import { CHECK_KEYS, routingName, taskLabel } from './inspectorLabels'
 import { NodeCanvas } from './NodeCanvas'
-import styles from './Playbooks.module.css'
+import playbooksStyles from './Playbooks.module.css'
+import styles from './PlaybooksEditor.module.css'
 import { ProviderMark } from './ProviderMark'
 import { SimplePhasePanel, SimpleSettings } from './SimplePanels'
 import { UsageBar } from './UsageBar'
@@ -378,7 +379,7 @@ export function PlaybooksEditor({
       }}
     >
       <div
-        className={`${styles.editor} ${simple ? styles.editorSimple : ''}`}
+        className={`${playbooksStyles.editor} ${simple ? playbooksStyles.editorSimple : ''}`}
         data-playbooks-editor=""
       >
         <header className={styles.toolbar}>
@@ -443,7 +444,11 @@ export function PlaybooksEditor({
               {t('playbooks.details')}
             </button>
           )}
-          <div className={styles.modeSeg} role="radiogroup" aria-label={t('playbooks.mode.label')}>
+          <div
+            className={playbooksStyles.modeSeg}
+            role="radiogroup"
+            aria-label={t('playbooks.mode.label')}
+          >
             <button
               type="button"
               role="radio"
@@ -465,7 +470,7 @@ export function PlaybooksEditor({
 
         <nav className={styles.sidebar} aria-label={t('playbooks.sidebarTitle')}>
           <div className={styles.sideHeader}>
-            <span className={styles.sideLabel}>{t('playbooks.sidebarTitle')}</span>
+            <span className={playbooksStyles.sideLabel}>{t('playbooks.sidebarTitle')}</span>
             <span className={styles.count}>{playbooks.length + routing.length}</span>
           </div>
           <div className={styles.sideList}>
@@ -577,10 +582,10 @@ export function PlaybooksEditor({
                 </p>
               </>
             )}
-            <div className={styles.saveRow}>
+            <div className={playbooksStyles.saveRow}>
               <button
                 type="button"
-                className={`${styles.button} ${styles.primary}`}
+                className={`${playbooksStyles.button} ${playbooksStyles.primary}`}
                 disabled={!edited || saving || blocked}
                 title={blocked ? t('playbooks.saveBlocked') : undefined}
                 onClick={() => void save()}
@@ -589,7 +594,7 @@ export function PlaybooksEditor({
               </button>
               <button
                 type="button"
-                className={styles.button}
+                className={playbooksStyles.button}
                 disabled={!edited || saving}
                 onClick={onDiscard}
               >
@@ -660,11 +665,11 @@ export function PlaybooksEditor({
             </button>
           ) : null}
           {simple ? null : (
-            <div className={styles.scenarioBar}>
+            <div className={playbooksStyles.scenarioBar}>
               <label className={styles.scenarioItem}>
                 <span>{t('playbooks.scenarioTask')}</span>
                 <Select
-                  className={styles.scenarioSelect}
+                  className={playbooksStyles.scenarioSelect}
                   value={s.task}
                   ariaLabel={t('playbooks.scenarioTask')}
                   options={(Object.keys(TASKS) as TaskId[]).map((task) => ({
@@ -682,7 +687,7 @@ export function PlaybooksEditor({
               <label className={styles.scenarioItem}>
                 <span>{t('playbooks.scenarioChecks')}</span>
                 <Select
-                  className={styles.scenarioSelect}
+                  className={playbooksStyles.scenarioSelect}
                   value={s.checks}
                   ariaLabel={t('playbooks.scenarioChecks')}
                   options={CHECKS.map((check) => ({ value: check, label: t(CHECK_KEYS[check]) }))}
@@ -697,7 +702,7 @@ export function PlaybooksEditor({
               <label className={styles.scenarioItem}>
                 <span>{t('playbooks.scenarioBudget')}</span>
                 <Select
-                  className={styles.scenarioSelect}
+                  className={playbooksStyles.scenarioSelect}
                   value={s.budget}
                   ariaLabel={t('playbooks.scenarioBudget')}
                   options={BUDGETS.map((budget) => ({
@@ -715,7 +720,7 @@ export function PlaybooksEditor({
               <label className={styles.scenarioItem}>
                 <span>{t('playbooks.scenarioSpent')}</span>
                 <Select
-                  className={styles.scenarioSelect}
+                  className={playbooksStyles.scenarioSelect}
                   value={String(s.spent)}
                   ariaLabel={t('playbooks.scenarioSpent')}
                   options={SPENT_STEPS.map((amount) => ({
@@ -735,7 +740,7 @@ export function PlaybooksEditor({
                   <label className={styles.scenarioItem}>
                     <span>{t('playbooks.scenarioAllLow')}</span>
                     <Select
-                      className={styles.scenarioSelect}
+                      className={playbooksStyles.scenarioSelect}
                       value={bothCriticalNow(s)}
                       ariaLabel={t('playbooks.scenarioAllLow')}
                       options={ON_BOTH_CRITICAL.map((value) => ({
@@ -761,7 +766,7 @@ export function PlaybooksEditor({
                 <span className={styles.spacer} />
                 <button
                   type="button"
-                  className={styles.button}
+                  className={playbooksStyles.button}
                   onClick={() => {
                     void navigator.clipboard?.writeText(toYaml(s)).then(() => setCopied(true))
                   }}

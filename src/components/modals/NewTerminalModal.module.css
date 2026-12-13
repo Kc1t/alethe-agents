@@ -363,9 +363,3 @@
 :global([data-visual-style='clean']) .modal {
   border-radius: var(--clean-modal-radius);
 }
-
-.submitError {
-  margin: 12px 0 0;
-  color: var(--status-offline);
-  font-size: 12px;
-}

@@ -4,7 +4,7 @@ import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
 import { useSidebarViews } from '../../lib/viewPlacement'
 import { useUiStore } from '../../stores/uiStore'
-import styles from './ProjectSidebar.module.css'
+import styles from './SidebarToolbar.module.css'
 
 export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | null }) {
   const t = useT()

@@ -19,9 +19,9 @@ import {
   listenBrowserPaneFrames,
   recordFrontendError,
 } from '../../lib/tauri'
+import styles from './CdpBrowserSurface.module.css'
 import { isAppShortcut, modifiersOf, mouseButtonOf, toKeyInput, toPageCoords } from './cdpInput'
 import { enqueuePaneTask } from './cdpPaneQueue'
-import styles from './WebPane.module.css'
 
 type CdpBrowserSurfaceProps = {
   paneId: string

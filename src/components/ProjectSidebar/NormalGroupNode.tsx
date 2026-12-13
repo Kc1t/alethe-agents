@@ -5,7 +5,8 @@ import { useT } from '../../lib/i18n'
 import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
-import styles from './NormalProjectSidebar.module.css'
+import styles from './NormalGroupNode.module.css'
+import normalProjectSidebarStyles from './NormalProjectSidebar.module.css'
 import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowLead } from './SidebarRowLead'
 
@@ -57,7 +58,11 @@ export function NormalGroupNode({
     draggable.setNodeRef(node)
   }
   const reorderClass =
-    reorderEdge === 'before' ? styles.dropBefore : reorderEdge === 'after' ? styles.dropAfter : ''
+    reorderEdge === 'before'
+      ? normalProjectSidebarStyles.dropBefore
+      : reorderEdge === 'after'
+        ? normalProjectSidebarStyles.dropAfter
+        : ''
 
   const onTagClick = (e: React.MouseEvent) => {
     const tgt = e.target as HTMLElement
@@ -68,7 +73,7 @@ export function NormalGroupNode({
   return (
     <div
       ref={draggable.setNodeRef}
-      className={`${styles.groupBox} ${isDragging ? styles.dragSource : ''} ${group.suspended ? styles.groupSuspended : ''}`}
+      className={`${normalProjectSidebarStyles.groupBox} ${isDragging ? normalProjectSidebarStyles.dragSource : ''} ${group.suspended ? normalProjectSidebarStyles.groupSuspended : ''}`}
       onContextMenu={(e) => {
         e.preventDefault()
         onMenu(e)
@@ -76,8 +81,10 @@ export function NormalGroupNode({
     >
       <div
         ref={group.collapsed ? setCollapsedRefs : headerDropZone.setNodeRef}
-        className={`${styles.groupTag} ${reorderClass} ${
-          dropInside && (group.collapsed || dragKind === 'project') ? styles.dropInside : ''
+        className={`${normalProjectSidebarStyles.groupTag} ${reorderClass} ${
+          dropInside && (group.collapsed || dragKind === 'project')
+            ? normalProjectSidebarStyles.dropInside
+            : ''
         }`}
         data-sidebar-row
         onClick={onTagClick}
@@ -97,11 +104,11 @@ export function NormalGroupNode({
         <RowLead collapsed={group.collapsed} onToggle={onToggle}>
           <Layers size={14} />
         </RowLead>
-        <span className={styles.groupTagName}>{group.name}</span>
+        <span className={normalProjectSidebarStyles.groupTagName}>{group.name}</span>
         {group.suspended && <Pause size={10} className={styles.groupSuspendedIcon} />}
         <button
           type="button"
-          className={styles.rowHoverBtn}
+          className={normalProjectSidebarStyles.rowHoverBtn}
           onClick={(e) => {
             e.stopPropagation()
             onAddProject()
@@ -113,7 +120,7 @@ export function NormalGroupNode({
         </button>
         <button
           type="button"
-          className={styles.rowHoverBtn}
+          className={normalProjectSidebarStyles.rowHoverBtn}
           onClick={(e) => {
             e.stopPropagation()
             onMenu(e)
@@ -127,7 +134,7 @@ export function NormalGroupNode({
       <Collapse open={!group.collapsed}>
         <div
           ref={bodyDropZone.setNodeRef}
-          className={`${styles.groupBody} ${dropInside && (dragKind === 'group' || dragKind === 'project') ? styles.dropInside : ''}`}
+          className={`${normalProjectSidebarStyles.groupBody} ${dropInside && (dragKind === 'group' || dragKind === 'project') ? normalProjectSidebarStyles.dropInside : ''}`}
         >
           {childGroups.map((cg) => renderChildGroup(cg))}
           {projects.length === 0 && childGroups.length === 0 ? (

@@ -18,7 +18,6 @@ import type { MergePhase } from '../../stores/mergeStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import { deriveCardStatus, type GateResult } from '../ProjectSidebar/mergeCardStatus'
 import type { PendingMergeCard } from '../ProjectSidebar/SidebarMergePanel'
-import panelStyles from '../ProjectSidebar/SidebarMergePanel.module.css'
 import controls from './controls.module.css'
 import styles from './MergeCenterModal.module.css'
 import { Modal } from './Modal'
@@ -134,12 +133,12 @@ export function MergeCenterModal({
   const status = deriveCardStatus(gate, isCardActive, mergePhase)
   const statusToneClass =
     status.tone === 'working'
-      ? panelStyles.statusWorking
+      ? styles.statusWorking
       : status.tone === 'waiting'
-        ? panelStyles.statusWaiting
+        ? styles.statusWaiting
         : status.tone === 'offline'
-          ? panelStyles.statusOffline
-          : panelStyles.statusStopped
+          ? styles.statusOffline
+          : styles.statusStopped
 
   return (
     <Modal
@@ -180,13 +179,13 @@ export function MergeCenterModal({
         </div>
       }
     >
-      <span className={`${panelStyles.statusTag} ${statusToneClass} ${styles.standaloneTag}`}>
+      <span className={`${styles.statusTag} ${statusToneClass} ${styles.standaloneTag}`}>
         {t(status.key)}
       </span>
 
       {!showStatusPanel && gate?.stage === 'failed' ? (
-        <div className={panelStyles.statusPanel}>
-          {gate.detail ? <p className={panelStyles.statusDetail}>{gate.detail}</p> : null}
+        <div className={styles.statusPanel}>
+          {gate.detail ? <p className={styles.statusDetail}>{gate.detail}</p> : null}
           <button type="button" className={styles.recheckBtn} onClick={() => onRecheckGate(item)}>
             <RefreshCw size={12} />
             {t('merge.gateRecheck')}
@@ -195,43 +194,43 @@ export function MergeCenterModal({
       ) : null}
 
       {!showStatusPanel && gate?.stage === 'unverified' ? (
-        <div className={panelStyles.statusPanel}>
-          <p className={panelStyles.statusDetail}>{t('merge.gateUnverifiedHint')}</p>
+        <div className={styles.statusPanel}>
+          <p className={styles.statusDetail}>{t('merge.gateUnverifiedHint')}</p>
         </div>
       ) : null}
 
       {showStatusPanel ? (
-        <div className={panelStyles.statusPanel}>
+        <div className={styles.statusPanel}>
           {(mergePhase === 'failed' || mergePhase === 'terminal_error') &&
           (mergeError || mergeOutcome?.output) ? (
-            <p className={panelStyles.statusDetail}>
+            <p className={styles.statusDetail}>
               {(mergeError ?? mergeOutcome?.output ?? '').slice(0, 240)}
             </p>
           ) : null}
           {mergePhase === 'resolving' ? (
-            <p className={panelStyles.statusDetail}>{t('merge.resolvingHint')}</p>
+            <p className={styles.statusDetail}>{t('merge.resolvingHint')}</p>
           ) : null}
           {mergePhase === 'awaiting_review' ? (
             <>
-              <p className={panelStyles.statusDetail}>{t('merge.awaitingReviewHint')}</p>
+              <p className={styles.statusDetail}>{t('merge.awaitingReviewHint')}</p>
               {mergeOutcome && mergeOutcome.stage !== 'validated' ? (
-                <p className={panelStyles.statusDetail}>{mergeOutcome.output.slice(0, 240)}</p>
+                <p className={styles.statusDetail}>{mergeOutcome.output.slice(0, 240)}</p>
               ) : null}
-              <div className={panelStyles.actionsGrid}>
+              <div className={styles.actionsGrid}>
                 <button
                   type="button"
-                  className={`${panelStyles.actionBtn} ${panelStyles.btnValidate}`}
+                  className={`${styles.actionBtn} ${styles.btnValidate}`}
                   disabled={mergeIsFinalizing}
                   onClick={onValidateResolution}
                 >
                   <ShieldCheck size={12} />
-                  <span className={panelStyles.actionBtnLabel}>
+                  <span className={styles.actionBtnLabel}>
                     {mergeIsFinalizing ? t('merge.validating') : t('merge.validate')}
                   </span>
                 </button>
                 <button
                   type="button"
-                  className={`${panelStyles.actionBtn} ${panelStyles.btnAccept}`}
+                  className={`${styles.actionBtn} ${styles.btnAccept}`}
                   disabled={mergeIsFinalizing || mergeOutcome?.stage !== 'validated'}
                   onClick={onFinalizeResolution}
                   title={
@@ -241,7 +240,7 @@ export function MergeCenterModal({
                   }
                 >
                   <Check size={12} />
-                  <span className={panelStyles.actionBtnLabel}>{t('merge.integrate')}</span>
+                  <span className={styles.actionBtnLabel}>{t('merge.integrate')}</span>
                 </button>
               </div>
             </>
@@ -249,7 +248,7 @@ export function MergeCenterModal({
           {mergePhase !== 'merged' ? (
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnAbort}`}
+              className={`${styles.actionBtn} ${styles.btnAbort}`}
               onClick={onAbortMerge}
             >
               <X size={12} />
@@ -258,20 +257,20 @@ export function MergeCenterModal({
           ) : null}
         </div>
       ) : reviewInputId === item.id ? (
-        <div className={panelStyles.reviewBox}>
+        <div className={styles.reviewBox}>
           <textarea
-            className={panelStyles.reviewTextarea}
+            className={styles.reviewTextarea}
             placeholder={t('merge.reviewFeedbackPlaceholder')}
             value={reviewFeedback}
             onChange={(e) => onReviewFeedbackChange(e.target.value)}
           />
-          <div className={panelStyles.reviewActions}>
-            <button type="button" className={panelStyles.actionBtn} onClick={onCancelReview}>
+          <div className={styles.reviewActions}>
+            <button type="button" className={styles.actionBtn} onClick={onCancelReview}>
               {t('merge.reviewFeedbackCancel')}
             </button>
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnValidate}`}
+              className={`${styles.actionBtn} ${styles.btnValidate}`}
               onClick={() => onSendReview(item)}
             >
               {t('merge.reviewFeedbackSend')}
@@ -280,38 +279,38 @@ export function MergeCenterModal({
         </div>
       ) : (
         <>
-          <div className={panelStyles.actionsGrid}>
+          <div className={styles.actionsGrid}>
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnAccept}`}
+              className={`${styles.actionBtn} ${styles.btnAccept}`}
               disabled={buttonsDisabled}
               onClick={() => onAccept(item)}
               title={t('merge.integrateTooltip')}
             >
               <Check size={12} />
-              <span className={panelStyles.actionBtnLabel}>{t('merge.integrate')}</span>
+              <span className={styles.actionBtnLabel}>{t('merge.integrate')}</span>
             </button>
 
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnReject}`}
+              className={`${styles.actionBtn} ${styles.btnReject}`}
               disabled={buttonsDisabled}
               onClick={() => onReject(item)}
               title={t('merge.rejectTooltip')}
             >
               <X size={12} />
-              <span className={panelStyles.actionBtnLabel}>{t('merge.reject')}</span>
+              <span className={styles.actionBtnLabel}>{t('merge.reject')}</span>
             </button>
 
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnValidate}`}
+              className={`${styles.actionBtn} ${styles.btnValidate}`}
               disabled={buttonsDisabled || validatingId === item.id}
               onClick={() => onValidate(item)}
               title={t('merge.validateTooltip')}
             >
               <ShieldCheck size={12} />
-              <span className={panelStyles.actionBtnLabel}>
+              <span className={styles.actionBtnLabel}>
                 {validatingId === item.id ? t('merge.validating') : t('merge.validate')}
               </span>
             </button>
@@ -320,35 +319,35 @@ export function MergeCenterModal({
           <div className={styles.secondaryGrid}>
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnTest}`}
+              className={`${styles.actionBtn} ${styles.btnTest}`}
               disabled={buttonsDisabled}
               onClick={() => onOpenTest(item)}
               title={t('merge.testTooltip')}
             >
               <Play size={12} />
-              <span className={panelStyles.actionBtnLabel}>{t('merge.test')}</span>
+              <span className={styles.actionBtnLabel}>{t('merge.test')}</span>
             </button>
 
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnReview}`}
+              className={`${styles.actionBtn} ${styles.btnReview}`}
               disabled={buttonsDisabled}
               onClick={() => onToggleReview(item)}
               title={t('merge.reviewTooltip')}
             >
               <MessageSquare size={12} />
-              <span className={panelStyles.actionBtnLabel}>{t('merge.review')}</span>
+              <span className={styles.actionBtnLabel}>{t('merge.review')}</span>
             </button>
 
             <button
               type="button"
-              className={`${panelStyles.actionBtn} ${panelStyles.btnReview}`}
+              className={`${styles.actionBtn} ${styles.btnReview}`}
               disabled={buttonsDisabled}
               onClick={() => onOpenPullRequest(item)}
               title={t('merge.prTooltip')}
             >
               <GitPullRequest size={12} />
-              <span className={panelStyles.actionBtnLabel}>{t('merge.pr')}</span>
+              <span className={styles.actionBtnLabel}>{t('merge.pr')}</span>
             </button>
           </div>
         </>

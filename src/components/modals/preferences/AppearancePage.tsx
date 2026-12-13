@@ -10,10 +10,10 @@ import { isLightTheme, themeLabel, useThemeOptions } from '../../../lib/themes'
 import type { Theme } from '../../../lib/types'
 import { UI_ZOOM_LIMITS, useProjectsStore } from '../../../stores/projectsStore'
 import styles from '../PreferencesModal.module.css'
-import appearance from './appearance/Appearance.module.css'
 import { Segmented, SettingRow, SettingRows } from './appearance/appearanceControls'
 import { AppearancePreview } from './appearance/AppearancePreview'
 import { TerminalThemeGrid, ThemeGrid } from './appearance/ThemeTiles'
+import appearance from './AppearancePage.module.css'
 import { SettingsSection } from './primitives'
 
 const OPACITY_PERCENT = { min: 60, max: 100, step: 5 } as const

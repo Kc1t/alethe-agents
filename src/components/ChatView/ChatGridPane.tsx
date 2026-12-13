@@ -8,8 +8,8 @@ import type { PaneProps } from '../../lib/plugins'
 import { useChatStore } from '../../stores/chatStore'
 import { conversationById } from '../../stores/chatStore.records'
 import { useProjectsStore } from '../../stores/projectsStore'
+import styles from './ChatGridPane.module.css'
 import { ChatPane } from './ChatPane'
-import styles from './ChatView.module.css'
 import { useVisibleProjects } from './useVisibleProjects'
 
 export function ChatGridPane({ projectId, terminal, paneDragEnabled = true }: PaneProps) {

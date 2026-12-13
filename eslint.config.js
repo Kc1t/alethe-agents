@@ -19,7 +19,6 @@ const LEGACY_CROSS_FOLDER_CSS = [
   'src/components/Router9/Router9RemoteFields.tsx',
   'src/components/Router9/Router9Settings.tsx',
   'src/components/ToolingManifestPanel/index.tsx',
-  'src/components/modals/MergeCenterModal.tsx',
   'src/components/modals/mcp/AddServerFlow.tsx',
   'src/components/modals/mcp/SkillsBrowser.tsx',
   'src/components/modals/onboarding/McpStep.tsx',

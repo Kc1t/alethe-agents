@@ -13,9 +13,9 @@ import {
   visibleRectOf,
 } from '../../lib/surfaceGeometry'
 import { recordFrontendError } from '../../lib/tauri'
+import styles from './PrivateBrowserSurface.module.css'
 import { isSurfaceDebugEnabled, type SurfaceDebugInfo } from './surfaceDebug'
 import { SurfaceDebugPanel } from './SurfaceDebugPanel'
-import styles from './WebPane.module.css'
 
 type PrivateBrowserSurfaceProps = {
   paneId: string

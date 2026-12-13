@@ -206,7 +206,7 @@ export function MultiagentPage() {
       >
         <div className={multiagentStyles.toolbar}>
           <Dropdown
-            rootClassName={styles.select}
+            rootClassName={multiagentStyles.select}
             value={selectedProjectId}
             onChange={setSelectedProjectId}
             ariaLabel={t('prefs.multiagentSelectProjectOption')}
