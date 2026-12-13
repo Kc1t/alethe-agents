@@ -64,6 +64,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   instead of on top of it.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
+- **The blocks palette no longer covers the YAML file.** With `alethe-playbooks.yaml` open in the
+  playbooks editor, the palette now ends above the drawer instead of hiding the left part of the
+  file text.
 
 ## [1.7.9] — 2026-12-13
 

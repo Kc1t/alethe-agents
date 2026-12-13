@@ -59,6 +59,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Behavior: `router9_start` passes `--tray --no-browser --skip-update --host 127.0.0.1 --port <port>` for both the managed and the external install, so the CLI skips its "Choose Interface" menu (which exits on the null stdin) and the server listens on loopback at the chosen port.
 - `pending` · `ui` · feat(chat): open chat links through the link actions menu
   - Files: `src/components/ChatView/ChatLink.tsx`, `src/components/ui/LinkMenu/index.tsx`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the blocks palette above the YAML drawer
+  - Files: `src/components/modals/preferences/playbooks/Palette.tsx`, `src/components/modals/preferences/playbooks/NodeCanvas.tsx`
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): keep and show the newer skill fields in the visual editor
   - Files: `src/lib/playbooks/state.ts`, `src/lib/playbooks/validate.ts`, `src/components/modals/preferences/playbooks/GlobalEditors.tsx`
 - `pending` · `contract` · feat(skills): sync the bundled alethe skill to version 24
