@@ -9,10 +9,8 @@ import {
   LayoutGrid,
   Maximize2,
   PanelRight,
-  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 
 import { cliPathMatchesAgent } from '../../lib/agentCliPath'
 import { agentLabel, resolveAgentCliCommand } from '../../lib/agentProviders'
@@ -35,6 +33,8 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentInstallButton } from '../AgentInstall/AgentInstallButton'
 import { DotmCircular2 } from '../ui/DotmCircular2'
+import { LinkMenu, type LinkMenuItem } from '../ui/LinkMenu'
+import { linkMenuPosition } from '../ui/LinkMenu/linkMenuPosition'
 import {
   type DetectedTerminalLink,
   relativeTerminalPath,
@@ -81,10 +81,7 @@ export type XTermViewProps = {
   onAgentComplete?: () => void
 }
 
-const LINK_MENU_WIDTH = 272
-const LINK_MENU_MAX_HEIGHT = 276
-const LINK_MENU_MARGIN = 10
-const LINK_MENU_OFFSET = 6
+const LINK_MENU_POINTER_GAP = 6
 
 export function XTermView({
   ptyId,
@@ -185,7 +182,6 @@ export function XTermView({
       .catch(() => undefined)
   }, [])
 
-  // Conservative size estimate so the menu never clips at the viewport edge.
   const showLinkActionsMenu = useCallback(
     (event: MouseEvent, link: DetectedTerminalLink) => {
       event.preventDefault()
@@ -194,13 +190,11 @@ export function XTermView({
       terminalRef.current?.clearSelection()
       window.getSelection()?.removeAllRanges()
 
-      const maxLeft = window.innerWidth - LINK_MENU_WIDTH - LINK_MENU_MARGIN
-      const x = Math.max(LINK_MENU_MARGIN, Math.min(event.clientX + LINK_MENU_OFFSET, maxLeft))
-      const below = event.clientY + LINK_MENU_OFFSET
-      const y =
-        below + LINK_MENU_MAX_HEIGHT <= window.innerHeight - LINK_MENU_MARGIN
-          ? below
-          : Math.max(LINK_MENU_MARGIN, event.clientY - LINK_MENU_MAX_HEIGHT - LINK_MENU_OFFSET)
+      const { x, y } = linkMenuPosition({
+        left: event.clientX + LINK_MENU_POINTER_GAP,
+        top: event.clientY,
+        bottom: event.clientY,
+      })
 
       const target =
         link.kind === 'path'
@@ -463,6 +457,76 @@ export function XTermView({
             ? t('term.bootAttaching')
             : null
 
+  const linkMenuItems: LinkMenuItem[] = []
+  if (linkActions) {
+    const { target, kind, fileKind } = linkActions
+    const opensAsFilePane =
+      fileKind === 'markdown' || fileKind === 'text' || fileKind === 'video' || fileKind === 'image'
+    if (opensAsFilePane && projectId) {
+      linkMenuItems.push({
+        id: 'grid-file',
+        icon: <LayoutGrid size={15} />,
+        label: t('xterm.openInGrid'),
+        onSelect: () => openFileInGrid(target),
+      })
+    }
+    if (kind === 'url' && projectId) {
+      linkMenuItems.push({
+        id: 'grid-url',
+        icon: <LayoutGrid size={15} />,
+        label: t('xterm.openInGrid'),
+        onSelect: () => openUrlInGrid(target),
+      })
+    }
+    if (kind === 'url' || fileKind === 'video') {
+      linkMenuItems.push({
+        id: 'app',
+        icon: <AppWindow size={15} />,
+        label: t(fileKind === 'video' ? 'xterm.playInApp' : 'xterm.openInApp'),
+        onSelect: () => openLinkInAppViewer(target),
+      })
+    }
+    if (fileKind === 'markdown') {
+      linkMenuItems.push(
+        {
+          id: 'markdown-fullscreen',
+          icon: <Maximize2 size={15} />,
+          label: t('xterm.openMarkdownFullscreen'),
+          onSelect: () => openLinkInAppViewer(target),
+        },
+        {
+          id: 'markdown-sidebar',
+          icon: <PanelRight size={15} />,
+          label: t('xterm.openMarkdownSidebar'),
+          onSelect: () => {
+            useUiStore.getState().openMarkdownSidebar(target, linkActions.text.split(/[\\/]/).pop())
+            useProjectsStore.getState().setPreferences({ rightSidebarVisible: true })
+          },
+        },
+      )
+    }
+    linkMenuItems.push({
+      id: 'browser',
+      icon: <ExternalLink size={15} />,
+      label: t(kind === 'url' ? 'xterm.openInBrowser' : 'xterm.openInDefaultApp'),
+      onSelect: () => void openLinkInBrowser(target),
+    })
+    if (kind === 'path') {
+      linkMenuItems.push({
+        id: 'folder',
+        icon: <FolderOpen size={15} />,
+        label: t('xterm.openInFolder'),
+        onSelect: () => void openLinkInFolder(target),
+      })
+    }
+    linkMenuItems.push({
+      id: 'copy',
+      icon: <Copy size={15} />,
+      label: t('xterm.copy'),
+      onSelect: () => void copyLinkText(target),
+    })
+  }
+
   return (
     <>
       <div
@@ -506,163 +570,17 @@ export function XTermView({
           )}
         </div>
       ) : null}
-      {linkActions
-        ? createPortal(
-            <div
-              ref={linkMenuRef}
-              className={styles.linkMenu}
-              style={{ left: linkActions.x, top: linkActions.y }}
-              role="menu"
-              aria-label={t('xterm.linkMenu')}
-              onPointerDown={(event) => {
-                event.stopPropagation()
-                if (event.target === event.currentTarget) event.preventDefault()
-              }}
-            >
-              <div className={styles.linkMenuHeader}>
-                <span className={styles.linkMenuText} title={linkActions.text}>
-                  {linkActions.text}
-                </span>
-                <button
-                  type="button"
-                  className={styles.linkMenuClose}
-                  onClick={hideLinkActions}
-                  title={t('common.close')}
-                  aria-label={t('common.close')}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-              <div className={styles.linkMenuItems}>
-                {(linkActions.fileKind === 'markdown' ||
-                  linkActions.fileKind === 'text' ||
-                  linkActions.fileKind === 'video' ||
-                  linkActions.fileKind === 'image') &&
-                projectId ? (
-                  <button
-                    type="button"
-                    className={styles.linkMenuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      openFileInGrid(linkActions.target)
-                      hideLinkActions()
-                    }}
-                  >
-                    <LayoutGrid size={15} />
-                    <span>{t('xterm.openInGrid')}</span>
-                  </button>
-                ) : null}
-                {linkActions.kind === 'url' && projectId ? (
-                  <button
-                    type="button"
-                    className={styles.linkMenuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      openUrlInGrid(linkActions.target)
-                      hideLinkActions()
-                    }}
-                  >
-                    <LayoutGrid size={15} />
-                    <span>{t('xterm.openInGrid')}</span>
-                  </button>
-                ) : null}
-                {linkActions.kind === 'url' || linkActions.fileKind === 'video' ? (
-                  <button
-                    type="button"
-                    className={styles.linkMenuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      openLinkInAppViewer(linkActions.target)
-                      hideLinkActions()
-                    }}
-                  >
-                    <AppWindow size={15} />
-                    <span>
-                      {t(linkActions.fileKind === 'video' ? 'xterm.playInApp' : 'xterm.openInApp')}
-                    </span>
-                  </button>
-                ) : null}
-                {linkActions.fileKind === 'markdown' ? (
-                  <>
-                    <button
-                      type="button"
-                      className={styles.linkMenuItem}
-                      role="menuitem"
-                      onClick={() => {
-                        openLinkInAppViewer(linkActions.target)
-                        hideLinkActions()
-                      }}
-                    >
-                      <Maximize2 size={15} />
-                      <span>{t('xterm.openMarkdownFullscreen')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.linkMenuItem}
-                      role="menuitem"
-                      onClick={() => {
-                        useUiStore
-                          .getState()
-                          .openMarkdownSidebar(
-                            linkActions.target,
-                            linkActions.text.split(/[\\/]/).pop(),
-                          )
-                        useProjectsStore.getState().setPreferences({ rightSidebarVisible: true })
-                        hideLinkActions()
-                      }}
-                    >
-                      <PanelRight size={15} />
-                      <span>{t('xterm.openMarkdownSidebar')}</span>
-                    </button>
-                  </>
-                ) : null}
-                <button
-                  type="button"
-                  className={styles.linkMenuItem}
-                  role="menuitem"
-                  onClick={() => {
-                    void openLinkInBrowser(linkActions.target)
-                    hideLinkActions()
-                  }}
-                >
-                  <ExternalLink size={15} />
-                  <span>
-                    {t(
-                      linkActions.kind === 'url' ? 'xterm.openInBrowser' : 'xterm.openInDefaultApp',
-                    )}
-                  </span>
-                </button>
-                {linkActions.kind === 'path' ? (
-                  <button
-                    type="button"
-                    className={styles.linkMenuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      void openLinkInFolder(linkActions.target)
-                      hideLinkActions()
-                    }}
-                  >
-                    <FolderOpen size={15} />
-                    <span>{t('xterm.openInFolder')}</span>
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={styles.linkMenuItem}
-                  role="menuitem"
-                  onClick={() => {
-                    void copyLinkText(linkActions.target)
-                    hideLinkActions()
-                  }}
-                >
-                  <Copy size={15} />
-                  <span>{t('xterm.copy')}</span>
-                </button>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      {linkActions ? (
+        <LinkMenu
+          ref={linkMenuRef}
+          text={linkActions.text}
+          position={linkActions}
+          items={linkMenuItems}
+          label={t('xterm.linkMenu')}
+          closeLabel={t('common.close')}
+          onClose={hideLinkActions}
+        />
+      ) : null}
     </>
   )
 }
