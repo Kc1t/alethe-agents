@@ -1,21 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { checkForUpdate, installPendingUpdate } from './updater'
+import { checkForUpdate, installPendingUpdate, installRelease } from './updater'
 
 const order = vi.hoisted(() => [] as string[])
 const flush = vi.hoisted(() => vi.fn(async () => {}))
 
 vi.mock('@tauri-apps/plugin-updater', () => ({
-  check: vi.fn(async () => ({
-    version: '9.9.9',
-    currentVersion: '1.0.0',
-    download: vi.fn(async () => {
-      order.push('download')
-    }),
-    install: vi.fn(async () => {
-      order.push('install')
-    }),
-  })),
+  check: vi.fn(async () => ({ version: '9.9.9', currentVersion: '1.0.0' })),
+}))
+vi.mock('./tauri/releases', () => ({
+  downloadUpdate: vi.fn(async () => {
+    order.push('download')
+  }),
+  downloadRelease: vi.fn(async (version: string) => {
+    order.push(`download ${version}`)
+  }),
+  installDownloadedRelease: vi.fn(async () => {
+    order.push('install')
+  }),
 }))
 vi.mock('@tauri-apps/plugin-process', () => ({
   relaunch: vi.fn(async () => {
@@ -46,5 +48,13 @@ describe('installPendingUpdate', () => {
     await installPendingUpdate()
 
     expect(order).toEqual(['download', 'install', 'relaunch'])
+  })
+})
+
+describe('installRelease', () => {
+  it('downloads the chosen version and installs it through the same teardown', async () => {
+    await installRelease('1.7.8')
+
+    expect(order).toEqual(['download 1.7.8', 'flush', 'install', 'relaunch'])
   })
 })

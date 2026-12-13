@@ -568,6 +568,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/components/ChatView/ChatMcpCard.tsx`, `src/components/ChatView/ChatPane.tsx`
 - `pending` · `ui` · fix(chat): switch a running Claude chat to full access without a new chat
   - Files: `src/stores/chatStore.approvals.ts`, `src/stores/chatStore.ts`
+- `skip (Windows job object only)` · `ui` · fix(updater): let the Windows installer outlive the app's kill-on-close job
+  - Files: `src-tauri/src/app_exit.rs`, `src-tauri/src/release_install.rs`, `src/lib/updater.ts`
 
 ## Since 1.7.0
 

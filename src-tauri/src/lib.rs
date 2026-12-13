@@ -7,6 +7,7 @@ mod ai_memory;
 mod ai_memory_hooks;
 mod antigravity_sessions;
 mod antigravity_usage;
+mod app_exit;
 mod audio_out;
 mod backup;
 mod browser_pane;
@@ -277,7 +278,6 @@ pub fn run() {
     let browser_session_state = browser_session::BrowserSessionState::default();
     let browser_pane_state = browser_pane::BrowserPaneState::default();
     let codex_app_server_state = codex_app_server::CodexAppServerState::default();
-    let sessions_for_exit = Arc::clone(&sessions);
     let sessions_for_resources = Arc::clone(&sessions);
     let resource_supervisor = Arc::new(resources::ResourceSupervisor::default());
     let resource_supervisor_for_setup = Arc::clone(&resource_supervisor);
@@ -554,6 +554,7 @@ pub fn run() {
             backup::export_backup,
             backup::export_profile_backup,
             backup::import_backup,
+            release_install::download_update,
             release_install::download_release,
             release_install::install_downloaded_release,
             github_sync::github_sync_status,
@@ -817,16 +818,7 @@ pub fn run() {
             // Tear down on ExitRequested: on Windows `Exit` can arrive late and leave shells alive.
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 EXIT_REQUESTED.store(true, std::sync::atomic::Ordering::SeqCst);
-                agent_events::release_all_permissions(_app_handle);
-                agent_events::cleanup_settings_files();
-                activity_stats::flush_pending();
-                pty::kill_all_sessions_background(&sessions_for_exit);
-                chat::stop_all(&_app_handle.state::<chat::ChatState>());
-                browser_session::kill_running_session(
-                    &_app_handle.state::<browser_session::BrowserSessionState>(),
-                );
-                router9::stop_managed(&_app_handle.state::<router9::Router9Process>());
-                ai_memory::stop_managed(&_app_handle.state::<ai_memory::AiMemoryProcess>());
+                app_exit::tear_down(_app_handle);
             }
 
             if let tauri::RunEvent::Exit = event {

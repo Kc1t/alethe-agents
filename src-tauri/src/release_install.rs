@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State, Url};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_updater::{Update, UpdaterBuilder, UpdaterExt};
 
 const RELEASES_DOWNLOAD_URL: &str = "https://github.com/Kc1t/alethe-agents/releases/download";
 
@@ -39,6 +39,27 @@ fn release_manifest_url(version: &str) -> Result<Url, String> {
         .map_err(|error| error.to_string())
 }
 
+fn with_exit_hook(builder: UpdaterBuilder, app: &AppHandle) -> UpdaterBuilder {
+    let app = app.clone();
+    builder.on_before_exit(move || crate::app_exit::before_update_exit(&app))
+}
+
+#[tauri::command]
+pub async fn download_update(
+    app: AppHandle,
+    pending: State<'_, PendingRelease>,
+    on_event: Channel<ReleaseDownloadEvent>,
+) -> Result<(), String> {
+    let update = with_exit_hook(app.updater_builder(), &app)
+        .build()
+        .map_err(|error| error.to_string())?
+        .check()
+        .await
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "no_update_available".to_string())?;
+    download_into(update, &pending, on_event).await
+}
+
 #[tauri::command]
 pub async fn download_release(
     app: AppHandle,
@@ -48,20 +69,28 @@ pub async fn download_release(
 ) -> Result<(), String> {
     let endpoint = release_manifest_url(&version)?;
     let wanted = version.clone();
-    let update = app
+    let builder = app
         .updater_builder()
         .endpoints(vec![endpoint])
         .map_err(|error| error.to_string())?
         .version_comparator(move |current, release| {
             release.version != current && release.version.to_string() == wanted
-        })
+        });
+    let update = with_exit_hook(builder, &app)
         .build()
         .map_err(|error| error.to_string())?
         .check()
         .await
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "release_not_installable".to_string())?;
+    download_into(update, &pending, on_event).await
+}
 
+async fn download_into(
+    update: Update,
+    pending: &PendingRelease,
+    on_event: Channel<ReleaseDownloadEvent>,
+) -> Result<(), String> {
     let progress = on_event.clone();
     let mut started = false;
     let bytes = update

@@ -288,7 +288,7 @@ fn try_claim_opencode_nudge(lock: &AtomicU64) -> bool {
 pub type PtySessions = Arc<Mutex<HashMap<String, PtySession>>>;
 
 #[cfg(windows)]
-static PTY_JOB_HANDLE: OnceLock<isize> = OnceLock::new();
+pub(crate) static PTY_JOB_HANDLE: OnceLock<isize> = OnceLock::new();
 
 static SPAWN_COORDINATOR: OnceLock<(Mutex<HashSet<String>>, Condvar)> = OnceLock::new();
 

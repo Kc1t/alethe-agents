@@ -55,6 +55,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   effect at once in the same conversation: tool calls stop asking, the ones already waiting go
   through, and the next message continues the session as `--dangerously-skip-permissions`.
   Before, Claude refused the switch and kept asking until a new chat was started.
+- **Updates on Windows install again.** Accepting an update downloaded it and closed the app, but
+  the installer was closed with it, so nothing changed. The app now closes its terminals and agents
+  first and lets the installer outlive it. Versions up to 1.7.8 still need this release installed
+  by hand once.
 
 ## [1.7.8] — 2026-12-12
 
