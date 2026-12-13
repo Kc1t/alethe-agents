@@ -466,6 +466,8 @@ export const ptBR: Record<MessageKey, string> = {
   'xterm.exitedImmediately': '{agent} encerrou imediatamente (código {code}).',
   'xterm.exitedImmediatelyHint':
     'Verifique a instalação do CLI ou configure o caminho nas Preferências.',
+  'xterm.cliNotFound':
+    '{agent} não foi encontrado. Verifique se está instalado e no PATH (ou configure o caminho nas Preferências) e reinicie este terminal.',
   'recentChats.title': 'Chats recentes',
   'recentChats.unrestricted': 'Modo irrestrito',
   'recentChats.openInNewPane': 'Novo pane',

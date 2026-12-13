@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(terminals): keep the saved conversation when the agent CLI is missing
+  - Files: `src/components/XTermView/agentExit.ts`, `src-tauri/src/pty_spawn_response.rs`, `src-tauri/src/pty.rs`
+  - Contract: `spawn_pty` / `restart_pty` answer `{ id, launcherResolved }`; `launcherResolved` is false when an agent command's launcher was not found (outside WSL)
 - `pending` · `contract` · fix(storage): keep 400 days of activity and sweep scrollback in every profile
   - Files: `src-tauri/src/activity_stats/mod.rs`, `src-tauri/src/pty_scrollback_sweep.rs`, `src-tauri/src/paths.rs`
   - Contract: `activity-stats.json` keeps only days within 400 of its newest day; a scrollback file is `<id>.bin` with `: / \ < > " | ? *` and control characters folded to `_`

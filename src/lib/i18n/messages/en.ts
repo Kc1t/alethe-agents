@@ -453,6 +453,8 @@ export const en = {
   'xterm.previousSessionUnavailable': 'Previous session unavailable — opening a fresh session…',
   'xterm.exitedImmediately': '{agent} exited immediately (code {code}).',
   'xterm.exitedImmediatelyHint': 'Check the CLI installation or set its path in Preferences.',
+  'xterm.cliNotFound':
+    '{agent} was not found. Check that it is installed and on PATH (or set its path in Preferences), then restart this terminal.',
   'recentChats.title': 'Recent chats',
   'recentChats.unrestricted': 'Unrestricted mode',
   'recentChats.openInNewPane': 'New pane',

@@ -61,6 +61,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- A terminal whose agent CLI is missing no longer forgets the conversation it was resuming. It now
+  says "<CLI> was not found. Check that it is installed and on PATH (or set its path in Preferences),
+  then restart this terminal." and keeps the conversation, so restarting the terminal once the CLI is
+  installed picks it up again, instead of starting a fresh session.
 - Saved terminal output is no longer deleted at startup for terminals whose id contains a colon,
   and terminals deleted while another profile was active now have their saved output cleaned up
   too. Activity statistics keep the last 400 days instead of every day forever.

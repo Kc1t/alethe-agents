@@ -404,6 +404,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'xterm.previousSessionUnavailable': '上一个会话不可用 — 正在打开新会话…',
   'xterm.exitedImmediately': '{agent} 立即退出（代码 {code}）。',
   'xterm.exitedImmediatelyHint': '请检查 CLI 安装，或在偏好设置中配置其路径。',
+  'xterm.cliNotFound':
+    '未找到 {agent}。请确认它已安装并在 PATH 中（或在偏好设置中配置其路径），然后重启此终端。',
   'recentChats.title': '最近的聊天',
   'recentChats.unrestricted': '无限制模式',
   'recentChats.openInNewPane': '新窗格',

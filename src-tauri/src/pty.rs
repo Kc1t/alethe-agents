@@ -26,6 +26,9 @@ pub use scrollback_sweep::cleanup_orphan_scrollback;
 
 #[path = "pty_spawn_cleanup.rs"]
 mod spawn_cleanup;
+#[path = "pty_spawn_response.rs"]
+mod spawn_response;
+pub use spawn_response::SpawnPtyResponse;
 
 /// History kept on disk per PTY. Memory keeps only its newest `SCROLLBACK_RING_BYTES`.
 pub const SCROLLBACK_CAP_BYTES: usize = 4 * 1024 * 1024;
@@ -334,11 +337,6 @@ fn reserve_spawn(sessions: &PtySessions, id: &str) -> Result<Option<SpawnReserva
     }
 }
 
-#[derive(Serialize)]
-pub struct SpawnPtyResponse {
-    pub id: String,
-}
-
 #[derive(Clone, Serialize)]
 pub struct PtyExitPayload {
     pub code: Option<i32>,
@@ -399,7 +397,7 @@ pub async fn spawn_pty(
         let requested_command = command.clone();
 
         let Some(_spawn_reservation) = reserve_spawn(&sessions, &id)? else {
-            return Ok(SpawnPtyResponse { id });
+            return Ok(SpawnPtyResponse::new(id, true));
         };
 
         // `prepare_memory_for_boot`).
@@ -478,6 +476,7 @@ pub async fn spawn_pty(
             command
         };
         let resolve_ms = resolve_started.elapsed().as_millis();
+        let launcher_resolved = !agent_launch || wsl_target.is_some() || resolved_launcher.is_some();
         let builder_ms = spawn_started.elapsed().as_millis();
         let effective_path_preview = command
             .get_env("Path")
@@ -881,7 +880,7 @@ pub async fn spawn_pty(
             });
         }
 
-        Ok(SpawnPtyResponse { id })
+        Ok(SpawnPtyResponse::new(id, launcher_resolved))
     })
     .await
     .map_err(|error| format!("spawn_pty: blocking task failed: {error}"))?

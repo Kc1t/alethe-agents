@@ -116,6 +116,7 @@ import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { agentExitAction, agentExitNotice } from './agentExit'
 import { createHiddenPaneRelease } from './hiddenPaneRelease'
 import { keepTerminalTextareaClean } from './terminalComposition'
 import {
@@ -157,8 +158,6 @@ import {
 } from './terminalWrite'
 import { getMinimumContrastRatio, getXtermTheme, type LinkActionState } from './xtermThemes'
 
-// Early exits trigger a single fresh-session retry.
-const EARLY_EXIT_MS = 4000
 // Codex reports a resume conflict while it boots; after this long from its first output, stop looking.
 const CODEX_RESUME_CONFLICT_WINDOW_MS = 15_000
 
@@ -1590,7 +1589,7 @@ export function useXtermSession(params: {
         // A pty that is still alive is reattached, not relaunched: its process keeps whatever it
         // was launched with, so only a real launch is recorded.
         const launchesClaude = claudeExtras ? !(await ptyExists(ptyId).catch(() => true)) : false
-        let response: { id: string }
+        let response: Awaited<ReturnType<typeof spawnPty>>
         try {
           response = await spawnPty({
             cols: terminal.cols,
@@ -1769,42 +1768,35 @@ export function useXtermSession(params: {
             completionMonitor = null
             return
           }
-          const isAgent = command ? RESUMABLE_AGENTS.includes(command) : false
           const elapsed = Date.now() - spawnedAtRef.current
-
-          if (
-            isAgent &&
-            elapsed < EARLY_EXIT_MS &&
-            usedResumeRef.current &&
-            !earlyExitRetriedRef.current
-          ) {
+          // A missing CLI keeps the saved conversation (see agentExit): restarting resumes it.
+          const action = agentExitAction({
+            command,
+            resumable: command ? RESUMABLE_AGENTS.includes(command) : false,
+            elapsedMs: elapsed,
+            usedResume: usedResumeRef.current,
+            alreadyRetried: earlyExitRetriedRef.current,
+            launcherResolved: response.launcherResolved,
+            code: payload.code,
+          })
+          if (action !== 'exited') {
+            console.warn(`[pty-launch] ${command} exited after ${elapsed}ms → ${action}`)
+          }
+          const notice = agentExitNotice(action, command ?? 'shell', payload.code, getLocale())
+          if (action === 'retryFresh') {
             earlyExitRetriedRef.current = true
             forceFreshRef.current = true
-            console.warn(
-              `[pty-launch] ${command} exited after ${elapsed}ms with resume — opening a fresh session (fallback)`,
-            )
             useTerminalsStore.getState().markExited(response.id)
             completionMonitor?.dispose()
             completionMonitor = null
             recordSessionDrop('early_exit', attachedSessionId)
             removeSession(sessionPersistenceKey)
             emitSessionId?.(undefined)
-            terminal.write(
-              `\r\n\x1b[33m[alethe] ${translate(getLocale(), 'xterm.previousSessionUnavailable')}\x1b[0m\r\n`,
-            )
+            if (notice) terminal.write(notice)
             setRetryKey((v) => v + 1)
             return
           }
-
-          if (isAgent && elapsed < EARLY_EXIT_MS) {
-            console.warn(
-              `[pty-launch] ${command} exited after ${elapsed}ms (code ${payload.code ?? '—'}) — no retry`,
-            )
-            terminal.write(
-              `\r\n\x1b[31m[alethe] ${translate(getLocale(), 'xterm.exitedImmediately', { agent: command ?? 'shell', code: String(payload.code ?? '—') })}\x1b[0m\r\n` +
-                `\x1b[90m${translate(getLocale(), 'xterm.exitedImmediatelyHint')}\x1b[0m\r\n`,
-            )
-          }
+          if (notice) terminal.write(notice)
           useTerminalsStore.getState().markExited(response.id)
           afterQueuedWrites(() => {
             // Checked once the output is in: a restart may have revived the pane meanwhile.
@@ -1815,7 +1807,7 @@ export function useXtermSession(params: {
           completionMonitor?.dispose()
           completionMonitor = null
 
-          removeSession(sessionPersistenceKey)
+          if (action !== 'cliMissing') removeSession(sessionPersistenceKey)
           onExitRef.current?.(payload.code)
         })
         if (disposed) {
