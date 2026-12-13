@@ -558,6 +558,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/projectGrids.ts`, `src/components/ProjectSidebar/ProjectNode.tsx`, `src/components/OrchestrationBadge/index.tsx`
 - `pending` · `ui` · feat(chat): switch a Claude or Codex terminal to a chat in place
   - Files: `src/stores/chatStore.terminalSwitch.ts`, `src/stores/projectsStore.chatPanes.ts`, `src/components/ChatView/sessionChatMenu.tsx`
+- `pending` · `ui` · fix(pty): drop the cut escape sequence at the start of a truncated scrollback replay
+  - Files: `src/lib/pty/replayStart.ts`, `src/lib/tauri/pty.ts`
 
 ## Since 1.7.0
 

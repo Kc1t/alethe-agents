@@ -37,6 +37,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   project, grid or archived grid. A planner's worker badge keeps its count without a second
   spinner, and the planner row's loader also stays on while its workers run.
 
+### Fixed
+
+- **Stray characters at the top of a restored terminal.** A terminal rebuilt from its saved
+  output no longer starts with leftovers such as `;117m` when the saved tail began in the middle
+  of a color or cursor sequence.
+
 ## [1.7.8] — 2026-12-12
 
 ### Added

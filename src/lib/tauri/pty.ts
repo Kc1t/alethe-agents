@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
 import { onPtyForgotten } from '../pty/ptyForgetters'
+import { dropCutReplayStart } from '../pty/replayStart'
 import { listenPtyOutput } from './ptyOutput'
 import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
@@ -49,7 +50,7 @@ export async function ptyExists(id: string): Promise<boolean> {
 }
 
 export async function attachPty(id: string, maxBytes = 512 * 1024): Promise<string> {
-  return invoke<string>('attach_pty', { id, maxBytes })
+  return dropCutReplayStart(await invoke<string>('attach_pty', { id, maxBytes }), maxBytes)
 }
 
 export async function clearPtyScrollback(id: string): Promise<void> {
