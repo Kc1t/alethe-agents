@@ -566,6 +566,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/components/ProjectSidebar/SidebarRowLead.tsx`, `src/components/ProjectSidebar/GroupNode.tsx`, `src/components/ProjectSidebar/ProjectNode.tsx`
 - `pending` · `ui` · fix(chat): show /mcp as a card in the chat instead of the side panel
   - Files: `src/components/ChatView/ChatMcpCard.tsx`, `src/components/ChatView/ChatPane.tsx`
+- `pending` · `ui` · fix(chat): switch a running Claude chat to full access without a new chat
+  - Files: `src/stores/chatStore.approvals.ts`, `src/stores/chatStore.ts`
 
 ## Since 1.7.0
 

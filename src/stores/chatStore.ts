@@ -52,8 +52,16 @@ import type {
   ChatAttachment,
   ChatConversation,
   ChatPermissionMode,
-  ChatQuestion,
 } from '../lib/types'
+import {
+  approvalDetail,
+  approvalsSkippedBy,
+  claudeQuestions,
+  codexQuestions,
+  skipsApproval,
+  switchesLive,
+  text,
+} from './chatStore.approvals'
 import { withoutKey } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
 import { useProjectsStore } from './projectsStore'
@@ -308,68 +316,6 @@ function newCodexLink(): CodexLink {
 
 function codexApprovalPolicy(conv: ChatConversation): string {
   return conv.permissionMode === 'default' ? 'on-request' : 'never'
-}
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
-function claudeQuestions(input: Record<string, unknown>): ChatQuestion[] | undefined {
-  if (!Array.isArray(input.questions)) return undefined
-  return input.questions.flatMap((raw) => {
-    const item = (raw ?? {}) as Record<string, unknown>
-    const question = text(item.question)
-    if (!question) return []
-    const options = Array.isArray(item.options) ? item.options : []
-    return [
-      {
-        id: question,
-        header: text(item.header),
-        question,
-        options: options.map((option) => {
-          const record = (option ?? {}) as Record<string, unknown>
-          return { label: text(record.label), description: text(record.description) }
-        }),
-        multiSelect: item.multiSelect === true,
-        allowOther: true,
-      },
-    ]
-  })
-}
-
-function codexQuestions(params: Record<string, unknown>): ChatQuestion[] {
-  const questions = Array.isArray(params.questions) ? params.questions : []
-  return questions.flatMap((raw) => {
-    const item = (raw ?? {}) as Record<string, unknown>
-    const id = text(item.id)
-    if (!id) return []
-    const options = Array.isArray(item.options) ? item.options : []
-    return [
-      {
-        id,
-        header: text(item.header),
-        question: text(item.question),
-        options: options.map((option) => {
-          const record = (option ?? {}) as Record<string, unknown>
-          return { label: text(record.label), description: text(record.description) }
-        }),
-        multiSelect: false,
-        allowOther: item.isOther === true || options.length === 0,
-      },
-    ]
-  })
-}
-
-function approvalDetail(input: Record<string, unknown>, fallback: string): string {
-  return (
-    text(input.command) ||
-    text(input.file_path) ||
-    text(input.path) ||
-    text(input.url) ||
-    text(input.pattern) ||
-    text(input.description) ||
-    (Object.keys(input).length > 0 ? JSON.stringify(input, null, 2).slice(0, 4000) : fallback)
-  )
 }
 
 function codexThreadParams(conv: ChatConversation): Record<string, unknown> {
@@ -754,8 +700,9 @@ export const useChatStore = create<ChatState>((set, get) => {
         if (request.subtype === 'can_use_tool') {
           const input = (request.input ?? {}) as Record<string, unknown>
           const tool = text(request.tool_name) || 'Tool'
+          const mode = get().conversations.find((item) => item.id === conv.id)?.permissionMode
           // The offer only shows a card the person answers, so asking first would ask twice
-          if (aletheAction(tool) === 'offer_chat') {
+          if (aletheAction(tool) === 'offer_chat' || skipsApproval(mode, tool)) {
             void chatWrite(conv.id, {
               type: 'control_response',
               response: {
@@ -792,7 +739,8 @@ export const useChatStore = create<ChatState>((set, get) => {
       update(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
       const running = processes.get(conv.id)
       const mode = get().conversations.find((item) => item.id === conv.id)?.permissionMode
-      if (running && mode && event.type === 'system') running.permissionMode = mode
+      if (running && mode && switchesLive(mode) && event.type === 'system')
+        running.permissionMode = mode
       if (wasBusy && event.type === 'result') void loadClaudeUsage(true)
     })
     // A restarted chat reuses the event names, so a late exit from the old process must not count
@@ -1290,6 +1238,9 @@ export const useChatStore = create<ChatState>((set, get) => {
         return
       }
       update(id, (conv, live) => ({ conv: { ...conv, permissionMode: mode }, live }))
+      for (const approval of approvalsSkippedBy(mode, get().approvals[id] ?? []))
+        void get().answerApproval(id, approval.requestId, { decision: 'allow' })
+      if (!switchesLive(mode)) return
       void claudeControl(id, { subtype: 'set_permission_mode', mode }).then((applied) => {
         const running = processes.get(id)
         if (applied && running) running.permissionMode = mode

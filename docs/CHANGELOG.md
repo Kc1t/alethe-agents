@@ -51,6 +51,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **`/mcp` in the chat.** `/mcp` (and `/agents`) now opens a card above the chat input that lists
   the MCP servers with their status and errors, plus the subagents, instead of a side panel that
   did not open for a chat inside the workspace.
+- **Full access in a running Claude chat.** Switching a Claude chat to Full access now takes
+  effect at once in the same conversation: tool calls stop asking, the ones already waiting go
+  through, and the next message continues the session as `--dangerously-skip-permissions`.
+  Before, Claude refused the switch and kept asking until a new chat was started.
 
 ## [1.7.8] — 2026-12-12
 
