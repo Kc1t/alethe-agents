@@ -71,30 +71,6 @@
   background: var(--status-working);
 }
 
-.title {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 6px;
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-  letter-spacing: 0.02em;
-}
-
-.titleMark {
-  width: 17px;
-  height: 17px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 5px;
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 750;
-}
-
 .barEnd {
   display: flex;
   align-items: center;
@@ -744,10 +720,6 @@
   border-right: 1px solid var(--border);
 }
 
-.bar[data-style='three-areas'] .title {
-  display: none;
-}
-
 .bar[data-style='three-areas'] .groupTabs {
   grid-column: 2;
   width: 100%;
@@ -860,11 +832,6 @@
   color: var(--fg);
   background: var(--panel-hover);
   box-shadow: none;
-}
-
-:global([data-visual-style='clean']) .titleMark {
-  border-color: var(--border);
-  border-radius: 4px;
 }
 
 :global([data-visual-style='clean']) .usagePill,

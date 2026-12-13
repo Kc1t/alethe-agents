@@ -94,15 +94,6 @@
   background: var(--bg-sunken);
 }
 
-.gridResize {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 18px;
-  height: 18px;
-  cursor: nwse-resize;
-}
-
 :global([data-visual-style='clean']) .pane {
   border-radius: var(--clean-surface-radius);
 }

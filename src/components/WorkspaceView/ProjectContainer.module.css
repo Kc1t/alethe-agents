@@ -141,33 +141,6 @@
   outline-offset: 2px;
 }
 
-.gridResize {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  z-index: 5;
-  background: linear-gradient(
-    135deg,
-    transparent 0,
-    transparent 6px,
-    var(--fg-faint) 6px,
-    var(--fg-faint) 7px,
-    transparent 7px,
-    transparent 9px,
-    var(--fg-faint) 9px,
-    var(--fg-faint) 10px,
-    transparent 10px
-  );
-  opacity: 0.4;
-  transition: opacity 0.12s ease;
-}
-.gridResize:hover {
-  opacity: 1;
-}
-
 .body {
   flex: 1;
   display: flex;

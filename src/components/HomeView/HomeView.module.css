@@ -15,59 +15,6 @@
   container-type: inline-size;
   container-name: home;
 }
-
-.home > :not(.asciiBackdrop):not(.homeBackdrop) {
-  position: relative;
-  z-index: 1;
-}
-
-.asciiBackdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.1;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.72) 42%, transparent 88%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .asciiBackdrop {
-    opacity: 0.07;
-  }
-}
-
-/* ---------- header ---------- */
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.timeJumpButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 11px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-  color: var(--fg-muted);
-  font: 11px var(--font-mono);
-  cursor: pointer;
-}
-.timeJumpButton:hover {
-  color: var(--fg);
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-}
 .timeAnalyticsSection {
   scroll-margin-top: 18px;
 }
@@ -208,82 +155,6 @@
   }
 }
 
-/* ---------- agent session card ---------- */
-
-.agentHero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-sunken);
-  color: var(--fg);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.agentHero:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-}
-.agentHero:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.agentHeroIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-}
-
-.agentHeroBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.agentHeroTitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.agentHeroSub {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.agentHeroCta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-}
-.agentHero:hover .agentHeroCta {
-  color: var(--fg);
-  border-color: var(--border-strong);
-}
-
 /* ---------- sections ---------- */
 
 .section {
@@ -329,15 +200,6 @@
 }
 .sectionAction:hover {
   color: var(--fg-muted);
-}
-
-.emptyState {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  padding: 22px 16px;
-  font-size: 12px;
-  color: var(--text-quaternary);
-  text-align: center;
 }
 
 /* ---------- recent projects ---------- */
@@ -409,82 +271,6 @@
   }
 }
 
-/* ---------- agent session card ---------- */
-
-.agentHero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-sunken);
-  color: var(--fg);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.agentHero:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-}
-.agentHero:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.agentHeroIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-}
-
-.agentHeroBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.agentHeroTitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.agentHeroSub {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.agentHeroCta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-}
-.agentHero:hover .agentHeroCta {
-  color: var(--fg);
-  border-color: var(--border-strong);
-}
-
 /* ---------- sections ---------- */
 
 .section {
@@ -530,15 +316,6 @@
 }
 .sectionAction:hover {
   color: var(--fg-muted);
-}
-
-.emptyState {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  padding: 22px 16px;
-  font-size: 12px;
-  color: var(--text-quaternary);
-  text-align: center;
 }
 
 /* ---------- recent projects ---------- */
@@ -637,82 +414,6 @@
   transition: color 0.15s;
 }
 
-/* ---------- agent session card ---------- */
-
-.agentHero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-sunken);
-  color: var(--fg);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.agentHero:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-}
-.agentHero:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.agentHeroIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-}
-
-.agentHeroBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.agentHeroTitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.agentHeroSub {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.agentHeroCta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-}
-.agentHero:hover .agentHeroCta {
-  color: var(--fg);
-  border-color: var(--border-strong);
-}
-
 /* ---------- sections ---------- */
 
 .section {
@@ -758,15 +459,6 @@
 }
 .sectionAction:hover {
   color: var(--fg-muted);
-}
-
-.emptyState {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  padding: 22px 16px;
-  font-size: 12px;
-  color: var(--text-quaternary);
-  text-align: center;
 }
 
 /* ---------- recent projects ---------- */
@@ -1017,9 +709,6 @@
   margin-top: 1px;
 }
 
-@container home (max-width: 1100px) {
-}
-
 /* Clean keeps Home informative while removing card lift and heavy chrome. */
 :global([data-visual-style='clean']) :is(.quickLaunch, .timeAnalytics) {
   border-radius: var(--clean-surface-radius);
@@ -1237,37 +926,6 @@
   color: var(--status-offline);
 }
 
-.resetCreditInfo {
-  color: var(--fg-faint);
-}
-
-.resetCreditItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.resetCreditItem > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.resetCreditItem strong {
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-
-.resetCreditItem span,
-.resetCreditItem small {
-  color: var(--fg-faint);
-  font-size: 10px;
-}
-
 .cardFoot {
   display: flex;
   align-items: center;
@@ -1307,19 +965,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-/* activity graph */
-
-.activityGraphWrap {
-  height: 64px;
-  margin-top: 2px;
-}
-
-.activitySvg {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 /* ---------- action cards ---------- */
@@ -1463,8 +1108,6 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--bg-sunken) 82%, transparent);
 }
-@container home (max-width: 900px) {
-}
 
 /* ---------- home composition ---------- */
 
@@ -1500,32 +1143,6 @@
   inset: 0;
   pointer-events: none;
   background: color-mix(in srgb, var(--bg) 32%, transparent);
-}
-
-.asciiBackdrop {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 560px;
-  pointer-events: auto;
-  opacity: 0.34;
-  mask-image: linear-gradient(to bottom, black 0%, black 58%, transparent 100%);
-}
-
-.asciiBackdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--bg) 18%, transparent);
-}
-
-.header {
-  min-height: 56px;
-  padding-top: 10px;
-}
-
-.headerSpacer {
-  flex: 1;
 }
 
 .heroStage {
@@ -1623,33 +1240,6 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg) 52%, transparent);
   text-shadow: 0 2px 12px var(--bg);
-}
-
-.agentHero {
-  width: min(100%, 560px);
-  min-height: 72px;
-  padding: 13px 15px;
-  background: var(--bg-sunken);
-  box-shadow: 0 12px 42px color-mix(in srgb, var(--bg) 58%, transparent);
-}
-
-.agentHero:hover {
-  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-  border-color: var(--accent-border);
-}
-
-.agentHeroTitle {
-  font-size: 14px;
-}
-
-.agentHeroSub {
-  font-size: 11px;
-}
-
-.agentHeroCta {
-  color: var(--accent);
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
 }
 
 .heroActions {
@@ -1954,10 +1544,6 @@
   color: var(--fg);
   background: var(--panel-hover);
 }
-.quickSelectOptions .quickBrowseOption {
-  border-top: 1px solid var(--border-soft);
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-}
 
 .quickModeOptions {
   right: 0;
@@ -2197,11 +1783,6 @@
 }
 
 @container home (max-width: 900px) {
-  .asciiBackdrop {
-    height: 500px;
-    opacity: 0.28;
-  }
-
   .homeBackdrop {
     height: 620px;
     opacity: 0.84;
@@ -2238,21 +1819,8 @@
 }
 
 @container home (max-width: 620px) {
-  .headerActions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .timeJumpButton {
-    display: none;
-  }
-
   .heroStage {
     padding-inline: 0;
-  }
-
-  .agentHeroCta {
-    padding-inline: 9px;
   }
 
   .overviewGrid .projectGrid {
@@ -2279,11 +1847,5 @@
   }
   .live {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .asciiBackdrop {
-    opacity: 0.22;
   }
 }

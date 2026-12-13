@@ -364,12 +364,6 @@
   font-size: 12px;
 }
 
-.themeGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .visualStyleGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -398,22 +392,6 @@
   background: var(--accent-faint);
   border-color: var(--accent);
 }
-.themeGrid > button {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  color: var(--fg);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  text-align: left;
-}
-.themeGrid > button:hover {
-  background: var(--panel-hover);
-  border-color: var(--border-strong);
-}
 
 :global([data-visual-style='clean']) .searchWrap:focus-within {
   border-color: var(--clean-focus-border);
@@ -427,21 +405,6 @@
 :global([data-visual-style='clean']) :is(.choiceGrid button.choiceActive, .visualStyleActive) {
   background: var(--clean-active-bg);
   border-color: var(--clean-focus-border);
-}
-.themeGrid > button > span:last-child {
-  color: var(--fg-muted);
-  font-size: 10px;
-  line-height: 1.35;
-}
-.swatches {
-  display: flex;
-  gap: 4px;
-}
-.swatches span {
-  width: 25px;
-  height: 17px;
-  border: 1px solid var(--border-soft);
-  border-radius: 4px;
 }
 
 .zoomControl {
@@ -491,11 +454,6 @@
   color: var(--status-waiting);
 }
 
-.selectInline {
-  width: min(200px, 100%);
-  flex-shrink: 0;
-}
-
 .segmented {
   display: inline-flex;
   max-width: 100%;
@@ -541,9 +499,6 @@
   .sidebar {
     padding-inline: 10px;
   }
-  .themeGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .profileButton {
     grid-template-columns: 34px minmax(0, 1fr);
   }
@@ -568,7 +523,6 @@
     padding-inline: var(--radius-md);
   }
   .choiceGrid,
-  .themeGrid,
   .visualStyleGrid,
   .profileEditor {
     grid-template-columns: minmax(0, 1fr);
@@ -576,11 +530,6 @@
 }
 .alignStart {
   align-self: flex-start;
-}
-
-.mutedNote {
-  color: var(--fg-faint);
-  font-size: 12px;
 }
 
 .leaveBackdrop {

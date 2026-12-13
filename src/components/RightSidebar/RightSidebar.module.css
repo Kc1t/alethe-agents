@@ -88,15 +88,13 @@
 
 .tabContent > :global(aside),
 .tabContent > .markdownPanel,
-.tabContent > .contributedPanel,
-.tabContent > .gitPanel {
+.tabContent > .contributedPanel {
   min-height: 0;
   flex: 1;
 }
 
 .markdownPanel,
-.contributedPanel,
-.gitPanel {
+.contributedPanel {
   min-width: 0;
   height: 100%;
   display: flex;
@@ -134,25 +132,6 @@
   pointer-events: none;
 }
 
-.panelHeader {
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px;
-  color: var(--fg);
-  border-bottom: 1px solid var(--border-soft);
-  font-size: 12px;
-  font-weight: 650;
-  flex: 0 0 auto;
-}
-
-.gitPanel :global(.sidebar) {
-  height: auto;
-  flex: 1;
-}
-
-.gitEmpty,
 .emptyMarkdown {
   flex: 1;
   min-height: 180px;
@@ -192,166 +171,6 @@
 
 .commentableMarkdown {
   min-height: 100%;
-}
-
-.commentCount {
-  min-width: 14px;
-  height: 14px;
-  display: grid;
-  place-items: center;
-  margin-left: -4px;
-  padding: 0 3px;
-  border-radius: 8px;
-  color: var(--accent-on);
-  background: var(--accent);
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.commentsPanel {
-  width: 220px;
-  flex: 0 0 220px;
-  min-height: 0;
-  overflow: auto;
-  padding: 8px;
-  border-left: 1px solid var(--border-soft);
-  background: var(--bg-elevated);
-}
-
-.commentsHeader,
-.commentMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--fg-muted);
-  font-size: 10px;
-}
-
-.commentsHeader {
-  padding: 2px 2px 8px;
-  color: var(--fg);
-  font-weight: 700;
-}
-
-.commentsEmpty {
-  margin: 12px 2px;
-  color: var(--fg-faint);
-  font-size: 10px;
-  line-height: 1.45;
-}
-
-.commentsList {
-  display: grid;
-  gap: 7px;
-}
-
-.commentCard {
-  padding: 8px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-}
-
-.commentQuote {
-  width: 100%;
-  padding: 0;
-  color: var(--accent);
-  text-align: left;
-  font-size: 10px;
-  line-height: 1.35;
-  cursor: pointer;
-}
-
-.commentCard p {
-  margin: 6px 0;
-  color: var(--fg);
-  font-size: 11px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.commentMeta time {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.commentMeta button {
-  display: grid;
-  place-items: center;
-  padding: 3px;
-  color: var(--fg-faint);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.commentMeta button:hover {
-  color: var(--status-offline);
-  background: var(--panel-hover);
-}
-
-.commentPopover {
-  position: fixed;
-  z-index: 20;
-  width: 250px;
-  padding: 9px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
-}
-
-.commentPopoverQuote {
-  max-height: 42px;
-  overflow: hidden;
-  color: var(--accent);
-  font-size: 10px;
-  line-height: 1.35;
-}
-
-.commentPopover textarea {
-  width: 100%;
-  margin-top: 7px;
-  padding: 7px;
-  resize: vertical;
-  color: var(--fg);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  font: 11px/1.4 var(--font-sans);
-}
-
-.commentPopover textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.commentPopoverActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 5px;
-  margin-top: 7px;
-}
-
-.commentPopoverActions button {
-  padding: 4px 8px;
-  color: var(--fg-muted);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.commentPopoverActions button:last-child {
-  color: var(--accent-on);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.commentPopoverActions button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .header {
@@ -674,7 +493,6 @@
   display: none;
 }
 
-:global([data-visual-style='clean']) .panelHeader,
 :global([data-visual-style='clean']) .header {
   min-height: var(--clean-row-height);
   height: var(--clean-row-height);
@@ -689,17 +507,6 @@
   height: 22px;
 }
 
-:global([data-visual-style='clean']) .commentCard {
-  padding: 8px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-:global([data-visual-style='clean']) .commentCard + .commentCard {
-  border-top: var(--clean-border);
-}
-
 :global([data-visual-style='clean']) .readmeTabs {
   gap: 0;
   padding: 0 8px;
@@ -708,16 +515,4 @@
 :global([data-visual-style='clean']) .readmeTab {
   height: 28px;
   padding: 0 7px;
-}
-
-:global([data-visual-style='clean']) :is(.commentsPanel, .content) {
-  background: var(--bg);
-}
-
-:global([data-visual-style='clean']) .commentPopover {
-  border-color: var(--border);
-  border-radius: var(--clean-popover-radius);
-  box-shadow: var(--clean-shadow);
-  transform-origin: top center;
-  animation: var(--clean-popover-animation);
 }

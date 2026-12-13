@@ -499,16 +499,6 @@
   color: var(--fg);
 }
 
-.layoutFooter {
-  padding: 8px 12px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-shrink: 0;
-  min-width: 0;
-}
-
 .systemFooter {
   display: flex;
   align-items: center;
@@ -548,66 +538,6 @@
   color: var(--fg);
   background: var(--panel-hover);
   border-color: var(--border-strong);
-}
-
-.layoutLabel {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--fg-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.layoutSwitch {
-  display: flex;
-  flex-shrink: 0;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  padding: 2px;
-  gap: 2px;
-}
-
-@media (max-width: 900px) {
-  .layoutLabel {
-    display: none;
-  }
-}
-
-.layoutBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 22px;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition:
-    background 0.1s ease,
-    color 0.1s ease;
-}
-.layoutBtn:hover {
-  color: var(--fg);
-}
-.layoutBtnActive {
-  background: var(--panel-hover);
-  color: var(--fg);
-  box-shadow: var(--shadow-sm);
-}
-
-.doneBadge {
-  display: inline-grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--status-working);
-  color: var(--accent-on);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  flex-shrink: 0;
 }
 
 /* Navigation Quick Items at Top */

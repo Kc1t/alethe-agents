@@ -49,11 +49,6 @@
   font-size: 12px;
 }
 
-.fieldNote {
-  color: var(--fg-faint);
-  font-size: 11px;
-}
-
 .fieldAction {
   display: inline-flex;
   align-items: center;
@@ -86,58 +81,6 @@
   display: inline-flex;
   flex: 0 0 auto;
   color: var(--fg-muted);
-}
-
-.goalRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 11px 12px;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  background: var(--bg-sunken);
-}
-
-.goalRow:focus-within {
-  border-color: var(--border-strong);
-}
-
-.goalIcon {
-  margin-top: 2px;
-  flex: 0 0 auto;
-  color: var(--fg-faint);
-}
-
-.goalInput {
-  min-width: 0;
-  min-height: 42px;
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--fg);
-  font: 13px/1.5 var(--font-sans);
-  resize: vertical;
-}
-
-.goalInput::placeholder {
-  color: var(--fg-faint);
-}
-
-.pathInput {
-  width: 100%;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  outline: 0;
-  background: var(--bg-sunken);
-  color: var(--fg);
-  font: 11px var(--font-mono);
-}
-
-.pathInput:focus {
-  border-color: var(--border-strong);
 }
 
 .advanced {
@@ -250,19 +193,6 @@
 
 .permissionToggleActive .permissionToggleState {
   color: var(--fg);
-}
-
-.checkboxLine {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--fg-muted);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.checkboxLine input {
-  accent-color: var(--fg);
 }
 
 .router9Start {
