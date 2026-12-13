@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.7.9] — 2026-12-13
+
 ### Added
 
 - **Switch a terminal to chat.** The ⋯ menu of a Claude or Codex terminal with a single tab now
@@ -3390,7 +3392,11 @@ the sidebar, and adds Antigravity support.
 - Removed the **Loose/Ungrouped** section label above ungrouped sidebar projects.
 - Removed the parked-terminal text notice from the overlay; the resume action remains available.
 
-[Unreleased]: https://github.com/Kc1t/alethe-agents/compare/v1.7.5...HEAD
+[Unreleased]: https://github.com/Kc1t/alethe-agents/compare/v1.7.9...HEAD
+[1.7.9]: https://github.com/Kc1t/alethe-agents/compare/v1.7.8...v1.7.9
+[1.7.8]: https://github.com/Kc1t/alethe-agents/compare/v1.7.7...v1.7.8
+[1.7.7]: https://github.com/Kc1t/alethe-agents/compare/v1.7.6...v1.7.7
+[1.7.6]: https://github.com/Kc1t/alethe-agents/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/Kc1t/alethe-agents/compare/v1.7.0...v1.7.5
 [1.5.0]: https://github.com/Kc1t/alethe-agents/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Kc1t/alethe-agents/compare/v1.4.0...v1.4.1

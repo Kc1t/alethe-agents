@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (repository metadata and README links; nothing changes in the app) · `ui` · `d1320e38` Add CITATION.cff and video/author links to README (#415)
+  - Files: `CITATION.cff`, `README.md`, `README.pt-BR.md`
+- `pending` · `backend` · `f5b8a0f2` perf(pty): cap each terminal's unread output queue at 2 MB
+  - Files: `src-tauri/src/pty.rs`
+- `pending` · `backend` · `707d1c09` perf(orchestration): stop mirroring the subagent canvas once no board is open
+  - Files: `src-tauri/src/agent_events/canvas_mirror.rs`, `src/lib/agentCanvasMirror.ts`, `src/lib/tauri/agents.ts`
 - `pending` · `ui` · fix(chat): keep the composer bar on one line on narrow panes
   - Files: `src/components/ChatView/ComposerBar.module.css`, `src/components/ChatView/ComposerMenu.tsx`, `src/components/ChatView/ChatComposer.tsx`
 - `pending` · `ui` · feat(chat): offer Full access when creating a chat
