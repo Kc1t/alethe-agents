@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { autoGridLayout } from '../lib/gridLayout'
-import { DEFAULT_GRID_ID, gridTerminals, namedProjectGrids } from '../lib/projectGrids'
+import {
+  DEFAULT_GRID_ID,
+  gridTerminals,
+  namedProjectGrids,
+  terminalsHiddenInSidebar,
+} from '../lib/projectGrids'
 import { cleanupPtys } from '../lib/terminalLifecycle'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
@@ -296,5 +301,26 @@ describe('grid tabs', () => {
     expect(project(other.id).gridTabs).toBeUndefined()
     store().setProjectGridTabs(p.id, false)
     expect(project(p.id).gridTabs).toBeUndefined()
+  })
+
+  it('hides from the sidebar only the terminals behind a collapsed project or grid', () => {
+    const p = store().createProject({ name: 'App' })
+    const loose = createTerminal(p.id, 'Loose')
+    const backend = store().createProjectGrid(p.id, 'Backend')!
+    const api = createTerminal(p.id, 'API', backend)
+    const hidden = () => terminalsHiddenInSidebar(project(p.id)).map((terminal) => terminal.id)
+    expect(hidden()).toEqual([])
+    store().toggleProjectGridCollapsed(p.id, backend)
+    expect(hidden()).toEqual([api.id])
+    store().setProjectGridTabs(p.id, true)
+    store().toggleProjectGridCollapsed(p.id, DEFAULT_GRID_ID)
+    expect(hidden()).toEqual([loose.id, api.id])
+    store().toggleProjectGridCollapsed(p.id, backend)
+    store().archiveProjectGrid(p.id, backend)
+    expect(hidden()).toEqual([loose.id, api.id])
+    store().toggleProjectGridCollapsed(p.id, DEFAULT_GRID_ID)
+    expect(hidden()).toEqual([api.id])
+    store().toggleProjectCollapsed(p.id)
+    expect(hidden()).toEqual([loose.id, api.id])
   })
 })

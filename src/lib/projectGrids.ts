@@ -38,6 +38,26 @@ export function archivedProjectGrids(project: Project): ProjectGrid[] {
   return namedProjectGrids(project).filter((grid) => grid.archived)
 }
 
+export function sidebarGridSections(project: Project): ProjectGrid[] {
+  return project.gridTabs
+    ? projectGrids(project).filter((grid) => !grid.archived)
+    : openProjectGrids(project)
+}
+
+export function terminalsHiddenInSidebar(project: Project): Terminal[] {
+  if (project.collapsed) return project.terminals
+  if (project.mode === 'agentSandbox' || !hasCustomProjectGrids(project)) return []
+  const shownGridIds = new Set(
+    sidebarGridSections(project)
+      .filter((grid) => !grid.collapsed)
+      .map((grid) => grid.id),
+  )
+  if (!project.gridTabs) shownGridIds.add(DEFAULT_GRID_ID)
+  return project.terminals.filter(
+    (terminal) => !shownGridIds.has(terminal.gridId ?? DEFAULT_GRID_ID),
+  )
+}
+
 /** A project has a visible grid only after the user creates one. */
 export function hasCustomProjectGrids(project: Project): boolean {
   return Boolean(project.grids?.some((grid) => grid.id !== DEFAULT_GRID_ID))

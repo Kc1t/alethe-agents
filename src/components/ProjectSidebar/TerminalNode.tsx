@@ -63,6 +63,7 @@ export function TerminalNode({
   const iconSize = rich ? 16 : 14
   const plannerIds = useMemo(() => plannerIdsOf(terminal), [terminal])
   const plannerActivity = usePlannerJobs(plannerIds)
+  const showsLoader = isWorking || (plannerActivity.running > 0 && !chatPane.waiting)
 
   return (
     <div
@@ -120,9 +121,9 @@ export function TerminalNode({
         <span className={styles.tabCount}>{terminal.tabs.length}</span>
       ) : null}
       <span
-        className={`${styles.rowEndSlot} ${isWorking || hasUnreadCompletion || chatPane.waiting ? styles.rowEndSlotActive : ''}`}
+        className={`${styles.rowEndSlot} ${showsLoader || hasUnreadCompletion || chatPane.waiting ? styles.rowEndSlotActive : ''}`}
       >
-        {isWorking ? (
+        {showsLoader ? (
           <DotmCircular2
             size={13}
             dotSize={2}

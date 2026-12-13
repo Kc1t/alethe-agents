@@ -30,11 +30,12 @@ export function OrchestrationBadge({
     total: activity.total,
     status,
   })
-  const icon = busy ? (
-    <DotmCircular2 size={12} dotSize={2} cellPadding={1} speed={1.2} bloom ariaLabel={status} />
-  ) : (
-    <Network size={12} />
-  )
+  const icon =
+    busy && variant !== 'mini' ? (
+      <DotmCircular2 size={12} dotSize={2} cellPadding={1} speed={1.2} bloom ariaLabel={status} />
+    ) : (
+      <Network size={12} />
+    )
 
   return (
     <button

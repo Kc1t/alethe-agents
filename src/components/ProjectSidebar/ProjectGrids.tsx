@@ -9,8 +9,7 @@ import {
   DEFAULT_GRID_ID,
   gridTerminals,
   hasCustomProjectGrids,
-  openProjectGrids,
-  projectGrids,
+  sidebarGridSections,
 } from '../../lib/projectGrids'
 import type { Project, ProjectGrid, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -49,9 +48,7 @@ export function ProjectGrids({
   const gridName = (grid: ProjectGrid) =>
     grid.id === DEFAULT_GRID_ID ? t('projectGrid.default') : grid.name
   const activeId = activeProjectGrid(project).id
-  const sections = project.gridTabs
-    ? projectGrids(project).filter((grid) => !grid.archived)
-    : openProjectGrids(project)
+  const sections = sidebarGridSections(project)
   const archived = archivedProjectGrids(project)
 
   const showMenu = (event: React.MouseEvent, grid: ProjectGrid) => {

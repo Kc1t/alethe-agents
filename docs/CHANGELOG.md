@@ -32,6 +32,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   strategy is picked from chips above a left-to-right preview of the flow, each role is a one-line
   summary (agent, model, effort, limits) that expands to edit, and rarely used options sit under
   Advanced. Preferences ▸ Orchestration uses the same sections.
+- **One loader per running terminal in the sidebar.** An expanded project no longer spins next to
+  the terminal that is working: the project row spins only for work hidden behind a collapsed
+  project, grid or archived grid. A planner's worker badge keeps its count without a second
+  spinner, and the planner row's loader also stays on while its workers run.
 
 ## [1.7.8] — 2026-12-12
 

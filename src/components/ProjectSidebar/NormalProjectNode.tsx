@@ -2,6 +2,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
+import { terminalsHiddenInSidebar } from '../../lib/projectGrids'
 import { type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Project, type Terminal } from '../../lib/types'
 import { useTerminalsStore } from '../../stores/terminalsStore'
@@ -63,14 +64,10 @@ export function NormalProjectNode({
   const isEmpty = visibleTerminals.length === 0
 
   const allDisabled = visibleTerminals.length > 0 && visibleTerminals.every((term) => term.disabled)
-  const runningCount = useTerminalsStore((state) =>
-    visibleTerminals.reduce(
-      (n, term) =>
-        n +
-        (term.tabs.some((tab) => tab.ptyId && state.byPtyId[tab.ptyId]?.status === 'working')
-          ? 1
-          : 0),
-      0,
+  const hiddenTerminals = terminalsHiddenInSidebar(project).filter((term) => !term.gsdSyncViewer)
+  const hiddenWork = useTerminalsStore((state) =>
+    hiddenTerminals.some((term) =>
+      term.tabs.some((tab) => tab.ptyId && state.byPtyId[tab.ptyId]?.status === 'working'),
     ),
   )
   const focusedTerminalId = useUiStore((s) =>
@@ -125,8 +122,8 @@ export function NormalProjectNode({
         >
           <Plus size={15} />
         </button>
-        <span className={`${styles.rowEndSlot} ${runningCount > 0 ? styles.rowEndSlotActive : ''}`}>
-          {runningCount > 0 ? (
+        <span className={`${styles.rowEndSlot} ${hiddenWork ? styles.rowEndSlotActive : ''}`}>
+          {hiddenWork ? (
             <DotmCircular2
               size={14}
               dotSize={2}
