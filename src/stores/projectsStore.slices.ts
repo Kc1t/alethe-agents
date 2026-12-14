@@ -8,8 +8,8 @@ import { syncCustomAgentProviders } from '../lib/agents/agentProviders'
 import { removeCustomAgentIconAsset } from '../lib/agents/customAgentIconAssets'
 import { sanitizeCustomAgents } from '../lib/agents/customAgents'
 import { ensureLocale } from '../lib/i18n'
-import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminalFactory'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminals/terminalFactory'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type {
   CustomAgentDefinition,
   Project,

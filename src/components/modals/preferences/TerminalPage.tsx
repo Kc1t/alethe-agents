@@ -6,7 +6,7 @@ import { agentLabel, resolveAgentCliCommand } from '../../../lib/agents/agentPro
 import { pickFile } from '../../../lib/dialog'
 import { useT, useTDynamic } from '../../../lib/i18n'
 import { isWindows } from '../../../lib/platform'
-import { countLiveResumablePanes, resetLastSession } from '../../../lib/resetLastSession'
+import { countLiveResumablePanes, resetLastSession } from '../../../lib/sessions/resetLastSession'
 import {
   AGENT_TYPE_LABELS,
   agentCliCommand,

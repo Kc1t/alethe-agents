@@ -4,7 +4,7 @@ import {
   getActiveSessions,
   savedConversationIdFor,
   saveSession,
-} from '../sessionResume'
+} from '../sessions/sessionResume'
 import { getPtyCwd } from '../tauri'
 import type { SubTab } from '../types'
 import { relaunchAgentPty } from './agentRelaunch'

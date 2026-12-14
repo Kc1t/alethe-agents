@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useProjectsStore } from '../stores/projectsStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { restartPty } from '../tauri'
 import { resumeSessionInPane } from './paneResume'
-import { restartPty } from './tauri'
 
-vi.mock('./tauri', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./tauri')>()),
+vi.mock('../tauri', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../tauri')>()),
   agentHooksSettingsPath: vi.fn(async () => 'C:\\Temp\\hooks.json'),
   restartPty: vi.fn(async ({ id }: { id: string }) => ({ id })),
   orchestratorMcpConfigPath: vi.fn(async () => 'C:\\Temp\\orchestrator-mcp.json'),

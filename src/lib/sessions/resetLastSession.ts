@@ -1,11 +1,7 @@
-import { useProjectsStore } from '../stores/projectsStore'
-import { useTerminalsStore } from '../stores/terminalsStore'
-import { paneLaunchEnv } from './agents/agentRuntimeAdapter'
-import { claudeLaunchExtras, graphifyRepoOf, recordClaudeLaunch } from './mcp/claudeMcpConfigs'
-import { isSessionClaimed } from './sessionDiscovery'
-import { claudeLaunchFlags } from './sessionLaunch'
-import { conversationFields, getActiveSessions, saveSession } from './sessionResume'
-import { acquireSpawnSlot, releaseSpawnSlot } from './spawnQueue'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useTerminalsStore } from '../../stores/terminalsStore'
+import { paneLaunchEnv } from '../agents/agentRuntimeAdapter'
+import { claudeLaunchExtras, graphifyRepoOf, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import {
   getPtyCwd,
   restartPty,
@@ -13,8 +9,12 @@ import {
   snapshotClaudeSessions,
   snapshotCodexSessions,
   snapshotOpenCodeSessions,
-} from './tauri'
-import type { AgentType } from './types'
+} from '../tauri'
+import { acquireSpawnSlot, releaseSpawnSlot } from '../terminals/spawnQueue'
+import type { AgentType } from '../types'
+import { isSessionClaimed } from './sessionDiscovery'
+import { claudeLaunchFlags } from './sessionLaunch'
+import { conversationFields, getActiveSessions, saveSession } from './sessionResume'
 
 const RESUMABLE: AgentType[] = ['claude', 'codex', 'cursor', 'opencode', 'antigravity']
 

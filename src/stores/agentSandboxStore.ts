@@ -25,7 +25,7 @@ import {
   spawnPty,
   writePty,
 } from '../lib/tauri'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type { ExperimentalAgentPermissionMode } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 

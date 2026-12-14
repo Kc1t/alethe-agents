@@ -17,8 +17,8 @@ import {
   rememberWorkspaceTab,
   resetTerminalRuntime,
   touchTerminalUsage,
-} from '../lib/terminalFactory'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+} from '../lib/terminals/terminalFactory'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import { isTerminalUsageFresh } from '../lib/terminals/terminalUsage'
 import { isShellAgentType, type Terminal } from '../lib/types'
 import { sanitizeWorkspaceSnapshot } from '../lib/workspaceNavigation'

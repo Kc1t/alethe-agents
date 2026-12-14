@@ -19,7 +19,7 @@ import {
   recordFrontendError,
   saveProjectsFile,
 } from '../lib/tauri'
-import { getProjectDefaultCwd, getProjectRepoRoot } from '../lib/terminalFactory'
+import { getProjectDefaultCwd, getProjectRepoRoot } from '../lib/terminals/terminalFactory'
 import { clearAllTtlCaches } from '../lib/ttlCache'
 import {
   type AgentHandoffBootstrap,

@@ -6,7 +6,7 @@ import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 import { useRefocusAfterPaneClose } from './useRefocusAfterPaneClose'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 const nextFrame = () =>

@@ -1,5 +1,5 @@
 import { sidebarRootItems, visibleRootGroupIds } from '../../../../lib/sidebarOrder'
-import { sidebarTerminalDisplayName } from '../../../../lib/terminalFactory'
+import { sidebarTerminalDisplayName } from '../../../../lib/terminals/terminalFactory'
 import type { AgentType, Group, Project, Terminal } from '../../../../lib/types'
 
 const PREVIEW_ROW_LIMIT = 9

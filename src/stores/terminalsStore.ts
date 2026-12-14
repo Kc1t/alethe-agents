@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { clearPtyIo, forgetPtyIo, recordPtyIo, resetPtyIo } from '../lib/ptyIoClock'
+import { clearPtyIo, forgetPtyIo, recordPtyIo, resetPtyIo } from '../lib/pty/ptyIoClock'
 import type { PtyStatus } from '../lib/types'
 
 export type TerminalSnapshot = {

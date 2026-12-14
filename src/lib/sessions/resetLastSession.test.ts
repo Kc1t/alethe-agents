@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./tauri', () => ({
+vi.mock('../tauri', () => ({
   getPtyCwd: vi.fn(async () => 'D:/repo'),
   restartPty: vi.fn(async () => ({ id: 'pty-1' })),
   snapshotAntigravitySessions: vi.fn(async () => []),
@@ -8,21 +8,21 @@ vi.mock('./tauri', () => ({
   snapshotCodexSessions: vi.fn(async () => []),
   snapshotOpenCodeSessions: vi.fn(async () => []),
 }))
-vi.mock('./mcp/claudeMcpConfigs', () => ({
+vi.mock('../mcp/claudeMcpConfigs', () => ({
   claudeLaunchExtras: vi.fn(async () => undefined),
   graphifyRepoOf: vi.fn(() => null),
   recordClaudeLaunch: vi.fn(),
 }))
-vi.mock('./spawnQueue', () => ({
+vi.mock('../terminals/spawnQueue', () => ({
   acquireSpawnSlot: vi.fn(async () => true),
   releaseSpawnSlot: vi.fn(),
 }))
 
-import { useProjectsStore } from '../stores/projectsStore'
-import { useTerminalsStore } from '../stores/terminalsStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useTerminalsStore } from '../../stores/terminalsStore'
+import { restartPty } from '../tauri'
+import { EMPTY_PROJECTS_FILE } from '../types'
 import { resetLastSession } from './resetLastSession'
-import { restartPty } from './tauri'
-import { EMPTY_PROJECTS_FILE } from './types'
 
 /** One live Claude pane, with the renderer preference the reset reads. */
 function oneLiveClaudePane(claudeFullscreen: boolean) {

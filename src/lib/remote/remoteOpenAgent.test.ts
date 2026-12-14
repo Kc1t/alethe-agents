@@ -9,7 +9,7 @@ vi.mock('../tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../tauri')>()),
   saveProjectsFile: vi.fn(async () => undefined),
 }))
-vi.mock('../terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const request = { agent: 'codex' as const, deviceId: 1, deviceName: 'Phone' }
 

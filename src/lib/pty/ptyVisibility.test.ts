@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useProjectsStore } from '../stores/projectsStore'
-import { useUiStore } from '../stores/uiStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
 import {
   computeVisibleFocusedPtyIds,
   usePtyPanelOnScreen,

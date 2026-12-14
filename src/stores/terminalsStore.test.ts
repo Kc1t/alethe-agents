@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { IO_TIMESTAMP_THROTTLE_MS, ptyLastIoAt } from '../lib/ptyIoClock'
+import { IO_TIMESTAMP_THROTTLE_MS, ptyLastIoAt } from '../lib/pty/ptyIoClock'
 import { useTerminalsStore } from './terminalsStore'
 
 describe('terminals runtime activity', () => {

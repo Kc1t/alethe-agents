@@ -5,7 +5,7 @@ import { recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import { EMPTY_PROJECTS_FILE } from '../types'
 import { startOrchestrationOn } from './orchestrationOnTerminal'
 
-vi.mock('../terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 

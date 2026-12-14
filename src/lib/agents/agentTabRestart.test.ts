@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   setSubTabSessionId: vi.fn(),
 }))
 vi.mock('./agentRelaunch', () => ({ relaunchAgentPty: mocks.relaunch }))
-vi.mock('../sessionResume', async (importOriginal) => ({
+vi.mock('../sessions/sessionResume', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getActiveSessions: () => mocks.sessions,
   saveSession: mocks.saveSession,

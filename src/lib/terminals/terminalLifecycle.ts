@@ -1,9 +1,9 @@
-import { useTerminalsStore } from '../stores/terminalsStore'
-import { isOrchestratorShellPty } from './orchestrator/orchestratorShells'
-import { forgetPty } from './pty/ptyForgetters'
-import { releaseSessionClaim } from './sessionDiscovery'
-import { removeSession } from './sessionResume'
-import { killPtys } from './tauri'
+import { useTerminalsStore } from '../../stores/terminalsStore'
+import { isOrchestratorShellPty } from '../orchestrator/orchestratorShells'
+import { forgetPty } from '../pty/ptyForgetters'
+import { releaseSessionClaim } from '../sessions/sessionDiscovery'
+import { removeSession } from '../sessions/sessionResume'
+import { killPtys } from '../tauri'
 
 export function cleanupPtys(ptyIds: Array<string | null | undefined>): void {
   const uniqueIds = Array.from(new Set(ptyIds.filter((id): id is string => Boolean(id))))

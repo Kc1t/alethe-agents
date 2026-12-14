@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-import { useProjectsStore } from '../stores/projectsStore'
-import { useUiStore } from '../stores/uiStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
 
 export type PtyVisibilitySets = {
   /** Streaming PTYs: on screen, or kept alive in a hidden workspace tab. */

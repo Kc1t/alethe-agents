@@ -1,6 +1,6 @@
-import { useProjectsStore } from '../stores/projectsStore'
-import { resolveAgentCliCommand } from './agents/agentProviders'
-import type { AgentType } from './types'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { resolveAgentCliCommand } from '../agents/agentProviders'
+import type { AgentType } from '../types'
 
 /**
  * What to spawn for a tab: the agent CLI, or — for a plain shell tab, which has no CLI — the shell

@@ -1,10 +1,10 @@
-import { useChatStore } from '../stores/chatStore'
-import { getProjectDefaultCwd, useProjectsStore } from '../stores/projectsStore'
-import { useUiStore } from '../stores/uiStore'
-import { agentLabel } from './agents/agentProviders'
-import { getLocale, translate } from './i18n'
-import { activeProjectGrid, DEFAULT_GRID_ID } from './projectGrids'
-import type { ChatAgent, Project } from './types'
+import { useChatStore } from '../../stores/chatStore'
+import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
+import { agentLabel } from '../agents/agentProviders'
+import { getLocale, translate } from '../i18n'
+import { activeProjectGrid, DEFAULT_GRID_ID } from '../projectGrids'
+import type { ChatAgent, Project } from '../types'
 
 export function visibleGridId(project: Project): string | undefined {
   const id = activeProjectGrid(project).id

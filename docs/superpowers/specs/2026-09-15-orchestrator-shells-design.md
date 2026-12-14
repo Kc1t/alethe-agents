@@ -138,7 +138,7 @@ the card would then misreport. The last output of a finished shell stays readabl
 
 **Open terminal** adds a tab to the project grid whose `ptyId` is the shell id. The existing
 attach path in `useXtermSession.ts:903-905` (`ptyExists` then `attachExistingPty`) connects it to
-the running process. Closing it **only detaches**: `cleanupPtys` (`src/lib/terminalLifecycle.ts`),
+the running process. Closing it **only detaches**: `cleanupPtys` (`src/lib/terminals/terminalLifecycle.ts`),
 the one place closing a terminal kills its PTY, skips ids with the `orchestrator-shell-` prefix.
 The service keeps running until it is stopped from the board. Restarting from that tab goes
 through the orchestrator (`restartPty` in `src/lib/tauri/pty.ts` routes the prefix to

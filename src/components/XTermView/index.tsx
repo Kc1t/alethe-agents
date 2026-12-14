@@ -15,9 +15,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { cliPathMatchesAgent } from '../../lib/agents/agentCliPath'
 import { agentLabel, resolveAgentCliCommand } from '../../lib/agents/agentProviders'
 import { normalizeBrowserUrl } from '../../lib/browserUrl'
-import { noteCodexPaneInput } from '../../lib/codexSessionTracking'
 import { pickFile } from '../../lib/dialog'
 import { getLocale, translate, useT } from '../../lib/i18n'
+import { noteCodexPaneInput } from '../../lib/sessions/codexSessionTracking'
 import { writeScopedStorage } from '../../lib/storageNamespace'
 import {
   findRelativePath,

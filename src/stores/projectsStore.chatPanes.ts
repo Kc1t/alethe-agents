@@ -1,5 +1,5 @@
-import { collectTerminalPtyIds } from '../lib/terminalFactory'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { collectTerminalPtyIds } from '../lib/terminals/terminalFactory'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type { Terminal } from '../lib/types'
 import type { ProjectsState } from './projectsStore'
 import type { SliceCtx } from './projectsStore.slices'

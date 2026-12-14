@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
-import { trackClaudeSessionHook } from '../lib/claudeSessionTracking'
 import { onAgentHook } from '../lib/events/agentHookEvents'
+import { trackClaudeSessionHook } from '../lib/sessions/claudeSessionTracking'
 import { useAgentCanvasStore } from '../stores/agentCanvasStore'
 
 /**

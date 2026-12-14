@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Terminal } from '../types'
 import { sidebarTerminalDisplayName } from './terminalFactory'
-import type { Terminal } from './types'
 
 // A sidebar row prefers a live auto-derived title (Claude's session title, or the active
 // sub-tab's agent-type name) over Terminal.name — but an explicit rename (customName) has to

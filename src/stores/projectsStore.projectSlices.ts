@@ -14,8 +14,8 @@ import {
   clearTerminalPtyIds,
   collectTerminalPtyIds,
   getProjectRepoRoot,
-} from '../lib/terminalFactory'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+} from '../lib/terminals/terminalFactory'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type { Group, Project } from '../lib/types'
 import { GROUP_COLORS } from '../lib/types'
 import { sanitizeWorkspaceSnapshot } from '../lib/workspaceNavigation'

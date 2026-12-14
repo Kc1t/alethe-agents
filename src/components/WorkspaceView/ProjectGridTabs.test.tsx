@@ -7,7 +7,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ProjectGridTabs } from './ProjectGridTabs'
 
-vi.mock('../../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 

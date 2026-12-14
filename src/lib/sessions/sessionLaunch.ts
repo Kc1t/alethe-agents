@@ -1,4 +1,4 @@
-import { type AgentType, isShellAgentType } from './types'
+import { type AgentType, isShellAgentType } from '../types'
 
 export type AgentLaunch = {
   args: string[]

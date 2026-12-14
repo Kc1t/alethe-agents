@@ -1,8 +1,8 @@
-import type { AgentHookPayload } from '../stores/agentCanvasStore'
-import { useProjectsStore } from '../stores/projectsStore'
+import type { AgentHookPayload } from '../../stores/agentCanvasStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { recordAppEvent } from '../tauri/misc'
 import { registerSessionClaim, releaseSessionClaim } from './sessionDiscovery'
 import { saveSession } from './sessionResume'
-import { recordAppEvent } from './tauri/misc'
 
 export function shortSessionId(sessionId: string | undefined): string {
   return sessionId ? sessionId.slice(0, 8) : 'none'

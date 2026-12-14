@@ -41,9 +41,9 @@
 | `src-tauri/src/lib.rs` | Module + command registration |
 | `src/lib/orchestrator/orchestratorShells.ts` (new) | PTY prefix helpers, which controls a status offers |
 | `src/lib/tauri/orchestrator.ts` | Shell types, snapshot field, command wrappers |
-| `src/lib/terminalLifecycle.ts` | Closing a view of an orchestrator shell detaches instead of killing |
+| `src/lib/terminals/terminalLifecycle.ts` | Closing a view of an orchestrator shell detaches instead of killing |
 | `src/lib/tauri/pty.ts` | Restarting a view of an orchestrator shell restarts the service |
-| `src/lib/terminalFactory.ts`, `src/stores/projectsStore.ts` | A new terminal's first tab may name its PTY id |
+| `src/lib/terminals/terminalFactory.ts`, `src/stores/projectsStore.ts` | A new terminal's first tab may name its PTY id |
 | `src/components/XTermView/useXtermSession.ts` | A view that outlived its shell never spawns under its id |
 | `src/components/OrchestratorPane/ShellCard.tsx` + `.module.css` (new) | One shell on the board |
 | `src/components/OrchestratorPane/index.tsx` | Shells section in the rail, controls, open terminal |
@@ -1336,8 +1336,8 @@ git commit -m "feat(orchestrator): run planner shells as app PTYs the board cont
 ### Task 6: Frontend plumbing: types, detach, restart, stale views
 
 **Files:**
-- Create: `src/lib/orchestrator/orchestratorShells.ts`, `src/lib/orchestrator/orchestratorShells.test.ts`, `src/lib/terminalLifecycle.test.ts`, `src/lib/tauri/pty.test.ts`
-- Modify: `src/lib/tauri/orchestrator.ts`, `src/lib/terminalLifecycle.ts`, `src/lib/tauri/pty.ts:90`, `src/lib/terminalFactory.ts:53-100`, `src/stores/projectsStore.ts:180-199`, `src/components/XTermView/useXtermSession.ts:903-907`, `src/components/OrchestratorPane/index.tsx:87-93`, `src/lib/i18n/messages/en.ts`, `src/lib/i18n/messages/pt-BR.ts`
+- Create: `src/lib/orchestrator/orchestratorShells.ts`, `src/lib/orchestrator/orchestratorShells.test.ts`, `src/lib/terminals/terminalLifecycle.test.ts`, `src/lib/tauri/pty.test.ts`
+- Modify: `src/lib/tauri/orchestrator.ts`, `src/lib/terminals/terminalLifecycle.ts`, `src/lib/tauri/pty.ts:90`, `src/lib/terminals/terminalFactory.ts:53-100`, `src/stores/projectsStore.ts:180-199`, `src/components/XTermView/useXtermSession.ts:903-907`, `src/components/OrchestratorPane/index.tsx:87-93`, `src/lib/i18n/messages/en.ts`, `src/lib/i18n/messages/pt-BR.ts`
 
 **Interfaces:**
 - Consumes: the Rust snapshot key `shells` and the commands from Task 5.
@@ -1367,7 +1367,7 @@ describe('orchestrator shells', () => {
 })
 ```
 
-`src/lib/terminalLifecycle.test.ts`:
+`src/lib/terminals/terminalLifecycle.test.ts`:
 
 ```ts
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1438,7 +1438,7 @@ describe('restartPty', () => {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminals/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
 Expected: `orchestratorShells.test.ts` fails to resolve `./orchestratorShells`; the detach test fails with `killPtys` called with `['orchestrator-shell-01', 'a']`; the orchestrator restart test fails with `restart_pty` invoked instead.
 
 - [ ] **Step 3: Implement**
@@ -1520,7 +1520,7 @@ export async function orchestratorShellRemove(shellId: string): Promise<unknown>
 }
 ```
 
-`src/lib/terminalLifecycle.ts`, whole file:
+`src/lib/terminals/terminalLifecycle.ts`, whole file:
 
 ```ts
 import { isOrchestratorShellPty } from './orchestratorShells'
@@ -1563,7 +1563,7 @@ export function cleanupPtys(ptyIds: Array<string | null | undefined>): void {
   }
 ```
 
-`src/lib/terminalFactory.ts`: add `ptyId?: string` to `makeDefaultTerminal`'s `firstTab` argument type, and in the tab it builds replace `ptyId: null,` with:
+`src/lib/terminals/terminalFactory.ts`: add `ptyId?: string` to `makeDefaultTerminal`'s `firstTab` argument type, and in the tab it builds replace `ptyId: null,` with:
 
 ```ts
         ptyId: args.firstTab.ptyId ?? null,
@@ -1623,7 +1623,7 @@ export function cleanupPtys(ptyIds: Array<string | null | undefined>): void {
 
 - [ ] **Step 4: Run the tests and the typecheck**
 
-Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminals/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
 Expected: all pass.
 Run: `npm run build`
 Expected: success. If `tsc` flags another `OrchestratorSnapshot` literal missing `shells`, add `shells: []` to it.
@@ -1631,7 +1631,7 @@ Expected: success. If `tsc` flags another `OrchestratorSnapshot` literal missing
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src/lib/orchestrator/orchestratorShells.ts src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.ts src/lib/tauri/pty.test.ts src/lib/tauri/orchestrator.ts src/lib/terminalFactory.ts src/stores/projectsStore.ts src/components/XTermView/useXtermSession.ts src/components/OrchestratorPane/index.tsx src/lib/i18n/messages/en.ts src/lib/i18n/messages/pt-BR.ts
+git add src/lib/orchestrator/orchestratorShells.ts src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminals/terminalLifecycle.ts src/lib/terminals/terminalLifecycle.test.ts src/lib/tauri/pty.ts src/lib/tauri/pty.test.ts src/lib/tauri/orchestrator.ts src/lib/terminals/terminalFactory.ts src/stores/projectsStore.ts src/components/XTermView/useXtermSession.ts src/components/OrchestratorPane/index.tsx src/lib/i18n/messages/en.ts src/lib/i18n/messages/pt-BR.ts
 git commit -m "feat(orchestrator): frontend plumbing for planner shells"
 ```
 
@@ -2055,7 +2055,7 @@ Immediately before `{needsAttention.length > 0 && (`:
 
 Run: `npm run build`
 Expected: success.
-Run: `npx vitest run src/components/OrchestratorPane src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
+Run: `npx vitest run src/components/OrchestratorPane src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminals/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
 Expected: all pass.
 
 - [ ] **Step 7: Commit (only with the owner's go-ahead)**

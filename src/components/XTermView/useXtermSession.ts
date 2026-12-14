@@ -32,12 +32,6 @@ import {
 } from '../../lib/agents/agentPromptDelivery'
 import { resolveAgentCliCommand, resolveCustomAgentArgs } from '../../lib/agents/agentProviders'
 import { preparePtyRuntimeLaunch } from '../../lib/agents/agentRuntimeAdapter'
-import { claudeSessionFromHook, shortSessionId } from '../../lib/claudeSessionTracking'
-import {
-  forgetCodexPaneInput,
-  noteCodexPaneInput,
-  onCodexSessionAdopted,
-} from '../../lib/codexSessionTracking'
 import { onAgentHook } from '../../lib/events/agentHookEvents'
 import { isDragOver, onWebviewDragDrop } from '../../lib/events/webviewDragDrop'
 import { getLocale, translate } from '../../lib/i18n'
@@ -48,29 +42,34 @@ import {
 } from '../../lib/mcp/claudeMcpConfigs'
 import { isOrchestratorShellPty } from '../../lib/orchestrator/orchestratorShells'
 import { isWindows } from '../../lib/platform'
-import { ptyLastIoAt } from '../../lib/ptyIoClock'
-import { ptyLaunchTarget } from '../../lib/ptyLaunchTarget'
-import { usePtyPanelOnScreen, usePtyPanelVisible } from '../../lib/ptyVisibility'
+import { ptyLastIoAt } from '../../lib/pty/ptyIoClock'
+import { ptyLaunchTarget } from '../../lib/pty/ptyLaunchTarget'
+import { usePtyPanelOnScreen, usePtyPanelVisible } from '../../lib/pty/ptyVisibility'
 import { router9ArgsFor, router9EnvFor, router9KeyEnvFor } from '../../lib/router9'
+import { claudeSessionFromHook, shortSessionId } from '../../lib/sessions/claudeSessionTracking'
+import {
+  forgetCodexPaneInput,
+  noteCodexPaneInput,
+  onCodexSessionAdopted,
+} from '../../lib/sessions/codexSessionTracking'
 import {
   claimDiscoveredSession,
   claimMostRecentSession,
   isSessionClaimed,
   registerSessionClaim,
   releaseSessionClaim,
-} from '../../lib/sessionDiscovery'
+} from '../../lib/sessions/sessionDiscovery'
 import {
   type SessionDiscoveryPolling,
   startSessionDiscoveryPolling,
-} from '../../lib/sessionDiscoveryPolling'
-import { buildAgentLaunch } from '../../lib/sessionLaunch'
+} from '../../lib/sessions/sessionDiscoveryPolling'
+import { buildAgentLaunch } from '../../lib/sessions/sessionLaunch'
 import {
   peekSession,
   removeSession,
   savedConversationIdFor,
   saveSession,
-} from '../../lib/sessionResume'
-import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/spawnQueue'
+} from '../../lib/sessions/sessionResume'
 import {
   attachPty,
   cachedCliLauncher,
@@ -97,6 +96,7 @@ import {
   writeClipboardText,
   writePty,
 } from '../../lib/tauri'
+import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/terminals/spawnQueue'
 import {
   type AgentRuntimeProfile,
   type AgentType,

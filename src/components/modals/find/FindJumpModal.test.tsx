@@ -7,7 +7,7 @@ import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { FindJumpModal } from './FindJumpModal'
 
-vi.mock('../../../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../../../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const conversation = {
   id: 'chat-1',

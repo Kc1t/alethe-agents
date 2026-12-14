@@ -6,7 +6,7 @@ import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
 import { matchesSharedShortcut, TERMINAL_SHARED_SHORTCUT_KEYS } from '../lib/keyboard/appShortcuts'
 import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
-import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/quickSessions'
+import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/sessions/quickSessions'
 import { inSidebarOrder } from '../lib/sidebarOrder'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
