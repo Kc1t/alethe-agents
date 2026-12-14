@@ -1,0 +1,26 @@
+.homeBackdrop {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: clamp(560px, 72vh, 780px);
+  pointer-events: auto;
+  overflow: hidden;
+  opacity: 0.9;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+}
+
+.homeBackdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 32%, transparent);
+}
+
+@container home (max-width: 900px) {
+  .homeBackdrop {
+    height: 620px;
+    opacity: 0.84;
+  }
+}

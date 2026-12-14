@@ -167,3 +167,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+:global([data-visual-style='clean']) :is(.timeAnalytics) {
+  border-radius: var(--clean-surface-radius);
+  box-shadow: var(--clean-shadow);
+}
+
+/* ---------- time analytics ---------- */
+.timeAnalytics {
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-sunken) 82%, transparent);
+}

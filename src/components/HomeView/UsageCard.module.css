@@ -1,0 +1,247 @@
+:global([data-visual-style='clean']) :is(.usageCard) {
+  border-radius: var(--clean-control-radius);
+  box-shadow: var(--clean-shadow);
+}
+
+:global([data-visual-style='clean']) :is(.usageCard:hover) {
+  transform: none;
+}
+
+.usageCard {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 244px;
+  container-type: inline-size;
+  container-name: usagecard;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.usageCard:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+/* ---- head: badge + name + plan + live + refresh ---- */
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  min-height: 26px;
+}
+
+.badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+.badgeActivity {
+  color: var(--status-working);
+  background: color-mix(in srgb, var(--status-working) 14%, transparent);
+  border-color: color-mix(in srgb, var(--status-working) 26%, transparent);
+}
+
+.name {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan {
+  flex-shrink: 0;
+  margin-left: 2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-tertiary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  padding: 2px 6px;
+  border-radius: 5px;
+  text-transform: lowercase;
+}
+
+.headRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.live {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--text-tertiary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.iconBtn:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+}
+.iconBtn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.iconBtnSpin {
+  animation: spinRefresh 0.8s linear infinite;
+}
+
+/* ---- hero: consumo lidera, tempo vira chip de apoio ---- */
+
+.hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.heroNumWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.heroNum {
+  font-family: var(--font-mono);
+  font-size: clamp(20px, 11cqw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.heroDen {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 6cqw, 16px);
+  font-weight: 500;
+  color: var(--text-quaternary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timechip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 4px 8px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.timechip svg {
+  opacity: 0.55;
+}
+.timechip b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.heroSub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+.heroSub b {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.heroSubCrit {
+  color: var(--status-offline);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+}
+.cardFootLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardFootDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.cardFootRight {
+  color: var(--text-quaternary);
+  flex-shrink: 0;
+}
+
+@keyframes spinRefresh {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@container usagecard (max-width: 216px) {
+  .plan {
+    display: none;
+  }
+  .live {
+    display: none;
+  }
+}

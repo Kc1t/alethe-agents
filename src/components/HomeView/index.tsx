@@ -1,86 +1,25 @@
-import {
-  ArrowRight,
-  Bell,
-  CheckCircle2,
-  ChevronDown,
-  CircleDot,
-  Flame,
-  FolderOpen,
-  FolderPlus,
-  Github,
-  Layers,
-  PackageOpen,
-  Send,
-  TerminalSquare,
-} from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, FolderPlus, Layers, TerminalSquare } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
-import homeBackground from '../../assets/home-bg-right.png'
-import { resolveUnrestrictedFlag } from '../../lib/agents/agentProviders'
-import { formatHomeDate, formatRelativeTimestamp, getGreeting } from '../../lib/greeting'
+import { formatRelativeTimestamp } from '../../lib/greeting'
 import { type TFunction, useT } from '../../lib/i18n'
-import { pickDirectory } from '../../lib/platform/dialog'
-import { getFirstName, getProfileImageUrl, getProfileInitial } from '../../lib/projects/profile'
-import { openInBrowser } from '../../lib/tauri'
-import type { AgentType, BuiltinAgentType, Project } from '../../lib/types'
-import { getCachedActivity } from '../../lib/usage/activityCache'
-import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
+import type { Project } from '../../lib/types'
+import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
-import { AgentIcon } from '../icons/AgentIcons'
-import { AsciiEffect } from '../ui/AsciiEffect'
-import { Avatar } from '../ui/Avatar'
 import { ActivityGraph } from './ActivityGraph'
-import { computeStreak } from './activityStreak'
+import { HomeBackdrop } from './HomeBackdrop'
+import { HomeFooter } from './HomeFooter'
+import { HomeHero } from './HomeHero'
+import { HomeKbd } from './HomeKbd'
+import { HomeNotificationList } from './HomeNotificationList'
 import styles from './HomeView.module.css'
-import { NowPlayingWidget } from './NowPlayingWidget'
 import { SetupWalkthrough } from './SetupWalkthrough'
 import { TimeAnalytics } from './TimeAnalytics'
 import { UsageStrip } from './UsageStrip'
 
 const RECENT_PROJECTS_LIMIT = 6
-const NOTIFICATIONS_LIMIT = 5
-const REPOSITORY_URL = 'https://github.com/Kc1t/alethe-agents'
-const ISSUES_URL = `${REPOSITORY_URL}/issues`
-const RELEASES_URL = `${REPOSITORY_URL}/releases`
-const QUICK_AGENTS: Array<{ type: AgentType; label: string }> = [
-  { type: 'claude', label: 'Claude' },
-  { type: 'codex', label: 'Codex' },
-  { type: 'copilot', label: 'GitHub Copilot' },
-  { type: 'cursor', label: 'Cursor' },
-  { type: 'antigravity', label: 'Antigravity' },
-  { type: 'opencode', label: 'OpenCode' },
-]
-
-function compactWorkspacePath(path: string): string {
-  const homeCollapsed = path.replace(/^[A-Za-z]:[\\/]Users[\\/][^\\/]+/i, '~')
-  const parts = homeCollapsed.split(/[\\/]/).filter(Boolean)
-  if (parts.length <= 4) return homeCollapsed
-  const separator = homeCollapsed.includes('\\') ? '\\' : '/'
-  return `${homeCollapsed.startsWith('~') ? `~${separator}` : ''}…${separator}${parts.slice(-3).join(separator)}`
-}
-
-const NOTIF_AGENT_CLASS: Record<BuiltinAgentType, string> = {
-  claude: styles.notifClaude,
-  codex: styles.notifCodex,
-  copilot: styles.notifCodex,
-  cursor: styles.notifCursor,
-  antigravity: styles.notifAntigravity,
-  shell: styles.notifShell,
-  wsl: styles.notifShell,
-  opencode: styles.notifOpencode,
-  freebuff: styles.notifFreebuff,
-  mimo: styles.notifMimo,
-  kiro: styles.notifKiro,
-  kimi: styles.notifKimi,
-  grok: styles.notifGrok,
-  codewhale: styles.notifCodewhale,
-}
-
-function notifAgentClass(agent: AgentType): string {
-  return NOTIF_AGENT_CLASS[agent as BuiltinAgentType] ?? styles.notifShell
-}
 
 export function HomeView() {
   const t = useT()
@@ -92,7 +31,6 @@ export function HomeView() {
     containers,
     openContainerWithAllPanes,
     setActiveProjectOnly,
-    createAgentTerminal,
   } = useProjectsStore(
     useShallow((s) => ({
       language: s.preferences.language,
@@ -102,23 +40,13 @@ export function HomeView() {
       containers: s.workspace.containers,
       openContainerWithAllPanes: s.openContainerWithAllPanes,
       setActiveProjectOnly: s.setActiveProjectOnly,
-      createAgentTerminal: s.createAgentTerminal,
     })),
   )
 
-  const {
-    openModal,
-    setActiveView,
-    setActiveTerminal,
-    requestPaneFocus,
-    notifications,
-    clearNotifications,
-  } = useUiStore(
+  const { openModal, setActiveView, notifications, clearNotifications } = useUiStore(
     useShallow((s) => ({
       openModal: s.openModal_,
       setActiveView: s.setActiveView,
-      setActiveTerminal: s.setActiveTerminal,
-      requestPaneFocus: s.requestPaneFocus,
       notifications: s.notifications,
       clearNotifications: s.clearNotifications,
     })),
@@ -159,90 +87,10 @@ export function HomeView() {
   }, [projects, recentProjectIds, lastUsedByProject])
 
   const [now, setNow] = useState(() => new Date())
-  const [activityStreak, setActivityStreak] = useState<number | null>(null)
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 30_000)
     return () => clearInterval(interval)
   }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    const loadStreak = async () => {
-      try {
-        const days = await getCachedActivity(91)
-        if (!cancelled) setActivityStreak(computeStreak(days))
-      } catch {
-        if (!cancelled) setActivityStreak(0)
-      }
-    }
-    void loadStreak()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const greeting = useMemo(() => getGreeting(now, language), [now, language])
-  const dateStr = useMemo(() => formatHomeDate(now, language), [now, language])
-  const displayName = preferences.displayName
-  const firstName = getFirstName(displayName)
-  const firstNameLower = firstName.toLowerCase()
-  const avatarUrl = getProfileImageUrl(preferences)
-  const initial = getProfileInitial(displayName)
-  const quickAgents = QUICK_AGENTS.filter((agent) => preferences.enabledAgents[agent.type])
-  const fallbackQuickTarget = recentProjects[0] ?? projects[0] ?? null
-  const [quickProjectId, setQuickProjectId] = useState(() => fallbackQuickTarget?.id ?? '')
-  const quickTarget =
-    projects.find((project) => project.id === quickProjectId) ?? fallbackQuickTarget
-  const [quickAgentRaw, setQuickAgent] = useState<AgentType>('claude')
-  const quickAgentMenuRef = useRef<HTMLDetailsElement>(null)
-  const quickModeMenuRef = useRef<HTMLDetailsElement>(null)
-  const [quickUnrestricted, setQuickUnrestricted] = useState(false)
-  const quickPromptRef = useRef<HTMLInputElement>(null)
-  const [quickCwd, setQuickCwd] = useState('')
-
-  const quickAgent = quickAgents.some((agent) => agent.type === quickAgentRaw)
-    ? quickAgentRaw
-    : (quickAgents[0]?.type ?? 'claude')
-  const quickAgentLabel =
-    QUICK_AGENTS.find((agent) => agent.type === quickAgent)?.label ?? quickAgent
-
-  useEffect(() => {
-    if (quickTarget && quickTarget.id !== quickProjectId) setQuickProjectId(quickTarget.id)
-  }, [quickProjectId, quickTarget])
-
-  useEffect(() => {
-    if (!quickCwd && quickTarget) setQuickCwd(getProjectDefaultCwd(quickTarget, projects))
-  }, [projects, quickCwd, quickTarget])
-
-  const browseQuickFolder = async () => {
-    const folder = await pickDirectory({ defaultPath: quickCwd || undefined })
-    if (folder) setQuickCwd(folder)
-  }
-
-  const submitQuickPrompt = async (event: React.FormEvent) => {
-    event.preventDefault()
-    const prompt = quickPromptRef.current?.value.trim() ?? ''
-    if (!quickTarget || !prompt) return
-    const cwd = quickCwd.trim() || getProjectDefaultCwd(quickTarget, projects)
-    const flag = quickUnrestricted ? resolveUnrestrictedFlag(quickAgent) : null
-    const label = QUICK_AGENTS.find((agent) => agent.type === quickAgent)?.label ?? quickAgent
-    const terminal = await createAgentTerminal(quickTarget.id, {
-      name: label,
-      cwd,
-      firstTab: {
-        type: quickAgent,
-        cwd,
-        extraArgs: flag ? [flag] : undefined,
-        initialInput: prompt,
-      },
-    })
-    setActiveProjectOnly(quickTarget.id)
-    useProjectsStore.getState().focusWorkspaceTerminal(quickTarget.id, terminal.id)
-    setActiveTerminal(quickTarget.id, terminal.id)
-    requestPaneFocus(terminal.id)
-    if (quickPromptRef.current) quickPromptRef.current.value = ''
-    setActiveView('workspace')
-  }
 
   const handleNewTerminal = () => {
     const target = recentProjects[0] ?? projects[0]
@@ -261,196 +109,13 @@ export function HomeView() {
 
   return (
     <section className={styles.home}>
-      <div className={styles.homeBackdrop} aria-hidden="true">
-        <AsciiEffect
-          imageSrc={homeBackground}
-          alt=""
-          variant="flow"
-          fontSize={8}
-          reducedMotion={preferences.motionPreference === 'reduced'}
-          brightnessBoost={2.25}
-          contrast={1.15}
-          threshold={0.02}
-          flowSpeed={0.16}
-          flowStrength={9}
-          mouseRadius={260}
-          mouseStrength={16}
-          scale={1}
-          fit="cover"
-          colors={['var(--fg-muted)', 'var(--fg)']}
-          backgroundColor="transparent"
-        />
-      </div>
-      <section className={styles.heroStage}>
-        <div className={styles.identity}>
-          <div className={styles.identityMedia}>
-            <div
-              className={styles.streakBubble}
-              title={
-                activityStreak === null ? undefined : t('activity.streak', { n: activityStreak })
-              }
-              aria-label={
-                activityStreak === null ? undefined : t('activity.streak', { n: activityStreak })
-              }
-            >
-              <span className={styles.streakFlame} aria-hidden="true">
-                <Flame size={11} />
-              </span>
-              <strong>{activityStreak ?? '–'}</strong>
-            </div>
-            <Avatar key={avatarUrl} src={avatarUrl} initial={initial} className={styles.avatar} />
-            <div className={styles.homePlayerDock}>
-              <NowPlayingWidget enabled />
-            </div>
-          </div>
-          <div className={styles.heroCopy}>
-            <h1 className={styles.greeting}>
-              {greeting}, {firstNameLower}.
-            </h1>
-            <div className={styles.date}>{dateStr}</div>
-          </div>
-        </div>
-
-        <form className={styles.quickLaunch} onSubmit={(e) => void submitQuickPrompt(e)}>
-          <div className={styles.quickTerminalBar} aria-hidden="true">
-            <span className={`${styles.quickTerminalDot} ${styles.quickTerminalClose}`} />
-            <span className={`${styles.quickTerminalDot} ${styles.quickTerminalWait}`} />
-            <span className={`${styles.quickTerminalDot} ${styles.quickTerminalReady}`} />
-            <span className={styles.quickTerminalTitle}>{t('home.quickTerminalTitle')}</span>
-          </div>
-          <label className={styles.quickPromptLine}>
-            <span aria-hidden="true">›</span>
-            <input
-              ref={quickPromptRef}
-              className={styles.quickPrompt}
-              placeholder={t('home.quickPromptPlaceholder')}
-              aria-label={t('home.quickPrompt')}
-              required
-            />
-          </label>
-          <div className={styles.quickToolbar}>
-            <details
-              ref={quickAgentMenuRef}
-              className={styles.quickAgentMenu}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget))
-                  event.currentTarget.open = false
-              }}
-            >
-              <summary title={t('home.quickAgent')} aria-label={t('home.quickAgent')}>
-                <AgentIcon type={quickAgent} size={15} theme={preferences.uiTheme} />
-                <span className={styles.quickControlLabel}>{t('home.quickAgentShort')}:</span>
-                <span>{quickAgentLabel}</span>
-                <ChevronDown size={10} />
-              </summary>
-              <div className={styles.quickAgentOptions}>
-                {quickAgents.map((agent) => (
-                  <button
-                    key={agent.type}
-                    type="button"
-                    className={quickAgent === agent.type ? styles.quickAgentActive : ''}
-                    title={agent.label}
-                    aria-label={agent.label}
-                    onClick={() => {
-                      setQuickAgent(agent.type)
-                      quickAgentMenuRef.current?.removeAttribute('open')
-                    }}
-                  >
-                    <AgentIcon type={agent.type} size={19} theme={preferences.uiTheme} />
-                    <span>{agent.label}</span>
-                    {quickAgent === agent.type ? <CheckCircle2 size={13} /> : null}
-                  </button>
-                ))}
-              </div>
-            </details>
-            <button
-              type="button"
-              className={styles.quickProject}
-              onClick={() => void browseQuickFolder()}
-              title={quickCwd || t('term.chooseFolder')}
-              aria-label={t('term.chooseFolder')}
-            >
-              <FolderOpen size={13} />
-              <span className={styles.quickControlLabel}>{t('home.quickPath')}:</span>
-              <span className={styles.quickPathValue}>
-                {compactWorkspacePath(quickCwd || t('home.quickFolderPlaceholder'))}
-              </span>
-              <ChevronDown size={10} />
-            </button>
-            <details
-              ref={quickModeMenuRef}
-              className={styles.quickMode}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget))
-                  event.currentTarget.open = false
-              }}
-            >
-              <summary aria-label={t('home.quickPermissions')}>
-                <span className={styles.quickModeDot} aria-hidden="true" />
-                <span className={styles.quickControlLabel}>{t('home.quickMode')}:</span>
-                <span>
-                  {quickUnrestricted ? t('home.quickUnrestricted') : t('home.quickRestricted')}
-                </span>
-                <ChevronDown size={10} />
-              </summary>
-              <div className={`${styles.quickSelectOptions} ${styles.quickModeOptions}`}>
-                {(['restricted', 'unrestricted'] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={
-                      quickUnrestricted === (mode === 'unrestricted')
-                        ? styles.quickSelectActive
-                        : ''
-                    }
-                    onClick={() => {
-                      setQuickUnrestricted(mode === 'unrestricted')
-                      quickModeMenuRef.current?.removeAttribute('open')
-                    }}
-                  >
-                    <span className={styles.quickModeDot} aria-hidden="true" />
-                    <span>
-                      {mode === 'unrestricted'
-                        ? t('home.quickUnrestricted')
-                        : t('home.quickRestricted')}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </details>
-            <button
-              type="submit"
-              className={styles.quickSend}
-              disabled={!quickTarget || quickAgents.length === 0}
-              title={t('home.quickSend')}
-              aria-label={t('home.quickSend')}
-            >
-              <Send size={14} />
-            </button>
-          </div>
-        </form>
-
-        <div className={styles.heroFooter}>
-          <div className={styles.heroActions}>
-            <button
-              type="button"
-              className={styles.heroSecondaryAction}
-              onClick={handleNewTerminal}
-            >
-              <TerminalSquare size={14} />
-              {t('home.newTerminal')}
-            </button>
-            <button
-              type="button"
-              className={styles.heroSecondaryAction}
-              onClick={() => openModal('newProject')}
-            >
-              <FolderPlus size={14} />
-              {t('home.newProject')}
-            </button>
-          </div>
-        </div>
-      </section>
+      <HomeBackdrop reducedMotion={preferences.motionPreference === 'reduced'} />
+      <HomeHero
+        className={styles.heroStage}
+        now={now}
+        recentProjects={recentProjects}
+        onNewTerminal={handleNewTerminal}
+      />
 
       <SetupWalkthrough />
 
@@ -552,71 +217,16 @@ export function HomeView() {
               </>
             ) : null}
           </div>
-          {notifications.length > 0 ? (
-            <ul className={styles.notifList}>
-              {notifications.slice(0, NOTIFICATIONS_LIMIT).map((n) => (
-                <li key={n.id} className={styles.notifItem}>
-                  <span
-                    className={`${styles.notifIcon} ${
-                      n.agent ? notifAgentClass(n.agent) : styles.notifNeutral
-                    }`}
-                  >
-                    {n.agent ? (
-                      <AgentIcon type={n.agent} size={14} theme={preferences.uiTheme} />
-                    ) : (
-                      <Bell size={13} />
-                    )}
-                  </span>
-                  <span className={styles.notifBody}>
-                    <span className={styles.notifTitle}>{n.title}</span>
-                    <span className={styles.notifText}>{n.body}</span>
-                  </span>
-                  <span className={styles.notifTime}>
-                    {formatRelativeTimestamp(n.createdAt, now.getTime(), language)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              compact
-              tone="positive"
-              icon={<CheckCircle2 size={18} />}
-              title={t('home.notificationsEmptyTitle')}
-              description={t('home.notificationsEmptyDesc')}
-            />
-          )}
+          <HomeNotificationList
+            notifications={notifications}
+            now={now}
+            language={language}
+            theme={preferences.uiTheme}
+          />
         </section>
       </div>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerLinks}>
-          <FooterLink
-            icon={<Github size={13} />}
-            label={t('home.repository')}
-            onClick={() => void openInBrowser(REPOSITORY_URL)}
-          />
-          <FooterLink
-            icon={<CircleDot size={13} />}
-            label={t('home.issues')}
-            onClick={() => void openInBrowser(ISSUES_URL)}
-          />
-          <FooterLink
-            icon={<PackageOpen size={13} />}
-            label={t('home.releases')}
-            onClick={() => void openInBrowser(RELEASES_URL)}
-          />
-        </div>
-        <div className={styles.footerShortcuts}>
-          <FooterShortcut
-            keys="Ctrl+P"
-            label={t('home.searchShortcut')}
-            onClick={() => openModal('findJump')}
-          />
-          <FooterShortcut keys="Ctrl+K" label={t('home.commandShortcut')} />
-          <FooterShortcut keys="?" label={t('home.helpShortcut')} />
-        </div>
-      </footer>
+      <HomeFooter className={styles.footer} />
     </section>
   )
 }
@@ -685,41 +295,7 @@ function ActionCard({
       <span className={styles.actionIcon}>{icon}</span>
       <span className={styles.actionLabel}>{label}</span>
       <span className={styles.actionSpacer} />
-      <kbd className={styles.kbd}>{shortcut}</kbd>
-    </button>
-  )
-}
-
-function FooterShortcut({
-  keys,
-  label,
-  onClick,
-}: {
-  keys: string
-  label: string
-  onClick?: () => void
-}) {
-  return (
-    <button type="button" className={styles.footerShortcut} onClick={onClick}>
-      <kbd className={styles.kbd}>{keys}</kbd>
-      <span>{label}</span>
-    </button>
-  )
-}
-
-function FooterLink({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: React.ReactNode
-  label: string
-  onClick: () => void
-}) {
-  return (
-    <button type="button" className={styles.footerLink} onClick={onClick}>
-      {icon}
-      <span>{label}</span>
+      <HomeKbd>{shortcut}</HomeKbd>
     </button>
   )
 }

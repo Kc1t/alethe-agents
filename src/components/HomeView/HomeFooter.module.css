@@ -1,0 +1,64 @@
+:global([data-visual-style='clean']) :is(.footerLink:hover) {
+  transform: none;
+}
+
+.footerLinks,
+.footerShortcuts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footerShortcuts {
+  gap: 14px;
+}
+
+.footerLink {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  font: 10px var(--font-mono);
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.footerLink:hover {
+  color: var(--fg);
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  transform: translateY(-1px);
+}
+
+.footerShortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+}
+.footerShortcut:hover {
+  color: var(--fg-muted);
+}
+
+@container home (max-width: 720px) {
+  .footerShortcuts {
+    display: none;
+  }
+  .footerLinks {
+    flex-wrap: wrap;
+  }
+}
