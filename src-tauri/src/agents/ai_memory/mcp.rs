@@ -99,11 +99,12 @@ fn toml_string(value: &str) -> String {
 }
 
 // Keep the token in ai-memory by registering its bridge as a command on 3.x.
+// Codex sets no CLAUDE_CODE_SESSION_ID, so the bridge runs with session IDs disabled.
 pub(super) fn codex_mcp_block(port: u16, transport: &McpTransport) -> String {
     match transport {
         McpTransport::Http => format!("[mcp_servers.{MCP_KEY}]\nurl = \"{}\"\n", mcp_url(port)),
         McpTransport::Bridge { command, data_dir } => {
-            let args = bridge_args(data_dir.as_deref(), port, &[])
+            let args = bridge_args(data_dir.as_deref(), port, &["--no-session-id"])
                 .iter()
                 .map(|arg| toml_string(arg))
                 .collect::<Vec<_>>()

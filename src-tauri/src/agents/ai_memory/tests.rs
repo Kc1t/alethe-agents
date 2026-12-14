@@ -285,7 +285,12 @@ fn codex_gets_the_bridge_as_command_and_args_on_3x() {
         .collect();
     assert_eq!(
         args,
-        ["mcp-bridge", "--server-url", "http://127.0.0.1:49374/mcp"]
+        [
+            "mcp-bridge",
+            "--no-session-id",
+            "--server-url",
+            "http://127.0.0.1:49374/mcp"
+        ]
     );
     assert!(!block.contains("url = "), "{block}");
 }
