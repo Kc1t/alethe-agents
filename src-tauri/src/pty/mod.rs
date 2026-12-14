@@ -2,6 +2,7 @@ mod scrollback_sweep;
 pub use crate::pty::scrollback::ScrollbackBuffer;
 pub use scrollback_sweep::cleanup_orphan_scrollback;
 
+pub(crate) mod cwd;
 pub(crate) mod gate;
 pub(crate) mod output;
 pub(crate) mod scrollback;

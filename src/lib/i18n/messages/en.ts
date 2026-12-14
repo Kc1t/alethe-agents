@@ -455,6 +455,9 @@ export const en = {
   'xterm.exitedImmediatelyHint': 'Check the CLI installation or set its path in Preferences.',
   'xterm.cliNotFound':
     '{agent} was not found. Check that it is installed and on PATH (or set its path in Preferences), then restart this terminal.',
+  'xterm.cwdUnavailableTitle': 'Project folder unavailable',
+  'xterm.cwdUnavailableBody':
+    'The session was not started because Alethe cannot use {path}. Check that it exists, is a directory, and is accessible.',
   'recentChats.title': 'Recent chats',
   'recentChats.unrestricted': 'Unrestricted mode',
   'recentChats.openInNewPane': 'New pane',

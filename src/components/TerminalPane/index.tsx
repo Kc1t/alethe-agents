@@ -17,6 +17,7 @@ import { AgentIcon } from '../icons/AgentIcons'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { SubTabsLane } from '../SubTabsLane'
 import { XTermView } from '../XTermView'
+import { unavailableCwdOf } from '../XTermView/launchFailure'
 import { DisabledOverlay } from './DisabledOverlay'
 import { ExitedOverlay } from './ExitedOverlay'
 import { notifyOpenInVscodeFailed } from './openInVscodeNotice'
@@ -562,6 +563,7 @@ export const TerminalPane = memo(function TerminalPane({
                   if (!resumePending || !activeTab.ptyId) return
                   setResumePending(false)
                   useTerminalsStore.getState().markSuspended(activeTab.ptyId)
+                  if (unavailableCwdOf(error) !== null) return
                   pushToast({ title: t('ui.terminal.resumeFailed'), body: String(error) })
                 }}
                 onAgentComplete={() =>

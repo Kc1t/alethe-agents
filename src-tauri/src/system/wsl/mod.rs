@@ -9,7 +9,9 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 mod command_builder;
+mod path_dir;
 pub use command_builder::command_builder_for_wsl;
+pub use path_dir::path_is_dir;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WslPath {

@@ -9,6 +9,7 @@ import { peekSession, saveSession } from '../../lib/sessions/sessionResume'
 import * as tauri from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
+import { useUiStore } from '../../stores/uiStore'
 import { HIDDEN_PANE_RELEASE_MS } from './hiddenPaneRelease'
 import { useXtermSession } from './useXtermSession'
 import { emit, hooks, pane, params } from './useXtermSession.testUtils'
@@ -275,5 +276,26 @@ describe('pane visibility', () => {
     pane.visible = true
     view.rerender()
     await waitFor(() => expect(tauri.attachPty).toHaveBeenCalledWith('pty-0'))
+  })
+})
+
+describe('a project folder that is gone', () => {
+  it('reports which folder is missing and never starts the agent', async () => {
+    vi.mocked(tauri.spawnPty).mockRejectedValueOnce('cwd_unavailable:D:/missing-project')
+    useUiStore.setState({ toasts: [] })
+
+    const input = params()
+    renderHook(() => useXtermSession(input))
+
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+
+    expect(input.onLaunchErrorRef.current).toHaveBeenCalled()
+    expect(useTerminalsStore.getState().byPtyId).toEqual({})
+
+    const toast = useUiStore.getState().toasts.at(-1)
+    expect(toast?.title).toBe('Project folder unavailable')
+    expect(toast?.body).toContain('D:/missing-project')
+    expect(toast?.body).toContain('was not started')
+    expect(pane.writelnText.join('')).toContain('D:/missing-project')
   })
 })

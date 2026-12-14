@@ -16,6 +16,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
   (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
 
+### Fixed
+
+- PTY sessions now report an error when a requested project folder is unavailable instead of
+  starting in the user's home directory.
+
 ## [1.7.9] — 2026-12-13
 
 ### Added

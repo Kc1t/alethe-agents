@@ -30,7 +30,7 @@ import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/terminals/spawnQue
 import { isShellAgentType } from '../../lib/types'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { agentExitAction, agentExitNotice } from './agentExit'
-import { noteLaunchFailure } from './launchFailure'
+import { noteLaunchFailure, noteUnavailableCwd, unavailableCwdOf } from './launchFailure'
 import { resetTerminalModes } from './terminalModes'
 import type { XtermAttach } from './xtermSession.attach'
 import { RESUMABLE_AGENTS } from './xtermSession.constants'
@@ -476,7 +476,11 @@ export function createXtermSessionStart(
         setBootPhase('ready')
       }
     } catch (err) {
-      const failureText = noteLaunchFailure(command, err)
+      const missingCwd = unavailableCwdOf(err)
+      const failureText =
+        missingCwd === null
+          ? noteLaunchFailure(command, err)
+          : noteUnavailableCwd(command, missingCwd)
       onLaunchErrorRef.current?.(err)
       if (!state.disposed) terminal.writeln(failureText)
       if (!state.disposed) {

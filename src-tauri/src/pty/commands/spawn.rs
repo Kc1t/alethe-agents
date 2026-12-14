@@ -1,5 +1,5 @@
 use portable_pty::{native_pty_system, PtySize};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
@@ -11,6 +11,7 @@ use super::spawn_steps::{
 };
 use crate::agents::cli_resolver::{command_builder_for_terminal, find_windows_cli_launcher};
 use crate::process::tree;
+use crate::pty::cwd::{resolve_requested_cwd, spawn_in_resolved_cwd};
 use crate::pty::lifecycle::{
     child_has_exited, exit_reason, watcher_should_close, CHILD_EXIT_POLL_MS, TEARDOWN_NORMAL,
 };
@@ -71,6 +72,8 @@ pub async fn spawn_pty(
             return Ok(SpawnPtyResponse::new(id, true));
         };
 
+        let cwd = resolve_requested_cwd(cwd)?;
+
         // `prepare_memory_for_boot`).
         let memory_wait_ms = prepare_memory_for_boot(&app, &id);
 
@@ -101,7 +104,7 @@ pub async fn spawn_pty(
         if run_as_admin.unwrap_or(false) && wsl_target.is_some() {
             return Err("Administrator shell mode is not available inside WSL".to_string());
         }
-        let mut command = if let Some(target) = wsl_target.as_ref() {
+        let command = if let Some(target) = wsl_target.as_ref() {
             crate::system::wsl::command_builder_for_wsl(
                 target,
                 requested_command.as_deref(),
@@ -154,22 +157,7 @@ pub async fn spawn_pty(
             .or_else(|| command.get_env("PATH"))
             .map(|value| env_preview(&value.to_string_lossy(), 240))
             .unwrap_or_else(|| "<none>".to_string());
-        let cwd_warning = if let Some(cwd_value) = cwd.as_deref().filter(|cwd| !cwd.is_empty()) {
-            if PathBuf::from(cwd_value).is_dir() {
-                command.cwd(crate::git::worktrees::git_arg(Path::new(cwd_value)));
-                None
-            } else {
-                Some(format!(
-                    "\r\nWarning: cwd not found, using default directory: {cwd_value}\r\n"
-                ))
-            }
-        } else {
-            None
-        };
-        let child = pair
-            .slave
-            .spawn_command(command)
-            .map_err(|error| error.to_string())?;
+        let child = spawn_in_resolved_cwd(pair.slave.as_ref(), command, cwd.as_deref())?;
         let shell_spawn_ms = spawn_started.elapsed().as_millis();
         let child = Arc::new(Mutex::new(child));
         let child_pid = child.lock().ok().and_then(|child| child.process_id());
@@ -206,7 +194,6 @@ pub async fn spawn_pty(
         let thread_reader_done = Arc::clone(&reader_done);
         let thread_child = Arc::clone(&child);
         let thread_sessions = sessions.clone();
-        let initial_warning = cwd_warning.clone();
         let read_active = Arc::new((std::sync::Mutex::new(true), std::sync::Condvar::new()));
         let thread_read_active = Arc::clone(&read_active);
         let visible = Arc::new(AtomicBool::new(true));
@@ -275,16 +262,6 @@ pub async fn spawn_pty(
                 last_activity_emit = Some(Instant::now());
             }
         };
-
-        if let Some(warning) = initial_warning {
-            output::send(&scrollback_id, warning.as_bytes());
-            let _ = push_scrollback(
-                &scrollback_app,
-                &scrollback_id,
-                &thread_scrollback,
-                warning.as_bytes(),
-            );
-        }
 
         let mut sent_boot_nudge = false;
         let mut last_emit: Option<Instant> = None;

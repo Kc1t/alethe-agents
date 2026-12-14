@@ -14,6 +14,7 @@ const hooks = vi.hoisted(() => new Set<(event: { payload: AgentHookPayload }) =>
 const pane = vi.hoisted(() => ({
   visible: false,
   written: [] as string[],
+  writelnText: [] as string[],
   onData: null as ((chunk: string) => void) | null,
   onExit: null as ((payload: tauri.PtyExitPayload) => void) | null,
   keyHandler: null as ((event: KeyboardEvent) => boolean) | null,
@@ -84,7 +85,10 @@ vi.mock('@xterm/xterm', () => ({
     }
     onData() {}
     dispose() {}
-    writeln() {}
+    writeln(data: string) {
+      this.writes.push(data)
+      pane.writelnText.push(data)
+    }
     // A full reset (RIS) leaves the alternate screen and turns the modes off.
     reset() {
       this.buffer.active.type = 'normal'
@@ -202,6 +206,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   pane.visible = false
   pane.written = []
+  pane.writelnText = []
   pane.onData = null
   pane.onExit = null
   pane.keyHandler = null

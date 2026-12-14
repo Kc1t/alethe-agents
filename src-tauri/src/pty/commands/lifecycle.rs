@@ -6,6 +6,7 @@ use tauri::{AppHandle, State};
 
 use super::spawn::spawn_pty;
 use crate::process::tree;
+use crate::pty::cwd::resolve_requested_cwd;
 use crate::pty::lifecycle::{TEARDOWN_KILLED, TEARDOWN_RESTARTED};
 use crate::pty::teardown::{kill_tree_without_holding_child, killed_by_job, terminate_session};
 use crate::pty::{delete_scrollback, suspend_session, PtySessions, SpawnPtyResponse};
@@ -24,10 +25,13 @@ pub async fn restart_pty(
     env: Option<HashMap<String, String>>,
     command_line: Option<String>,
 ) -> Result<SpawnPtyResponse, String> {
+    let kill_cwd = cwd.clone();
     let kill_sessions: PtySessions = Arc::clone(sessions.inner());
     let kill_app = app.clone();
     let kill_id = id.clone();
     tokio::task::spawn_blocking(move || {
+        // Check the folder first, so a failed restart keeps the current session and its history.
+        resolve_requested_cwd(kill_cwd)?;
         let session = {
             let mut sessions = kill_sessions
                 .lock()
