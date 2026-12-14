@@ -5,13 +5,22 @@ import { type BackupReport, exportBackup, exportProfileBackup, importBackup } fr
 
 const LISTED_FILES = 3
 
+export type ExportOptions = { includeAgentSessions?: boolean }
+
 export async function exportProfileState(
   targetPath: string,
   profileId?: string,
+  options: ExportOptions = {},
 ): Promise<BackupReport> {
+  const includeAgentSessions = options.includeAgentSessions ?? false
   return profileId
-    ? exportProfileBackup(profileId, targetPath, scopedStorageSnapshot(profileId))
-    : exportBackup(targetPath, scopedStorageSnapshot())
+    ? exportProfileBackup(
+        profileId,
+        targetPath,
+        scopedStorageSnapshot(profileId),
+        includeAgentSessions,
+      )
+    : exportBackup(targetPath, scopedStorageSnapshot(), includeAgentSessions)
 }
 
 export async function importProfileState(sourcePath: string): Promise<void> {
@@ -38,6 +47,9 @@ export function backupNotes(report: BackupReport, locale: Locale = getLocale()):
   }
   if (report.imageLinksKept.length > 0) {
     notes.push(translate(locale, 'backup.linksKept', { count: report.imageLinksKept.length }))
+  }
+  if (report.agentSessions > 0) {
+    notes.push(translate(locale, 'backup.agentSessions', { count: report.agentSessions }))
   }
   return notes.join(' ')
 }

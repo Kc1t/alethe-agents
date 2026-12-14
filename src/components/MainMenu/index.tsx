@@ -230,7 +230,9 @@ export function MainMenu() {
               defaultPath: `alethe-backup-${new Date().toISOString().slice(0, 10)}.alethe.zip`,
               filters: [{ name: t('menu.backupFilter'), extensions: ['zip'] }],
             })
-            if (target) announceBackup(await exportProfileState(target))
+            if (!target) return
+            const includeAgentSessions = window.confirm(t('menu.confirmIncludeAgentSessions'))
+            announceBackup(await exportProfileState(target, undefined, { includeAgentSessions }))
           })
         }
       >

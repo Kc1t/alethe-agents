@@ -192,29 +192,37 @@ export type BackupReport = {
   skipped: string[]
   embeddedImages: number
   imageLinksKept: string[]
+  agentSessions: number
 }
 
 export type ImportReport = {
   localStorage: Record<string, string>
   profileName: string | null
+  agentSessionsRestored: number
+  agentSessionsSkipped: string[]
 }
 
 export async function exportBackup(
   targetPath: string,
   localStorage: Record<string, string> = {},
+  includeAgentSessions = false,
 ): Promise<BackupReport> {
-  return invoke<BackupReport>('export_backup', { targetPath, extras: { localStorage } })
+  return invoke<BackupReport>('export_backup', {
+    targetPath,
+    extras: { localStorage, includeAgentSessions },
+  })
 }
 
 export async function exportProfileBackup(
   profileId: string,
   targetPath: string,
   localStorage: Record<string, string> = {},
+  includeAgentSessions = false,
 ): Promise<BackupReport> {
   return invoke<BackupReport>('export_profile_backup', {
     profileId,
     targetPath,
-    extras: { localStorage },
+    extras: { localStorage, includeAgentSessions },
   })
 }
 

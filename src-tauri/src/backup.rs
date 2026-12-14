@@ -12,7 +12,7 @@ use tauri::AppHandle;
 use zip::write::FileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
-use crate::backup_sessions::SessionRoots;
+use crate::backup_sessions::{self, SessionRoots};
 use crate::paths::{activity_stats_file_path, app_data_dir};
 use crate::profiles::profile_data_dir_for_id;
 
@@ -28,6 +28,8 @@ const IMAGE_USER_AGENT: &str = "Mozilla/5.0 (compatible; Alethe backup)";
 pub struct BackupExtras {
     #[serde(default)]
     local_storage: BTreeMap<String, String>,
+    #[serde(default)]
+    include_agent_sessions: bool,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -45,6 +47,7 @@ pub struct ImportReport {
     local_storage: BTreeMap<String, String>,
     profile_name: Option<String>,
     agent_sessions_restored: usize,
+    agent_sessions_skipped: Vec<String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -145,7 +148,11 @@ async fn export_profile_dir(
         profile_name,
         local_storage: extras.local_storage,
         images: download_images(urls).await,
-        sessions: SessionRoots::host(),
+        sessions: if extras.include_agent_sessions {
+            SessionRoots::host()
+        } else {
+            SessionRoots::default()
+        },
     };
     run_blocking("export_backup", move || {
         export_backup_from_dir(dir, target_path, context)
@@ -312,7 +319,13 @@ fn export_backup_from_dir(
         &context.images.by_url,
         &mut report,
     )?;
-    add_agent_sessions_to_zip(&mut zip, &source_root, &context.sessions, opts, &mut report)?;
+    report.agent_sessions = backup_sessions::add_to_zip(
+        &mut zip,
+        &source_root,
+        &context.sessions,
+        opts,
+        &mut report.skipped,
+    )?;
 
     let manifest = BackupManifest {
         format: MANIFEST_FORMAT,
@@ -329,35 +342,6 @@ fn export_backup_from_dir(
 
     zip.finish().map_err(|e| e.to_string())?;
     Ok(report)
-}
-
-fn add_agent_sessions_to_zip<W: Write + io::Seek>(
-    zip: &mut ZipWriter<W>,
-    profile_root: &Path,
-    roots: &SessionRoots,
-    opts: FileOptions,
-    report: &mut BackupReport,
-) -> Result<(), String> {
-    let Some(projects) = fs::read_to_string(profile_root.join("projects.json"))
-        .ok()
-        .and_then(|content| serde_json::from_str::<Value>(&content).ok())
-    else {
-        return Ok(());
-    };
-    let ids = crate::backup_sessions::referenced_session_ids(&projects);
-    for (name, path) in crate::backup_sessions::locate_transcripts(roots, &ids) {
-        let bytes = match fs::read(&path) {
-            Ok(bytes) => bytes,
-            Err(error) => {
-                report.skipped.push(format!("{name} ({error})"));
-                continue;
-            }
-        };
-        zip.start_file(name, opts).map_err(|e| e.to_string())?;
-        zip.write_all(&bytes).map_err(|e| e.to_string())?;
-        report.agent_sessions += 1;
-    }
-    Ok(())
 }
 
 fn is_runtime_backup_path(root: &Path, path: &Path) -> bool {
@@ -548,7 +532,7 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
     }
     let manifest = read_manifest(&mut archive);
     let session_roots = SessionRoots::host();
-    let mut agent_sessions_restored = 0;
+    let mut report = ImportReport::default();
 
     // State that the backup does not carry must not survive the import.
     let scrollback = dir.join("scrollback");
@@ -567,10 +551,12 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
         // Agent transcripts go back to the agents' own homes, never into the profile.
         if crate::backup_sessions::is_session_entry(&entry_name) {
             let size = entry.size();
-            if crate::backup_sessions::restore_entry(&session_roots, &entry_name, size, &mut entry)
-                .map_err(|e| e.to_string())?
-            {
-                agent_sessions_restored += 1;
+            // Skip, never abort: the profile is already half-written at this point.
+            match backup_sessions::restore_entry(&session_roots, &entry_name, size, &mut entry) {
+                Ok(restored) => report.agent_sessions_restored += usize::from(restored),
+                Err(error) => report
+                    .agent_sessions_skipped
+                    .push(format!("{entry_name} ({error})")),
             }
             let _ = read_remaining(&mut entry);
             continue;
@@ -608,10 +594,6 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
         &crate::secure_store::OsSecretStore,
     )?;
 
-    let mut report = ImportReport {
-        agent_sessions_restored,
-        ..ImportReport::default()
-    };
     if let Some(manifest) = manifest {
         report.local_storage = manifest.local_storage;
         if let Some(name) = manifest.profile_name.filter(|name| !name.trim().is_empty()) {

@@ -244,7 +244,11 @@ export const ptBR: Record<MessageKey, string> = {
   'backup.embeddedImages': 'Imagens linkadas salvas dentro do backup: {count}.',
   'backup.linksKept':
     'Imagens linkadas que não puderam ser baixadas e continuam como link: {count}.',
+  'backup.agentSessions':
+    'Conversas de agentes dentro do backup: {count}. Elas podem conter conteúdo de arquivos, saída de comandos e chaves coladas, então compartilhe este arquivo com cuidado.',
   'menu.backupFilter': 'Alethe backup',
+  'menu.confirmIncludeAgentSessions':
+    'Incluir também as conversas do Claude Code e do Codex que suas abas retomam? Elas deixam as abas continuarem os chats em outro computador, mas podem conter conteúdo de arquivos, saída de comandos e chaves ou tokens colados. OK inclui; Cancelar exporta sem elas.',
   'menu.confirmReset':
     'Apagar TODO o estado do app (projetos, scrollback, configs)? Não dá pra desfazer.',
   'menu.confirmFactoryReset':

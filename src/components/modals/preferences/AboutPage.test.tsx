@@ -20,7 +20,12 @@ vi.mock('../../../lib/tauri/filesystem', () => ({
 }))
 
 vi.mock('../../../lib/backup', () => ({
-  exportProfileState: vi.fn(async () => ({ skipped: [], embeddedImages: 0, imageLinksKept: [] })),
+  exportProfileState: vi.fn(async () => ({
+    skipped: [],
+    embeddedImages: 0,
+    imageLinksKept: [],
+    agentSessions: 0,
+  })),
   announceBackup: vi.fn(),
 }))
 

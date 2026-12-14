@@ -2,10 +2,12 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
+use zip::write::FileOptions;
+use zip::ZipWriter;
 
 use crate::claude_sessions::{claude_projects_dir, is_session_file_stem};
 use crate::codex_sessions::{codex_sessions_dir, collect_jsonl_files};
@@ -169,11 +171,48 @@ pub(crate) fn restore_entry<R: Read>(
         fs::create_dir_all(parent)?;
     }
     let tmp = dest.with_extension("jsonl.alethe-import");
-    let mut out = fs::File::create(&tmp)?;
+    let written = write_then_rename(reader, &tmp, &dest);
+    if written.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    written.map(|()| true)
+}
+
+fn write_then_rename<R: Read>(reader: &mut R, tmp: &Path, dest: &Path) -> io::Result<()> {
+    let mut out = fs::File::create(tmp)?;
     io::copy(reader, &mut out)?;
     drop(out);
-    fs::rename(&tmp, &dest)?;
-    Ok(true)
+    fs::rename(tmp, dest)
+}
+
+/// Adds the transcripts the profile's tabs resume from; unreadable ones go to `skipped`.
+pub(crate) fn add_to_zip<W: Write + Seek>(
+    zip: &mut ZipWriter<W>,
+    profile_root: &Path,
+    roots: &SessionRoots,
+    opts: FileOptions,
+    skipped: &mut Vec<String>,
+) -> Result<usize, String> {
+    let Some(projects) = fs::read_to_string(profile_root.join("projects.json"))
+        .ok()
+        .and_then(|content| serde_json::from_str::<Value>(&content).ok())
+    else {
+        return Ok(0);
+    };
+    let mut added = 0;
+    for (name, path) in locate_transcripts(roots, &referenced_session_ids(&projects)) {
+        let bytes = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                skipped.push(format!("{name} ({error})"));
+                continue;
+            }
+        };
+        zip.start_file(name, opts).map_err(|e| e.to_string())?;
+        zip.write_all(&bytes).map_err(|e| e.to_string())?;
+        added += 1;
+    }
+    Ok(added)
 }
 
 #[cfg(test)]
@@ -188,6 +227,14 @@ mod tests {
         ));
         fs::create_dir_all(&root).expect("scratch");
         root
+    }
+
+    struct BrokenArchive;
+
+    impl Read for BrokenArchive {
+        fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::other("corrupt entry"))
+        }
     }
 
     fn roots_under(root: &Path) -> SessionRoots {
@@ -267,6 +314,21 @@ mod tests {
         assert!(!written);
         let kept = fs::read_to_string(dest_dir.join("aaa-1.jsonl")).expect("kept");
         assert_eq!(kept, "longer local copy");
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn a_failed_restore_leaves_no_temp_file_behind() {
+        let root = scratch("restore-fails");
+        let roots = roots_under(&root);
+        let dest = root.join(".claude/projects/C--Projetos-app/aaa-1.jsonl");
+        let name = "agent-sessions/claude/C--Projetos-app/aaa-1.jsonl";
+
+        let result = restore_entry(&roots, name, 5, &mut BrokenArchive);
+
+        assert!(result.is_err());
+        assert!(!dest.with_extension("jsonl.alethe-import").exists());
+        assert!(!dest.exists());
         fs::remove_dir_all(root).expect("cleanup");
     }
 
