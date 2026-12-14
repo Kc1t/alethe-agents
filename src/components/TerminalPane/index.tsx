@@ -1,56 +1,29 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { confirm } from '@tauri-apps/plugin-dialog'
-import {
-  ArrowRightLeft,
-  Clock,
-  GripVertical,
-  Maximize2,
-  Minimize2,
-  Minus,
-  MoreHorizontal,
-  Network,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pin,
-  PinOff,
-  RefreshCw,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { GripVertical, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import { plannerIdsOf, usePlannerJobs } from '../../hooks/usePlannerJobs'
-import { startVisibleInterval } from '../../hooks/usePolling'
 import { restartAgentTab } from '../../lib/agents/agentTabRestart'
 import { useT } from '../../lib/i18n'
 import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
 import { startOrchestrationOn } from '../../lib/orchestrator/orchestrationOnTerminal'
-import {
-  completeAgentHandoff,
-  getClaudeSessionTitle,
-  getCodexSessionTitle,
-  getPtyCwd,
-  openInVscode,
-} from '../../lib/tauri'
-import {
-  type AgentType,
-  isShellAgentType,
-  type SubTab,
-  type Terminal as TerminalEntry,
-  type Theme,
-} from '../../lib/types'
+import { completeAgentHandoff, getPtyCwd, openInVscode } from '../../lib/tauri'
+import { isShellAgentType, type SubTab, type Terminal as TerminalEntry } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
-import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
-import { OrchestrationBadge } from '../OrchestrationBadge'
+import { AgentIcon } from '../icons/AgentIcons'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { SubTabsLane } from '../SubTabsLane'
-import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import { XTermView } from '../XTermView'
+import { DisabledOverlay } from './DisabledOverlay'
+import { ExitedOverlay } from './ExitedOverlay'
 import { notifyOpenInVscodeFailed } from './openInVscodeNotice'
 import styles from './TerminalPane.module.css'
+import { TerminalPaneActions } from './TerminalPaneActions'
+import { buildTerminalPaneMoreItems } from './terminalPaneMenu'
+import { useTerminalSessionTitle } from './useTerminalSessionTitle'
 import { WslBadge } from './WslBadge'
 
 export type TerminalPaneProps = {
@@ -133,7 +106,6 @@ export const TerminalPane = memo(function TerminalPane({
   const setLaneVisible = useProjectsStore((s) => s.setLaneVisible)
   const setTerminalTopbarPinned = useProjectsStore((s) => s.setTerminalTopbarPinned)
   const setTerminalDisabled = useProjectsStore((s) => s.setTerminalDisabled)
-  const minimizePane = useProjectsStore((s) => s.minimizePane)
   const markTerminalUsed = useProjectsStore((s) => s.markTerminalUsed)
   const setSubTabPtyId = useProjectsStore((s) => s.setSubTabPtyId)
   const setSubTabSessionId = useProjectsStore((s) => s.setSubTabSessionId)
@@ -329,35 +301,7 @@ export const TerminalPane = memo(function TerminalPane({
     activeTab?.type === 'claude' || activeTab?.type === 'codex' ? activeTab.type : null
   const sessionTitleId = sessionTitleAgentType ? activeTab?.sessionId : undefined
 
-  const [sessionTitle, setSessionTitle] = useState<string | null>(null)
-  useEffect(() => {
-    setSessionTitle(null)
-    if (!sessionTitleAgentType || !sessionTitleId) return
-    if (sessionTitleAgentType === 'claude' && !cwd) return
-    const agentType = sessionTitleAgentType
-    const sessionId = sessionTitleId
-    let cancelled = false
-    const fetchTitle = () => {
-      const request =
-        agentType === 'claude'
-          ? getClaudeSessionTitle(cwd, sessionId)
-          : getCodexSessionTitle(sessionId)
-      request
-        .then((title) => {
-          if (cancelled || !title) return
-          setSessionTitle(title)
-          // Promise callbacks run after the interval below is assigned.
-          stopPolling()
-        })
-        .catch(() => {})
-    }
-    fetchTitle()
-    const stopPolling = startVisibleInterval(fetchTitle, 6000)
-    return () => {
-      cancelled = true
-      stopPolling()
-    }
-  }, [sessionTitleAgentType, sessionTitleId, cwd])
+  const sessionTitle = useTerminalSessionTitle(sessionTitleAgentType, sessionTitleId, cwd)
 
   const hasCustomTabName = Boolean(activeTab && activeTab.name !== activeTab.type)
   const displayName = activeTab
@@ -378,75 +322,27 @@ export const TerminalPane = memo(function TerminalPane({
       agent: activeTab?.type,
       sourceSessionId: activeTab?.sessionId,
     })
-  const moreItems = (): MenuItem[] => {
-    const items: MenuItem[] = []
-    if (activeTab && !isShellAgentType(activeTab.type))
-      items.push({
-        kind: 'item',
-        label: t('ui.terminal.recentChats'),
-        icon: <Clock size={13} />,
-        onClick: () =>
-          openModal('recentChats', {
-            projectId,
-            terminalId: terminal.id,
-            agent: activeTab.type,
-          }),
-      })
-    items.push(...sessionChatMenuItems(t, projectId, terminal, 13))
-    if (canHandoff && !handoffSuggested)
-      items.push({
-        kind: 'item',
-        label: t('ui.terminal.handoff'),
-        icon: <ArrowRightLeft size={13} />,
-        onClick: openHandoff,
-      })
-    if (
-      activeTab?.type === 'claude' &&
-      activeTab.ptyId &&
-      !orchestrated &&
-      !terminal.gsdSyncViewer &&
-      !activeTab.handoff &&
-      !terminal.disabled &&
-      !orchestrationPending
-    )
-      items.push({
-        kind: 'item',
-        label: t('ui.terminal.openOrchestration'),
-        icon: <Network size={13} />,
-        onClick: () => void onOpenOrchestration(),
-      })
-    if (activeTab)
-      items.push({
-        kind: 'item',
-        label: t('ui.terminal.openInVscode'),
-        icon: <VSCodeIcon size={13} />,
-        onClick: () => void openVscode(),
-      })
-    if (activeTab?.ptyId && !terminal.disabled)
-      items.push({
-        kind: 'item',
-        label: ptyParked ? t('ui.terminal.resume') : t('ui.terminal.restart'),
-        icon: <RefreshCw size={13} />,
-        onClick: () => void onRestart(),
-      })
-    items.push(
-      { kind: 'separator' },
-      {
-        kind: 'item',
-        label: topbarPinned ? t('ui.terminal.unpinTopbar') : t('ui.terminal.pinTopbar'),
-        icon: topbarPinned ? <PinOff size={13} /> : <Pin size={13} />,
-        onClick: onToggleTopbarPinned,
-      },
-    )
-    if (terminal.tabs.length <= 1)
-      items.push({
-        kind: 'item',
-        label: effectiveLaneVisible ? t('ui.terminal.hideTabsLane') : t('ui.terminal.showTabsLane'),
-        icon: effectiveLaneVisible ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />,
-        onClick: onToggleLane,
-      })
-    return items
-  }
+  const moreItems = (): MenuItem[] =>
+    buildTerminalPaneMoreItems({
+      t,
+      projectId,
+      terminal,
+      activeTab,
+      openModal,
+      canHandoff,
+      handoffSuggested,
+      openHandoff,
+      orchestrated,
+      orchestrationPending,
+      onOpenOrchestration,
+      openVscode,
+      ptyParked,
+      onRestart,
+      topbarPinned,
+      onToggleTopbarPinned,
+      effectiveLaneVisible,
+      onToggleLane,
+    })
   const [renameDraft, setRenameDraft] = useState('')
   const renameInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -568,85 +464,23 @@ export const TerminalPane = memo(function TerminalPane({
         ) : null}
 
         {!preview ? (
-          <div className={styles.headRight}>
-            <div className={styles.actions}>
-              {canDragPane && isShell && !topbarPinned && !effectiveLaneVisible ? (
-                <button
-                  type="button"
-                  className={`${styles.action} ${styles.gripBtn}`}
-                  {...draggable.attributes}
-                  {...draggable.listeners}
-                  title={t('ui.terminal.dragToReorder')}
-                  aria-label={t('ui.terminal.dragToReorder')}
-                >
-                  <GripVertical size={12} />
-                </button>
-              ) : null}
-              <OrchestrationBadge
-                activity={plannerActivity}
-                plannerIds={plannerIds}
-                terminalId={terminal.id}
-              />
-              {handoffSuggested ? (
-                <button
-                  type="button"
-                  className={`${styles.action} ${styles.handoffSuggested}`}
-                  onClick={openHandoff}
-                  title={t('ui.terminal.handoffSuggested')}
-                  aria-label={t('ui.terminal.handoff')}
-                >
-                  <ArrowRightLeft size={12} />
-                </button>
-              ) : null}
-              <ExpandFocusButton terminalId={terminal.id} className={styles.action} />
-              <button
-                type="button"
-                className={styles.action}
-                onClick={() => setFocusedTerminal(isFocusMode ? null : terminal.id)}
-                title={
-                  isFocusMode
-                    ? t('ui.terminal.exitFocusModeEsc')
-                    : t('ui.terminal.focusModeFullscreen')
-                }
-                aria-label={
-                  isFocusMode ? t('ui.terminal.exitFocusMode') : t('ui.terminal.focusMode')
-                }
-              >
-                {isFocusMode ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-              </button>
-              <button
-                type="button"
-                className={`${styles.action} ${moreMenu ? styles.actionActive : ''}`}
-                onClick={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  setMoreMenu({ x: rect.right - 200, y: rect.bottom + 4 })
-                }}
-                title={t('ui.sidebar.moreActions')}
-                aria-label={t('ui.sidebar.moreActions')}
-                aria-expanded={moreMenu !== null}
-              >
-                <MoreHorizontal size={12} />
-              </button>
-              <button
-                type="button"
-                className={styles.action}
-                onClick={() => minimizePane(projectId, terminal.id)}
-                title={t('ui.terminal.minimize')}
-                aria-label={t('ui.terminal.minimize')}
-              >
-                <Minus size={12} />
-              </button>
-              <button
-                type="button"
-                className={`${styles.action} ${styles.danger}`}
-                onClick={onDelete}
-                title={t('ui.sidebar.deleteTerminal')}
-                aria-label={t('ui.sidebar.deleteTerminal')}
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
-          </div>
+          <TerminalPaneActions
+            projectId={projectId}
+            terminal={terminal}
+            canDragPane={canDragPane}
+            isShell={isShell}
+            topbarPinned={topbarPinned}
+            effectiveLaneVisible={effectiveLaneVisible}
+            draggable={draggable}
+            plannerActivity={plannerActivity}
+            plannerIds={plannerIds}
+            handoffSuggested={handoffSuggested}
+            openHandoff={openHandoff}
+            isFocusMode={isFocusMode}
+            moreMenu={moreMenu}
+            setMoreMenu={setMoreMenu}
+            onDelete={onDelete}
+          />
         ) : null}
       </header>
       {moreMenu ? (
@@ -735,25 +569,11 @@ export const TerminalPane = memo(function TerminalPane({
                 }
               />
               {ptyExited ? (
-                <div className={styles.exitedOverlay}>
-                  <RefreshCw size={24} style={{ opacity: 0.5 }} />
-                  {!ptyParked ? (
-                    <span className={styles.exitedLabel}>{t('ui.terminal.processEnded')}</span>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={styles.restartBtn}
-                    onClick={() => void onRestart()}
-                    disabled={resumePending}
-                    aria-busy={resumePending}
-                  >
-                    {resumePending
-                      ? t('ui.terminal.resuming')
-                      : ptyParked
-                        ? t('ui.terminal.resume')
-                        : t('ui.terminal.restart')}
-                  </button>
-                </div>
+                <ExitedOverlay
+                  ptyParked={ptyParked}
+                  resumePending={resumePending}
+                  onRestart={onRestart}
+                />
               ) : null}
             </>
           ) : (
@@ -767,31 +587,3 @@ export const TerminalPane = memo(function TerminalPane({
     </div>
   )
 })
-
-function DisabledOverlay({
-  terminalName,
-  cwd,
-  agentType,
-  terminalTheme,
-  onReactivate,
-}: {
-  terminalName: string
-  cwd: string
-  agentType: AgentType
-  terminalTheme: Theme
-  onReactivate: () => void
-}) {
-  const t = useT()
-  return (
-    <div className={styles.disabledOverlay}>
-      <div className={styles.disabledIcon}>
-        <AgentIcon type={agentType} size={56} theme={terminalTheme} />
-      </div>
-      <div className={styles.disabledName}>{terminalName}</div>
-      {cwd ? <div className={styles.disabledCwd}>{cwd}</div> : null}
-      <button type="button" className={styles.reactivateBtn} onClick={onReactivate}>
-        {t('ui.sidebar.reactivate')}
-      </button>
-    </div>
-  )
-}
