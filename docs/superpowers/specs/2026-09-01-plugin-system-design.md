@@ -17,7 +17,7 @@ across sixteen call sites (`RightSidebar/index.tsx:75-195`, `App.tsx`, `TitleBar
 `MainMenu`, `ProjectContainer`, and more). Every new feature adds another conditional
 and another thing only its author wanted.
 
-`src-tauri/src/plugins.rs` (RFC-012) reserves the name but implements only manifest
+`src-tauri/src/plugins/mod.rs` (RFC-012) reserves the name but implements only manifest
 CRUD in the profile directory: three kinds, no loading, no UI, no distribution.
 
 ## 2. Goals

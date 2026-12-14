@@ -16,11 +16,11 @@ use sherpa_onnx::OfflineRecognizer;
 use tauri::{AppHandle, Emitter, State};
 use tokio::sync::Mutex as AsyncMutex;
 
-use crate::paths::app_data_dir;
 use crate::speech_capture::{self, CaptureSession, CapturedAudio, SpeechInputDevice};
 use crate::speech_download::{self, ActiveDownload, DownloadFlags, WriteOutcome};
 use crate::speech_layout::SttLayout;
 use crate::speech_vad::{VadMonitor, VadStatus};
+use crate::system::paths::app_data_dir;
 use crate::voice_providers::http::{CloudError, CloudErrorKind};
 use crate::voice_providers::CloudProvider;
 
@@ -1740,7 +1740,7 @@ pub async fn speech_stop_and_transcribe(
         }
         Ok(None) => CloudError::of(CloudErrorKind::Auth),
     };
-    let _ = crate::diagnostics::append_spawn_log(
+    let _ = crate::system::diagnostics::append_spawn_log(
         &app,
         &format!("voice stt: {} failed: {error}", cloud.id()),
     );

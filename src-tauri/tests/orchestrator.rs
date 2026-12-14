@@ -6,7 +6,7 @@
 //! Worker tests spawn real Codex processes and are ignored by default:
 //! `cargo test --test orchestrator -- --ignored --test-threads=1`
 
-#[path = "../src/orchestrator_core.rs"]
+#[path = "../src/orchestrator_core/mod.rs"]
 mod orchestrator_core;
 
 use std::path::PathBuf;

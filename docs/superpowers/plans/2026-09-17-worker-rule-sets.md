@@ -29,13 +29,13 @@
 **Created**
 
 - `src-tauri/assets/rules/general.md`, `backend.md`, `frontend.md` — the shipped rule texts, read with `include_str!`.
-- `src-tauri/src/orchestrator_rules.rs` — the rule-set type, the shipped defaults, name folding, and block composition. Tauri-free, declared by `orchestrator_core`.
+- `src-tauri/src/orchestrator_core/rules.rs` — the rule-set type, the shipped defaults, name folding, and block composition. Tauri-free, declared by `orchestrator_core`.
 - `src/lib/workerRules.ts` (+ `.test.ts`) — the TypeScript mirror: `resolveRuleSets`, name folding, the editor's helpers.
 
 **Modified**
 
-- `src-tauri/src/orchestrator_core.rs` — module declaration, `Core::set_rule_sets` / `rule_sets`, the `alethe_delegate` arm, `Job.rules_name`, `snapshot`/`record`, `planner_instructions`, the `alethe_rules` tool, the first-turn prefix.
-- `src-tauri/src/orchestrator.rs`, `src-tauri/src/lib.rs` — `orchestrator_set_rule_sets` and `orchestrator_default_rule_sets` commands.
+- `src-tauri/src/orchestrator_core/mod.rs` — module declaration, `Core::set_rule_sets` / `rule_sets`, the `alethe_delegate` arm, `Job.rules_name`, `snapshot`/`record`, `planner_instructions`, the `alethe_rules` tool, the first-turn prefix.
+- `src-tauri/src/orchestrator/mod.rs`, `src-tauri/src/lib.rs` — `orchestrator_set_rule_sets` and `orchestrator_default_rule_sets` commands.
 - `src-tauri/tests/orchestrator.rs` — delegation, rejection, briefing and prefix tests.
 - `src/lib/types.ts` — `RuleSet`, `Preferences.workerRuleSets`, the default.
 - `src/lib/tauri/orchestrator.ts` — wrappers plus `OrchestratorJob.rules`.
@@ -49,9 +49,9 @@
 ### Task 1: Rule sets in the core
 
 **Files:**
-- Create: `src-tauri/src/orchestrator_rules.rs`
+- Create: `src-tauri/src/orchestrator_core/rules.rs`
 - Create: `src-tauri/assets/rules/general.md`, `src-tauri/assets/rules/backend.md`, `src-tauri/assets/rules/frontend.md`
-- Modify: `src-tauri/src/orchestrator_core.rs` (module declaration and re-export, near `mod shells` / `pub use shells::{...}`)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (module declaration and re-export, near `mod shells` / `pub use shells::{...}`)
 
 **Interfaces:**
 - Consumes: nothing.
@@ -63,7 +63,7 @@ Create the three files with the exact text from the spec's §7 ("What ours say")
 
 - [ ] **Step 2: Write the failing tests**
 
-Create `src-tauri/src/orchestrator_rules.rs` with only this test module at the bottom (the rest of the file comes in step 4):
+Create `src-tauri/src/orchestrator_core/rules.rs` with only this test module at the bottom (the rest of the file comes in step 4):
 
 ```rust
 #[cfg(test)]
@@ -130,7 +130,7 @@ Expected: FAIL — the module is not declared and the items do not exist.
 
 - [ ] **Step 4: Write the module**
 
-At the top of `src-tauri/src/orchestrator_rules.rs`:
+At the top of `src-tauri/src/orchestrator_core/rules.rs`:
 
 ```rust
 //! The engineering rules Alethe hands to the workers it delegates to.
@@ -220,7 +220,7 @@ pub fn rules_block(sets: &[RuleSet], named: Option<&str>) -> Result<String, Stri
 }
 ```
 
-In `src-tauri/src/orchestrator_core.rs`, beside the existing `mod shells;` / `pub use shells::{...}` lines, add:
+In `src-tauri/src/orchestrator_core/mod.rs`, beside the existing `mod shells;` / `pub use shells::{...}` lines, add:
 
 ```rust
 #[path = "orchestrator_rules.rs"]
@@ -238,7 +238,7 @@ Expected: PASS, 6 tests.
 - [ ] **Step 6: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator_rules.rs src-tauri/assets/rules src-tauri/src/orchestrator_core.rs
+git add src-tauri/src/orchestrator_core/rules.rs src-tauri/assets/rules src-tauri/src/orchestrator_core/mod.rs
 ```
 
 ---
@@ -246,7 +246,7 @@ git add src-tauri/src/orchestrator_rules.rs src-tauri/assets/rules src-tauri/src
 ### Task 2: The core holds the person's sets
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs`
+- Modify: `src-tauri/src/orchestrator_core/mod.rs`
 
 **Interfaces:**
 - Consumes: `RuleSet`, `default_rule_sets` (Task 1).
@@ -324,7 +324,7 @@ Expected: PASS.
 - [ ] **Step 5: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs
 ```
 
 ---
@@ -332,7 +332,7 @@ git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
 ### Task 3: Delegating with a rule set
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs` (the `"alethe_delegate"` arm around line 2205, the `Job` struct around line 180, `Job::snapshot` around line 223 and `Job::record` just below it, and the `alethe_delegate` entry in `tools()`)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (the `"alethe_delegate"` arm around line 2205, the `Job` struct around line 180, `Job::snapshot` around line 223 and `Job::record` just below it, and the `alethe_delegate` entry in `tools()`)
 - Modify: `src-tauri/tests/orchestrator.rs`
 
 **Interfaces:**
@@ -469,7 +469,7 @@ Expected: `test result: ok`.
 - [ ] **Step 7: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs
 ```
 
 ---
@@ -477,7 +477,7 @@ git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
 ### Task 4: The rules reach the worker
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs` (the first-turn composition around line 1014, inside the function that starts a worker)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (the first-turn composition around line 1014, inside the function that starts a worker)
 - Modify: `src-tauri/tests/orchestrator.rs`
 
 **Interfaces:**
@@ -557,7 +557,7 @@ Run: `cargo test --manifest-path src-tauri/Cargo.toml --test orchestrator` → `
 - [ ] **Step 5: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs
 ```
 
 ---
@@ -565,7 +565,7 @@ git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
 ### Task 5: The planner learns the sets and can read one
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs` (`planner_instructions`, `tools()`, `dispatch_tool`)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (`planner_instructions`, `tools()`, `dispatch_tool`)
 - Modify: `src-tauri/tests/orchestrator.rs`
 
 **Interfaces:**
@@ -685,7 +685,7 @@ Run: `cargo test --manifest-path src-tauri/Cargo.toml --test orchestrator` → `
 - [ ] **Step 6: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs
 ```
 
 ---
@@ -693,7 +693,7 @@ git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
 ### Task 6: Commands that carry the sets across
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator.rs`, `src-tauri/src/lib.rs`
+- Modify: `src-tauri/src/orchestrator/mod.rs`, `src-tauri/src/lib.rs`
 - Modify: `src/lib/tauri/orchestrator.ts`
 
 **Interfaces:**
@@ -702,7 +702,7 @@ git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
 
 - [ ] **Step 1: Add the commands**
 
-In `src-tauri/src/orchestrator.rs`, mirroring the shape of `orchestrator_set_agent_fitness`:
+In `src-tauri/src/orchestrator/mod.rs`, mirroring the shape of `orchestrator_set_agent_fitness`:
 
 ```rust
 #[derive(serde::Deserialize)]
@@ -770,7 +770,7 @@ Run: `npx tsc --noEmit` → exit 0 (`RuleSet` lands in Task 7; if you run this b
 - [ ] **Step 4: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator.rs src-tauri/src/lib.rs src/lib/tauri/orchestrator.ts
+git add src-tauri/src/orchestrator/mod.rs src-tauri/src/lib.rs src/lib/tauri/orchestrator.ts
 ```
 
 ---

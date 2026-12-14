@@ -22,7 +22,7 @@ const REPOSITORY = 'https://github.com/Kc1t/alethe-orchestrate-skill'
 const SKILLS_DIR = path.join(ROOT, 'src-tauri', 'assets', 'skills')
 const VENDORED = path.join(SKILLS_DIR, SKILL)
 const SOURCES = path.join(SKILLS_DIR, 'sources.json')
-const SKILLS_RS = path.join(ROOT, 'src-tauri', 'src', 'skills.rs')
+const SKILLS_RS = path.join(ROOT, 'src-tauri', 'src', 'plugins', 'skills.rs')
 const FILES_BEGIN = '// skill:sync files begin'
 const FILES_END = '// skill:sync files end'
 const IGNORED = /(^|\/)(__pycache__|\.DS_Store)(\/|$)|\.pyc$/
@@ -89,11 +89,11 @@ function fileEntry(file) {
 function updatedRust(rust, version, files) {
   const versionPattern = new RegExp(`(name: "${SKILL}",[\\s\\S]*?version: )\\d+`)
   if (!versionPattern.test(rust))
-    fail(`Could not find the ${SKILL} version in src-tauri/src/skills.rs`)
+    fail(`Could not find the ${SKILL} version in src-tauri/src/plugins/skills.rs`)
   const begin = rust.indexOf(FILES_BEGIN)
   const end = rust.indexOf(FILES_END)
   if (begin === -1 || end === -1 || end < begin)
-    fail(`src-tauri/src/skills.rs has no "${FILES_BEGIN}" block`)
+    fail(`src-tauri/src/plugins/skills.rs has no "${FILES_BEGIN}" block`)
   const lineStart = rust.lastIndexOf('\n', end) + 1
   const ordered = ['SKILL.md', ...files.filter((file) => file !== 'SKILL.md')]
   const block = `${FILES_BEGIN}\n${ordered.map(fileEntry).join('\n')}\n`

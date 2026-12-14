@@ -130,7 +130,7 @@ fn find_tailscale_cli() -> Option<std::path::PathBuf> {
 /// closed rather than fall back to a broader bind.
 pub(crate) fn tailscale_ip() -> Option<String> {
     let exe = find_tailscale_cli()?;
-    let mut command = crate::child_env::command(exe);
+    let mut command = crate::process::child_env::command(exe);
     command.args(["ip", "-4"]);
     #[cfg(windows)]
     {

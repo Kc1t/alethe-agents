@@ -16,12 +16,12 @@ use tauri::AppHandle;
 
 use self::error::ServerErrorKind;
 use self::store::VoiceServer;
-use crate::secure_store::SecretKind;
+use crate::system::secure_store::SecretKind;
 
 /// The active profile id and its data folder, where `voice-servers.json` lives.
 pub fn active_dir(app: &AppHandle) -> Result<(String, PathBuf), String> {
-    let profile = crate::profiles::ensure_profiles_index(app)?.active_profile_id;
-    let dir = crate::profiles::profile_data_dir_for_id(app, &profile)?;
+    let profile = crate::projects::profiles::ensure_profiles_index(app)?.active_profile_id;
+    let dir = crate::projects::profiles::profile_data_dir_for_id(app, &profile)?;
     Ok((profile, dir))
 }
 
@@ -112,7 +112,7 @@ mod tests {
             deleted,
             servers
                 .iter()
-                .map(|s| crate::secure_store::SecretKind::VoiceServerKey(s.id))
+                .map(|s| crate::system::secure_store::SecretKind::VoiceServerKey(s.id))
                 .collect::<Vec<_>>()
         );
     }

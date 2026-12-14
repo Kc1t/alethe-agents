@@ -8,7 +8,7 @@ use super::error::ServerErrorKind;
 use super::id::ServerId;
 use super::store::{self, ServerInput, VoiceServer};
 use super::{active_dir, client, netpolicy, server_key};
-use crate::secure_store::SecretKind;
+use crate::system::secure_store::SecretKind;
 use crate::voice_providers::keys;
 
 static STORE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
