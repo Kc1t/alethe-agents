@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { focusEmphasisApplies } from '../lib/focusEmphasis'
+import { focusEmphasisApplies } from '../lib/layout/focusEmphasis'
 import type { Project, WorkspaceContainer } from '../lib/types'
 import { type ProjectsState, useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'

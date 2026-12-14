@@ -1,7 +1,11 @@
 import { Archive, Eye, EyeOff, Grid2X2 } from 'lucide-react'
 
 import { useT } from '../../../lib/i18n'
-import { archivedProjectGrids, gridTerminals, openProjectGrids } from '../../../lib/projectGrids'
+import {
+  archivedProjectGrids,
+  gridTerminals,
+  openProjectGrids,
+} from '../../../lib/layout/projectGrids'
 import type { Project, ProjectGrid } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'

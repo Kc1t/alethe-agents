@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import type { GridCell, GridLayout } from './types'
+import type { GridCell, GridLayout } from '../types'
 
 export function autoGridLayout(childIds: string[], cols = 2): GridLayout {
   const rows = Math.max(1, Math.ceil(childIds.length / cols))

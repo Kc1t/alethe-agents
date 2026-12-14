@@ -1,7 +1,7 @@
 import type { DragEndEvent } from '@dnd-kit/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { SidebarDropEdge } from '../../lib/sidebarDrag'
+import type { SidebarDropEdge } from '../../lib/sidebar/sidebarDrag'
 import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { handleSidebarDrop, isNestedSidebarDrag } from './sidebarDnd'

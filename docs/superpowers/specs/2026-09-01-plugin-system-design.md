@@ -107,7 +107,7 @@ runtime assertion still to prove is marked in §16.
 3. **Child-webview machinery already exists**, driven from the frontend rather than
    Rust: `WebPane/PrivateBrowserSurface.tsx:153` constructs
    `new Webview(getCurrentWindow(), label, {...})`, positions it through `applyRect`
-   fed by `visibleRectOf` (`lib/surfaceGeometry.ts`), and **evicts it on hide** via
+   fed by `visibleRectOf` (`lib/browser/surfaceGeometry.ts`), and **evicts it on hide** via
    `evictionTimer`. Covered by `PrivateBrowserSurface.test.tsx`,
    `nativeSurfaces.test.ts`, `surfaceGeometry.test.ts`.
 

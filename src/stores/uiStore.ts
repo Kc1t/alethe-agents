@@ -3,12 +3,12 @@ import { create } from 'zustand'
 /** The Todo plugin's view. The sidebar falls back when it is not installed. */
 const TODOS_VIEW_ID = 'todos'
 
+import { basename } from '../lib/paths'
 import {
   addMarkdownSidebarHistoryEntry,
   readMarkdownSidebarHistory,
   writeMarkdownSidebarHistory,
-} from '../lib/markdownSidebarHistory'
-import { basename } from '../lib/paths'
+} from '../lib/sidebar/markdownSidebarHistory'
 import type {
   AntigravityUsage,
   ClaudeUsage,

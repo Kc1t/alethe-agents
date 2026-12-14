@@ -5,7 +5,7 @@ import {
   type Preferences,
   type Project,
   type WorkspaceViewSnapshot,
-} from './types'
+} from '../types'
 import {
   captureWorkspaceSnapshot,
   cloneWorkspaceSnapshot,

@@ -21,10 +21,14 @@ import {
 } from '../../../lib/agents/agentProviders'
 import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import {
+  DEFAULT_GRID_ID,
+  hasCustomProjectGrids,
+  openProjectGrids,
+} from '../../../lib/layout/projectGrids'
 import { enableOrchestratorFeature } from '../../../lib/orchestrator/orchestratorUsageAccess'
 import { basename, pathSegments } from '../../../lib/paths'
 import { isWindows } from '../../../lib/platform'
-import { DEFAULT_GRID_ID, hasCustomProjectGrids, openProjectGrids } from '../../../lib/projectGrids'
 import { router9RoutingReady } from '../../../lib/router9'
 import { visibleGridId } from '../../../lib/sessions/quickSessions'
 import type { AgentType } from '../../../lib/types'

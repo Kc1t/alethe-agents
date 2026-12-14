@@ -47,7 +47,8 @@ import { rememberBootAppearance } from './lib/bootAppearance'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
 import { intlLocale, translate, useT } from './lib/i18n'
 import { applyLegacyPluginMigrations } from './lib/plugins'
-import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebarPanelState'
+import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebar/sidebarPanelState'
+import { useSidebarViews } from './lib/sidebar/viewPlacement'
 import { setWslIntegrationEnabled } from './lib/tauri'
 import {
   getLastCrashReport,
@@ -59,7 +60,6 @@ import { loadThemeIconBytes } from './lib/themeIcons'
 import { useAppliedTheme } from './lib/themes'
 import { checkForUpdate } from './lib/updater'
 import { startActivityTracker } from './lib/usage/activityTracker'
-import { useSidebarViews } from './lib/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 

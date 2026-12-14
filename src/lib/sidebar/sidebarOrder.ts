@@ -1,4 +1,4 @@
-import type { Group, Project } from './types'
+import type { Group, Project } from '../types'
 
 export type SidebarRootItem = { kind: 'group' | 'project'; id: string }
 

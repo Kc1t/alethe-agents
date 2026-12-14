@@ -1,4 +1,4 @@
-import { normalizeBrowserUrl } from '../../../lib/browserUrl'
+import { normalizeBrowserUrl } from '../../../lib/browser/browserUrl'
 import type { McpCatalogEntry } from '../../../lib/tauri'
 
 export type RegistryReview = {

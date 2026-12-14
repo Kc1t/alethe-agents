@@ -7,8 +7,11 @@ import {
   useGroupRef,
 } from 'react-resizable-panels'
 
-import { emphasizedPanelLayout } from '../../lib/focusEmphasis'
-import { panelLayoutStorageId, workspacePanelScreenId } from '../../lib/panelLayoutPersistence'
+import { emphasizedPanelLayout } from '../../lib/layout/focusEmphasis'
+import {
+  panelLayoutStorageId,
+  workspacePanelScreenId,
+} from '../../lib/layout/panelLayoutPersistence'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './PersistentPanelGroup.module.css'
 import { useWorkspaceSurface } from './workspaceSurface'

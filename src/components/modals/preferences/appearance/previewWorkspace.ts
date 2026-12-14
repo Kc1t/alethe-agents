@@ -1,4 +1,4 @@
-import { sidebarRootItems, visibleRootGroupIds } from '../../../../lib/sidebarOrder'
+import { sidebarRootItems, visibleRootGroupIds } from '../../../../lib/sidebar/sidebarOrder'
 import { sidebarTerminalDisplayName } from '../../../../lib/terminals/terminalFactory'
 import type { AgentType, Group, Project, Terminal } from '../../../../lib/types'
 

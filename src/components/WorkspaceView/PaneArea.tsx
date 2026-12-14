@@ -4,15 +4,15 @@ import { type RefObject, Suspense, useLayoutEffect, useRef, useState } from 'rea
 import { Panel, Separator } from 'react-resizable-panels'
 
 import { useEmphasisMotion, useEmphasizedPaneId } from '../../hooks/useFocusEmphasis'
-import { emphasizedTracks } from '../../lib/focusEmphasis'
+import { useT } from '../../lib/i18n'
+import { emphasizedTracks } from '../../lib/layout/focusEmphasis'
 import {
   autoGridLayout,
   cellStyle,
   freeCells,
   gridContainerStyle,
   reconcileGridLayout,
-} from '../../lib/gridLayout'
-import { useT } from '../../lib/i18n'
+} from '../../lib/layout/gridLayout'
 import {
   type FrameSize,
   paneCellId,

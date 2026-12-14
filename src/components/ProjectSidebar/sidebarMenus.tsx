@@ -22,9 +22,9 @@ import {
 
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
 import { pickFile, saveFile } from '../../lib/dialog'
-import { groupMoveTargets } from '../../lib/groupMoveTargets'
 import { useT } from '../../lib/i18n'
 import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
+import { groupMoveTargets } from '../../lib/sidebar/groupMoveTargets'
 import {
   getPtyCwd,
   openInFileExplorer,

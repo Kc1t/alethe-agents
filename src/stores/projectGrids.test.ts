@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { autoGridLayout } from '../lib/gridLayout'
+import { autoGridLayout } from '../lib/layout/gridLayout'
 import {
   DEFAULT_GRID_ID,
   gridTerminals,
   namedProjectGrids,
   terminalsHiddenInSidebar,
-} from '../lib/projectGrids'
+} from '../lib/layout/projectGrids'
 import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useProjectsStore } from './projectsStore'

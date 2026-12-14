@@ -2,7 +2,6 @@
 import { nanoid } from 'nanoid'
 
 import { LOCALES, translate } from '../lib/i18n'
-import { isOrchestratorShellPty } from '../lib/orchestrator/orchestratorShells'
 import {
   activeProjectGrid,
   DEFAULT_GRID_ID,
@@ -14,7 +13,8 @@ import {
   relatedGridPaneIds,
   reorderProjectGrids,
   selectProjectGrid,
-} from '../lib/projectGrids'
+} from '../lib/layout/projectGrids'
+import { isOrchestratorShellPty } from '../lib/orchestrator/orchestratorShells'
 import {
   newContainer,
   rememberProjectTab,
@@ -54,7 +54,7 @@ import {
   MAX_WORKSPACE_TABS,
   replaceCurrentHistorySnapshot,
   sanitizeWorkspaceSnapshot,
-} from '../lib/workspaceNavigation'
+} from '../lib/workspace/workspaceNavigation'
 import type { ProjectsState } from './projectsStore'
 import { collectGroupProjectIds } from './projectsStore.migrations'
 import type { SliceCtx } from './projectsStore.slices'

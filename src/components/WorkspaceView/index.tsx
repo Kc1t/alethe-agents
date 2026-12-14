@@ -13,14 +13,14 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { pickDirectory } from '../../lib/dialog'
 import { hasFileDragPayload, readFileDragPayload } from '../../lib/fileDrag'
+import { useT } from '../../lib/i18n'
 import {
   cellStyle,
   freeCells,
   gridContainerStyle,
   moveCellTo,
   reconcileGridLayout,
-} from '../../lib/gridLayout'
-import { useT } from '../../lib/i18n'
+} from '../../lib/layout/gridLayout'
 import type {
   AgentType,
   GridLayout,
@@ -29,7 +29,7 @@ import type {
   Terminal,
   WorkspaceContainer,
 } from '../../lib/types'
-import { MAX_WORKSPACE_TABS } from '../../lib/workspaceNavigation'
+import { MAX_WORKSPACE_TABS } from '../../lib/workspace/workspaceNavigation'
 import { selectActiveProject, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'

@@ -1,4 +1,4 @@
-import { DEFAULT_GRID_ID, gridTerminals, projectGrids } from './projectGrids'
+import { DEFAULT_GRID_ID, gridTerminals, projectGrids } from '../layout/projectGrids'
 import type {
   GridLayout,
   Preferences,
@@ -7,7 +7,7 @@ import type {
   WorkspaceHistoryEntry,
   WorkspaceTab,
   WorkspaceViewSnapshot,
-} from './types'
+} from '../types'
 
 export const MAX_WORKSPACE_TABS = 10
 export const MAX_WORKSPACE_HISTORY = 50

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Group, Project } from '../types'
 import {
   inSidebarOrder,
   placeSidebarRootItem,
@@ -7,7 +8,6 @@ import {
   sidebarRootItems,
   withRootGroupsInOrder,
 } from './sidebarOrder'
-import type { Group, Project } from './types'
 
 const group = (id: string, parentGroupId: string | null = null, projectIds: string[] = []) =>
   ({ id, name: id, color: '', collapsed: false, projectIds, parentGroupId, createdAt: 0 }) as Group

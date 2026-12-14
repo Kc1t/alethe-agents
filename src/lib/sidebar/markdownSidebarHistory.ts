@@ -1,5 +1,5 @@
-import { basename } from './paths'
-import { readScopedStorage, writeScopedStorage } from './storageNamespace'
+import { basename } from '../paths'
+import { readScopedStorage, writeScopedStorage } from '../storageNamespace'
 
 export const MAX_MARKDOWN_SIDEBAR_HISTORY = 12
 const STORAGE_KEY = 'markdown-sidebar-history-v1'

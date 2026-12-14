@@ -4,9 +4,13 @@ import { create } from 'zustand'
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
 import { syncCustomAgentProviders } from '../lib/agents/agentProviders'
 import { getLocale, translate, withLocaleLoaded } from '../lib/i18n'
-import { DEFAULT_GRID_ID, normalizeProjectGrids, selectProjectGrid } from '../lib/projectGrids'
+import {
+  DEFAULT_GRID_ID,
+  normalizeProjectGrids,
+  selectProjectGrid,
+} from '../lib/layout/projectGrids'
 import type { ProjectMergePlan } from '../lib/projectSync'
-import type { SidebarRootItem } from '../lib/sidebarOrder'
+import type { SidebarRootItem } from '../lib/sidebar/sidebarOrder'
 import { setStorageNamespace } from '../lib/storageNamespace'
 import {
   backupCorruptProjectsFile,
@@ -56,7 +60,7 @@ import {
   pushWorkspaceHistory,
   replaceCurrentHistorySnapshot,
   sanitizeWorkspaceSnapshot,
-} from '../lib/workspaceNavigation'
+} from '../lib/workspace/workspaceNavigation'
 import { createChatPanesSlice } from './projectsStore.chatPanes'
 import { migrate } from './projectsStore.migrations'
 import { createGroupsSlice, createProjectsSlice } from './projectsStore.projectSlices'

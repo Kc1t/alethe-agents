@@ -22,7 +22,7 @@ covered by tests, and the app's own features go through it.
 | Icon names a manifest may use | `src/lib/plugins/icons.ts` |
 | Theme token sanitization and stylesheet injection | `src/lib/themeTokens.ts` |
 | Agent provider registry and resolvers | `src/lib/agents/agentProviders.ts` |
-| Per-view sidebar placement | `src/lib/viewPlacement.ts` |
+| Per-view sidebar placement | `src/lib/sidebar/viewPlacement.ts` |
 | Legacy `enabledFeatures.git` migration | `src/lib/plugins/legacyMigration.ts` |
 | IPC bindings | `src/lib/tauri/plugins.ts` |
 | Manifest storage, id validation, enable/disable state | `src-tauri/src/plugins/mod.rs` |

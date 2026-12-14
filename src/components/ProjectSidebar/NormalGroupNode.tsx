@@ -2,7 +2,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Layers, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
-import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDrag'
+import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebar/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
 import styles from './NormalGroupNode.module.css'

@@ -8,6 +8,7 @@ import {
   legacyTodosFeatureFlag,
   normalizeEnabledFeatures,
 } from '../lib/features'
+import { normalizeProjectGrids, projectGridContainer } from '../lib/layout/projectGrids'
 import { normalizeOrchestrationSettings } from '../lib/orchestrator/orchestrationSettings'
 import {
   LEGACY_VOICE_PREFERENCE_KEYS,
@@ -15,7 +16,6 @@ import {
   recordLegacyTodosFlag,
   recordLegacyVoicePreferences,
 } from '../lib/plugins/legacyMigration'
-import { normalizeProjectGrids, projectGridContainer } from '../lib/projectGrids'
 import { normalizePort, normalizeRemoteUrl, normalizeRouter9Models } from '../lib/router9'
 import { normalizeAppIconTheme } from '../lib/themeIcons'
 import { normalizeTodoTags, normalizeTodoTitle } from '../lib/todos'
@@ -40,7 +40,7 @@ import {
   cloneWorkspaceSnapshot,
   MAX_WORKSPACE_TABS,
   sanitizeWorkspaceSnapshot,
-} from '../lib/workspaceNavigation'
+} from '../lib/workspace/workspaceNavigation'
 import {
   clampSpawnConcurrency,
   clampUiZoom,

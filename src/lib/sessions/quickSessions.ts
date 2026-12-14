@@ -3,7 +3,7 @@ import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsSto
 import { useUiStore } from '../../stores/uiStore'
 import { agentLabel } from '../agents/agentProviders'
 import { getLocale, translate } from '../i18n'
-import { activeProjectGrid, DEFAULT_GRID_ID } from '../projectGrids'
+import { activeProjectGrid, DEFAULT_GRID_ID } from '../layout/projectGrids'
 import type { ChatAgent, Project } from '../types'
 
 export function visibleGridId(project: Project): string | undefined {

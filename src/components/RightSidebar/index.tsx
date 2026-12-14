@@ -33,9 +33,10 @@ import { useWebviewDragDrop } from '../../hooks/useWebviewDragDrop'
 import { isDragOver } from '../../lib/events/webviewDragDrop'
 import { hasFileDragPayload, readFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
-import { isMarkdownPath } from '../../lib/markdownSidebarHistory'
 import { basename } from '../../lib/paths'
 import { sidebarTabLabel } from '../../lib/plugins'
+import { isMarkdownPath } from '../../lib/sidebar/markdownSidebarHistory'
+import { useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import {
   listProjectPlans,
   type PlanningStatus,
@@ -43,7 +44,6 @@ import {
   readTextFile,
   writeClipboardText,
 } from '../../lib/tauri'
-import { useSidebarViews } from '../../lib/viewPlacement'
 import { selectActiveProject, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 

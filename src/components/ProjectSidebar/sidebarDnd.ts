@@ -5,14 +5,14 @@ import {
   pointerWithin,
 } from '@dnd-kit/core'
 
-import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
+import { DEFAULT_GRID_ID } from '../../lib/layout/projectGrids'
 import {
   projectDropGroupId,
   sidebarDragKind,
   type SidebarDropIndicator,
   sidebarInsertionIndex,
-} from '../../lib/sidebarDrag'
-import { visibleRootGroupIds } from '../../lib/sidebarOrder'
+} from '../../lib/sidebar/sidebarDrag'
+import { visibleRootGroupIds } from '../../lib/sidebar/sidebarOrder'
 import type { Group, Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 

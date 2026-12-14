@@ -1,5 +1,5 @@
+import type { GridCell, GridLayout } from '../types'
 import { autoGridLayout } from './gridLayout'
-import type { GridCell, GridLayout } from './types'
 
 export type LayoutPresetId = 'balanced' | 'columns' | 'rows' | 'focus-left' | 'focus-top'
 

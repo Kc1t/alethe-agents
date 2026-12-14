@@ -2,7 +2,7 @@
 import { nanoid } from 'nanoid'
 
 import { getLocale, translate } from '../lib/i18n'
-import { activeProjectGrid, projectGridContainer } from '../lib/projectGrids'
+import { activeProjectGrid, projectGridContainer } from '../lib/layout/projectGrids'
 import {
   clearTerminalPtyIds,
   collectTerminalPtyIds,
@@ -21,7 +21,7 @@ import {
 import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import { isTerminalUsageFresh } from '../lib/terminals/terminalUsage'
 import { isShellAgentType, type Terminal } from '../lib/types'
-import { sanitizeWorkspaceSnapshot } from '../lib/workspaceNavigation'
+import { sanitizeWorkspaceSnapshot } from '../lib/workspace/workspaceNavigation'
 import type { ProjectsState } from './projectsStore'
 import type { SliceCtx } from './projectsStore.slices'
 import { useUiStore } from './uiStore'

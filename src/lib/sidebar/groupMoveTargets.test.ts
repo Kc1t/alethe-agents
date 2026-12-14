@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Group } from '../types'
 import { groupMoveTargets } from './groupMoveTargets'
-import type { Group } from './types'
 
 const group = (id: string, name: string, parentGroupId: string | null = null): Group =>
   ({ id, name, parentGroupId, projectIds: [], collapsed: false }) as unknown as Group
