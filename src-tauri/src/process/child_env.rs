@@ -153,7 +153,13 @@ mod spawn_guard {
     const THIS_FILE: &str = "process/child_env.rs";
     /// Compiled into the standalone MCP binary and the orchestrator test without this module, so
     /// they set the flag themselves: one flag per spawn.
-    const SELF_HIDING: [&str; 2] = ["orchestrator_core/mod.rs", "bin/alethe-orchestrator-mcp.rs"];
+    const SELF_HIDING: [&str; 5] = [
+        "orchestrator_core/config.rs",
+        "orchestrator_core/process.rs",
+        "orchestrator_core/worker.rs",
+        "orchestrator_core/worktree.rs",
+        "bin/alethe-orchestrator-mcp.rs",
+    ];
 
     /// Line numbers (from 1) and text of a source file outside its test modules, nested ones
     /// included: tests may start what they like.
