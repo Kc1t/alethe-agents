@@ -1,3 +1,106 @@
+.projectInputWrap {
+  min-width: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  color: var(--fg-faint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  position: relative;
+  background: var(--bg-sunken);
+}
+
+.projectInputWrap::after,
+.projectLink::after {
+  content: '⌄';
+  position: absolute;
+  right: 6px;
+  color: var(--fg-faint);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.projectPickerButton {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 22px 0 4px;
+  overflow: hidden;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.projectPickerButton span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.projectInputWrap .projectPickerButton {
+  padding-left: 8px;
+  font-size: 11px;
+}
+.projectPickerButton:focus-visible {
+  color: var(--fg);
+}
+.projectInputWrap:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.projectLink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  flex: 0 1 84px;
+  margin-top: 0;
+  color: var(--fg-faint);
+  position: relative;
+  min-height: 21px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent);
+}
+
+.projectLink:hover,
+.projectLink:focus-within {
+  color: var(--fg-muted);
+  border-color: var(--border);
+  background: var(--bg-sunken);
+}
+
+.projectLink select {
+  font-size: 12px;
+}
+
+:global([data-visual-style='clean']) :is(.projectInputWrap, .projectLink) {
+  border-radius: var(--clean-control-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+:global([data-visual-style='clean']) .projectInputWrap:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+
+:global([data-visual-style='clean']) .projectLink {
+  min-height: 20px;
+  border-color: transparent;
+}
+
 .projectMenu {
   position: fixed;
   z-index: 1000;

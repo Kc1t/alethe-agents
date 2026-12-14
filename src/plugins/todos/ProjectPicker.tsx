@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import styles from './ProjectPicker.module.css'
-import todoStyles from './TodoSidebar.module.css'
 
 export function ProjectPicker({
   value,
@@ -68,12 +67,12 @@ export function ProjectPicker({
   }
 
   return (
-    <div className={compact ? todoStyles.projectLink : todoStyles.projectInputWrap}>
+    <div className={compact ? styles.projectLink : styles.projectInputWrap}>
       <FolderKanban size={compact ? 11 : 13} aria-hidden="true" />
       <button
         ref={triggerRef}
         type="button"
-        className={todoStyles.projectPickerButton}
+        className={styles.projectPickerButton}
         aria-label={ariaLabel}
         aria-expanded={open}
         title={selectedLabel}
