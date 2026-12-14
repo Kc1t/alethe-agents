@@ -1,3 +1,4 @@
+import type { ClaudeCatalogCommand } from '../../lib/tauri'
 import type { MenuOption, SlashCommand } from './ChatComposer'
 
 // Claude Code answers these with "isn't available in this environment" when run headless
@@ -5,7 +6,6 @@ export const TERMINAL_ONLY_COMMANDS = new Set([
   'doctor',
   'color',
   'focus',
-  'reload-plugins',
   'exit',
   'status',
   'logout',
@@ -27,6 +27,25 @@ export const TERMINAL_ONLY_COMMANDS = new Set([
   'statusline',
   'vim',
 ])
+
+/** Claude's own commands for the chat menu, minus the ones the chat answers itself. */
+export function agentSlashCommands(
+  commands: ClaudeCatalogCommand[],
+  localNames: ReadonlySet<string>,
+): SlashCommand[] {
+  return commands
+    .filter(
+      (command) =>
+        !TERMINAL_ONLY_COMMANDS.has(command.name) &&
+        !localNames.has(command.name) &&
+        !command.name.startsWith('_'),
+    )
+    .map((command) => ({
+      name: command.name,
+      description: command.description,
+      hint: command.argumentHint || undefined,
+    }))
+}
 
 function commandNames(command: SlashCommand): string[] {
   return [command.name, ...(command.aliases ?? [])].map((name) => name.toLowerCase())

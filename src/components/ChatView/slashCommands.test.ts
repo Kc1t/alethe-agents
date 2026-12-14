@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MenuOption, SlashCommand } from './ChatComposer'
-import { findCommand, matchCommands, matchOptions } from './slashCommands'
+import { agentSlashCommands, findCommand, matchCommands, matchOptions } from './slashCommands'
 
 const commands: SlashCommand[] = [
   { name: 'clear', aliases: ['reset'], description: 'New conversation' },
@@ -39,5 +39,15 @@ describe('slash commands', () => {
     ])
     expect(matchOptions(models, 'capable')).toHaveLength(2)
     expect(matchOptions(models, '  ')).toHaveLength(2)
+  })
+
+  it('drops agent commands the chat answers itself or that need a terminal', () => {
+    const agent = ['review', 'reload-plugins', 'doctor', '_internal'].map((name) => ({
+      name,
+      description: '',
+    }))
+    expect(
+      agentSlashCommands(agent, new Set(['reload-plugins'])).map((command) => command.name),
+    ).toEqual(['review'])
   })
 })

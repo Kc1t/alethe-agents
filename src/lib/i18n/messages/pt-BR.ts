@@ -4915,6 +4915,15 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.permissions': 'Mudar o que ele pode fazer sem perguntar',
   'chatMode.slash.plan': 'Planejar antes, sem editar (modo plano)',
   'chatMode.slash.tools': 'Mostrar servidores MCP e subagentes no chat',
+  'chatMode.slash.reloadPlugins': 'Recarregar os plugins neste chat',
+  'chatMode.slash.pluginsReloaded': 'Plugins recarregados',
+  'chatMode.slash.pluginsActive': '{count} plugins ativos',
+  'chatMode.slash.pluginsWithErrors': '{count} plugins ativos, {errors} falharam ao carregar',
+  'chatMode.slash.pluginsNextMessage':
+    'A lista está atualizada. Este chat carrega os plugins na próxima mensagem.',
+  'chatMode.slash.pluginsFailed': 'Não foi possível recarregar os plugins',
+  'chatMode.slash.pluginsBusy':
+    'O Claude ainda está trabalhando. Tente de novo quando ele terminar.',
   'chatMode.slash.resume': 'Abrir uma conversa anterior neste painel',
   'chatMode.slash.rename': 'Renomear esta conversa',
   'chatMode.slash.renameHint': '<nome>',

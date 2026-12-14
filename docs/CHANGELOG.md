@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
+  plugins of the running conversation and refreshes its commands, subagents and MCP servers,
+  without restarting the chat.
+
 ### Changed
 
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover

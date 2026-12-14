@@ -10,7 +10,8 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import type { useUiStore } from '../../stores/uiStore'
 import type { MenuOption, SlashCommand } from './ChatComposer'
 import { agentName } from './chatOptions'
-import { matchOptions, TERMINAL_ONLY_COMMANDS } from './slashCommands'
+import { reloadPluginsCommand } from './reloadPluginsCommand'
+import { agentSlashCommands, matchOptions } from './slashCommands'
 import type { ChatPaneActions, ChatPaneState } from './useChatPaneStore'
 
 export type ChatPaneCommandsInput = {
@@ -135,6 +136,7 @@ export function chatPaneCommands({
       description: t('chatMode.slash.tools'),
       run: () => setMcpOpen(true),
     },
+    ...(agent === 'claude' && workCwd ? [reloadPluginsCommand(t, conv?.id ?? null, workCwd)] : []),
     ...(typeof pane === 'string'
       ? [
           {
@@ -220,20 +222,7 @@ export function chatPaneCommands({
     localCommands.flatMap((command) => [command.name, ...(command.aliases ?? [])]),
   )
   const agentCommands: SlashCommand[] =
-    catalog && typeof catalog === 'object'
-      ? catalog.commands
-          .filter(
-            (command) =>
-              !TERMINAL_ONLY_COMMANDS.has(command.name) &&
-              !localNames.has(command.name) &&
-              !command.name.startsWith('_'),
-          )
-          .map((command) => ({
-            name: command.name,
-            description: command.description,
-            hint: command.argumentHint || undefined,
-          }))
-      : []
+    catalog && typeof catalog === 'object' ? agentSlashCommands(catalog.commands, localNames) : []
   const codexCommands: SlashCommand[] =
     agent === 'codex'
       ? (state.codexSkills ?? []).map((skill) => ({
