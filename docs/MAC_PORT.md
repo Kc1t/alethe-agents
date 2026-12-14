@@ -38,6 +38,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `pending` · `ui` · feat(chat): reload Claude plugins from the chat with /reload-plugins
   - Files: `src/lib/chat/reloadPlugins.ts`, `src/components/ChatView/reloadPluginsCommand.ts`
+- `skip` (web view DOM order; SwiftUI keeps its own scroll state) · `ui` · fix(workspace): keep the chat scroll position when switching tabs
+  - Files: `src/components/WorkspaceView/workspaceSurface.ts`
 - `pending` · `backend` · fix(pty): reject an unusable requested working directory
   - Files: `src-tauri/src/pty/cwd/mod.rs`, `src-tauri/src/system/wsl/path_dir.rs`, `src/components/XTermView/launchFailure.ts`, `TerminalRegistry.swift`
   - Mac port: validate the requested CWD before ending the existing session or clearing its scrollback, so a failed restart preserves the current session.

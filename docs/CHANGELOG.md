@@ -24,6 +24,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,
+  or where you were reading.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
 

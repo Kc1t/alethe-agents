@@ -12,7 +12,7 @@ import { useUiStore } from '../../stores/uiStore'
 import { NoWorkspace } from './NoWorkspace'
 import { useKeptAlivePaneIds } from './streamingBackgroundTabs'
 import { SurfaceLayout } from './SurfaceLayout'
-import { WorkspaceSurfaceProvider } from './workspaceSurface'
+import { inMountOrder, WorkspaceSurfaceProvider } from './workspaceSurface'
 import { collectGroupProjectIds } from './workspaceView.helpers'
 import styles from './WorkspaceView.module.css'
 
@@ -419,7 +419,7 @@ export function WorkspaceView() {
 
   return shell(
     <div className={styles.surfaceStack}>
-      {surfaces.map((surface) => (
+      {inMountOrder(surfaces).map((surface) => (
         <WorkspaceSurfaceProvider
           key={surface.key}
           value={{ tabId: surface.tabId, active: surface.active }}
