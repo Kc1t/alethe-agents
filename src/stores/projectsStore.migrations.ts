@@ -8,7 +8,7 @@ import {
   legacyTodosFeatureFlag,
   normalizeEnabledFeatures,
 } from '../lib/features'
-import { normalizeOrchestrationSettings } from '../lib/orchestrationSettings'
+import { normalizeOrchestrationSettings } from '../lib/orchestrator/orchestrationSettings'
 import {
   LEGACY_VOICE_PREFERENCE_KEYS,
   recordLegacyGitFlag,

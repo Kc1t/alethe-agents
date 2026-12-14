@@ -14,9 +14,14 @@ import {
 import { memo, useEffect, useMemo, useState } from 'react'
 
 import { useLiveSeconds } from '../../hooks/useLiveSeconds'
-import { fmtUsd } from '../../lib/costFormat'
 import { type TFunction, useT } from '../../lib/i18n'
-import { workerSettingDisplay } from '../../lib/orchestratorWorkerDisplay'
+import { workerSettingDisplay } from '../../lib/orchestrator/orchestratorWorkerDisplay'
+import {
+  lastLines,
+  planProgress,
+  type PlanStep,
+  type PlanStepState,
+} from '../../lib/orchestrator/workersOnScreen'
 import type { PaneProps } from '../../lib/plugins'
 import {
   orchestratorAnswer,
@@ -26,12 +31,7 @@ import {
   orchestratorJobDiff,
 } from '../../lib/tauri'
 import { isLightTheme, useAppliedTheme } from '../../lib/themes'
-import {
-  lastLines,
-  planProgress,
-  type PlanStep,
-  type PlanStepState,
-} from '../../lib/workersOnScreen'
+import { fmtUsd } from '../../lib/usage/costFormat'
 import {
   retainOrchestratorFeed,
   useOrchestratorFeedStore,

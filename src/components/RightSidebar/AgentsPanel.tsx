@@ -25,9 +25,8 @@ import {
   groupAgentJobs,
   sumJobCost,
 } from '../../lib/agents/agentsPanelGroups'
-import { fmtUsd } from '../../lib/costFormat'
 import { useT } from '../../lib/i18n'
-import { nativeSubagentJobs } from '../../lib/orchestratorSubagents'
+import { nativeSubagentJobs } from '../../lib/orchestrator/orchestratorSubagents'
 import { writeClipboardText } from '../../lib/tauri/filesystem'
 import {
   orchestratorAnswer,
@@ -40,6 +39,7 @@ import {
 } from '../../lib/tauri/orchestrator'
 import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
 import type { Project, Theme } from '../../lib/types'
+import { fmtUsd } from '../../lib/usage/costFormat'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
 import { useNodeCostPolling, useNodeCostStore } from '../../stores/nodeCostStore'
 import {

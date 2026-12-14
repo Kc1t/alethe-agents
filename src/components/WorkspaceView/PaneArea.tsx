@@ -13,14 +13,14 @@ import {
   reconcileGridLayout,
 } from '../../lib/gridLayout'
 import { useT } from '../../lib/i18n'
-import { paneContributions, useContributions } from '../../lib/plugins'
-import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/types'
 import {
   type FrameSize,
   paneCellId,
   workerColumns,
   workersOnScreenLayout,
-} from '../../lib/workersOnScreen'
+} from '../../lib/orchestrator/workersOnScreen'
+import { paneContributions, useContributions } from '../../lib/plugins'
+import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'

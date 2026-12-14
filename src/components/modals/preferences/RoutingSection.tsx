@@ -9,8 +9,8 @@ import {
   canFallBackToName,
   ROUTING_EFFORT_CLASSES,
   ROUTING_KINDS,
-} from '../../../lib/orchestrationSettings'
-import { applyRoutingPreset, ROUTING_PRESET_IDS } from '../../../lib/routingPresets'
+} from '../../../lib/orchestrator/orchestrationSettings'
+import { applyRoutingPreset, ROUTING_PRESET_IDS } from '../../../lib/orchestrator/routingPresets'
 import type {
   DelegateKind,
   EffortClass,

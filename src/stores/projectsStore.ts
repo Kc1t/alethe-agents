@@ -47,7 +47,7 @@ import {
   type WorkspaceTab,
   type WorkspaceViewSnapshot,
 } from '../lib/types'
-import { setUsageAccess } from '../lib/usageAccess'
+import { setUsageAccess } from '../lib/usage/usageAccess'
 import {
   captureWorkspaceSnapshot,
   cloneWorkspaceSnapshot,

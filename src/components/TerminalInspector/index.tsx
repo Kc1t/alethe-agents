@@ -16,8 +16,8 @@ import {
 import { type ReactNode, useMemo, useState } from 'react'
 
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
-import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
 import { useT } from '../../lib/i18n'
+import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
 import { getPtyCwd, openInBrowser, openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { SubTab, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'

@@ -21,10 +21,10 @@ import {
 } from 'lucide-react'
 
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
-import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
 import { pickFile, saveFile } from '../../lib/dialog'
 import { groupMoveTargets } from '../../lib/groupMoveTargets'
 import { useT } from '../../lib/i18n'
+import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
 import {
   getPtyCwd,
   openInFileExplorer,

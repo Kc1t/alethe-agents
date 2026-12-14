@@ -6,7 +6,7 @@ import {
   MAX_CONCURRENT_LIMITS,
   MAX_TIMEOUT_SECONDS,
   pluginIds,
-} from '../../../../lib/orchestrationSettings'
+} from '../../../../lib/orchestrator/orchestrationSettings'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { IconButton } from '../../../ui/IconButton'
 import { Input, Textarea } from '../../../ui/Input'

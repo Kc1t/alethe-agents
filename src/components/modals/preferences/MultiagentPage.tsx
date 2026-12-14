@@ -2,7 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../../lib/i18n'
-import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestratorShortcuts'
+import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestrator/orchestratorShortcuts'
+import type { DefaultRuleSetsStatus } from '../../../lib/orchestrator/workerRules'
+import {
+  isDuplicateRuleSetName,
+  isProtectedRuleSet,
+  resolveRuleSets,
+  ruleSetsEditorState,
+  uniqueRuleSetName,
+} from '../../../lib/orchestrator/workerRules'
 import type { EventBusPayload, MetricData, PlanningCommit } from '../../../lib/tauri'
 import {
   getPlanningAutocommit,
@@ -13,14 +21,6 @@ import {
   setPlanningAutocommit,
 } from '../../../lib/tauri'
 import type { OrchestratorShortcut, RuleSet, ShortcutRule } from '../../../lib/types'
-import type { DefaultRuleSetsStatus } from '../../../lib/workerRules'
-import {
-  isDuplicateRuleSetName,
-  isProtectedRuleSet,
-  resolveRuleSets,
-  ruleSetsEditorState,
-  uniqueRuleSetName,
-} from '../../../lib/workerRules'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useSchedulerStore } from '../../../stores/schedulerStore'
 import { useUiStore } from '../../../stores/uiStore'

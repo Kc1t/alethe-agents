@@ -8,12 +8,12 @@ import {
   markCodexInitialPromptPasted,
   pendingCodexInitialPrompt,
 } from '../../lib/agents/agentPromptDelivery'
-import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
-import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import {
   resetCodexSessionTrackingForTests,
   trackCodexRollout,
 } from '../../lib/codexSessionTracking'
+import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
+import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
 import { resetSessionClaimsForTests } from '../../lib/sessionDiscovery'
 import { peekSession, saveSession } from '../../lib/sessionResume'
 import * as tauri from '../../lib/tauri'

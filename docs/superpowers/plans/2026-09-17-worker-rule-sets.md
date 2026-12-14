@@ -30,7 +30,7 @@
 
 - `src-tauri/assets/rules/general.md`, `backend.md`, `frontend.md` — the shipped rule texts, read with `include_str!`.
 - `src-tauri/src/orchestrator_core/rules.rs` — the rule-set type, the shipped defaults, name folding, and block composition. Tauri-free, declared by `orchestrator_core`.
-- `src/lib/workerRules.ts` (+ `.test.ts`) — the TypeScript mirror: `resolveRuleSets`, name folding, the editor's helpers.
+- `src/lib/orchestrator/workerRules.ts` (+ `.test.ts`) — the TypeScript mirror: `resolveRuleSets`, name folding, the editor's helpers.
 
 **Modified**
 
@@ -779,16 +779,16 @@ git add src-tauri/src/orchestrator/mod.rs src-tauri/src/lib.rs src/lib/tauri/orc
 
 **Files:**
 - Modify: `src/lib/types.ts`
-- Create: `src/lib/workerRules.ts`, `src/lib/workerRules.test.ts`
+- Create: `src/lib/orchestrator/workerRules.ts`, `src/lib/orchestrator/workerRules.test.ts`
 - Modify: `src/App.tsx`
 
 **Interfaces:**
 - Consumes: `orchestratorSetRuleSets`, `orchestratorDefaultRuleSets` (Task 6).
-- Produces: `RuleSet = { id: string; name: string; text: string }` and `Preferences.workerRuleSets: RuleSet[] | null` in `types.ts`; `resolveRuleSets(stored, defaults)`, `foldName(value)`, `findRuleSet(sets, name)`, `isProtectedRuleSet(set)`, `GENERAL_RULE_ID` in `src/lib/workerRules.ts`.
+- Produces: `RuleSet = { id: string; name: string; text: string }` and `Preferences.workerRuleSets: RuleSet[] | null` in `types.ts`; `resolveRuleSets(stored, defaults)`, `foldName(value)`, `findRuleSet(sets, name)`, `isProtectedRuleSet(set)`, `GENERAL_RULE_ID` in `src/lib/orchestrator/workerRules.ts`.
 
 - [ ] **Step 1: Write the failing tests**
 
-`src/lib/workerRules.test.ts`:
+`src/lib/orchestrator/workerRules.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -844,7 +844,7 @@ describe('the general set is protected', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `npx vitest run src/lib/workerRules.test.ts`
+Run: `npx vitest run src/lib/orchestrator/workerRules.test.ts`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Add the types**
@@ -871,7 +871,7 @@ and `workerRuleSets: null,` in `DEFAULT_PREFERENCES`. No migration is needed: `n
 
 - [ ] **Step 4: Write the module**
 
-`src/lib/workerRules.ts`:
+`src/lib/orchestrator/workerRules.ts`:
 
 ```ts
 import type { RuleSet } from './types'
@@ -931,13 +931,13 @@ In `src/App.tsx`, beside the existing hydrate-dependent effects (the update chec
 
 - [ ] **Step 6: Run the tests**
 
-Run: `npx vitest run src/lib/workerRules.test.ts` → PASS
+Run: `npx vitest run src/lib/orchestrator/workerRules.test.ts` → PASS
 Run: `npm run build` → exit 0
 
 - [ ] **Step 7: Stage**
 
 ```bash
-git add src/lib/types.ts src/lib/workerRules.ts src/lib/workerRules.test.ts src/App.tsx
+git add src/lib/types.ts src/lib/orchestrator/workerRules.ts src/lib/orchestrator/workerRules.test.ts src/App.tsx
 ```
 
 ---
@@ -1107,7 +1107,7 @@ git add src/components/modals/preferences src/lib/i18n/messages
 
 - [ ] **Step 1: Show it on the run node**
 
-`RunNode` receives an `OrchestratorRun`; its jobs carry `rules`. In `src/lib/orchestratorRuns.ts`, where `groupRuns` builds each run, carry the set through the same way `label` is derived:
+`RunNode` receives an `OrchestratorRun`; its jobs carry `rules`. In `src/lib/orchestrator/orchestratorRuns.ts`, where `groupRuns` builds each run, carry the set through the same way `label` is derived:
 
 ```ts
     const ruled = runJobs.find((job) => (job.rules ?? '').trim().length > 0)
@@ -1150,7 +1150,7 @@ All four must pass.
 - [ ] **Step 4: Stage**
 
 ```bash
-git add src/components/OrchestratorPane src/lib/orchestratorRuns.ts src/lib/i18n/messages docs/CHANGELOG.md
+git add src/components/OrchestratorPane src/lib/orchestrator/orchestratorRuns.ts src/lib/i18n/messages docs/CHANGELOG.md
 ```
 
 ---

@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backupNotes, exportProfileState } from '../../../lib/backup'
 import { saveFile } from '../../../lib/dialog'
 import { intlLocale, useT } from '../../../lib/i18n'
-import { isOrchestratorShellPty } from '../../../lib/orchestratorShells'
+import { isOrchestratorShellPty } from '../../../lib/orchestrator/orchestratorShells'
 import {
   DEFAULT_PROFILE_IMAGE_URL,
   getProfileAccountName,

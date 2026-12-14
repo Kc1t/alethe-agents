@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel as agentTypeLabel } from '../../../lib/agents/agentProviders'
 import { useT } from '../../../lib/i18n'
-import { skillErrorText } from '../../../lib/mcp'
+import { skillErrorText } from '../../../lib/mcp/mcp'
 import {
   groupSkillsByName,
   hasBundledUpdate,

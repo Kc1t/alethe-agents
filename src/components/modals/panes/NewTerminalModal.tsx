@@ -21,7 +21,7 @@ import {
 } from '../../../lib/agents/agentProviders'
 import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
-import { enableOrchestratorFeature } from '../../../lib/orchestratorUsageAccess'
+import { enableOrchestratorFeature } from '../../../lib/orchestrator/orchestratorUsageAccess'
 import { basename, pathSegments } from '../../../lib/paths'
 import { isWindows } from '../../../lib/platform'
 import { DEFAULT_GRID_ID, hasCustomProjectGrids, openProjectGrids } from '../../../lib/projectGrids'

@@ -1,6 +1,6 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
-import { claudeLaunchExtras, recordClaudeLaunch } from '../claudeMcpConfigs'
+import { claudeLaunchExtras, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import { ptyLaunchTarget } from '../ptyLaunchTarget'
 import { type AgentLaunch, buildAgentLaunch } from '../sessionLaunch'
 import { restartPty } from '../tauri'

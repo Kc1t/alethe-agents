@@ -13,9 +13,13 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useOnEscape } from '../../hooks/useOnEscape'
 import type { MessageKey, TFunction } from '../../lib/i18n'
-import { extractMediaItems, type MediaItem, splitPromotedMedia } from '../../lib/orchestratorMedia'
-import { type ShellControl, shellControls } from '../../lib/orchestratorShells'
-import { shortcutsForJob } from '../../lib/orchestratorShortcuts'
+import {
+  extractMediaItems,
+  type MediaItem,
+  splitPromotedMedia,
+} from '../../lib/orchestrator/orchestratorMedia'
+import { type ShellControl, shellControls } from '../../lib/orchestrator/orchestratorShells'
+import { shortcutsForJob } from '../../lib/orchestrator/orchestratorShortcuts'
 import { basename } from '../../lib/paths'
 import { openInBrowser } from '../../lib/tauri'
 import type { OrchestratorJob, OrchestratorShell } from '../../lib/tauri/orchestrator'

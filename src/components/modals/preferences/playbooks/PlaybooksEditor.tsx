@@ -21,7 +21,6 @@ import {
 } from 'lucide-react'
 import { type MutableRefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { getCachedCodexUsage } from '../../../../lib/codexUsageCache'
 import { type MessageKey, useT } from '../../../../lib/i18n'
 import {
   BUDGETS,
@@ -68,6 +67,7 @@ import {
   type SkillPlaybooks,
 } from '../../../../lib/tauri'
 import { isLightTheme, useAppliedTheme } from '../../../../lib/themes'
+import { getCachedCodexUsage } from '../../../../lib/usage/codexUsageCache'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { useUiStore } from '../../../../stores/uiStore'
 import { PlaybooksContext, type PlaybooksGuard } from './context'

@@ -14,8 +14,8 @@ const { orchestratorShellOutput } = vi.hoisted(() => ({
 vi.mock('../../lib/tauri/orchestrator', () => ({ orchestratorShellOutput }))
 
 import type { TFunction } from '../../lib/i18n'
-import type { GraphNode } from '../../lib/orchestratorGraph'
-import type { BoardShell } from '../../lib/orchestratorShells'
+import type { GraphNode } from '../../lib/orchestrator/orchestratorGraph'
+import type { BoardShell } from '../../lib/orchestrator/orchestratorShells'
 import { ShellNode } from './ShellNode'
 
 afterEach(cleanup)

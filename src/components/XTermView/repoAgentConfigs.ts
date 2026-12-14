@@ -1,4 +1,4 @@
-import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
+import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
 import {
   aiMemoryCodexConfigWrite,
   aiMemoryDetect,

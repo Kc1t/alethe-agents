@@ -15,9 +15,8 @@ import {
   titleFromPrompt,
   transcriptToMessages,
 } from '../lib/chat/chatStream'
-import { claudeLaunchExtras, graphifyRepoOf } from '../lib/claudeMcpConfigs'
-import { loadClaudeUsage } from '../lib/claudeUsageCache'
 import { getLocale, translate } from '../lib/i18n'
+import { claudeLaunchExtras, graphifyRepoOf } from '../lib/mcp/claudeMcpConfigs'
 import { notifyAgentDone } from '../lib/notifications'
 import { scanSkills } from '../lib/skillsScan'
 import {
@@ -50,6 +49,7 @@ import type {
   ChatConversation,
   ChatPermissionMode,
 } from '../lib/types'
+import { loadClaudeUsage } from '../lib/usage/claudeUsageCache'
 import {
   approvalDetail,
   approvalsSkippedBy,

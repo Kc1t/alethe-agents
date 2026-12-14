@@ -8,7 +8,7 @@ import {
   CLAUDE_EFFORTS,
   isOrchestrationName,
   MAX_TIMEOUT_SECONDS,
-} from '../../../../lib/orchestrationSettings'
+} from '../../../../lib/orchestrator/orchestrationSettings'
 import type { OrchestrationRole, Theme } from '../../../../lib/types'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { Dropdown } from '../../../ui/Dropdown'

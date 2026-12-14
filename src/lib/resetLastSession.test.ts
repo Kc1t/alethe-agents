@@ -8,7 +8,7 @@ vi.mock('./tauri', () => ({
   snapshotCodexSessions: vi.fn(async () => []),
   snapshotOpenCodeSessions: vi.fn(async () => []),
 }))
-vi.mock('./claudeMcpConfigs', () => ({
+vi.mock('./mcp/claudeMcpConfigs', () => ({
   claudeLaunchExtras: vi.fn(async () => undefined),
   graphifyRepoOf: vi.fn(() => null),
   recordClaudeLaunch: vi.fn(),

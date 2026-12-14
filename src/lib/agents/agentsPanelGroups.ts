@@ -1,4 +1,4 @@
-import { LANE_OF } from '../orchestratorRuns'
+import { LANE_OF } from '../orchestrator/orchestratorRuns'
 import { normalizeCwd } from '../paths'
 import type {
   OrchestratorJob,

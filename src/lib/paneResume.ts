@@ -1,6 +1,6 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { relaunchAgentPty } from './agents/agentRelaunch'
-import { graphifyRepoOf } from './claudeMcpConfigs'
+import { graphifyRepoOf } from './mcp/claudeMcpConfigs'
 import { registerSessionClaim, releaseSessionClaim } from './sessionDiscovery'
 import { saveSession } from './sessionResume'
 import type { AgentRuntimeProfile, AgentType } from './types'

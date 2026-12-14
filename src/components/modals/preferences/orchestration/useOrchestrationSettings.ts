@@ -1,4 +1,7 @@
-import { canFallBackToName, MAX_TIMEOUT_SECONDS } from '../../../../lib/orchestrationSettings'
+import {
+  canFallBackToName,
+  MAX_TIMEOUT_SECONDS,
+} from '../../../../lib/orchestrator/orchestrationSettings'
 import type {
   OrchestrationRole,
   OrchestrationSettings,
