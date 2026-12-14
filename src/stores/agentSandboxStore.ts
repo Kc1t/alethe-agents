@@ -4,13 +4,11 @@ import { create } from 'zustand'
 
 import { paneLaunchEnv } from '../lib/agents/agentRuntimeAdapter'
 import {
-  codexApprovalAnswer,
   codexThreadStartParams,
   codexTurnStartParams,
   interactivePermissionArgs,
   oneShotArgs,
 } from '../lib/agents/experimentalAgentPolicy'
-import { getLocale, translate } from '../lib/i18n'
 import {
   agentHooksEndpoint,
   agentHooksSettingsPath,
@@ -19,130 +17,36 @@ import {
   codexAppServerStart,
   codexAppServerStop,
   killPty,
-  listenCodexAppServer,
   listenPtyData,
   listenPtyExit,
   spawnPty,
   writePty,
 } from '../lib/tauri'
 import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
-import type { ExperimentalAgentPermissionMode } from '../lib/types'
+import { listenToCodexAppServerWorker } from './agentSandboxStore.codexAppServer'
+import {
+  agentInput,
+  currentPermissionMode,
+  demoNodes,
+  hookSummary,
+  normalizeSandboxPath,
+  writeAgentMessage,
+} from './agentSandboxStore.helpers'
+import type {
+  AgentSandboxState,
+  SandboxMessage,
+  SandboxNode,
+  SandboxNodeStatus,
+  SpawnPayload,
+} from './agentSandboxStore.types'
 import { useProjectsStore } from './projectsStore'
 
-/** `blocked`: an approval request was declined because nobody could answer it. */
-export type SandboxNodeStatus = 'starting' | 'idle' | 'working' | 'done' | 'error' | 'blocked'
-
-export type SandboxNode = {
-  id: string
-  label: string
-  role: string
-  command: 'shell' | 'claude' | 'codex' | 'opencode'
-  extraArgs?: string[]
-  initialInput?: string
-  cwd?: string
-  ptyId: string | null
-  appServerId?: string
-  jobId?: string
-  threadId?: string
-  turnId?: string
-  transport?: 'pty' | 'app-server'
-  /** Permission mode the worker was started with; later turns keep it. */
-  permissionMode?: ExperimentalAgentPermissionMode
-  parentId?: string
-  status: SandboxNodeStatus
-  x: number
-  y: number
-  width: number
-  height: number
-  color: string
-  lastMessage: string | null
-  output?: string
-  managed?: boolean
-}
-
-export type SandboxGroup = {
-  id: string
-  label: string
-  nodeIds: string[]
-}
-
-export type SandboxMessage = {
-  id: string
-  from: string
-  to: string
-  text: string
-  createdAt: number
-  state: 'sending' | 'delivered'
-}
-
-type AgentSandboxState = {
-  active: boolean
-  cwd: string | null
-  nodes: SandboxNode[]
-  messages: SandboxMessage[]
-  groups: SandboxGroup[]
-  runningDemo: boolean
-  startDemo: (cwd: string) => Promise<void>
-  stop: () => void
-  moveNode: (id: string, x: number, y: number) => void
-  resizeNode: (id: string, width: number, height: number) => void
-  clearInitialInput: (id: string) => void
-  sendMessage: (from: string, to: string, text: string) => Promise<void>
-  syncProjectTerminals: (
-    terminals: Array<{
-      id: string
-      label: string
-      command: SandboxNode['command']
-      ptyId: string | null
-      cwd: string
-    }>,
-  ) => void
-  groupNodes: (nodeIds: string[]) => void
-  ungroupNodes: (groupId: string) => void
-}
-
-const SPAWN_BRIDGE_PROMPT = `You are the Planner Claude inside Alethe. You are the parent orchestrator. When the user asks you to delegate work, create a real Codex worker through Alethe's local bridge instead of doing the work yourself. Use a short self-contained task and include parent_id='lead'. Example: $body=@{agent='codex';task='Create worker-proof.txt containing READY';cwd=(pwd).Path;parent_id='lead'}|ConvertTo-Json -Compress; Invoke-RestMethod "$env:ALETHE_AGENT_HOOKS_ENDPOINT/spawn" -Method Post -Headers @{'X-Alethe-Token'=$env:ALETHE_AGENT_HOOKS_TOKEN} -ContentType 'application/json' -Body $body. Keep task under 300 characters. Alethe injects the worker's completed response back into your terminal, so review it and send follow-up work through the same bridge or composer. Never claim a worker completed work until its response arrives. If a worker exists, do not perform its delegated task yourself or edit its files.`
-
-type SpawnPayload = {
-  agent?: string
-  task?: string
-  cwd?: string
-  mode?: 'exec' | 'interactive'
-  sandbox_id?: string
-  parent_id?: string
-  job_id?: string
-}
-
-/** Read at each launch so a mode change applies to the next worker. */
-function currentPermissionMode(): ExperimentalAgentPermissionMode {
-  return useProjectsStore.getState().preferences.experimentalAgentPermissionMode
-}
-
-function demoNodes(
-  mode: ExperimentalAgentPermissionMode,
-): Omit<SandboxNode, 'ptyId' | 'status' | 'lastMessage'>[] {
-  return [
-    {
-      id: 'lead',
-      label: mode === 'bypass' ? 'Planner Claude · Haiku · YOLO' : 'Planner Claude · Haiku',
-      role: 'planner',
-      command: 'claude',
-      extraArgs: [
-        '--model',
-        'haiku',
-        ...interactivePermissionArgs('claude', mode),
-        '--append-system-prompt',
-        SPAWN_BRIDGE_PROMPT,
-      ],
-      permissionMode: mode,
-      x: 90,
-      y: 24,
-      width: 420,
-      height: 300,
-      color: 'var(--agent-claude)',
-    },
-  ]
-}
+export type {
+  SandboxGroup,
+  SandboxMessage,
+  SandboxNode,
+  SandboxNodeStatus,
+} from './agentSandboxStore.types'
 
 const exitCleanups = new Map<string, () => void>()
 const outputCleanups = new Map<string, () => void>()
@@ -150,49 +54,6 @@ const appServerCleanups = new Map<string, () => void>()
 let spawnEventCleanup: UnlistenFn | null = null
 let hookEventCleanup: UnlistenFn | null = null
 let sandboxGeneration = 0
-
-function normalizeSandboxPath(path: string): string {
-  return path
-    .replace(/[\\/]+$/, '')
-    .replace(/\\/g, '/')
-    .toLowerCase()
-}
-
-function shellLine(text: string): string {
-  const safeText = text.replace(/[\r\n]+/g, ' ').replace(/'/g, "''")
-  return `Write-Output '[sandbox] ${safeText}'\r`
-}
-
-function hookSummary(payload: Record<string, unknown>): string {
-  const eventName =
-    typeof payload.hook_event_name === 'string' ? payload.hook_event_name : 'agent event'
-  const tool = typeof payload.tool_name === 'string' ? ` ${payload.tool_name}` : ''
-  const detailSource = payload.tool_response ?? payload.tool_input ?? payload.message
-  const detail =
-    typeof detailSource === 'string'
-      ? detailSource
-      : detailSource && typeof detailSource === 'object'
-        ? JSON.stringify(detailSource)
-        : ''
-  return `[Alethe hook] ${eventName}${tool}${detail ? `: ${detail.replace(/[\r\n]+/g, ' ').slice(0, 420)}` : ''}`
-}
-
-async function writeAgentMessage(ptyId: string, text: string): Promise<void> {
-  const open = '\x1b[200~'
-  const close = '\x1b[201~'
-  const chunkSize = 900
-  await writePty(ptyId, open)
-  for (let index = 0; index < text.length; index += chunkSize) {
-    await writePty(ptyId, text.slice(index, index + chunkSize))
-    await new Promise((resolve) => window.setTimeout(resolve, 8))
-  }
-  await writePty(ptyId, `${close}\r`)
-}
-
-function agentInput(command: SandboxNode['command'], from: string, text: string): string {
-  const message = `[Alethe message from ${from}] ${text.trim()}`
-  return command === 'shell' ? shellLine(message) : `${message}\r`
-}
 
 export const useAgentSandboxStore = create<AgentSandboxState>((set, get) => ({
   active: false,
@@ -350,173 +211,14 @@ export const useAgentSandboxStore = create<AgentSandboxState>((set, get) => ({
           }
           if (node.appServerId) {
             const appServerId = node.appServerId
-            let turnOutput = ''
-            let nextRequestId = 10
-            let activeTurnId: string | null = null
-            let initialTurnRequested = false
-            // Set when an approval request of the running turn was declined; cleared by the next turn.
-            let approvalDeclined = false
-            const cleanup = await listenCodexAppServer(appServerId, (event) => {
-              const method = typeof event.method === 'string' ? event.method : ''
-              const params =
-                event.params && typeof event.params === 'object'
-                  ? (event.params as Record<string, unknown>)
-                  : {}
-              const result =
-                event.result && typeof event.result === 'object'
-                  ? (event.result as Record<string, unknown>)
-                  : {}
-              const thread =
-                result.thread && typeof result.thread === 'object'
-                  ? (result.thread as Record<string, unknown>)
-                  : null
-              const threadId =
-                typeof thread?.id === 'string'
-                  ? thread.id
-                  : typeof params.threadId === 'string'
-                    ? params.threadId
-                    : null
-              if (threadId)
-                set((state) => ({
-                  nodes: state.nodes.map((item) =>
-                    item.id === node.id ? { ...item, threadId } : item,
-                  ),
-                }))
-              if (method === 'item/agentMessage/delta') {
-                const delta = typeof params.delta === 'string' ? params.delta : ''
-                turnOutput += delta
-                set((state) => ({
-                  nodes: state.nodes.map((item) =>
-                    item.id === node.id
-                      ? {
-                          ...item,
-                          status: approvalDeclined ? 'blocked' : 'working',
-                          lastMessage: delta || item.lastMessage,
-                          output: `${item.output ?? ''}${delta}`.slice(-16000),
-                        }
-                      : item,
-                  ),
-                }))
-              }
-              if (method === 'turn/started') {
-                approvalDeclined = false
-                const turn =
-                  params.turn && typeof params.turn === 'object'
-                    ? (params.turn as Record<string, unknown>)
-                    : null
-                const startedTurnId = typeof turn?.id === 'string' ? turn.id : null
-                if (startedTurnId) {
-                  activeTurnId = startedTurnId
-                  set((state) => ({
-                    nodes: state.nodes.map((item) =>
-                      item.id === node.id
-                        ? { ...item, turnId: startedTurnId, status: 'working' }
-                        : item,
-                    ),
-                  }))
-                }
-              }
-              if (method === 'turn/completed') {
-                const completedTurn =
-                  params.turn && typeof params.turn === 'object'
-                    ? (params.turn as Record<string, unknown>)
-                    : null
-                const completedTurnId =
-                  typeof completedTurn?.id === 'string' ? completedTurn.id : null
-                if (activeTurnId && completedTurnId && completedTurnId !== activeTurnId) return
-                const reply = turnOutput.trim()
-                const parent = get().nodes.find((item) => item.id === node.parentId)
-                if (reply && parent?.ptyId) {
-                  const relay = `[Alethe reply from ${node.label}] ${reply}`
-                  void writeAgentMessage(parent.ptyId, relay).catch((error) =>
-                    console.error('[sandbox] worker reply relay failed', error),
-                  )
-                  set((state) => ({
-                    messages: [
-                      ...state.messages,
-                      {
-                        id: nanoid(),
-                        from: node.id,
-                        to: parent.id,
-                        text: reply,
-                        createdAt: Date.now(),
-                        state: 'delivered' as const,
-                      },
-                    ].slice(-80),
-                  }))
-                }
-                turnOutput = ''
-                activeTurnId = null
-                set((state) => ({
-                  nodes: state.nodes.map((item) =>
-                    item.id === node.id
-                      ? {
-                          ...item,
-                          status: approvalDeclined ? 'blocked' : 'idle',
-                          output: `${item.output ?? ''}\n\n[Alethe] Turn completed. Ready for another message.\n`,
-                        }
-                      : item,
-                  ),
-                }))
-              }
-              // This node has no UI to answer an approval, so the policy answers: bypass accepts,
-              // ask declines and leaves the worker visibly blocked.
-              const approval = codexApprovalAnswer(method, permissionMode)
-              if (approval) {
-                const requestId = event.id
-                if (requestId !== undefined)
-                  void codexAppServerSend(appServerId, {
-                    id: requestId,
-                    result: { decision: approval.decision },
-                  }).catch((error) =>
-                    console.error('[sandbox] failed to answer Codex approval request', error),
-                  )
-                if (approval.decision === 'decline') {
-                  approvalDeclined = true
-                  const notice = translate(
-                    getLocale(),
-                    approval.kind === 'command'
-                      ? 'sandbox.approvalDeclinedCommand'
-                      : 'sandbox.approvalDeclinedFileChange',
-                  )
-                  set((state) => ({
-                    nodes: state.nodes.map((item) =>
-                      item.id === node.id
-                        ? {
-                            ...item,
-                            status: 'blocked',
-                            lastMessage: notice,
-                            output: `${item.output ?? ''}\n\n[Alethe] ${notice}\n`,
-                          }
-                        : item,
-                    ),
-                  }))
-                }
-              }
-              if (event.id === 2 && threadId && task && !initialTurnRequested) {
-                initialTurnRequested = true
-                const requestId = nextRequestId++
-                void codexAppServerSend(appServerId, {
-                  id: requestId,
-                  method: 'turn/start',
-                  params: codexTurnStartParams(threadId, task, permissionMode),
-                }).catch((error) => console.error('[sandbox] app-server turn failed', error))
-              }
-              if (event.type === 'transport_error' || event.type === 'transport_closed') {
-                set((state) => ({
-                  nodes: state.nodes.map((item) =>
-                    item.id === node.id
-                      ? {
-                          ...item,
-                          status: 'error',
-                          lastMessage: 'Codex app-server connection closed',
-                          output: `${item.output ?? ''}\n\n[Alethe] Codex connection closed.\n`,
-                        }
-                      : item,
-                  ),
-                }))
-              }
-            })
+            const cleanup = await listenToCodexAppServerWorker(
+              set,
+              get,
+              node,
+              appServerId,
+              task,
+              permissionMode,
+            )
             appServerCleanups.set(appServerId, cleanup)
             await codexAppServerStart(appServerId, payload.cwd || cwd)
             await codexAppServerSend(appServerId, {
