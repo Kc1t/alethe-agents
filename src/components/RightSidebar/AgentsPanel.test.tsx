@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { recordClaudeLaunch } from '../../lib/claudeMcpConfigs'
+import { recordClaudeLaunch } from '../../lib/mcp/claudeMcpConfigs'
 import {
   listenOrchestratorJobs,
   orchestratorAnswer,

@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
+import { isOrchestratorShellPty, shellIdOfPty } from '../orchestrator/orchestratorShells'
 import { onPtyForgotten } from '../pty/ptyForgetters'
 import { dropCutReplayStart } from '../pty/replayStart'
 import { listenPtyOutput } from './ptyOutput'

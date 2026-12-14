@@ -1,9 +1,9 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-import { getCachedActivity } from '../../lib/activityCache'
 import { intlLocale, useT } from '../../lib/i18n'
 import type { ActivityDay } from '../../lib/tauri'
+import { getCachedActivity } from '../../lib/usage/activityCache'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './ActivityGraph.module.css'
 import { computeStreak } from './activityStreak'

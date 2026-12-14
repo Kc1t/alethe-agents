@@ -1,5 +1,5 @@
 import { useT } from '../../../lib/i18n'
-import { USAGE_PROVIDERS } from '../../../lib/usageProviders'
+import { USAGE_PROVIDERS } from '../../../lib/usage/usageProviders'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { UsageProviderIcon } from '../../icons/UsageProviderIcon'
 import styles from './FeaturesStep.module.css'

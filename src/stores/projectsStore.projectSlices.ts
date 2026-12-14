@@ -640,7 +640,7 @@ export function createProjectsSlice({
       try {
         const { worktreeProvision } = await import('../lib/tauri')
         const { relaunchAgentPty } = await import('../lib/agents/agentRelaunch')
-        const { graphifyRepoOf } = await import('../lib/claudeMcpConfigs')
+        const { graphifyRepoOf } = await import('../lib/mcp/claudeMcpConfigs')
         const agentId = `merge-${nanoid(6)}`
         const info = await worktreeProvision(repo, agentId, project.worktreeMode ?? 'gitWorktree')
 
@@ -704,7 +704,7 @@ export function createProjectsSlice({
         const { worktreeProvision, gitStatus, gsdOpenCodePluginWrite } =
           await import('../lib/tauri')
         const { relaunchAgentPty } = await import('../lib/agents/agentRelaunch')
-        const { graphifyRepoOf } = await import('../lib/claudeMcpConfigs')
+        const { graphifyRepoOf } = await import('../lib/mcp/claudeMcpConfigs')
 
         // Keeps the raw not_a_git_repository error out of the final toast.
         let status: Awaited<ReturnType<typeof gitStatus>> | null = null

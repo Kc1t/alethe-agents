@@ -26,8 +26,8 @@
 
 **Created**
 
-- `src/lib/orchestratorShortcuts.ts` — shortcut types are in `types.ts`; this holds the built-ins, the visibility filter and the placeholder renderer.
-- `src/lib/orchestratorShortcuts.test.ts`
+- `src/lib/orchestrator/orchestratorShortcuts.ts` — shortcut types are in `types.ts`; this holds the built-ins, the visibility filter and the placeholder renderer.
+- `src/lib/orchestrator/orchestratorShortcuts.test.ts`
 - `src/components/OrchestratorPane/OrchestratorInspector.tsx` — the overlay panel: worker/subagent tabs and the shell terminal.
 - `src/components/OrchestratorPane/OrchestratorInspector.module.css`
 - `src/components/OrchestratorPane/OrchestratorInspector.test.tsx`
@@ -41,8 +41,8 @@
 - `src-tauri/src/orchestrator/mod.rs`, `src-tauri/src/lib.rs` — `orchestrator_cancel_job` command + registration.
 - `src-tauri/tests/orchestrator.rs` — owner snapshot and cancel-through-method tests.
 - `src/lib/tauri/orchestrator.ts` — `OrchestratorShellOwner`, `OrchestratorShell.owner`, `orchestratorCancelJob`.
-- `src/lib/orchestratorShells.ts` (+ `.test.ts`) — owner-aware `shellsForBoard` returning `BoardShell`.
-- `src/lib/orchestratorGraph.ts` (+ `orchestratorGraph.test.ts`) — `shellGroup` / `shell` node kinds and their layout.
+- `src/lib/orchestrator/orchestratorShells.ts` (+ `.test.ts`) — owner-aware `shellsForBoard` returning `BoardShell`.
+- `src/lib/orchestrator/orchestratorGraph.ts` (+ `orchestratorGraph.test.ts`) — `shellGroup` / `shell` node kinds and their layout.
 - `src/lib/types.ts` — `OrchestratorShortcut`, `ShortcutRule`, `Preferences.orchestratorShortcuts`, default.
 - `src/components/modals/preferences/MultiagentPage.tsx` (+ its module CSS) — the shortcuts editor.
 - `src/components/OrchestratorPane/index.tsx` (+ `OrchestratorPane.module.css`) — render the new nodes, hover bars, inspector; delete the rail shells section and the worker detail strip.
@@ -245,7 +245,7 @@ and inside `OrchestratorShell` replace `plannerId: string | null` with `owner: O
 - [ ] **Step 9: Follow the compiler**
 
 Run: `npm run build`
-Fix every `plannerId` use it reports on shells (`src/lib/orchestratorShells.ts`, `src/components/OrchestratorPane/*`) by reading `shell.owner?.id ?? null` for now — Task 3 gives that logic its final shape. Do not touch `OrchestratorJob.plannerId`, which is a different field and stays.
+Fix every `plannerId` use it reports on shells (`src/lib/orchestrator/orchestratorShells.ts`, `src/components/OrchestratorPane/*`) by reading `shell.owner?.id ?? null` for now — Task 3 gives that logic its final shape. Do not touch `OrchestratorJob.plannerId`, which is a different field and stays.
 
 Run: `npm test`
 Expected: PASS (update the `plannerId: 'p1'` literal in `ShellCard.test.tsx` and any other shell fixture to `owner: { kind: 'planner', id: 'p1' }`).
@@ -253,7 +253,7 @@ Expected: PASS (update the `plannerId: 'p1'` literal in `ShellCard.test.tsx` and
 - [ ] **Step 10: Stage**
 
 ```bash
-git add src-tauri/src/orchestrator_core/shells.rs src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs src/lib/tauri/orchestrator.ts src/lib/orchestratorShells.ts src/components/OrchestratorPane
+git add src-tauri/src/orchestrator_core/shells.rs src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs src/lib/tauri/orchestrator.ts src/lib/orchestrator/orchestratorShells.ts src/components/OrchestratorPane
 ```
 
 ---
@@ -375,8 +375,8 @@ git add src-tauri/src/orchestrator_core/mod.rs src-tauri/src/orchestrator/mod.rs
 ### Task 3: Which shells the board shows, and how they attach
 
 **Files:**
-- Modify: `src/lib/orchestratorShells.ts`
-- Modify: `src/lib/orchestratorShells.test.ts`
+- Modify: `src/lib/orchestrator/orchestratorShells.ts`
+- Modify: `src/lib/orchestrator/orchestratorShells.test.ts`
 
 **Interfaces:**
 - Consumes: `OrchestratorShell.owner` (Task 1).
@@ -384,7 +384,7 @@ git add src-tauri/src/orchestrator_core/mod.rs src-tauri/src/orchestrator/mod.rs
 
 - [ ] **Step 1: Write the failing tests**
 
-Add to `src/lib/orchestratorShells.test.ts` (keep the existing tests; adapt their fixtures to `owner`):
+Add to `src/lib/orchestrator/orchestratorShells.test.ts` (keep the existing tests; adapt their fixtures to `owner`):
 
 ```ts
 describe('shellsForBoard attachment', () => {
@@ -443,12 +443,12 @@ describe('shellsForBoard attachment', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `npx vitest run src/lib/orchestratorShells.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts`
 Expected: FAIL — `attachment` is undefined.
 
 - [ ] **Step 3: Implement**
 
-Replace `shellsForBoard` in `src/lib/orchestratorShells.ts` with:
+Replace `shellsForBoard` in `src/lib/orchestrator/orchestratorShells.ts` with:
 
 ```ts
 export type ShellAttachment = 'attached' | 'detached'
@@ -483,13 +483,13 @@ export function shellsForBoard(
 
 - [ ] **Step 4: Run the tests**
 
-Run: `npx vitest run src/lib/orchestratorShells.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts`
 Expected: PASS (all tests in the file, old and new).
 
 - [ ] **Step 5: Stage**
 
 ```bash
-git add src/lib/orchestratorShells.ts src/lib/orchestratorShells.test.ts
+git add src/lib/orchestrator/orchestratorShells.ts src/lib/orchestrator/orchestratorShells.test.ts
 ```
 
 ---
@@ -497,8 +497,8 @@ git add src/lib/orchestratorShells.ts src/lib/orchestratorShells.test.ts
 ### Task 4: Shell nodes in the board layout
 
 **Files:**
-- Modify: `src/lib/orchestratorGraph.ts`
-- Modify: `src/lib/orchestratorGraph.test.ts` (it already exists — append the new `describe` block, keep every existing test)
+- Modify: `src/lib/orchestrator/orchestratorGraph.ts`
+- Modify: `src/lib/orchestrator/orchestratorGraph.test.ts` (it already exists — append the new `describe` block, keep every existing test)
 
 **Interfaces:**
 - Consumes: `BoardShell` / `ShellAttachment` from Task 3.
@@ -506,7 +506,7 @@ git add src/lib/orchestratorShells.ts src/lib/orchestratorShells.test.ts
 
 - [ ] **Step 1: Write the failing tests**
 
-Append to the existing `src/lib/orchestratorGraph.test.ts` (add `shellGroupNodeId` and `plannerNodeId` to its import from `./orchestratorGraph` if they are not imported yet, and reuse its own `run(...)` fixture if it has one instead of redefining it):
+Append to the existing `src/lib/orchestrator/orchestratorGraph.test.ts` (add `shellGroupNodeId` and `plannerNodeId` to its import from `./orchestratorGraph` if they are not imported yet, and reuse its own `run(...)` fixture if it has one instead of redefining it):
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -578,12 +578,12 @@ describe('layoutPlannerBoard with shells', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `npx vitest run src/lib/orchestratorGraph.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorGraph.test.ts`
 Expected: FAIL — `shellGroupNodeId is not a function`.
 
 - [ ] **Step 3: Extend the types**
 
-In `src/lib/orchestratorGraph.ts`:
+In `src/lib/orchestrator/orchestratorGraph.ts`:
 
 ```ts
 const SHELL_GROUP_PREFIX = 'shells:'
@@ -748,7 +748,7 @@ Return `shellGroups` and `shells: shellNodes` in the result object. The `height`
 
 - [ ] **Step 5: Run the tests**
 
-Run: `npx vitest run src/lib/orchestratorGraph.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorGraph.test.ts`
 Expected: PASS.
 
 Run: `npm test`
@@ -757,7 +757,7 @@ Expected: PASS — if another test calls `layoutPlannerBoard`, the new parameter
 - [ ] **Step 6: Stage**
 
 ```bash
-git add src/lib/orchestratorGraph.ts src/lib/orchestratorGraph.test.ts
+git add src/lib/orchestrator/orchestratorGraph.ts src/lib/orchestrator/orchestratorGraph.test.ts
 ```
 
 ---
@@ -766,17 +766,17 @@ git add src/lib/orchestratorGraph.ts src/lib/orchestratorGraph.test.ts
 
 **Files:**
 - Modify: `src/lib/types.ts`
-- Create: `src/lib/orchestratorShortcuts.ts`
-- Create: `src/lib/orchestratorShortcuts.test.ts`
+- Create: `src/lib/orchestrator/orchestratorShortcuts.ts`
+- Create: `src/lib/orchestrator/orchestratorShortcuts.test.ts`
 - Modify: `src/lib/i18n/messages/en.ts`, `src/lib/i18n/messages/pt-BR.ts`
 
 **Interfaces:**
 - Consumes: `OrchestratorJob` from `src/lib/tauri/orchestrator.ts`.
-- Produces, in `src/lib/types.ts`: `export type ShortcutRule = 'any' | 'finished' | 'finishedIsolated'` and `export type OrchestratorShortcut = { id: string; name: string; text: string; rule: ShortcutRule }`. In `src/lib/orchestratorShortcuts.ts`: `builtinShortcuts(t: TFunction): OrchestratorShortcut[]`, `resolveShortcuts(stored: OrchestratorShortcut[] | undefined, t: TFunction): OrchestratorShortcut[]`, `shortcutsForJob(shortcuts: readonly OrchestratorShortcut[], job: OrchestratorJob): OrchestratorShortcut[]`, `renderShortcut(shortcut: OrchestratorShortcut, job: OrchestratorJob, projectCwd: string | null): string`, `workerBranch(jobId: string): string`.
+- Produces, in `src/lib/types.ts`: `export type ShortcutRule = 'any' | 'finished' | 'finishedIsolated'` and `export type OrchestratorShortcut = { id: string; name: string; text: string; rule: ShortcutRule }`. In `src/lib/orchestrator/orchestratorShortcuts.ts`: `builtinShortcuts(t: TFunction): OrchestratorShortcut[]`, `resolveShortcuts(stored: OrchestratorShortcut[] | undefined, t: TFunction): OrchestratorShortcut[]`, `shortcutsForJob(shortcuts: readonly OrchestratorShortcut[], job: OrchestratorJob): OrchestratorShortcut[]`, `renderShortcut(shortcut: OrchestratorShortcut, job: OrchestratorJob, projectCwd: string | null): string`, `workerBranch(jobId: string): string`.
 
 - [ ] **Step 1: Write the failing tests**
 
-Create `src/lib/orchestratorShortcuts.test.ts`:
+Create `src/lib/orchestrator/orchestratorShortcuts.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -873,7 +873,7 @@ describe('resolveShortcuts', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `npx vitest run src/lib/orchestratorShortcuts.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShortcuts.test.ts`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Add the domain types**
@@ -905,7 +905,7 @@ No migration is needed: `normalizePreferences` in `src/stores/projectsStore.migr
 
 - [ ] **Step 4: Write the module**
 
-Create `src/lib/orchestratorShortcuts.ts`:
+Create `src/lib/orchestrator/orchestratorShortcuts.ts`:
 
 ```ts
 import type { TFunction } from './i18n'
@@ -1015,13 +1015,13 @@ and the matching pt-BR translations in `src/lib/i18n/messages/pt-BR.ts`:
 
 - [ ] **Step 6: Run the tests**
 
-Run: `npx vitest run src/lib/orchestratorShortcuts.test.ts` → PASS
+Run: `npx vitest run src/lib/orchestrator/orchestratorShortcuts.test.ts` → PASS
 Run: `npm run build` → exit 0 (proves i18n parity)
 
 - [ ] **Step 7: Stage**
 
 ```bash
-git add src/lib/types.ts src/lib/orchestratorShortcuts.ts src/lib/orchestratorShortcuts.test.ts src/lib/i18n/messages
+git add src/lib/types.ts src/lib/orchestrator/orchestratorShortcuts.ts src/lib/orchestrator/orchestratorShortcuts.test.ts src/lib/i18n/messages
 ```
 
 ---

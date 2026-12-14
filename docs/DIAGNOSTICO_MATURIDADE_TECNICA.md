@@ -226,8 +226,8 @@ além do scaffolding básico — a duplicação real ali é ~15-20%, não vale a
 ### 3.2 Frontend
 
 **Os 4 arquivos de cache — praticamente idênticos byte a byte.**
-`src/lib/claudeUsageCache.ts`, `codexUsageCache.ts`, `antigravityUsageCache.ts` (25-26 linhas cada)
-e `src/lib/activityCache.ts` (variante com `days` na chave) implementam o mesmo padrão
+`src/lib/usage/claudeUsageCache.ts`, `codexUsageCache.ts`, `antigravityUsageCache.ts` (25-26 linhas cada)
+e `src/lib/usage/activityCache.ts` (variante com `days` na chave) implementam o mesmo padrão
 cached-value + TTL + dedupe de in-flight promise, só trocando o fetcher/tipo/TTL:
 ```ts
 let cached: { value: ClaudeUsage; at: number } | null = null
@@ -265,7 +265,7 @@ repete.) **Recomendação:** hooks `useColorSwatchPicker(colors, initial)` e
 
 **15 loops `setInterval` independentes**, cada um reimplementando cancelamento/cleanup na mão —
 `hooks/useResourceSupervisor.ts`, `useNowPlaying.ts`, `useGsdSyncSessions.ts`,
-`useDiscordPresence.ts`, `lib/activityTracker.ts` (2 no mesmo arquivo), `lib/limitResetWatch.ts`,
+`useDiscordPresence.ts`, `lib/usage/activityTracker.ts` (2 no mesmo arquivo), `lib/usage/limitResetWatch.ts`,
 `stores/mergeStore.ts`, `AgentCanvasPOC` (2 no mesmo arquivo), `TokenHud`, os 3 já citados de
 `TitleBar`, `SidebarMergePanel`, `HomeView/TimeAnalytics`, `HomeView/index.tsx`, `GitControl.tsx`,
 `GhosttySurface`. **Recomendação:** hook `usePolling(fn, intervalMs, { enabled, startDelayMs })`

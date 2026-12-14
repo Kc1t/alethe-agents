@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { agentLabel } from '../../../../lib/agents/agentProviders'
 import { useT } from '../../../../lib/i18n'
-import { isOrchestrationName } from '../../../../lib/orchestrationSettings'
+import { isOrchestrationName } from '../../../../lib/orchestrator/orchestrationSettings'
 import type { OrchestrationRole } from '../../../../lib/types'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { Button } from '../../../ui/Button'

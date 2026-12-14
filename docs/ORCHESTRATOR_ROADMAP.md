@@ -540,7 +540,7 @@ landing it meant leaving Alethe for raw git. Reconciled in two parts:
 Resolved the open trigger question by not needing one tied to a specific tool: instead of hooking
 into each backend's own tool-call shape (which differs between Codex and Claude and would miss
 native subagents/background shells entirely), `extractMediaItems`
-(`src/lib/orchestratorMedia.ts`) scans a worker's plain-text report for a local image path or a URL
+(`src/lib/orchestrator/orchestratorMedia.ts`) scans a worker's plain-text report for a local image path or a URL
 — the one signal every job already produces regardless of backend. A local image renders inline via
 `convertFileSrc` (the same mechanism `FileExplorer.tsx` already uses for its own preview); an image
 URL renders inline directly; a plain link is a small button that opens it in a real pane via

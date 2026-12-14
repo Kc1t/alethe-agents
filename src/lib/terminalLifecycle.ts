@@ -1,5 +1,5 @@
 import { useTerminalsStore } from '../stores/terminalsStore'
-import { isOrchestratorShellPty } from './orchestratorShells'
+import { isOrchestratorShellPty } from './orchestrator/orchestratorShells'
 import { forgetPty } from './pty/ptyForgetters'
 import { releaseSessionClaim } from './sessionDiscovery'
 import { removeSession } from './sessionResume'

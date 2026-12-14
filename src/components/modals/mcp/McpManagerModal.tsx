@@ -12,7 +12,7 @@ import {
   mcpProbeErrorKey,
   type McpServerGroup,
   transportSummary,
-} from '../../../lib/mcp'
+} from '../../../lib/mcp/mcp'
 import {
   type McpHealth,
   mcpHealthCheck,

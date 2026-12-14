@@ -1,7 +1,7 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { paneLaunchEnv } from './agents/agentRuntimeAdapter'
-import { claudeLaunchExtras, graphifyRepoOf, recordClaudeLaunch } from './claudeMcpConfigs'
+import { claudeLaunchExtras, graphifyRepoOf, recordClaudeLaunch } from './mcp/claudeMcpConfigs'
 import { isSessionClaimed } from './sessionDiscovery'
 import { claudeLaunchFlags } from './sessionLaunch'
 import { conversationFields, getActiveSessions, saveSession } from './sessionResume'

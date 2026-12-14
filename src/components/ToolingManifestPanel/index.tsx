@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
-import { backendErrorText, skillErrorText } from '../../lib/mcp'
+import { backendErrorText, skillErrorText } from '../../lib/mcp/mcp'
 import { scanSkills } from '../../lib/skillsScan'
 import {
   applyToolingMcp,

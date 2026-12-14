@@ -1,14 +1,8 @@
 import { Clock, KeyRound, RefreshCw, Route } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
-import { getCachedAntigravityUsage } from '../../lib/antigravityUsageCache'
-import { loadClaudeUsage } from '../../lib/claudeUsageCache'
-import { getCachedCodexUsage } from '../../lib/codexUsageCache'
 import { getLocale, translate, useT } from '../../lib/i18n'
 import type { MessageKey } from '../../lib/i18n/messages/en'
-import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
-import { formatUsd } from '../../lib/openrouterAlerts'
-import { getCachedOpenRouterUsage } from '../../lib/openrouterUsageCache'
 import {
   type AntigravityUsage,
   type ClaudeUsage,
@@ -19,7 +13,13 @@ import {
   type OpenRouterUsage,
   setOpenRouterManagementKey,
 } from '../../lib/tauri'
-import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usageProviders'
+import { getCachedAntigravityUsage } from '../../lib/usage/antigravityUsageCache'
+import { loadClaudeUsage } from '../../lib/usage/claudeUsageCache'
+import { getCachedCodexUsage } from '../../lib/usage/codexUsageCache'
+import { getCachedKimiUsage } from '../../lib/usage/kimiUsageCache'
+import { formatUsd } from '../../lib/usage/openrouterAlerts'
+import { getCachedOpenRouterUsage } from '../../lib/usage/openrouterUsageCache'
+import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usage/usageProviders'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
-import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp'
+import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp/mcp'
 import { groupSkillsByName, matchesSkillQuery } from '../../lib/skills'
 import { scanSkills, subscribeSkillScans } from '../../lib/skillsScan'
 import type { SkillAgentSnapshot } from '../../lib/tauri'

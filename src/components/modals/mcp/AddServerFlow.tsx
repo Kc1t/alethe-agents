@@ -2,7 +2,7 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { errorText, mcpErrorKey, parsePastedServer, unsupportedFor } from '../../../lib/mcp'
+import { errorText, mcpErrorKey, parsePastedServer, unsupportedFor } from '../../../lib/mcp/mcp'
 import {
   type McpCatalogEntry,
   type McpEnvInput,

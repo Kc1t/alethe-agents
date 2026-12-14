@@ -1,10 +1,10 @@
 import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { flushActivityTracker } from '../../lib/activityTracker'
 import { intlLocale, type MessageKey, useT } from '../../lib/i18n'
 import { type ActivitySummary, getActivitySummary } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
+import { flushActivityTracker } from '../../lib/usage/activityTracker'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import homeViewStyles from './HomeView.module.css'

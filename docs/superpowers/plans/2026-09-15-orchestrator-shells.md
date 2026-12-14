@@ -39,7 +39,7 @@
 | `src-tauri/src/orchestrator/shell_host.rs` (new) | `PtyShellHost`: the app's `ShellHost` on `pty.rs`, exit listener |
 | `src-tauri/src/orchestrator/mod.rs` | Registers the host; Tauri commands for the board |
 | `src-tauri/src/lib.rs` | Module + command registration |
-| `src/lib/orchestratorShells.ts` (new) | PTY prefix helpers, which controls a status offers |
+| `src/lib/orchestrator/orchestratorShells.ts` (new) | PTY prefix helpers, which controls a status offers |
 | `src/lib/tauri/orchestrator.ts` | Shell types, snapshot field, command wrappers |
 | `src/lib/terminalLifecycle.ts` | Closing a view of an orchestrator shell detaches instead of killing |
 | `src/lib/tauri/pty.ts` | Restarting a view of an orchestrator shell restarts the service |
@@ -1336,7 +1336,7 @@ git commit -m "feat(orchestrator): run planner shells as app PTYs the board cont
 ### Task 6: Frontend plumbing: types, detach, restart, stale views
 
 **Files:**
-- Create: `src/lib/orchestratorShells.ts`, `src/lib/orchestratorShells.test.ts`, `src/lib/terminalLifecycle.test.ts`, `src/lib/tauri/pty.test.ts`
+- Create: `src/lib/orchestrator/orchestratorShells.ts`, `src/lib/orchestrator/orchestratorShells.test.ts`, `src/lib/terminalLifecycle.test.ts`, `src/lib/tauri/pty.test.ts`
 - Modify: `src/lib/tauri/orchestrator.ts`, `src/lib/terminalLifecycle.ts`, `src/lib/tauri/pty.ts:90`, `src/lib/terminalFactory.ts:53-100`, `src/stores/projectsStore.ts:180-199`, `src/components/XTermView/useXtermSession.ts:903-907`, `src/components/OrchestratorPane/index.tsx:87-93`, `src/lib/i18n/messages/en.ts`, `src/lib/i18n/messages/pt-BR.ts`
 
 **Interfaces:**
@@ -1345,7 +1345,7 @@ git commit -m "feat(orchestrator): run planner shells as app PTYs the board cont
 
 - [ ] **Step 1: Write the failing tests**
 
-`src/lib/orchestratorShells.test.ts`:
+`src/lib/orchestrator/orchestratorShells.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -1438,12 +1438,12 @@ describe('restartPty', () => {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `npx vitest run src/lib/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
 Expected: `orchestratorShells.test.ts` fails to resolve `./orchestratorShells`; the detach test fails with `killPtys` called with `['orchestrator-shell-01', 'a']`; the orchestrator restart test fails with `restart_pty` invoked instead.
 
 - [ ] **Step 3: Implement**
 
-`src/lib/orchestratorShells.ts`:
+`src/lib/orchestrator/orchestratorShells.ts`:
 
 ```ts
 import type { OrchestratorShellStatus } from './tauri/orchestrator'
@@ -1623,7 +1623,7 @@ export function cleanupPtys(ptyIds: Array<string | null | undefined>): void {
 
 - [ ] **Step 4: Run the tests and the typecheck**
 
-Run: `npx vitest run src/lib/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
+Run: `npx vitest run src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
 Expected: all pass.
 Run: `npm run build`
 Expected: success. If `tsc` flags another `OrchestratorSnapshot` literal missing `shells`, add `shells: []` to it.
@@ -1631,7 +1631,7 @@ Expected: success. If `tsc` flags another `OrchestratorSnapshot` literal missing
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src/lib/orchestratorShells.ts src/lib/orchestratorShells.test.ts src/lib/terminalLifecycle.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.ts src/lib/tauri/pty.test.ts src/lib/tauri/orchestrator.ts src/lib/terminalFactory.ts src/stores/projectsStore.ts src/components/XTermView/useXtermSession.ts src/components/OrchestratorPane/index.tsx src/lib/i18n/messages/en.ts src/lib/i18n/messages/pt-BR.ts
+git add src/lib/orchestrator/orchestratorShells.ts src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.ts src/lib/tauri/pty.test.ts src/lib/tauri/orchestrator.ts src/lib/terminalFactory.ts src/stores/projectsStore.ts src/components/XTermView/useXtermSession.ts src/components/OrchestratorPane/index.tsx src/lib/i18n/messages/en.ts src/lib/i18n/messages/pt-BR.ts
 git commit -m "feat(orchestrator): frontend plumbing for planner shells"
 ```
 
@@ -2055,7 +2055,7 @@ Immediately before `{needsAttention.length > 0 && (`:
 
 Run: `npm run build`
 Expected: success.
-Run: `npx vitest run src/components/OrchestratorPane src/lib/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
+Run: `npx vitest run src/components/OrchestratorPane src/lib/orchestrator/orchestratorShells.test.ts src/lib/terminalLifecycle.test.ts src/lib/tauri/pty.test.ts`
 Expected: all pass.
 
 - [ ] **Step 7: Commit (only with the owner's go-ahead)**

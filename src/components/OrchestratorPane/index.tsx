@@ -32,7 +32,6 @@ import { useLiveSeconds } from '../../hooks/useLiveSeconds'
 import { useOrchestratorQuotaWarnings } from '../../hooks/useOrchestratorQuotaWarnings'
 import { startAgentCanvasMirror } from '../../lib/agents/agentCanvasMirror'
 import { formatReset } from '../../lib/agents/agentCanvasUtils'
-import { fmtUsd } from '../../lib/costFormat'
 import { type MessageKey, type TFunction, useT } from '../../lib/i18n'
 import {
   DOT_SPACING,
@@ -46,8 +45,12 @@ import {
   rootNodeId,
   type ViewTransform,
   zoomAt,
-} from '../../lib/orchestratorGraph'
-import { extractMediaItems, type MediaItem, splitPromotedMedia } from '../../lib/orchestratorMedia'
+} from '../../lib/orchestrator/orchestratorGraph'
+import {
+  extractMediaItems,
+  type MediaItem,
+  splitPromotedMedia,
+} from '../../lib/orchestrator/orchestratorMedia'
 import {
   aggregateAgentSpend,
   type Attention,
@@ -62,7 +65,7 @@ import {
   type PlannerGroup,
   RUN_LANE_ORDER,
   type RunLane,
-} from '../../lib/orchestratorRuns'
+} from '../../lib/orchestrator/orchestratorRuns'
 import {
   plannerTabActivity,
   ptyIdOfShell,
@@ -70,11 +73,15 @@ import {
   type ShellControl,
   shellsForBoard,
   shellTerminalPlan,
-} from '../../lib/orchestratorShells'
-import { renderShortcut, resolveShortcuts, shortcutsForJob } from '../../lib/orchestratorShortcuts'
-import { nativeSubagentJobs } from '../../lib/orchestratorSubagents'
-import { shouldAutoFit } from '../../lib/orchestratorViewPolicy'
-import { workerSettingDisplay } from '../../lib/orchestratorWorkerDisplay'
+} from '../../lib/orchestrator/orchestratorShells'
+import {
+  renderShortcut,
+  resolveShortcuts,
+  shortcutsForJob,
+} from '../../lib/orchestrator/orchestratorShortcuts'
+import { nativeSubagentJobs } from '../../lib/orchestrator/orchestratorSubagents'
+import { shouldAutoFit } from '../../lib/orchestrator/orchestratorViewPolicy'
+import { workerSettingDisplay } from '../../lib/orchestrator/orchestratorWorkerDisplay'
 import { basename } from '../../lib/paths'
 import {
   openOrchestrationWindow,
@@ -92,6 +99,7 @@ import {
   type OrchestratorSnapshot,
 } from '../../lib/tauri'
 import type { OrchestratorShortcut, Terminal, Theme } from '../../lib/types'
+import { fmtUsd } from '../../lib/usage/costFormat'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
 import { useNodeCostPolling, useNodeCostStore } from '../../stores/nodeCostStore'
 import {

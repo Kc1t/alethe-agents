@@ -11,9 +11,9 @@ import {
 } from 'lucide-react'
 
 import type { AgentNode } from '../../stores/agentCanvasStore'
-import { costLevel, shortModel } from '../costFormat'
 import type { ModelRate, SessionCost } from '../tauri'
 import type { AgentType, ExperimentalAgentPermissionMode } from '../types'
+import { costLevel, shortModel } from '../usage/costFormat'
 import { AGENT_COLORS, FAMILY_RANK } from './agentCanvasConfig'
 
 /** CSS module class map. */

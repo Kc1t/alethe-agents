@@ -2,7 +2,7 @@
 import { nanoid } from 'nanoid'
 
 import { LOCALES, translate } from '../lib/i18n'
-import { isOrchestratorShellPty } from '../lib/orchestratorShells'
+import { isOrchestratorShellPty } from '../lib/orchestrator/orchestratorShells'
 import {
   activeProjectGrid,
   DEFAULT_GRID_ID,

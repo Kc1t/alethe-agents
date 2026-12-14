@@ -40,7 +40,7 @@ vi.mock('../agents/agentCompletionMonitor', () => ({ recordAgentInput: mocks.rec
 vi.mock('../agents/agentProviders', () => ({ agentLabel: (agent: string) => `label:${agent}` }))
 
 vi.mock('../agents/agentTabRestart', () => ({ restartAgentTab: mocks.restart }))
-vi.mock('../claudeMcpConfigs', () => ({ graphifyRepoOf: () => 'repo' }))
+vi.mock('../mcp/claudeMcpConfigs', () => ({ graphifyRepoOf: () => 'repo' }))
 vi.mock('../ptyVisibility', () => ({
   computeVisibleFocusedPtyIds: () => ({ visible: mocks.visible }),
 }))

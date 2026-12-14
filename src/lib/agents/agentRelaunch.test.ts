@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useProjectsStore } from '../../stores/projectsStore'
-import { hasOrchestratorTools, recordClaudeLaunch } from '../claudeMcpConfigs'
+import { hasOrchestratorTools, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import { restartPty } from '../tauri'
 import { relaunchAgentPty } from './agentRelaunch'
 

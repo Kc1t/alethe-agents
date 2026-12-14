@@ -32,11 +32,6 @@ import {
 } from '../../lib/agents/agentPromptDelivery'
 import { resolveAgentCliCommand, resolveCustomAgentArgs } from '../../lib/agents/agentProviders'
 import { preparePtyRuntimeLaunch } from '../../lib/agents/agentRuntimeAdapter'
-import {
-  type ClaudeLaunchExtras,
-  claudeLaunchExtras,
-  recordClaudeLaunch,
-} from '../../lib/claudeMcpConfigs'
 import { claudeSessionFromHook, shortSessionId } from '../../lib/claudeSessionTracking'
 import {
   forgetCodexPaneInput,
@@ -46,7 +41,12 @@ import {
 import { onAgentHook } from '../../lib/events/agentHookEvents'
 import { isDragOver, onWebviewDragDrop } from '../../lib/events/webviewDragDrop'
 import { getLocale, translate } from '../../lib/i18n'
-import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
+import {
+  type ClaudeLaunchExtras,
+  claudeLaunchExtras,
+  recordClaudeLaunch,
+} from '../../lib/mcp/claudeMcpConfigs'
+import { isOrchestratorShellPty } from '../../lib/orchestrator/orchestratorShells'
 import { isWindows } from '../../lib/platform'
 import { ptyLastIoAt } from '../../lib/ptyIoClock'
 import { ptyLaunchTarget } from '../../lib/ptyLaunchTarget'
