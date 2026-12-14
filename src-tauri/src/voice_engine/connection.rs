@@ -49,7 +49,9 @@ impl Connection {
         data_dir: &Path,
     ) -> Result<Arc<Self>, String> {
         let mut command = crate::process::child_env::command(binary);
-        crate::process::child_env::scrub_command(&mut command)
+        #[cfg(unix)]
+        crate::process::child_env::scrub_command(&mut command);
+        command
             .arg("--data-dir")
             .arg(data_dir)
             .stdin(Stdio::piped())
