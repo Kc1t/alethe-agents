@@ -2,7 +2,6 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
-  FolderKanban,
   GripVertical,
   ListTodo,
   Pencil,
@@ -13,126 +12,18 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 
-import { DotmCircular2 } from '../../components/ui/DotmCircular2'
-import {
-  type GsdSyncSession,
-  useGsdSyncAvailable,
-  useGsdSyncSessions,
-} from '../../hooks/useGsdSyncSessions'
 import { useT } from '../../lib/i18n'
 import { isPlainCtrlOutsideTerminal } from '../../lib/keyboard/appShortcuts'
-import { type PlanningStatus, readPlanningStatus } from '../../lib/tauri'
 import { TODO_TITLE_MAX_LENGTH } from '../../lib/todos'
-import type { Terminal, TodoItem } from '../../lib/types'
-import { selectActiveProject, useProjectsStore } from '../../stores/projectsStore'
+import type { TodoItem } from '../../lib/types'
+import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { GsdSyncSection } from './GsdSyncSection'
 import { TODO_SETTINGS_MODAL_ID } from './manifest'
+import { ProjectPicker } from './ProjectPicker'
 import { useTodosStore } from './store'
 import styles from './TodoSidebar.module.css'
-
-function GsdSyncSection() {
-  const t = useT()
-  const activeProject = useProjectsStore(selectActiveProject)
-  const setFullscreenPane = useProjectsStore((state) => state.setFullscreenPane)
-  const available = useGsdSyncAvailable()
-  const sessions = useGsdSyncSessions()
-  const projectSessions = activeProject
-    ? sessions.filter((session) => session.projectId === activeProject.id)
-    : []
-
-  if (!available || !activeProject || projectSessions.length === 0) return null
-
-  return (
-    <section className={styles.section}>
-      <div className={styles.sectionHeader}>
-        <span>{t('todo.gsdSectionTitle')}</span>
-        <span className={styles.sectionCount}>{projectSessions.length}</span>
-      </div>
-      <div className={styles.list}>
-        {projectSessions.map((session) => {
-          const terminal = activeProject.terminals.find((term) => term.cwd === session.worktreePath)
-          if (!terminal) return null
-          return (
-            <GsdSyncRow
-              key={session.id}
-              terminal={terminal}
-              session={session}
-              onOpen={() => setFullscreenPane(terminal.id)}
-            />
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function GsdSyncRow({
-  terminal,
-  session,
-  onOpen,
-}: {
-  terminal: Terminal
-  session: GsdSyncSession
-  onOpen: () => void
-}) {
-  const t = useT()
-  const [status, setStatus] = useState<PlanningStatus | null>(null)
-
-  useEffect(() => {
-    if (!terminal.cwd) return
-    let cancelled = false
-    readPlanningStatus(terminal.cwd)
-      .then((result) => {
-        if (!cancelled) setStatus(result)
-      })
-      .catch(() => {
-        if (!cancelled) setStatus(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [terminal.cwd, session.busy])
-
-  const statusLabel = session.hasError
-    ? t('todo.gsdError')
-    : session.busy
-      ? t('todo.gsdBusy')
-      : t('todo.gsdIdle')
-  const progressLabel =
-    status?.roadmapTotalCount != null && status.roadmapPendingCount != null
-      ? t('todo.gsdProgress', {
-          done: status.roadmapTotalCount - status.roadmapPendingCount,
-          total: status.roadmapTotalCount,
-        })
-      : null
-
-  return (
-    <button type="button" className={styles.gsdRow} onClick={onOpen} title={terminal.name}>
-      <span className={styles.gsdRowState}>
-        {session.hasError ? (
-          <span className={styles.gsdErrorDot} />
-        ) : session.busy ? (
-          <DotmCircular2
-            size={13}
-            dotSize={2}
-            cellPadding={1}
-            speed={1.2}
-            bloom
-            ariaLabel={statusLabel}
-          />
-        ) : (
-          <span className={styles.gsdIdleDot} />
-        )}
-      </span>
-      <span className={styles.gsdRowBody}>
-        <span className={styles.gsdRowName}>{terminal.name}</span>
-        <span className={styles.gsdRowMeta}>{progressLabel ?? statusLabel}</span>
-      </span>
-    </button>
-  )
-}
 
 export function TodoSidebar() {
   const t = useT()
@@ -631,134 +522,6 @@ export function TodoSidebar() {
     </aside>
   )
 }
-
-function ProjectPicker({
-  value,
-  projects,
-  noProjectLabel,
-  ariaLabel,
-  compact = false,
-  onChange,
-}: {
-  value: string
-  projects: Array<{ id: string; name: string }>
-  noProjectLabel: string
-  ariaLabel: string
-  compact?: boolean
-  onChange: (value: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0, width: 240 })
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const selectedLabel = projects.find((project) => project.id === value)?.name ?? noProjectLabel
-
-  useEffect(() => {
-    if (!open) return
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('click', closeOnOutsideClick)
-    return () => document.removeEventListener('click', closeOnOutsideClick)
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const updatePosition = () => {
-      const rect = triggerRef.current?.getBoundingClientRect()
-      if (!rect) return
-      const width = Math.min(300, Math.max(220, rect.width), window.innerWidth - 16)
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
-      const estimatedHeight = Math.min(240, (projects.length + 1) * 32 + 8)
-      const roomBelow = window.innerHeight - rect.bottom - 8
-      const top =
-        roomBelow >= Math.min(estimatedHeight, 180)
-          ? rect.bottom + 5
-          : Math.max(8, rect.top - estimatedHeight - 5)
-      setMenuPosition({ left, top, width })
-    }
-    updatePosition()
-    window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
-    return () => {
-      window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
-    }
-  }, [open, projects.length])
-
-  const choose = (nextValue: string) => {
-    onChange(nextValue)
-    setOpen(false)
-  }
-
-  return (
-    <div className={compact ? styles.projectLink : styles.projectInputWrap}>
-      <FolderKanban size={compact ? 11 : 13} aria-hidden="true" />
-      <button
-        ref={triggerRef}
-        type="button"
-        className={styles.projectPickerButton}
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        title={selectedLabel}
-        onClick={(event) => {
-          event.stopPropagation()
-          setOpen((current) => !current)
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <span>{selectedLabel}</span>
-      </button>
-      {open
-        ? createPortal(
-            <div
-              ref={menuRef}
-              className={styles.projectMenu}
-              role="listbox"
-              aria-label={ariaLabel}
-              style={menuPosition}
-              onPointerDown={(event) => event.stopPropagation()}
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              <button
-                type="button"
-                role="option"
-                aria-selected={!value}
-                className={`${styles.projectOption} ${!value ? styles.projectOptionSelected : ''}`}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  choose('')
-                }}
-              >
-                {noProjectLabel}
-              </button>
-              {projects.map((project) => (
-                <button
-                  key={project.id}
-                  type="button"
-                  role="option"
-                  aria-selected={project.id === value}
-                  className={`${styles.projectOption} ${project.id === value ? styles.projectOptionSelected : ''}`}
-                  title={project.name}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    choose(project.id)
-                  }}
-                >
-                  {project.name}
-                </button>
-              ))}
-            </div>,
-            document.body,
-          )
-        : null}
-    </div>
-  )
-}
-
 function parseTags(value: string): string[] {
   return value
     .split(/[,#\s]+/)
