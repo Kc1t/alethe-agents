@@ -1,79 +1,22 @@
-import { open as openDialog } from '@tauri-apps/plugin-dialog'
-import {
-  ArrowRightLeft,
-  Code2,
-  Columns2,
-  Download,
-  FolderOpen,
-  Gauge,
-  History,
-  MessageSquareDashed,
-  MoveHorizontal,
-  PanelRight,
-  Search,
-  SquareTerminal,
-  X,
-} from 'lucide-react'
+import { Gauge } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useShallow } from 'zustand/react/shallow'
 
 import { usePlannerJobs } from '../../hooks/usePlannerJobs'
-import { useWebviewDragDrop } from '../../hooks/useWebviewDragDrop'
-import {
-  conversationMarkdown,
-  currentTodos,
-  IDLE_LIVE,
-  modelLabel,
-} from '../../lib/chat/chatStream'
-import { isDragOver } from '../../lib/events/webviewDragDrop'
+import { conversationMarkdown, currentTodos, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import { saveFile } from '../../lib/platform/dialog'
-import {
-  type ClaudeSessionMeta,
-  listClaudeSessions,
-  openInFileExplorer,
-  openInVscode,
-  writeTextFile,
-} from '../../lib/tauri'
-import type {
-  ChatAgent,
-  ChatApproval,
-  ChatAttachment,
-  ChatPermissionMode,
-  Project,
-} from '../../lib/types'
-import {
-  type ChatDraftTarget,
-  type ChatPaneKey,
-  chatPlannerId,
-  paneConversation,
-  type QueuedMessage,
-  useChatStore,
-} from '../../stores/chatStore'
-import { conversationById, knownSessionIds } from '../../stores/chatStore.records'
+import { writeTextFile } from '../../lib/tauri'
+import type { ChatAgent, Project } from '../../lib/types'
+import { type ChatPaneKey, chatPlannerId } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { OrchestrationBadge } from '../OrchestrationBadge'
-import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import { ApprovalCard } from './ApprovalCard'
-import {
-  attachmentDrafts,
-  attachmentsFromFiles,
-  attachmentsFromPaths,
-  formatBytes,
-  MAX_PASTE_BYTES,
-  mergeAttachments,
-} from './attachments'
+import { attachmentsFromFiles, formatBytes, MAX_PASTE_BYTES, mergeAttachments } from './attachments'
 import { ChatAgentIcon } from './ChatAgentIcon'
-import {
-  ChatComposer,
-  type ChatFolderOption,
-  type MenuOption,
-  type SlashCommand,
-} from './ChatComposer'
+import { ChatComposer, type ChatFolderOption } from './ChatComposer'
 import { chatErrorText } from './chatErrors'
 import { ChatFind } from './ChatFind'
-import { ChatHistoryMenu } from './ChatHistoryMenu'
 import { ChatMediaContext } from './chatLightbox'
 import { ChatMcpCard } from './ChatMcpCard'
 import { ChatLightbox } from './ChatMedia'
@@ -86,75 +29,25 @@ import {
   modelOptions,
   modeOptions,
 } from './chatOptions'
+import { targetKey } from './chatPane.helpers'
 import styles from './ChatPane.module.css'
+import { chatPaneCommands } from './chatPaneCommands'
+import { ChatPaneDraft } from './ChatPaneDraft'
+import { ChatPaneHeadActions } from './ChatPaneHeadActions'
 import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
 import chatViewStyles from './ChatView.module.css'
-import { formatClock, shortPath } from './format'
-import { matchOptions, TERMINAL_ONLY_COMMANDS } from './slashCommands'
+import { shortPath } from './format'
+import { useChatPaneAttachments } from './useChatPaneAttachments'
+import { useChatPaneActions, useChatPaneState } from './useChatPaneStore'
+import { useRecentSessions } from './useRecentSessions'
+import { useUsagePercent } from './useUsagePercent'
 
-const MAX_PANES = 3
-const NO_QUEUE: QueuedMessage[] = []
-const NO_APPROVALS: ChatApproval[] = []
 const NO_HISTORY: string[] = []
-const RECENT_SESSIONS = 4
 const LIMIT_WARN_AT = 90
 const LIMIT_ERROR = /usage limit|rate limit|rate_limit|quota|limit reached|too many requests/i
 
 export type VisibleProject = Project & { path: string }
-
-function targetKey(target: ChatDraftTarget | null): string {
-  if (!target) return ''
-  return 'scratch' in target ? 'scratch' : target.cwd
-}
-
-function sessionWhen(ms: number): string {
-  const startOfToday = new Date().setHours(0, 0, 0, 0)
-  return ms >= startOfToday
-    ? formatClock(ms)
-    : new Date(ms).toLocaleDateString([], { day: '2-digit', month: 'short' })
-}
-
-const PROMPT_NOISE = /^\s*(<[a-z-]+>|Caveat:)/i
-
-function sessionLabel(session: ClaudeSessionMeta): string | null {
-  for (const candidate of [session.title, session.first_user_prompt]) {
-    const text = candidate?.trim()
-    if (text && !PROMPT_NOISE.test(text)) return text
-  }
-  return null
-}
-
-function useRecentSessions(cwd: string | null, known: ReadonlySet<string>): ClaudeSessionMeta[] {
-  const [sessions, setSessions] = useState<ClaudeSessionMeta[]>([])
-  useEffect(() => {
-    if (!cwd) {
-      setSessions([])
-      return
-    }
-    let cancelled = false
-    listClaudeSessions(cwd)
-      .then((list) => {
-        if (!cancelled) setSessions(list)
-      })
-      .catch(() => {
-        if (!cancelled) setSessions([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [cwd])
-  return sessions
-    .filter((session) => !known.has(session.id) && sessionLabel(session) !== null)
-    .slice(0, RECENT_SESSIONS)
-}
-
-function useUsagePercent(agent: ChatAgent): number | null {
-  const claude = useUiStore((s) => s.claudeUsage?.five_hour?.utilization ?? null)
-  const codex = useUiStore((s) => s.codexUsage?.primary?.used_percent ?? null)
-  const value = agent === 'codex' ? codex : claude
-  return value === null ? null : Math.round(value)
-}
 
 export function ChatPane({
   pane,
@@ -170,64 +63,8 @@ export function ChatPane({
   const t = useT()
   const mediaOwner = useId()
   const pushToast = useUiStore((s) => s.pushToast)
-  const state = useChatStore(
-    useShallow((s) => ({
-      id: paneConversation(s, pane),
-      paneCount: embedded ? 1 : s.panes.length,
-      focused: s.focusedPane === pane,
-      conv: conversationById(s.conversations, paneConversation(s, pane)),
-      live: s.live[paneConversation(s, pane) ?? ''] ?? IDLE_LIVE,
-      knownSessions: knownSessionIds(s.conversations),
-      draftAgent: s.draftAgent,
-      claudeModels: s.claudeModels,
-      codexModels: s.codexModels,
-      draftModel: s.draftModel,
-      draftEffort: s.draftEffort,
-      draftPermissionMode: s.draftPermissionMode,
-      draftTarget: s.draftTarget,
-      error: s.errors[pane] ?? null,
-      wide: s.wide,
-      catalogs: s.catalogs,
-      codexSkills: s.codexSkills,
-      files: s.fileIndex,
-      queued: s.queued[paneConversation(s, pane) ?? ''] ?? NO_QUEUE,
-      approvals: s.approvals[paneConversation(s, pane) ?? ''] ?? NO_APPROVALS,
-      composerInsert: s.composerInsert?.pane === pane ? s.composerInsert : null,
-    })),
-  )
-  const actions = useChatStore(
-    useShallow((s) => ({
-      send: s.send,
-      interrupt: s.interrupt,
-      setModel: s.setModel,
-      setEffort: s.setEffort,
-      setPermissionMode: s.setPermissionMode,
-      setDraftTarget: s.setDraftTarget,
-      setDraftAgent: s.setDraftAgent,
-      loadCodexModels: s.loadCodexModels,
-      loadClaudeModels: s.loadClaudeModels,
-      focusPane: s.focusPane,
-      insertIntoComposer: s.insertIntoComposer,
-      split: s.split,
-      closePane: s.closePane,
-      toggleWide: s.toggleWide,
-      release: s.release,
-      reclaim: s.reclaim,
-      rename: s.rename,
-      compactCodex: s.compactCodex,
-      continueSession: s.continueSession,
-      continueElsewhere: s.continueElsewhere,
-      select: s.select,
-      newConversation: s.newConversation,
-      loadCatalog: s.loadCatalog,
-      loadCodexSkills: s.loadCodexSkills,
-      loadFiles: s.loadFiles,
-      unqueue: s.unqueue,
-      answerApproval: s.answerApproval,
-      rewind: s.rewind,
-      cycleMode: s.cycleMode,
-    })),
-  )
+  const state = useChatPaneState(pane, embedded)
+  const actions = useChatPaneActions()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const threadRef = useRef<HTMLElement | null>(null)
   const [historyRequest, setHistoryRequest] = useState(0)
@@ -236,10 +73,6 @@ export function ChatPane({
   const sidebarVisible = useProjectsStore((s) => s.preferences.rightSidebarVisible)
   const sidebarMode = useUiStore((s) => s.rightSidebarMode)
   const toolsOpen = sidebarVisible && sidebarMode === 'chat'
-  const [attachments, setAttachments] = useState<ChatAttachment[]>([])
-  const attachmentsRef = useRef(attachments)
-  attachmentsRef.current = attachments
-  const [dropping, setDropping] = useState(false)
 
   const { conv, live, approvals } = state
   const convId = conv?.id ?? null
@@ -278,30 +111,10 @@ export function ChatPane({
     void loadCodexModels()
   }, [loadClaudeModels, loadCodexModels])
 
-  useEffect(() => {
-    const key = conv?.id ?? ''
-    setAttachments(attachmentDrafts.get(key) ?? [])
-    return () => {
-      if (attachmentsRef.current.length > 0) attachmentDrafts.set(key, attachmentsRef.current)
-      else attachmentDrafts.delete(key)
-    }
-  }, [conv?.id])
-
-  useWebviewDragDrop((event) => {
-    const payload = event.payload
-    if (payload.type === 'enter' || payload.type === 'over') {
-      setDropping(isDragOver(event, rootRef.current))
-    } else if (payload.type === 'leave') {
-      setDropping(false)
-    } else {
-      setDropping(false)
-      if (isDragOver(event, rootRef.current) && payload.paths.length > 0) {
-        void attachmentsFromPaths(payload.paths).then((added) =>
-          setAttachments((current) => mergeAttachments(current, added)),
-        )
-      }
-    }
-  })
+  const { attachments, setAttachments, dropping, attachFromDialog } = useChatPaneAttachments(
+    conv,
+    rootRef,
+  )
 
   const project = conv?.projectId ? projects.find((item) => item.id === conv.projectId) : undefined
   const draftCwd =
@@ -351,14 +164,6 @@ export function ChatPane({
   const pickModel = (model: string) => {
     if (conv) actions.setModel(pane, model)
     else actions.setDraftAgent(agent, model)
-  }
-
-  const attachFromDialog = async () => {
-    const picked = await openDialog({ multiple: true, directory: false })
-    if (!picked) return
-    const paths = Array.isArray(picked) ? picked : [picked]
-    const added = await attachmentsFromPaths(paths)
-    setAttachments((current) => mergeAttachments(current, added))
   }
 
   const openInTerminal = async () => {
@@ -439,24 +244,6 @@ export function ChatPane({
     )
   }
 
-  const runOption = (
-    command: string,
-    options: MenuOption[],
-    value: string,
-    apply: (v: string) => void,
-  ) => {
-    const needle = value.trim().toLowerCase()
-    if (!needle) return
-    const exact = options.find(
-      (option) => option.value.toLowerCase() === needle || option.label.toLowerCase() === needle,
-    )
-    const matches = matchOptions(options, value)
-    const picked = exact ?? (matches.length === 1 ? matches[0] : undefined)
-    if (picked) apply(picked.value)
-    else
-      pushToast({ title: t('chatMode.slash.noMatch', { command, value: value.trim() }), body: '' })
-  }
-
   const compactCodex = () => {
     if (!conv) return
     void actions.compactCodex(conv.id).catch((error) =>
@@ -466,10 +253,6 @@ export function ChatPane({
       }),
     )
   }
-
-  const lastUserMessage = [...(conv?.messages ?? [])]
-    .reverse()
-    .find((message) => message.role === 'user')
 
   const toggleTools = () => {
     const ui = useUiStore.getState()
@@ -494,286 +277,52 @@ export function ChatPane({
   )
   const modes = modeOptions(t, agent)
   const effortChoices = effortOptions(t, levels)
-  const localCommands: SlashCommand[] = [
-    {
-      name: 'new',
-      description: t('chatMode.slash.new'),
-      run: () => actions.newConversation(pane),
-    },
-    {
-      name: 'clear',
-      aliases: ['reset'],
-      description: t('chatMode.slash.clear'),
-      run: () => actions.newConversation(pane),
-    },
-    {
-      name: 'model',
-      description: t('chatMode.slash.model'),
-      options: models,
-      run: (value) => runOption('model', models, value, pickModel),
-    },
-    ...(effortChoices.length > 0
-      ? [
-          {
-            name: 'effort',
-            description: t('chatMode.slash.effort'),
-            options: effortChoices,
-            run: (value: string) =>
-              runOption('effort', effortChoices, value, (level) => actions.setEffort(pane, level)),
-          },
-        ]
-      : []),
-    {
-      name: 'permissions',
-      aliases: agent === 'codex' ? ['approvals', 'mode'] : ['mode'],
-      description: t('chatMode.slash.permissions'),
-      options: modes,
-      run: (value) =>
-        runOption('permissions', modes, value, (mode) =>
-          actions.setPermissionMode(pane, mode as ChatPermissionMode),
-        ),
-    },
-    {
-      name: 'plan',
-      description: t('chatMode.slash.plan'),
-      run: () => actions.setPermissionMode(pane, 'plan'),
-    },
-    {
-      name: 'mcp',
-      aliases: ['agents', 'skills', 'help'],
-      description: t('chatMode.slash.tools'),
-      run: () => setMcpOpen(true),
-    },
-    ...(typeof pane === 'string'
-      ? [
-          {
-            name: 'resume',
-            description: t('chatMode.slash.resume'),
-            run: () => setHistoryRequest((value) => value + 1),
-          },
-        ]
-      : []),
-    ...(conv
-      ? [
-          {
-            name: 'rename',
-            description: t('chatMode.slash.rename'),
-            hint: t('chatMode.slash.renameHint'),
-            run: (value: string) => {
-              if (value.trim()) actions.rename(conv.id, value)
-            },
-          },
-        ]
-      : []),
-    ...(conv && conv.messages.length > 0
-      ? [
-          {
-            name: 'export',
-            description: t('chatMode.slash.export'),
-            run: () => void exportMarkdown(),
-          },
-        ]
-      : []),
-    ...(lastUserMessage && !live.busy
-      ? [
-          {
-            name: 'rewind',
-            description: t('chatMode.slash.rewind'),
-            run: () => void rewindTo(lastUserMessage.id),
-          },
-        ]
-      : []),
-    ...(conv && agent === 'codex' && conv.sessionId
-      ? [
-          {
-            name: 'compact',
-            description: t('chatMode.slash.compact'),
-            run: () => compactCodex(),
-          },
-        ]
-      : []),
-    ...((conv?.projectId ?? useProjectsStore.getState().activeProjectId)
-      ? [
-          {
-            name: 'login',
-            description: t('chatMode.slash.login', { agent: agentName(t, agent) }),
-            run: () => signIn(),
-          },
-        ]
-      : []),
-    ...(workCwd
-      ? [
-          {
-            name: 'code',
-            description: t('chatMode.slash.code'),
-            run: () => openFolder(openInVscode),
-          },
-          {
-            name: 'folder',
-            description: t('chatMode.slash.folder'),
-            run: () => openFolder(openInFileExplorer),
-          },
-        ]
-      : []),
-    ...(conv?.sessionId && conv.projectId
-      ? [
-          {
-            name: 'terminal',
-            description: t('chatMode.openInTerminal'),
-            run: () => void openInTerminal(),
-          },
-        ]
-      : []),
-  ]
-  const localNames = new Set(
-    localCommands.flatMap((command) => [command.name, ...(command.aliases ?? [])]),
-  )
-  const agentCommands: SlashCommand[] =
-    catalog && typeof catalog === 'object'
-      ? catalog.commands
-          .filter(
-            (command) =>
-              !TERMINAL_ONLY_COMMANDS.has(command.name) &&
-              !localNames.has(command.name) &&
-              !command.name.startsWith('_'),
-          )
-          .map((command) => ({
-            name: command.name,
-            description: command.description,
-            hint: command.argumentHint || undefined,
-          }))
-      : []
-  const codexCommands: SlashCommand[] =
-    agent === 'codex'
-      ? (state.codexSkills ?? []).map((skill) => ({
-          name: skill.name,
-          description: skill.description,
-          insert: `$${skill.name} `,
-        }))
-      : []
-  const commands = [...localCommands, ...agentCommands, ...codexCommands]
+  const commands = chatPaneCommands({
+    t,
+    pane,
+    agent,
+    conv,
+    live,
+    state,
+    actions,
+    catalog,
+    workCwd,
+    models,
+    modes,
+    effortChoices,
+    pickModel,
+    pushToast,
+    setMcpOpen,
+    setHistoryRequest,
+    exportMarkdown,
+    rewindTo,
+    compactCodex,
+    signIn,
+    openFolder,
+    openInTerminal,
+  })
   const currentEffort = conv ? (conv.effort ?? '') : state.draftEffort
 
   const headActions = (
-    <span className={styles.headActions}>
-      {typeof pane === 'string' ? (
-        <ChatHistoryMenu
-          openRequest={historyRequest}
-          pane={pane}
-          conversationId={conv?.id ?? null}
-          projectId={conv?.projectId ?? null}
-        />
-      ) : null}
-      {typeof pane === 'string' ? (
-        <ExpandFocusButton terminalId={pane} className={chatViewStyles.iconBtn} size={14} />
-      ) : null}
-      {conv && conv.messages.length > 0 ? (
-        <button
-          type="button"
-          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
-          disabled={live.busy}
-          onClick={() => continueIn(otherAgent)}
-          title={t('chatMode.continueIn', { agent: agentName(t, otherAgent) })}
-          aria-label={t('chatMode.continueIn', { agent: agentName(t, otherAgent) })}
-        >
-          <ArrowRightLeft size={14} />
-        </button>
-      ) : null}
-      {conv && conv.messages.length > 0 ? (
-        <button
-          type="button"
-          className={chatViewStyles.iconBtn}
-          aria-pressed={findOpen}
-          onClick={() => setFindOpen(!findOpen)}
-          title={t('chatMode.find.open')}
-          aria-label={t('chatMode.find.open')}
-        >
-          <Search size={14} />
-        </button>
-      ) : null}
-      {conv && conv.messages.length > 0 ? (
-        <button
-          type="button"
-          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
-          onClick={() => void exportMarkdown()}
-          title={t('chatMode.export')}
-          aria-label={t('chatMode.export')}
-        >
-          <Download size={14} />
-        </button>
-      ) : null}
-      {workCwd ? (
-        <button
-          type="button"
-          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
-          onClick={() => openFolder(openInVscode)}
-          title={t('chatMode.slash.code')}
-          aria-label={t('chatMode.slash.code')}
-        >
-          <Code2 size={14} />
-        </button>
-      ) : null}
-      {conv?.sessionId ? (
-        <button
-          type="button"
-          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
-          disabled={!conv.projectId || live.busy}
-          onClick={() => void openInTerminal()}
-          title={
-            conv.projectId ? t('chatMode.openInTerminal') : t('chatMode.openInTerminalNoProject')
-          }
-          aria-label={t('chatMode.openInTerminal')}
-        >
-          <SquareTerminal size={14} />
-        </button>
-      ) : null}
-      {embedded ? null : (
-        <button
-          type="button"
-          className={`${chatViewStyles.iconBtn} ${toolsOpen ? chatViewStyles.iconBtnOn : ''}`}
-          onClick={toggleTools}
-          title={t('chatMode.tools.title')}
-          aria-label={t('chatMode.tools.title')}
-          aria-pressed={toolsOpen}
-        >
-          <PanelRight size={14} />
-        </button>
-      )}
-      {embedded ? null : (
-        <button
-          type="button"
-          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary} ${state.wide ? chatViewStyles.iconBtnOn : ''}`}
-          onClick={actions.toggleWide}
-          title={state.wide ? t('chatMode.width.narrow') : t('chatMode.width.wide')}
-          aria-label={state.wide ? t('chatMode.width.narrow') : t('chatMode.width.wide')}
-          aria-pressed={state.wide}
-        >
-          <MoveHorizontal size={14} />
-        </button>
-      )}
-      {!embedded && state.paneCount < MAX_PANES ? (
-        <button
-          type="button"
-          className={chatViewStyles.iconBtn}
-          onClick={actions.split}
-          title={t('chatMode.split')}
-          aria-label={t('chatMode.split')}
-        >
-          <Columns2 size={14} />
-        </button>
-      ) : null}
-      {state.paneCount > 1 ? (
-        <button
-          type="button"
-          className={chatViewStyles.iconBtn}
-          onClick={() => actions.closePane(pane)}
-          title={t('chatMode.closePane')}
-          aria-label={t('chatMode.closePane')}
-        >
-          <X size={14} />
-        </button>
-      ) : null}
-    </span>
+    <ChatPaneHeadActions
+      pane={pane}
+      embedded={embedded}
+      conv={conv}
+      live={live}
+      state={state}
+      actions={actions}
+      historyRequest={historyRequest}
+      findOpen={findOpen}
+      setFindOpen={setFindOpen}
+      continueIn={continueIn}
+      otherAgent={otherAgent}
+      exportMarkdown={exportMarkdown}
+      workCwd={workCwd}
+      openFolder={openFolder}
+      openInTerminal={openInTerminal}
+      toolsOpen={toolsOpen}
+      toggleTools={toggleTools}
+    />
   )
 
   const composer = (
@@ -919,66 +468,17 @@ export function ChatPane({
             <span className={chatViewStyles.spacer} />
             {headActions}
           </div>
-          <section className={chatViewStyles.empty}>
-            <div className={styles.emptyBox}>
-              <h2>{t('chatMode.empty.title')}</h2>
-              <p className={styles.emptySub}>
-                {t('chatMode.empty.subtitle', { agent: agentName(t, agent) })}
-              </p>
-              {errorBanner}
-              {mcpCard}
-              {composer}
-              <div className={styles.starts}>
-                {folderOptions.slice(-4).map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    className={`${styles.start} ${option.key === draftFolder?.key ? styles.startOn : ''}`}
-                    onClick={option.select}
-                  >
-                    {option.key === 'scratch' ? (
-                      <MessageSquareDashed size={14} />
-                    ) : (
-                      <FolderOpen size={14} />
-                    )}
-                    <span>
-                      {option.label}
-                      <span className={styles.startHint}>{option.hint}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {recent.length > 0 && state.draftTarget && !('scratch' in state.draftTarget) ? (
-                <div className={styles.recent}>
-                  <div className={styles.recentHead}>{t('chatMode.recent.heading')}</div>
-                  {recent.map((session) => (
-                    <button
-                      key={session.id}
-                      type="button"
-                      className={styles.recentRow}
-                      onClick={() => {
-                        const target = state.draftTarget
-                        if (!target || 'scratch' in target) return
-                        void actions.continueSession({
-                          agent: 'claude',
-                          cwd: target.cwd,
-                          projectId: target.projectId,
-                          sessionId: session.id,
-                          title: sessionLabel(session) ?? undefined,
-                        })
-                      }}
-                    >
-                      <History size={13} />
-                      <span className={styles.recentTitle}>{sessionLabel(session)}</span>
-                      <span className={styles.recentWhen}>
-                        {sessionWhen(session.modified_at_ms)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </section>
+          <ChatPaneDraft
+            agent={agent}
+            errorBanner={errorBanner}
+            mcpCard={mcpCard}
+            composer={composer}
+            folderOptions={folderOptions}
+            draftFolder={draftFolder}
+            recent={recent}
+            state={state}
+            actions={actions}
+          />
         </ChatMediaContext.Provider>
       </div>
     )
