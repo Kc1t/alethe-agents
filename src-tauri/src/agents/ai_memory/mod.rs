@@ -26,7 +26,7 @@ mod probe;
 mod release;
 
 use archive::cleanup_on_extract_failure;
-pub use archive::extract_tar_gz;
+pub use archive::{extract_tar_gz, extract_tar_gz_bounded};
 use binary::installed_binary;
 pub(crate) use binary::{base_command, command_for};
 pub use binary::{binary_name, install_dir, managed_binary, pick_command};

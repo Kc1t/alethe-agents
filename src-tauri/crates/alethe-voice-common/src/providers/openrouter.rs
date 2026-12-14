@@ -150,7 +150,7 @@ pub fn cached_voices(model: &str) -> Option<Vec<String>> {
 }
 
 /// Seeds the shared cache with TTS models and their voices.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn cache_for_test(models: &[(&str, &[&str])]) {
     let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     for (id, voices) in models {
@@ -168,11 +168,6 @@ pub fn cache_for_test(models: &[(&str, &[&str])]) {
     }
 }
 
-#[tauri::command]
-pub async fn voice_openrouter_models(kind: String) -> Result<Vec<LiveModel>, String> {
-    live_models(&kind).await
-}
-
 /// The public model-list request for a modality. It never carries a key, so listing models never
 /// touches the keychain.
 fn models_request(modality: &str) -> HttpRequest {
@@ -188,7 +183,7 @@ fn models_request(modality: &str) -> HttpRequest {
 /// OpenRouter lists its chat models that take audio under text output, not transcription, so
 /// the ones Alethe transcribes with (`speech_cloud`) are added to the speech-to-text list.
 fn add_chat_audio_models(models: &mut Vec<LiveModel>) {
-    for (id, label) in crate::speech_cloud::CHAT_AUDIO_MODELS {
+    for (id, label) in super::CHAT_AUDIO_MODELS {
         if models.iter().all(|model| model.id != id) {
             models.push(LiveModel {
                 id: id.to_string(),

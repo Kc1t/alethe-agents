@@ -1,6 +1,5 @@
 mod agent_voice;
 mod agents;
-mod audio_out;
 mod browser;
 mod chat;
 mod git;
@@ -15,17 +14,9 @@ mod projects;
 mod pty;
 mod remote;
 mod sessions;
-mod speech;
-mod speech_capture;
-mod speech_cloud;
-mod speech_download;
-mod speech_hub;
-mod speech_layout;
-mod speech_vad;
 mod system;
-mod tts;
-mod tts_local;
 mod usage;
+mod voice_engine;
 mod voice_hud;
 mod voice_providers;
 mod voice_servers;
@@ -206,9 +197,8 @@ pub fn run() {
         .manage(orchestrator::OrchestratorState::default())
         .manage(integrations::router9::Router9Process::default())
         .manage(agents::ai_memory::AiMemoryProcess::default())
-        .manage(speech::SpeechState::default())
+        .manage(voice_engine::VoiceEngine::default())
         .manage(system::release_install::PendingRelease::default())
-        .manage(speech_hub::HubState::default())
         .manage(voice_hud::StateStore::default())
         .manage(voice_hud::ShortcutState::default())
         .manage(voice_hud::HudWindowState::default())
@@ -571,41 +561,41 @@ pub fn run() {
             agent_voice::agent_voice_key_status,
             agent_voice::agent_voice_set_key,
             agent_voice::agent_voice_tts,
-            speech::speech_list_models,
-            speech::speech_list_input_devices,
-            speech::speech_model_states,
-            speech::speech_download_model,
-            speech::speech_pause_download,
-            speech::speech_cancel_download,
-            speech::speech_delete_model,
-            speech::speech_start_capture,
-            speech::speech_capture_level,
-            speech::speech_vad_status,
-            speech::speech_prepare_vad,
-            speech::speech_stop_capture,
-            speech::speech_prepare,
-            speech::speech_stop_and_transcribe,
-            speech::speech_transcribe_partial,
-            speech::speech_transcribe,
-            speech_hub::speech_hub_search,
-            speech_hub::speech_hub_resolve,
-            tts::tts_speak,
-            tts::tts_prefetch,
-            tts::tts_stop,
-            tts::tts_pause,
-            tts::tts_resume,
-            tts::tts_set_muted,
-            tts::tts_voices,
+            voice_engine::commands::speech_list_models,
+            voice_engine::commands::speech_list_input_devices,
+            voice_engine::commands::speech_model_states,
+            voice_engine::commands::speech_download_model,
+            voice_engine::commands::speech_pause_download,
+            voice_engine::commands::speech_cancel_download,
+            voice_engine::commands::speech_delete_model,
+            voice_engine::commands::speech_start_capture,
+            voice_engine::commands::speech_capture_level,
+            voice_engine::commands::speech_vad_status,
+            voice_engine::commands::speech_prepare_vad,
+            voice_engine::commands::speech_stop_capture,
+            voice_engine::commands::speech_prepare,
+            voice_engine::commands::speech_stop_and_transcribe,
+            voice_engine::commands::speech_transcribe_partial,
+            voice_engine::commands::speech_transcribe,
+            voice_engine::commands::speech_hub_search,
+            voice_engine::commands::speech_hub_resolve,
+            voice_engine::commands::tts_speak,
+            voice_engine::commands::tts_prefetch,
+            voice_engine::commands::tts_stop,
+            voice_engine::commands::tts_pause,
+            voice_engine::commands::tts_resume,
+            voice_engine::commands::tts_set_muted,
+            voice_engine::commands::tts_voices,
             voice_providers::keys::voice_provider_key_status,
             voice_providers::keys::voice_provider_set_key,
             voice_providers::keys::voice_provider_delete_key,
             voice_providers::keys::voice_provider_test,
-            voice_providers::catalog::voice_provider_catalog,
-            voice_providers::openrouter::voice_openrouter_models,
+            voice_providers::commands::voice_provider_catalog,
+            voice_providers::commands::voice_openrouter_models,
             voice_servers::commands::voice_servers_list,
             voice_servers::commands::voice_servers_save,
             voice_servers::commands::voice_servers_delete,
-            voice_servers::commands::voice_servers_test,
+            voice_engine::commands::voice_servers_test,
             quit_app,
             git::worktrees::worktree_provision,
             git::worktrees::worktree_list,

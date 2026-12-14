@@ -2599,6 +2599,13 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'crash.uncleanBody': '最后一次读取前死亡：{total} MB · {procs} 个进程 · {time}',
   'crash.uncleanBodyWithOrphans':
     '死亡前的最后一次读取：{total} MB · {procs} 个进程 · {time}。清理了 {orphans} 个剩余的孤立进程。',
+  /* ---- voice engine ---- */
+  'voiceEngine.downloadingTitle': '正在下载语音引擎',
+  'voiceEngine.downloadingBody': '语音插件需要它。只需下载一次，大约需要一分钟。',
+  'voiceEngine.readyTitle': '语音引擎已就绪',
+  'voiceEngine.readyBody': '语音插件现在可以听和说了。',
+  'voiceEngine.failedTitle': '无法安装语音引擎',
+  'voiceEngine.failedBody': '安装完成前语音保持关闭。原因：{error}',
   /* ---- app update ---- */
   'update.chipLabel': '有更新可用',
   'update.chipTitle': '版本 {version} 可用 — 点击更新',

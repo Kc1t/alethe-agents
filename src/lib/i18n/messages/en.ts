@@ -2991,6 +2991,14 @@ export const en = {
   'crash.uncleanBody': 'Last reading before it died: {total} MB · {procs} processes · {time}',
   'crash.uncleanBodyWithOrphans':
     'Last reading before it died: {total} MB · {procs} processes · {time}. Cleaned up {orphans} leftover orphaned process(es).',
+  /* ---- voice engine ---- */
+  'voiceEngine.downloadingTitle': 'Downloading the voice engine',
+  'voiceEngine.downloadingBody':
+    'Voice plugins need it. This happens once and takes about a minute.',
+  'voiceEngine.readyTitle': 'Voice engine ready',
+  'voiceEngine.readyBody': 'Voice plugins can listen and speak now.',
+  'voiceEngine.failedTitle': 'Could not set up the voice engine',
+  'voiceEngine.failedBody': 'Voice stays off until it installs. Reason: {error}',
 
   /* ---- app update ---- */
   'update.chipLabel': 'Update available',

@@ -15,6 +15,7 @@ pub fn tear_down(app: &AppHandle) {
     session::kill_running_session(&app.state::<session::BrowserSessionState>());
     router9::stop_managed(&app.state::<router9::Router9Process>());
     ai_memory::stop_managed(&app.state::<ai_memory::AiMemoryProcess>());
+    app.state::<crate::voice_engine::VoiceEngine>().shutdown();
 }
 
 // The updater calls std::process::exit right after starting the installer, so no RunEvent fires

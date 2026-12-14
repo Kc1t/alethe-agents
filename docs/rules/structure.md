@@ -56,7 +56,7 @@ module.
 | `mcp/`, `skills/`, `remote/`, `projects/` | MCP configs; skills and tooling manifest; Remote Control; profiles, backup, project sync |
 | `plugins/`, `playbooks/`, `sync/`, `events/`, `startup/`, `i18n/` | their subsystem |
 | `tauri/` | the typed IPC wrappers (every `invoke` goes through here) |
-| `voice/`, `speech/` | voice; moving out of the core separately |
+| `voice/`, `speech/` | voice plugin glue: engine install watcher, error keys, model download stats |
 
 The `lib/` root keeps shared types (`types.ts` and its `<domain>.types.ts` siblings), small generic
 helpers (`errors.ts`, `ttlCache.ts`, `storageNamespace.ts`, `featureFlags.ts`, `auditLogger.ts`),
@@ -156,8 +156,7 @@ places at it.
 - **New built-in theme:** add `styles/themes/<id>.css` and import it from `styles/theme.css`.
 - **600 lines at most** per `.module.css` (same rule as code).
 
-The lint allowlist of files that still import another folder's stylesheet lives in
-`eslint.config.js` (`LEGACY_CROSS_FOLDER_CSS`). It only shrinks: never add a file to it.
+The lint has no exceptions to this rule: every component imports only its own stylesheet.
 
 ## 5. Backend map (`src-tauri/src/`)
 
@@ -183,7 +182,7 @@ crate root.
 | `system/` | paths, logging, diagnostics, windows, release install, secure store, WSL, telemetry, event bus, app exit |
 | `integrations/` | Spotify, Discord presence, Router9 |
 | `remote/` | remote control server |
-| `voice*/`, `speech*`, `tts*`, `audio_out`, `jev`, `agent_voice`, `voice_hud` | voice; left at the root until voice moves out of the core |
+| `voice_engine/`, `voice_providers/`, `voice_servers/`, `jev`, `agent_voice`, `voice_hud` | voice: the speech engine is a separate binary (`alethe-voice-engine`) downloaded when a voice plugin needs it; `voice_engine/` installs and talks to it, the rest forward commands or own the HUD. The types it shares with the app live in `src-tauri/crates/alethe-voice-common` until the engine repo is published |
 
 Inside a module folder, `mod.rs` holds the public surface and the commands; each concern gets its
 own file (`pty/scrollback.rs`). Child modules are declared `pub(crate) mod x;` and reached as

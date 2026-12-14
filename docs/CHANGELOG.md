@@ -18,6 +18,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **Voice is now a separate download, used only by voice plugins.** Speech recognition, text to
+  speech and model downloads moved out of Alethe into a separate voice engine
+  ([`Kc1t/alethe-voice-engine`](https://github.com/Kc1t/alethe-voice-engine)). Alethe downloads it
+  the first time a voice plugin needs it, checks its signature, and shows a notice while it does.
+  The engine runs only while voice is in use and closes after 10 idle minutes, so Alethe is about
+  29 MB smaller and uses about 20 MB less memory when nobody speaks. The microphone button in the
+  chat composer shows only when a voice plugin is enabled.
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
   highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
   (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.

@@ -142,8 +142,7 @@ pub fn default_model(provider: CloudProvider, capability: &str) -> Option<&'stat
         .map(|model| model.id)
 }
 
-#[tauri::command]
-pub fn voice_provider_catalog() -> Vec<&'static ProviderCatalog> {
+pub fn all() -> Vec<&'static ProviderCatalog> {
     CATALOG.iter().collect()
 }
 

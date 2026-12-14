@@ -3030,6 +3030,14 @@ export const ptBR: Record<MessageKey, string> = {
   'crash.uncleanBody': 'Última leitura antes de cair: {total} MB · {procs} processos · {time}',
   'crash.uncleanBodyWithOrphans':
     'Última leitura antes de cair: {total} MB · {procs} processos · {time}. Limpamos {orphans} processo(s) órfão(s) que ficaram rodando.',
+  /* ---- voice engine ---- */
+  'voiceEngine.downloadingTitle': 'Baixando o motor de voz',
+  'voiceEngine.downloadingBody':
+    'Os plugins de voz precisam dele. Isso acontece uma vez e leva cerca de um minuto.',
+  'voiceEngine.readyTitle': 'Motor de voz pronto',
+  'voiceEngine.readyBody': 'Os plugins de voz já podem ouvir e falar.',
+  'voiceEngine.failedTitle': 'Não deu para instalar o motor de voz',
+  'voiceEngine.failedBody': 'A voz fica desligada até ele instalar. Motivo: {error}',
 
   /* ---- app update ---- */
   'update.chipLabel': 'Atualização disponível',
