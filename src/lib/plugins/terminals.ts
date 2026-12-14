@@ -8,7 +8,7 @@ import { restartAgentTab } from '../agents/agentTabRestart'
 import { graphifyRepoOf } from '../mcp/claudeMcpConfigs'
 import { onPtyForgotten } from '../pty/ptyForgetters'
 import { computeVisibleFocusedPtyIds } from '../pty/ptyVisibility'
-import { inSidebarOrder } from '../sidebarOrder'
+import { inSidebarOrder } from '../sidebar/sidebarOrder'
 import { lastPtySize, listenPtyData, listenPtyExit, writePty } from '../tauri'
 import { isShellAgentType, type Project, type SubTab, type Terminal } from '../types'
 import type {

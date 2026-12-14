@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { releaseHiddenPanesNow } from '../components/XTermView/hiddenPaneRelease'
 import { getLocale, translate } from '../lib/i18n'
-import { isArchivedGridTerminal } from '../lib/projectGrids'
+import { isArchivedGridTerminal } from '../lib/layout/projectGrids'
 import { ptyLastIoAt } from '../lib/pty/ptyIoClock'
 import { computeVisibleFocusedPtyIds } from '../lib/pty/ptyVisibility'
 import {

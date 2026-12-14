@@ -1,4 +1,4 @@
-import type { Group } from './types'
+import type { Group } from '../types'
 
 export type GroupMoveTarget = { id: string; label: string }
 

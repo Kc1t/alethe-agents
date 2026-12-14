@@ -1,4 +1,4 @@
-import type { Project, ProjectGrid, Terminal, WorkspaceContainer } from './types'
+import type { Project, ProjectGrid, Terminal, WorkspaceContainer } from '../types'
 
 export const DEFAULT_GRID_ID = 'default'
 

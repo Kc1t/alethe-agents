@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { namedProjectGrids } from '../../../lib/projectGrids'
+import { namedProjectGrids } from '../../../lib/layout/projectGrids'
 import { EMPTY_PROJECTS_FILE } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'

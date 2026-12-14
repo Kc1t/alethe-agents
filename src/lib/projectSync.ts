@@ -1,4 +1,4 @@
-import { normalizeProjectGrids } from './projectGrids'
+import { normalizeProjectGrids } from './layout/projectGrids'
 import { isRecord } from './sync/contract'
 import { mergeFields, mergeKeyed, sameValue } from './sync/merge'
 import { getProjectRepoRoot } from './terminals/terminalFactory'

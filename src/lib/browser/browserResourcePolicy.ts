@@ -1,4 +1,4 @@
-import type { BrowserResourceMode } from './types'
+import type { BrowserResourceMode } from '../types'
 
 export type BrowserMemoryPressure = 'normal' | 'warning' | 'critical'
 

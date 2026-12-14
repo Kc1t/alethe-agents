@@ -1,13 +1,13 @@
 import { useEffect } from 'react'
 
 import { APP_SHELL_ID } from '../lib/appShell'
-import { focusEmphasisApplies } from '../lib/focusEmphasis'
 import { getLocale, translate } from '../lib/i18n'
 import { keybindingsSuspended } from '../lib/keybindingSuspension'
 import { matchesSharedShortcut, TERMINAL_SHARED_SHORTCUT_KEYS } from '../lib/keyboard/appShortcuts'
 import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
+import { focusEmphasisApplies } from '../lib/layout/focusEmphasis'
 import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/sessions/quickSessions'
-import { inSidebarOrder } from '../lib/sidebarOrder'
+import { inSidebarOrder } from '../lib/sidebar/sidebarOrder'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
   MAX_RECENT_PROJECT_TABS,

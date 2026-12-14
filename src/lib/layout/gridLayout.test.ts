@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { GridLayout } from '../types'
 import {
   autoGridLayout,
   cellStyle,
@@ -12,7 +13,6 @@ import {
   occupancyGrid,
   reconcileGridLayout,
 } from './gridLayout'
-import type { GridLayout } from './types'
 
 /** 2x2 grid with three children: the bottom-right slot is free. */
 function threeInFour(): GridLayout {

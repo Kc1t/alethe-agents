@@ -4,14 +4,14 @@ import { Webview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { useT } from '../../lib/i18n'
-import { isOverlayPresent, subscribeOverlayPresence } from '../../lib/overlayPresence'
+import { isOverlayPresent, subscribeOverlayPresence } from '../../lib/browser/overlayPresence'
 import {
   type SurfaceRect,
   surfaceRectsEqual,
   toPhysicalRect,
   visibleRectOf,
-} from '../../lib/surfaceGeometry'
+} from '../../lib/browser/surfaceGeometry'
+import { useT } from '../../lib/i18n'
 import { recordFrontendError } from '../../lib/tauri'
 import styles from './PrivateBrowserSurface.module.css'
 import { isSurfaceDebugEnabled, type SurfaceDebugInfo } from './surfaceDebug'

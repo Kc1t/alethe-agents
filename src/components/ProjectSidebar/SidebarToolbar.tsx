@@ -2,7 +2,7 @@ import { Files, Folder, Home, Plus, Search, Settings, SquareTerminal } from 'luc
 
 import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
+import { useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import { useUiStore } from '../../stores/uiStore'
 import styles from './SidebarToolbar.module.css'
 

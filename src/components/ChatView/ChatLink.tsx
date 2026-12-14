@@ -3,7 +3,7 @@ import { type MouseEvent, type ReactNode, useRef, useState } from 'react'
 
 import { useOnClickOutside } from '../../hooks/useOnClickOutside'
 import { useOnEscape } from '../../hooks/useOnEscape'
-import { normalizeBrowserUrl } from '../../lib/browserUrl'
+import { normalizeBrowserUrl } from '../../lib/browser/browserUrl'
 import { getLocale, translate, useT } from '../../lib/i18n'
 import { openInBrowser, writeClipboardText } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'

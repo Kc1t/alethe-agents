@@ -2,14 +2,14 @@
 import { nanoid } from 'nanoid'
 
 import { getLocale, translate } from '../lib/i18n'
-import { normalizeProjectGrids } from '../lib/projectGrids'
+import { normalizeProjectGrids } from '../lib/layout/projectGrids'
 import {
   placeSidebarRootItem,
   rootGroupIds,
   rootOrderToken,
   sidebarRootItems,
   withRootGroupsInOrder,
-} from '../lib/sidebarOrder'
+} from '../lib/sidebar/sidebarOrder'
 import {
   clearTerminalPtyIds,
   collectTerminalPtyIds,
@@ -18,7 +18,7 @@ import {
 import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type { Group, Project } from '../lib/types'
 import { GROUP_COLORS } from '../lib/types'
-import { sanitizeWorkspaceSnapshot } from '../lib/workspaceNavigation'
+import { sanitizeWorkspaceSnapshot } from '../lib/workspace/workspaceNavigation'
 import type { ProjectsState } from './projectsStore'
 import { collectGroupProjectIds } from './projectsStore.migrations'
 import type { SliceCtx } from './projectsStore.slices'
