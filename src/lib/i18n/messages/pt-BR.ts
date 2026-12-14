@@ -881,7 +881,13 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.resourcePolicySmartHint':
     'Runtimes visíveis, focados, recém-abertos ou trabalhando são sempre protegidos. Agentes estacionados retomam pela sessão salva.',
   'prefs.resourcePolicyManualHint':
-    'O Alethe apenas mede o consumo. Ele nunca fecha abas, estaciona runtimes nem pausa novos processos automaticamente.',
+    'O Alethe apenas mede o consumo. Ele nunca fecha abas, estaciona runtimes nem pausa novos processos automaticamente, a menos que você ligue Suspender agentes ociosos abaixo.',
+  'prefs.idleAgentSuspend': 'Suspender agentes ociosos',
+  'prefs.idleAgentSuspendHint':
+    'Encerra abas do Claude Code e do Codex que ficaram um tempo sem imprimir nada, fora do painel em que você está, para liberar a memória delas (muitas vezes 300–600 MB cada). Retomar continua a mesma conversa; uma tarefa que o agente deixou rodando em segundo plano para. Shells, agentes trabalhando e planners com workers rodando nunca são afetados. Com a memória baixa, vale o limite de 5 minutos.',
+  'prefs.idleAgentSuspendAfter': 'Sem saída por (minutos)',
+  'prefs.idleAgentSuspendDecrease': 'Suspender antes',
+  'prefs.idleAgentSuspendIncrease': 'Suspender depois',
   'prefs.spawnConcurrency': 'Spawns em paralelo',
   'prefs.spawnConcurrencyDesc':
     'Quantos terminais sobem de uma vez. Diminua se abrir grupos grandes travar o app; aumente pra subir mais rápido.',
@@ -2423,6 +2429,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.terminal.processEnded': 'Processo encerrado',
   'ui.terminal.restart': 'Reiniciar',
   'ui.terminal.resume': 'Retomar',
+  'ui.terminal.parked': 'Suspenso para liberar memória. Retomar continua a mesma conversa.',
   'ui.terminal.resuming': 'Retomando…',
   'ui.terminal.resumeFailed': 'Falha ao retomar o terminal',
   'ui.terminal.noTab': 'Nenhuma tab',

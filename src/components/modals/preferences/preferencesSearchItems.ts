@@ -131,6 +131,13 @@ export function buildSearchItems(
       keywords: 'memory ram performance budget limit lru suspend memória desempenho limite',
     },
     {
+      category: 'terminal',
+      target: 'resource-policy',
+      label: t('prefs.idleAgentSuspend'),
+      description: t('prefs.idleAgentSuspendHint'),
+      keywords: 'idle agents suspend park sleep memory ram ocioso suspender agentes memória',
+    },
+    {
       category: 'playbooks',
       target: 'playbooks',
       label: t('prefs.categoryPlaybooks'),

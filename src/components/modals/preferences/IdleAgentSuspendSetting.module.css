@@ -1,0 +1,31 @@
+.rows {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 30px 40px 30px;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper > button {
+  width: 30px;
+  height: 30px;
+}
+
+.stepperValue {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
