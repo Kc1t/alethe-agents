@@ -1,6 +1,8 @@
 import type { Group, Project, Terminal, WorkspaceContainer } from '../lib/types'
 import type { ProjectsState } from './projectsStore.types'
 
+/* ------------ selectors ------------ */
+
 export function selectProjectsById(state: ProjectsState): Map<string, Project> {
   return new Map(state.projects.map((p) => [p.id, p]))
 }
