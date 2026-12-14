@@ -3,10 +3,10 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-const css = readFileSync(
-  resolve('src/components/OrchestratorPane/OrchestratorPane.module.css'),
-  'utf8',
-)
+// Worker cards and the rail's worker rows each style their own dots.
+const css = ['WorkerNode.module.css', 'RunBranch.module.css']
+  .map((file) => readFileSync(resolve('src/components/OrchestratorPane', file), 'utf8'))
+  .join('\n')
 
 function dotColor(selector: string): string | undefined {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
