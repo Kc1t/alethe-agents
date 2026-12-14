@@ -31,6 +31,37 @@ src/
   plugins/<plugin>/       bundled first-party plugins
 ```
 
+### 1.1 `lib/` map
+
+Pure logic lives in a domain folder under `src/lib/`; a test sits next to its module. Put new code
+in the folder whose domain it serves, and start a new folder only once a domain has more than one
+module.
+
+| Folder | What goes there |
+| --- | --- |
+| `agents/` | agent providers, CLI path and install, versions, canvas, prompt delivery, relaunch, custom agents |
+| `chat/` | chat stream, diff, media, orchestration cards |
+| `orchestrator/` | orchestrator runs, shells, graph, subagents, worker rules and display, routing presets |
+| `usage/` | per-provider usage caches, usage access, cost formatting, limit resets, activity stats |
+| `sessions/` | session discovery and polling, launch, resume, per-provider session tracking |
+| `terminals/` | terminal factory and lifecycle, spawn and mount queues, terminal usage |
+| `pty/` | PTY clocks, launch target, visibility, replay, forgetters |
+| `layout/` | grid layout, layout presets, panel persistence, project grids, focus emphasis |
+| `workspace/` | pane actions, pane focus, workspace navigation |
+| `sidebar/` | sidebar order, drag, panel state, view placement, group move targets |
+| `browser/` | browser URLs, resource policy, native surface geometry and overlay presence |
+| `appearance/` | built-in themes, theme switch and sync, theme icons, boot appearance |
+| `keyboard/` | app shortcuts, focus targets, keybinding suspension |
+| `platform/` | OS paths, WSL, dialogs, CLI open, file drag, notifications, window close, updater, releases, changelog |
+| `mcp/`, `skills/`, `remote/`, `projects/` | MCP configs; skills and tooling manifest; Remote Control; profiles, backup, project sync |
+| `plugins/`, `playbooks/`, `sync/`, `events/`, `startup/`, `i18n/` | their subsystem |
+| `tauri/` | the typed IPC wrappers (every `invoke` goes through here) |
+| `voice/`, `speech/` | voice; moving out of the core separately |
+
+The `lib/` root keeps shared types (`types.ts` and its `<domain>.types.ts` siblings), small generic
+helpers (`errors.ts`, `ttlCache.ts`, `storageNamespace.ts`, `featureFlags.ts`, `auditLogger.ts`),
+and single-module features that have no domain folder yet.
+
 ## 2. A feature folder
 
 ```
