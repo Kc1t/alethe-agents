@@ -659,6 +659,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/app_exit.rs`, `src-tauri/src/release_install.rs`, `src/lib/updater.ts`
 - `pending` · `ui` · fix(chat): follow the reply as it streams and float jump-to-latest on the right
   - Files: `src/components/ChatView/useStickToBottom.ts`, `src/components/ChatView/ChatThread.tsx`
+- `pending` · `contract` · fix(ai-memory): start the Codex bridge with `--no-session-id`
+  - Files: `src-tauri/src/ai_memory.rs`
+  - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
+    include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
+    before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
 
 ## Since 1.7.0
 
