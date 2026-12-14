@@ -93,7 +93,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 }) {
   const shown = useThrottledValue(content, STREAMING_RENDER_MS, streaming)
   return (
-    <div className={`${chatViewStyles.prose} ${streaming ? chatViewStyles.streaming : ''}`}>
+    <div className={`${styles.prose} ${streaming ? chatViewStyles.streaming : ''}`}>
       <MarkdownBody content={shown} />
       {streaming ? null : <ChatVideoEmbeds text={content} />}
     </div>
