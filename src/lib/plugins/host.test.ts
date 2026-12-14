@@ -51,7 +51,7 @@ vi.mock('../../stores/projectsStore', () => ({
     },
   },
 }))
-const { keybindingsSuspended } = await import('../keybindingSuspension')
+const { keybindingsSuspended } = await import('../keyboard/keybindingSuspension')
 
 const pushToastMock = vi.fn()
 vi.mock('../../stores/uiStore', () => ({

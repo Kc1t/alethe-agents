@@ -1,7 +1,7 @@
 import { Route } from 'lucide-react'
 
+import { isLightTheme, useAppliedTheme } from '../../../../lib/appearance/themes'
 import { useT } from '../../../../lib/i18n'
-import { isLightTheme, useAppliedTheme } from '../../../../lib/themes'
 import type {
   AgentType,
   OrchestrationSkillProvider,

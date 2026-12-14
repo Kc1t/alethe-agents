@@ -1,5 +1,5 @@
-import { getAppIconImage } from './themeIcons'
-import { type AppIconTheme, DEFAULT_PREFERENCES, type Preferences } from './types'
+import { getAppIconImage } from '../appearance/themeIcons'
+import { type AppIconTheme, DEFAULT_PREFERENCES, type Preferences } from '../types'
 
 export function defaultProfileImageUrl(appIconTheme: AppIconTheme): string {
   return getAppIconImage(appIconTheme)

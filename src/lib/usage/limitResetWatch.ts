@@ -1,6 +1,6 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { getLocale, translate } from '../i18n'
-import { notifyLimitReset } from '../notifications'
+import { notifyLimitReset } from '../platform/notifications'
 import type { ClaudeUsage, CodexUsage } from '../tauri'
 import type { AgentType } from '../types'
 

@@ -1,4 +1,4 @@
-import { basename } from '../paths'
+import { basename } from '../platform/paths'
 import { readScopedStorage, writeScopedStorage } from '../storageNamespace'
 
 export const MAX_MARKDOWN_SIDEBAR_HISTORY = 12

@@ -1,4 +1,4 @@
-import { normalizeCwd } from '../platform'
+import { normalizeCwd } from '../platform/platform'
 
 export type SessionSnapshot = {
   id: string

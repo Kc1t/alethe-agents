@@ -1,10 +1,10 @@
-import { type McpEnvInput, mcpScan, type McpServerInput, mcpUpsert } from './tauri/mcp'
+import { type McpEnvInput, mcpScan, type McpServerInput, mcpUpsert } from '../tauri/mcp'
 import {
   type SkillAgentSnapshot,
   skillsCatalog,
   skillsInstallBundled,
   skillsScan,
-} from './tauri/skills'
+} from '../tauri/skills'
 import type {
   McpAgentSnapshot,
   McpEnvEntry,
@@ -14,7 +14,7 @@ import type {
   ToolingMcpServer,
   ToolingMcpTransport,
   ToolingSkill,
-} from './types'
+} from '../types'
 
 export type ToolingStatus = 'installed' | 'missing' | 'unavailable'
 

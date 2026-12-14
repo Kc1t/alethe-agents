@@ -1,7 +1,7 @@
-import { useUiStore } from '../stores/uiStore'
-import { getLocale, type Locale, translate } from './i18n'
-import { restoreScopedStorage, scopedStorageSnapshot } from './storageNamespace'
-import { type BackupReport, exportBackup, exportProfileBackup, importBackup } from './tauri/misc'
+import { useUiStore } from '../../stores/uiStore'
+import { getLocale, type Locale, translate } from '../i18n'
+import { restoreScopedStorage, scopedStorageSnapshot } from '../storageNamespace'
+import { type BackupReport, exportBackup, exportProfileBackup, importBackup } from '../tauri/misc'
 
 const LISTED_FILES = 3
 

@@ -21,19 +21,19 @@ import {
 import { useEffect, useState } from 'react'
 
 import creatorPhoto from '../../../assets/creator-kaua-miguel.jpg'
-import { announceBackup, exportProfileState } from '../../../lib/backup'
-import { CURRENT_VERSION, formatReleaseDate } from '../../../lib/changelogData'
-import { saveFile } from '../../../lib/dialog'
 import { getLocale, intlLocale, useT } from '../../../lib/i18n'
+import { CURRENT_VERSION, formatReleaseDate } from '../../../lib/platform/changelogData'
+import { saveFile } from '../../../lib/platform/dialog'
 import {
   type AletheRelease,
   ALL_RELEASES_URL,
   fetchAletheReleases,
   olderReleases,
   releasePageUrl,
-} from '../../../lib/releases'
+} from '../../../lib/platform/releases'
+import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/platform/updater'
+import { announceBackup, exportProfileState } from '../../../lib/projects/backup'
 import { openDataFolder, openInBrowser, openLogsFolder } from '../../../lib/tauri/filesystem'
-import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/updater'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import about from './AboutPage.module.css'

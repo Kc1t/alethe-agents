@@ -1,4 +1,4 @@
-import { setWindowBackground } from './tauri'
+import { setWindowBackground } from '../tauri'
 
 /**
  * Remembers the last applied theme and visual style so the startup screen,

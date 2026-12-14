@@ -82,7 +82,7 @@ import {
 import { nativeSubagentJobs } from '../../lib/orchestrator/orchestratorSubagents'
 import { shouldAutoFit } from '../../lib/orchestrator/orchestratorViewPolicy'
 import { workerSettingDisplay } from '../../lib/orchestrator/orchestratorWorkerDisplay'
-import { basename } from '../../lib/paths'
+import { basename } from '../../lib/platform/paths'
 import {
   openOrchestrationWindow,
   orchestratorAnswer,

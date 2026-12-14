@@ -5,7 +5,7 @@ import type {
   PluginMarketSort,
   PluginMarketSource,
   PluginMarketStatus,
-} from '../../lib/pluginMarket'
+} from '../../lib/plugins/pluginMarket'
 import styles from './PluginMarketFilters.module.css'
 import pluginsSidebarStyles from './PluginsSidebar.module.css'
 

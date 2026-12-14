@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Project } from '../types'
 import {
   buildLocalProjectView,
   fromPathHint,
@@ -15,7 +16,6 @@ import {
   toPathHint,
   toSyncedProject,
 } from './projectSync'
-import type { Project } from './types'
 
 const WIN_HOME = 'C:\\Users\\kauam'
 const HERE: MachineInfo = { id: 'm-here', name: 'DESKTOP' }

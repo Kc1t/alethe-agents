@@ -21,8 +21,8 @@ import {
   SHARED_SKILL_AGENT,
   type SkillGroup,
   splitBundledReport,
-} from '../../../lib/skills'
-import { scanSkills } from '../../../lib/skillsScan'
+} from '../../../lib/skills/skills'
+import { scanSkills } from '../../../lib/skills/skillsScan'
 import {
   type BundledSkill,
   type BundledSkillState,

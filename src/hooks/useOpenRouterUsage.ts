@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { getLocale, translate } from '../lib/i18n'
-import { notifyLowBalance } from '../lib/notifications'
+import { notifyLowBalance } from '../lib/platform/notifications'
 import type { OpenRouterUsage } from '../lib/tauri'
 import {
   formatUsd,

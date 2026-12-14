@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid'
 
 import { sanitizeCustomAgents } from '../lib/agents/customAgents'
 import { normalizeExperimentalAgentPermissionMode } from '../lib/agents/experimentalAgentPolicy'
+import { normalizeAppIconTheme } from '../lib/appearance/themeIcons'
 import { normalizeThemeSync } from '../lib/appearance/themeSync'
 import {
   legacyGitFeatureFlag,
@@ -17,7 +18,6 @@ import {
   recordLegacyVoicePreferences,
 } from '../lib/plugins/legacyMigration'
 import { normalizePort, normalizeRemoteUrl, normalizeRouter9Models } from '../lib/router9'
-import { normalizeAppIconTheme } from '../lib/themeIcons'
 import { normalizeTodoTags, normalizeTodoTitle } from '../lib/todos'
 import {
   DEFAULT_PREFERENCES,

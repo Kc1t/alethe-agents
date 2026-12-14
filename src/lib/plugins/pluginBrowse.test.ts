@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { CatalogPlugin } from '../tauri'
 import {
   type BrowseRow,
   browseRows,
@@ -10,7 +11,6 @@ import {
   matchesFilter,
   mergeRows,
 } from './pluginBrowse'
-import type { CatalogPlugin } from './tauri'
 
 function row(patch: Partial<BrowseRow> = {}): BrowseRow {
   return {

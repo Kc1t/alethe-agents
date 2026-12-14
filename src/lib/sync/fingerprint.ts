@@ -1,4 +1,4 @@
-import { projectFingerprint } from '../projectSync'
+import { projectFingerprint } from '../projects/projectSync'
 import type { Preferences, Project } from '../types'
 import { stableStringify } from './merge'
 import { SYNCED_PREFERENCE_KEYS } from './scopes/settings'

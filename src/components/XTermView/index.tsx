@@ -15,8 +15,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { cliPathMatchesAgent } from '../../lib/agents/agentCliPath'
 import { agentLabel, resolveAgentCliCommand } from '../../lib/agents/agentProviders'
 import { normalizeBrowserUrl } from '../../lib/browser/browserUrl'
-import { pickFile } from '../../lib/dialog'
 import { getLocale, translate, useT } from '../../lib/i18n'
+import { pickFile } from '../../lib/platform/dialog'
+import { wslTargetFor } from '../../lib/platform/wsl'
 import { noteCodexPaneInput } from '../../lib/sessions/codexSessionTracking'
 import { writeScopedStorage } from '../../lib/storageNamespace'
 import {
@@ -28,7 +29,6 @@ import {
   writePty,
 } from '../../lib/tauri'
 import type { AgentRuntimeProfile, AgentType, Theme } from '../../lib/types'
-import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentInstallButton } from '../AgentInstall/AgentInstallButton'

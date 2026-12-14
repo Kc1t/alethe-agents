@@ -3,11 +3,11 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { THEME_PACK_MANIFEST } from '../plugins/theme-pack/manifest'
-import { THEME_PACK_THEMES } from '../plugins/theme-pack/themes'
-import { en } from './i18n/messages/en'
+import { THEME_PACK_MANIFEST } from '../../plugins/theme-pack/manifest'
+import { THEME_PACK_THEMES } from '../../plugins/theme-pack/themes'
+import { en } from '../i18n/messages/en'
+import { sanitizeThemeTokens } from '../themeTokens'
 import { BUILTIN_THEME_OPTIONS } from './themes'
-import { sanitizeThemeTokens } from './themeTokens'
 
 const THEMES_DIR = join(process.cwd(), 'src/styles/themes')
 const css = readdirSync(THEMES_DIR)

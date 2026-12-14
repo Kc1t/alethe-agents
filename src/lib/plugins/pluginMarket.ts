@@ -1,5 +1,5 @@
-import type { PluginRuntimeEntry } from './plugins/types'
-import type { CatalogPlugin } from './tauri/plugins'
+import type { CatalogPlugin } from '../tauri/plugins'
+import type { PluginRuntimeEntry } from './types'
 
 export type PluginMarketRow = {
   id: string

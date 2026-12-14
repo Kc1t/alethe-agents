@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { installPendingUpdate } from '../../../lib/updater'
+import { installPendingUpdate } from '../../../lib/platform/updater'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'

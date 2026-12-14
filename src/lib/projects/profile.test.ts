@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { DEFAULT_PREFERENCES } from '../types'
 import { getProfileAccountName, getProfileImageUrl } from './profile'
-import { DEFAULT_PREFERENCES } from './types'
 
 describe('getProfileAccountName', () => {
   it('uses the active display name instead of the default profile placeholder', () => {

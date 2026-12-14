@@ -34,7 +34,7 @@ vi.mock('../tauri', () => ({
   orchestratorMcpConfigPath: lookup('orchestrator', 'orchestrator.json'),
   agentHooksSettingsPath: lookup('hooks', 'hooks.json'),
 }))
-vi.mock('../wsl', () => ({ wslTargetFor: () => null, toWslGuestPath: (p: string) => p }))
+vi.mock('../platform/wsl', () => ({ wslTargetFor: () => null, toWslGuestPath: (p: string) => p }))
 
 import { claudeLaunchExtras } from './claudeMcpConfigs'
 

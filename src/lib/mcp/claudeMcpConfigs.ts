@@ -1,5 +1,6 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { agentLabel } from '../agents/agentProviders'
+import { toWslGuestPath, wslTargetFor } from '../platform/wsl'
 import { onPtyForgotten } from '../pty/ptyForgetters'
 import {
   agentHooksSettingsPath,
@@ -12,7 +13,6 @@ import {
 } from '../tauri'
 import type { AgentType, Project } from '../types'
 import { voiceConversationHooksEnabled } from '../voice/conversationHooks'
-import { toWslGuestPath, wslTargetFor } from '../wsl'
 
 /**
  * The terminal a pty belongs to, which is how the orchestration board names its planner. The label

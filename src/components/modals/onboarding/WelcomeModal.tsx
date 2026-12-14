@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { getProfileImageUrl, getProfileInitial } from '../../../lib/profile'
+import { getProfileImageUrl, getProfileInitial } from '../../../lib/projects/profile'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import styles from './WelcomeModal.module.css'

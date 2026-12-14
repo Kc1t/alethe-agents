@@ -41,7 +41,8 @@ import {
   recordClaudeLaunch,
 } from '../../lib/mcp/claudeMcpConfigs'
 import { isOrchestratorShellPty } from '../../lib/orchestrator/orchestratorShells'
-import { isWindows } from '../../lib/platform'
+import { isWindows } from '../../lib/platform/platform'
+import { wslTargetFor } from '../../lib/platform/wsl'
 import { ptyLastIoAt } from '../../lib/pty/ptyIoClock'
 import { ptyLaunchTarget } from '../../lib/pty/ptyLaunchTarget'
 import { usePtyPanelOnScreen, usePtyPanelVisible } from '../../lib/pty/ptyVisibility'
@@ -103,7 +104,6 @@ import {
   isShellAgentType,
   type Theme,
 } from '../../lib/types'
-import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'

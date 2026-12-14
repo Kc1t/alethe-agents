@@ -1,4 +1,4 @@
-import { isWindows } from '../platform'
+import { isWindows } from '../platform/platform'
 import type { AgentType } from '../types'
 
 export type InstallToolchain = {

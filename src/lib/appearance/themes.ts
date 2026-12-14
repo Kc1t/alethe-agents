@@ -1,7 +1,7 @@
-import { getLocale, type MessageKey, type TFunction, translateDynamic } from './i18n'
-import { themeContributions, useContributions } from './plugins/registry'
-import type { ThemeContribution } from './plugins/types'
-import type { BuiltinTheme, Theme } from './types'
+import { getLocale, type MessageKey, type TFunction, translateDynamic } from '../i18n'
+import { themeContributions, useContributions } from '../plugins/registry'
+import type { ThemeContribution } from '../plugins/types'
+import type { BuiltinTheme, Theme } from '../types'
 
 export type ThemeOption = {
   id: Theme

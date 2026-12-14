@@ -13,8 +13,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { resolvePendingFsBrowser } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { resolvePendingFsBrowser } from '../../../lib/platform/dialog'
 import {
   browseDirectory,
   type BrowseDirectoryEntry,

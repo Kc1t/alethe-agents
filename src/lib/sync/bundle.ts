@@ -1,5 +1,5 @@
-import { bindingPaths, planMaterialize, planProjectUpdates } from '../projectSync'
-import { secretFieldsFor } from '../toolingManifest'
+import { bindingPaths, planMaterialize, planProjectUpdates } from '../projects/projectSync'
+import { secretFieldsFor } from '../skills/toolingManifest'
 import {
   type ImplementedScope,
   isRecord,

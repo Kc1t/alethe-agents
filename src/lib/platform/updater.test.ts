@@ -8,7 +8,7 @@ const flush = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@tauri-apps/plugin-updater', () => ({
   check: vi.fn(async () => ({ version: '9.9.9', currentVersion: '1.0.0' })),
 }))
-vi.mock('./tauri/releases', () => ({
+vi.mock('../tauri/releases', () => ({
   downloadUpdate: vi.fn(async () => {
     order.push('download')
   }),
@@ -24,7 +24,7 @@ vi.mock('@tauri-apps/plugin-process', () => ({
     order.push('relaunch')
   }),
 }))
-vi.mock('../stores/projectsStore', () => ({ flushProjectsState: flush }))
+vi.mock('../../stores/projectsStore', () => ({ flushProjectsState: flush }))
 
 beforeEach(() => {
   order.length = 0

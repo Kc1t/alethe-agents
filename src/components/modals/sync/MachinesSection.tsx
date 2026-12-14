@@ -1,8 +1,8 @@
 import { FolderOpen, Monitor, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { pickDirectory } from '../../../lib/dialog'
 import { type MessageKey, useT } from '../../../lib/i18n'
+import { pickDirectory } from '../../../lib/platform/dialog'
 import {
   type AccountProjectRow,
   addProjectToThisMachine,

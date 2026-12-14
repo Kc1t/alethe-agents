@@ -17,8 +17,8 @@ import {
 } from '../lib/chat/chatStream'
 import { getLocale, translate } from '../lib/i18n'
 import { claudeLaunchExtras, graphifyRepoOf } from '../lib/mcp/claudeMcpConfigs'
-import { notifyAgentDone } from '../lib/notifications'
-import { scanSkills } from '../lib/skillsScan'
+import { notifyAgentDone } from '../lib/platform/notifications'
+import { scanSkills } from '../lib/skills/skillsScan'
 import {
   agentHooksSettingsPath,
   chatClaudeCatalog,

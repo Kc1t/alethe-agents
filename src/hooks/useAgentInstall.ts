@@ -7,6 +7,7 @@ import {
   installShellLine,
 } from '../lib/agents/agentInstall'
 import { resolveAgentCliCommand } from '../lib/agents/agentProviders'
+import { wslTargetFor } from '../lib/platform/wsl'
 import {
   agentCliVersion,
   findWslCli,
@@ -18,7 +19,6 @@ import {
   writePty,
 } from '../lib/tauri'
 import type { AgentType } from '../lib/types'
-import { wslTargetFor } from '../lib/wsl'
 import { useProjectsStore } from '../stores/projectsStore'
 
 export type AgentInstallStatus = 'idle' | 'running' | 'success' | 'failed'

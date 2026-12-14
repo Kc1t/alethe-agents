@@ -1,6 +1,6 @@
 import { type DialogFilter, open, save } from '@tauri-apps/plugin-dialog'
 
-import { useUiStore } from '../stores/uiStore'
+import { useUiStore } from '../../stores/uiStore'
 
 function isTauriEnv(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window

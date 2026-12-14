@@ -1,8 +1,8 @@
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type DownloadEvent } from '@tauri-apps/plugin-updater'
 
-import { flushProjectsState } from '../stores/projectsStore'
-import { downloadRelease, downloadUpdate, installDownloadedRelease } from './tauri/releases'
+import { flushProjectsState } from '../../stores/projectsStore'
+import { downloadRelease, downloadUpdate, installDownloadedRelease } from '../tauri/releases'
 
 export type UpdateInfo = {
   version: string

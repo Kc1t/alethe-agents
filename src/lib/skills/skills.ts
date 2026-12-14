@@ -3,7 +3,7 @@ import type {
   BundledSkillAgent,
   SkillAgentSnapshot,
   SkillSummary,
-} from './tauri/skills'
+} from '../tauri/skills'
 
 export const SHARED_SKILL_AGENT = 'shared'
 

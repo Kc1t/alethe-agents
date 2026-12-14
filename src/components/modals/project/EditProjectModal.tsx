@@ -1,8 +1,8 @@
 import { Bot, FolderSearch, GitBranch, GitMerge, Palette, Plug } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { pickDirectory } from '../../../lib/platform/dialog'
 import {
   cloneGithubRepo,
   detectProjectStack,

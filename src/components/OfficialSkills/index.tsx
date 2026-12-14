@@ -8,7 +8,7 @@ import {
   installedBundledAgents,
   pendingBundledAgents,
   splitBundledReport,
-} from '../../lib/skills'
+} from '../../lib/skills/skills'
 import {
   type BundledSkill,
   type BundledSkillAgent,

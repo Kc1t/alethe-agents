@@ -11,7 +11,7 @@ import {
   translateDynamic,
   useTDynamic,
 } from '../i18n'
-import { suspendKeybindings } from '../keybindingSuspension'
+import { suspendKeybindings } from '../keyboard/keybindingSuspension'
 import {
   pluginInvoke,
   pluginListen,

@@ -1,8 +1,8 @@
 import { Cloud, Github, Loader2, LogOut, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { saveFile } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { saveFile } from '../../../lib/platform/dialog'
 import { checkRemoteChanges, type RemoteChanges, summarizeResult, syncNow } from '../../../lib/sync'
 import { IMPLEMENTED_SCOPES, type ImplementedScope } from '../../../lib/sync/contract'
 import { parseState } from '../../../lib/sync/engine'
