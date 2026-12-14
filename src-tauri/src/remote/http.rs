@@ -391,7 +391,7 @@ fn handle_api(
             );
         }
         let since = query_value(target, "since").and_then(|value| value.parse::<u64>().ok());
-        return match crate::handoff::transcript_snapshot(
+        return match crate::agents::handoff::transcript_snapshot(
             &tab.agent,
             &tab.cwd,
             tab.session_id.as_deref(),
@@ -448,7 +448,7 @@ fn handle_api(
                 r#"{"error":"This agent does not expose interactive questions"}"#,
             );
         }
-        let active = crate::handoff::active_remote_questions(
+        let active = crate::agents::handoff::active_remote_questions(
             &tab.agent,
             &tab.cwd,
             tab.session_id.as_deref(),
@@ -765,7 +765,7 @@ struct RemoteAgentControl {
 }
 
 fn question_answer_input(
-    questions: &[crate::handoff::RemoteQuestion],
+    questions: &[crate::agents::handoff::RemoteQuestion],
     selections: &[Vec<usize>],
     custom_answers: &[Option<String>],
 ) -> Result<String, String> {
@@ -998,7 +998,7 @@ mod tests {
             assert!(asset.len() <= super::super::MAX_STATIC_ASSET);
         }
     }
-    use crate::handoff::{RemoteQuestion, RemoteQuestionOption};
+    use crate::agents::handoff::{RemoteQuestion, RemoteQuestionOption};
 
     #[test]
     fn request_headers_end_is_detected_across_chunks() {

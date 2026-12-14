@@ -40,7 +40,7 @@ app injects what it needs.
 - `restart(id, command_line, cwd) -> Result<(), String>`
 
 The app registers it with `Core::set_shell_host`, the same way `prepare` in
-`src-tauri/src/orchestrator.rs:33-60` registers launchers today.
+`src-tauri/src/orchestrator/mod.rs:33-60` registers launchers today.
 
 **The core owns the shell records.** Each shell has an `id` (`shell-01`, counted the way job ids
 are), `name`, `command`, `cwd`, `planner_id`, `status` (`running` | `exited` | `stopped`),

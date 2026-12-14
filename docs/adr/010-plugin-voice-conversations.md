@@ -8,7 +8,7 @@ The conversation UI is moving to the external `alethe.voice` plugin. The host ow
 in `terminalSessions` (`src/lib/plugins/terminals.ts:82`), Claude launch settings in
 `claudeLaunchExtras` (`src/lib/claudeMcpConfigs.ts:54`), permission decisions in
 `agent_permission_decide` (`src-tauri/src/agent_events.rs:416`), and transcript snapshots in
-`agent_transcript_snapshot` (`src-tauri/src/handoff.rs:711`). Plugins need these behaviors without
+`agent_transcript_snapshot` (`src-tauri/src/agents/handoff.rs:711`). Plugins need these behaviors without
 reimplementing terminal internals or receiving PTY identifiers.
 
 ## Decision

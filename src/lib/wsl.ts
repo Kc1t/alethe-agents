@@ -3,7 +3,7 @@ export type WslUncPath = {
   linuxPath: string
 }
 
-/** Mirror of `parse_wsl_unc` in `src-tauri/src/wsl.rs` — keep both in sync. */
+/** Mirror of `parse_wsl_unc` in `src-tauri/src/system/wsl.rs` — keep both in sync. */
 function parseWslUncPath(path: string): WslUncPath | null {
   const normalized = path.trim().replace(/\\/g, '/')
   if (!normalized.startsWith('//')) return null

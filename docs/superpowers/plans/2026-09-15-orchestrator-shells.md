@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- `src-tauri/src/orchestrator_core.rs` and the new `src-tauri/src/orchestrator_shells.rs` stay free of Tauri imports: both compile inside `src-tauri/tests/orchestrator.rs` and the standalone `alethe-orchestrator-mcp` binary through `#[path]`.
+- `src-tauri/src/orchestrator_core/mod.rs` and the new `src-tauri/src/orchestrator_core/shells.rs` stay free of Tauri imports: both compile inside `src-tauri/tests/orchestrator.rs` and the standalone `alethe-orchestrator-mcp` binary through `#[path]`.
 - English for code, comments, docs and commit messages. Every visible string goes through `t()` (or `translate(getLocale(), …)` outside React), with the key in both `src/lib/i18n/messages/en.ts` and `pt-BR.ts`.
 - Colors only through theme tokens (`--fg`, `--fg-muted`, `--status-working`, …); no literal colors, no gradients. Spacing follows the literal-px practice of `OrchestratorPane.module.css`.
 - Every user-facing change gets an entry under `[Unreleased]` in `docs/CHANGELOG.md`.
@@ -32,12 +32,12 @@
 
 | File | Responsibility |
 | --- | --- |
-| `src-tauri/src/orchestrator_shells.rs` (new) | `ShellHost` trait, `Shell` record, status constants, PTY id prefix, ANSI stripping, tail extraction |
-| `src-tauri/src/orchestrator_core.rs` | Owns shell records: open, output, exit, stop, restart, remove, persistence, tools, instructions |
-| `src-tauri/src/cli_resolver.rs` | Builds `pwsh -Command <line>` / `$SHELL -lc <line>` for a shell given a command line |
-| `src-tauri/src/pty.rs` | `spawn_pty` / `restart_pty` accept `command_line` |
-| `src-tauri/src/orchestrator_shell_host.rs` (new) | `PtyShellHost`: the app's `ShellHost` on `pty.rs`, exit listener |
-| `src-tauri/src/orchestrator.rs` | Registers the host; Tauri commands for the board |
+| `src-tauri/src/orchestrator_core/shells.rs` (new) | `ShellHost` trait, `Shell` record, status constants, PTY id prefix, ANSI stripping, tail extraction |
+| `src-tauri/src/orchestrator_core/mod.rs` | Owns shell records: open, output, exit, stop, restart, remove, persistence, tools, instructions |
+| `src-tauri/src/agents/cli_resolver.rs` | Builds `pwsh -Command <line>` / `$SHELL -lc <line>` for a shell given a command line |
+| `src-tauri/src/pty/mod.rs` | `spawn_pty` / `restart_pty` accept `command_line` |
+| `src-tauri/src/orchestrator/shell_host.rs` (new) | `PtyShellHost`: the app's `ShellHost` on `pty.rs`, exit listener |
+| `src-tauri/src/orchestrator/mod.rs` | Registers the host; Tauri commands for the board |
 | `src-tauri/src/lib.rs` | Module + command registration |
 | `src/lib/orchestratorShells.ts` (new) | PTY prefix helpers, which controls a status offers |
 | `src/lib/tauri/orchestrator.ts` | Shell types, snapshot field, command wrappers |
@@ -54,15 +54,15 @@
 ### Task 1: Shell records and clean output
 
 **Files:**
-- Create: `src-tauri/src/orchestrator_shells.rs`
-- Modify: `src-tauri/src/orchestrator_core.rs` (module declaration after the `use serde_json::{json, Map, Value};` line)
+- Create: `src-tauri/src/orchestrator_core/shells.rs`
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (module declaration after the `use serde_json::{json, Map, Value};` line)
 
 **Interfaces:**
 - Produces: `pub trait ShellHost { fn open(&self, pty_id: &str, run: u64, command_line: &str, cwd: &str) -> Result<(), String>; fn output(&self, pty_id: &str, max_bytes: usize) -> Result<String, String>; fn stop(&self, pty_id: &str) -> Result<(), String>; }`; `pub struct Shell { id, name, command, cwd, planner_id: Option<String>, status: String, exit_code: Option<i32>, started_at_ms: u64, run: u64, last_output: String }` with `pty_id()`, `snapshot()`, `record()`, `from_record()`; `pub const SHELL_RUNNING/SHELL_EXITED/SHELL_STOPPED: &str`; `pub fn pty_id_for(&str) -> String`; `pub fn default_name(&str) -> String`; `pub fn strip_ansi(&str) -> String`; `pub fn tail_lines(&str, usize) -> String`. Re-exported from `orchestrator_core`.
 
 - [ ] **Step 1: Write the module with its tests and an empty implementation**
 
-Create `src-tauri/src/orchestrator_shells.rs`:
+Create `src-tauri/src/orchestrator_core/shells.rs`:
 
 ```rust
 //! Shells a planner asks Alethe to keep running: a dev server, `docker compose up`, a watcher.
@@ -193,7 +193,7 @@ mod tests {
 }
 ```
 
-In `src-tauri/src/orchestrator_core.rs`, right after `use serde_json::{json, Map, Value};`, add:
+In `src-tauri/src/orchestrator_core/mod.rs`, right after `use serde_json::{json, Map, Value};`, add:
 
 ```rust
 #[path = "orchestrator_shells.rs"]
@@ -204,7 +204,7 @@ pub use shells::{pty_id_for, Shell, ShellHost, SHELL_EXITED, SHELL_RUNNING, SHEL
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `cargo test --manifest-path src-tauri/Cargo.toml --test orchestrator shells::tests`
-Expected: 5 tests run, all FAIL on their assertions (e.g. `left: "" right: "ready in 120ms"`). A compile error about the module path means the `#[path]` line is wrong; it must resolve to `src-tauri/src/orchestrator_shells.rs`.
+Expected: 5 tests run, all FAIL on their assertions (e.g. `left: "" right: "ready in 120ms"`). A compile error about the module path means the `#[path]` line is wrong; it must resolve to `src-tauri/src/orchestrator_core/shells.rs`.
 
 - [ ] **Step 3: Implement**
 
@@ -339,7 +339,7 @@ Expected: `Finished`, no error (the lib and the standalone binary both reach the
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src-tauri/src/orchestrator_shells.rs src-tauri/src/orchestrator_core.rs
+git add src-tauri/src/orchestrator_core/shells.rs src-tauri/src/orchestrator_core/mod.rs
 git commit -m "feat(orchestrator): shell records and clean terminal output"
 ```
 
@@ -348,7 +348,7 @@ git commit -m "feat(orchestrator): shell records and clean terminal output"
 ### Task 2: Opening shells and reading them
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs` (constants near `MAX_WAIT_MS`; `Inner`; `Inner::snapshot`; `Core` + `Default`; new `Core` methods; `tools_for`/`shell_tools`; `dispatch_tool`; `"tools/list"` in `handle_mcp_body`)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (constants near `MAX_WAIT_MS`; `Inner`; `Inner::snapshot`; `Core` + `Default`; new `Core` methods; `tools_for`/`shell_tools`; `dispatch_tool`; `"tools/list"` in `handle_mcp_body`)
 - Test: `src-tauri/tests/orchestrator.rs`
 
 **Interfaces:**
@@ -707,7 +707,7 @@ Expected: every test passes, including the 5 new ones and the handshake test.
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs
 git commit -m "feat(orchestrator): planners can open shells and read their output"
 ```
 
@@ -716,7 +716,7 @@ git commit -m "feat(orchestrator): planners can open shells and read their outpu
 ### Task 3: Exit, stop, restart, remove and persistence
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs` (new `Core` methods; `persist`; `restore`)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (new `Core` methods; `persist`; `restore`)
 - Test: `src-tauri/tests/orchestrator.rs`
 
 **Interfaces:**
@@ -996,7 +996,7 @@ Expected: every test passes.
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs
 git commit -m "feat(orchestrator): stop, restart, remove and restore planner shells"
 ```
 
@@ -1005,8 +1005,8 @@ git commit -m "feat(orchestrator): stop, restart, remove and restore planner she
 ### Task 4: A shell that runs a command line
 
 **Files:**
-- Modify: `src-tauri/src/cli_resolver.rs:31-85` (`command_builder_for_terminal`) and its `#[cfg(test)] mod tests` (line 900)
-- Modify: `src-tauri/src/pty.rs:231-246` (`spawn_pty` params), `:305` (builder call), `:763-812` (`restart_pty`)
+- Modify: `src-tauri/src/agents/cli_resolver.rs:31-85` (`command_builder_for_terminal`) and its `#[cfg(test)] mod tests` (line 900)
+- Modify: `src-tauri/src/pty/mod.rs:231-246` (`spawn_pty` params), `:305` (builder call), `:763-812` (`restart_pty`)
 
 **Interfaces:**
 - Produces: `command_builder_for_terminal(initial_command: Option<&str>, resolved_launcher: Option<&str>, extra_args: &[String], command_line: Option<&str>) -> CommandBuilder`; `spawn_pty(…, env, command_line: Option<String>)`; `restart_pty(…, env, command_line: Option<String>)`. The frontend's `invoke('spawn_pty')` and `invoke('restart_pty')` omit `commandLine`, which Tauri reads as `None`, so every existing terminal is unchanged.
@@ -1110,7 +1110,7 @@ Expected: `Finished`, no error.
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src-tauri/src/cli_resolver.rs src-tauri/src/pty.rs
+git add src-tauri/src/agents/cli_resolver.rs src-tauri/src/pty/mod.rs
 git commit -m "feat(pty): a shell can be spawned to run one command line"
 ```
 
@@ -1119,8 +1119,8 @@ git commit -m "feat(pty): a shell can be spawned to run one command line"
 ### Task 5: The app's shell host and the board's commands
 
 **Files:**
-- Create: `src-tauri/src/orchestrator_shell_host.rs`
-- Modify: `src-tauri/src/orchestrator.rs` (`prepare`, new commands)
+- Create: `src-tauri/src/orchestrator/shell_host.rs`
+- Modify: `src-tauri/src/orchestrator/mod.rs` (`prepare`, new commands)
 - Modify: `src-tauri/src/lib.rs` (`mod` next to `mod orchestrator;`, commands after `orchestrator::orchestrator_job_diff,`)
 
 **Interfaces:**
@@ -1131,7 +1131,7 @@ This task has no automated test: the host needs a running Tauri app. The core be
 
 - [ ] **Step 1: Write the host**
 
-Create `src-tauri/src/orchestrator_shell_host.rs`:
+Create `src-tauri/src/orchestrator/shell_host.rs`:
 
 ```rust
 //! The app side of orchestrator shells: each one is a PTY with no view attached, which the board
@@ -1327,7 +1327,7 @@ Expected: every test passes.
 - [ ] **Step 4: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src-tauri/src/orchestrator_shell_host.rs src-tauri/src/orchestrator.rs src-tauri/src/lib.rs
+git add src-tauri/src/orchestrator/shell_host.rs src-tauri/src/orchestrator/mod.rs src-tauri/src/lib.rs
 git commit -m "feat(orchestrator): run planner shells as app PTYs the board controls"
 ```
 
@@ -2070,7 +2070,7 @@ git commit -m "feat(orchestrator): planner shells on the board with stop, restar
 ### Task 8: Teach the planner, the guide and the changelog
 
 **Files:**
-- Modify: `src-tauri/src/orchestrator_core.rs` (`PLANNER_INTRO`, `planner_instructions`)
+- Modify: `src-tauri/src/orchestrator_core/mod.rs` (`PLANNER_INTRO`, `planner_instructions`)
 - Modify: `src-tauri/assets/planner-guide.md` (Orchestration section)
 - Modify: `docs/CHANGELOG.md` (`[Unreleased]` → `### Added`)
 - Test: `src-tauri/tests/orchestrator.rs`
@@ -2178,7 +2178,7 @@ Expected: every test passes, including the earlier instruction tests.
 - [ ] **Step 5: Commit (only with the owner's go-ahead)**
 
 ```bash
-git add src-tauri/src/orchestrator_core.rs src-tauri/tests/orchestrator.rs src-tauri/assets/planner-guide.md docs/CHANGELOG.md
+git add src-tauri/src/orchestrator_core/mod.rs src-tauri/tests/orchestrator.rs src-tauri/assets/planner-guide.md docs/CHANGELOG.md
 git commit -m "feat(orchestrator): teach planners to run long commands as board shells"
 ```
 

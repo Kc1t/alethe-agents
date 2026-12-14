@@ -380,7 +380,7 @@ async fn speak_local(app: AppHandle, id: u64, local: LocalVoice, rate: f32, text
             }
             // Nothing played yet: the system voice speaks the whole text instead.
             _ if index == 0 => {
-                let _ = crate::diagnostics::append_spawn_log(&app, local_failure_log(hub));
+                let _ = crate::system::diagnostics::append_spawn_log(&app, local_failure_log(hub));
                 let _ = speak_system(app, text, None, Some(rate), id).await;
                 return;
             }
@@ -409,7 +409,7 @@ async fn fall_back_server(
     if !is_current(id) {
         return;
     }
-    let _ = crate::diagnostics::append_spawn_log(
+    let _ = crate::system::diagnostics::append_spawn_log(
         &app,
         &format!("voice tts: server {server} failed: {kind:?}"),
     );
@@ -485,7 +485,7 @@ async fn speak_server(
                 return fall_back_server(app, id, shown, kind, text, rate).await
             }
             Err(kind) => {
-                let _ = crate::diagnostics::append_spawn_log(
+                let _ = crate::system::diagnostics::append_spawn_log(
                     &app,
                     &format!("voice tts: server {shown} chunk failed: {kind:?}"),
                 );
@@ -510,7 +510,7 @@ async fn fall_back(
     if !is_current(id) {
         return;
     }
-    let _ = crate::diagnostics::append_spawn_log(
+    let _ = crate::system::diagnostics::append_spawn_log(
         &app,
         &format!("voice tts: {} failed: {kind:?}", cloud.id()),
     );
@@ -668,7 +668,7 @@ async fn speak_cloud(
                 }
             }
             Err(error) => {
-                let _ = crate::diagnostics::append_spawn_log(
+                let _ = crate::system::diagnostics::append_spawn_log(
                     &app,
                     &format!("voice tts: {} chunk failed: {error}", cloud.id()),
                 );

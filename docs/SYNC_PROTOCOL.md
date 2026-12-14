@@ -5,7 +5,7 @@ server. The server is hosted and closed source; everything a client needs is her
 `contract` entries in [`MAC_PORT.md`](MAC_PORT.md).
 
 Reference implementation: `src/lib/sync/` (engine and scopes), `src/lib/projectSync.ts` (project
-identity, machines and paths), `src-tauri/src/cloud_sync.rs` (transport, keyring, sync state,
+identity, machines and paths), `src-tauri/src/projects/cloud_sync.rs` (transport, keyring, sync state,
 machine id).
 
 ## Server

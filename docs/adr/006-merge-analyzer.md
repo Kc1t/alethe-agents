@@ -1,7 +1,7 @@
 # 006 — The app, not the agent, decides whether a merge conflicts
 
 **Status:** Accepted (Merge Center UI removed in 1.6.0; the backend remains) ·
-**Code:** `src-tauri/src/merge_analyzer.rs`
+**Code:** `src-tauri/src/git/merge_analyzer.rs`
 
 ## Context
 

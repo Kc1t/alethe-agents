@@ -7,7 +7,7 @@ Status: approved in conversation, pending spec review
 
 The first version of this spec opened by saying Alethe and
 [ai-memory](https://github.com/akitaonrails/ai-memory) "know nothing about each other". That was
-false, and it was found out one task into implementation: `src-tauri/src/ai_memory.rs` already
+false, and it was found out one task into implementation: `src-tauri/src/agents/ai_memory.rs` already
 existed — 195 lines from `main`, declared at `lib.rs:5` — and the integration is live. The spec was
 written from `router9.rs` as a template without ever grepping for `ai_memory`.
 

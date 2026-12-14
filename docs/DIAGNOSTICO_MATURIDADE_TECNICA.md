@@ -214,7 +214,7 @@ específico — candidato claro a struct base + extensão por provider.
 
 **Volume estimado: ~150-200 linhas.**
 
-**Recomendação:** criar `src-tauri/src/provider_common.rs` com `provider_home_dir(provider)`,
+**Recomendação:** criar `src-tauri/src/agents/provider_common.rs` com `provider_home_dir(provider)`,
 `file_modified_ms(&Metadata)`, `now_ms()`, um helper de iteração JSONL
 (`for_each_jsonl_value(reader, |v| {...})`), e um `SessionSnapshotBase` compartilhado (via
 `#[serde(flatten)]` ou composição). Trocar as 2 reimplementações de `CREATE_NO_WINDOW` por chamadas
@@ -375,7 +375,7 @@ Locks em `pty.rs` (ex. `write_pty`) são cuidadosamente escopados dentro de `spa
 comentário explicando por que (para não travar attach/resize/kill de outros PTYs). Isso é o padrão
 correto e não precisa de mudança.
 
-**Único achado real:** `src-tauri/src/projects.rs::save_projects` (linhas 59-89) segura
+**Único achado real:** `src-tauri/src/projects/mod.rs::save_projects` (linhas 59-89) segura
 `SAVE_MUTEX` (`tokio::sync::Mutex`) e, **ainda com o guard ativo**, roda `fs::create_dir_all`,
 `fs::write`, `fs::rename` síncronos diretamente na task async, sem `spawn_blocking` — inconsistente
 com o padrão que o próprio arquivo usa em `clone_github_repo` (que sim usa `spawn_blocking`).

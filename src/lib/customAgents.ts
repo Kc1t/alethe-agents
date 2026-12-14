@@ -182,7 +182,7 @@ export type CustomAgentValidationError =
   | 'iconFileInvalid'
   | 'iconUrl'
 
-// Substrings match the Rust literals in src-tauri/src/custom_agent_icons.rs.
+// Substrings match the Rust literals in src-tauri/src/agents/custom_icons.rs.
 export function iconFileImportError(message: unknown): CustomAgentValidationError {
   const text = String(message ?? '').toLowerCase()
   if (text.includes('exceeds') || text.includes('too large')) return 'iconFileTooLarge'
