@@ -1,7 +1,7 @@
 // Persists active sessions in localStorage so agents resume when the app reopens.
 
-import { normalizeCwd } from './platform'
-import { readScopedStorage, writeScopedStorage } from './storageNamespace'
+import { normalizeCwd } from '../platform'
+import { readScopedStorage, writeScopedStorage } from '../storageNamespace'
 
 const STORAGE_KEY = 'active-sessions'
 

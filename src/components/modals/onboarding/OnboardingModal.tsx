@@ -7,7 +7,7 @@ import { latestVersionFor } from '../../../lib/agents/agentVersions'
 import { FEATURES } from '../../../lib/features'
 import { LOCALES, useT } from '../../../lib/i18n'
 import { defaultProfileImageUrl, getProfileInitial } from '../../../lib/profile'
-import { openChatPane } from '../../../lib/quickSessions'
+import { openChatPane } from '../../../lib/sessions/quickSessions'
 import { syncNow } from '../../../lib/sync'
 import { notifyCloudStatusChanged } from '../../../lib/sync/events'
 import {

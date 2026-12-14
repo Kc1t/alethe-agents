@@ -8,14 +8,14 @@ import {
   markCodexInitialPromptPasted,
   pendingCodexInitialPrompt,
 } from '../../lib/agents/agentPromptDelivery'
+import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
+import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
 import {
   resetCodexSessionTrackingForTests,
   trackCodexRollout,
-} from '../../lib/codexSessionTracking'
-import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
-import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
-import { resetSessionClaimsForTests } from '../../lib/sessionDiscovery'
-import { peekSession, saveSession } from '../../lib/sessionResume'
+} from '../../lib/sessions/codexSessionTracking'
+import { resetSessionClaimsForTests } from '../../lib/sessions/sessionDiscovery'
+import { peekSession, saveSession } from '../../lib/sessions/sessionResume'
 import * as tauri from '../../lib/tauri'
 import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import type { AgentHookPayload } from '../../stores/agentCanvasStore'
@@ -118,7 +118,7 @@ vi.mock('@xterm/addon-fit', () => ({
 vi.mock('@xterm/addon-search', () => ({ SearchAddon: class {} }))
 vi.mock('@xterm/addon-webgl', () => import('../../test/webglAddonStub'))
 vi.mock('@xterm/addon-unicode11', () => ({ Unicode11Addon: class {} }))
-vi.mock('../../lib/ptyVisibility', () => ({
+vi.mock('../../lib/pty/ptyVisibility', () => ({
   usePtyPanelVisible: () => pane.visible,
   usePtyPanelOnScreen: () => pane.visible,
 }))

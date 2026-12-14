@@ -41,7 +41,7 @@ vi.mock('../agents/agentProviders', () => ({ agentLabel: (agent: string) => `lab
 
 vi.mock('../agents/agentTabRestart', () => ({ restartAgentTab: mocks.restart }))
 vi.mock('../mcp/claudeMcpConfigs', () => ({ graphifyRepoOf: () => 'repo' }))
-vi.mock('../ptyVisibility', () => ({
+vi.mock('../pty/ptyVisibility', () => ({
   computeVisibleFocusedPtyIds: () => ({ visible: mocks.visible }),
 }))
 

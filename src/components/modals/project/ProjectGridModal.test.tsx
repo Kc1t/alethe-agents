@@ -8,7 +8,7 @@ import { useUiStore } from '../../../stores/uiStore'
 import { ProjectGrids } from '../../ProjectSidebar/ProjectGrids'
 import { ProjectGridModal } from './ProjectGridModal'
 
-vi.mock('../../../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../../../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 beforeEach(() => {
   useProjectsStore.setState({ ...structuredClone(EMPTY_PROJECTS_FILE), hydrated: false })

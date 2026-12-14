@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { killPtys } = vi.hoisted(() => ({
   killPtys: vi.fn(() => Promise.resolve([] as string[])),
 }))
-vi.mock('./tauri', () => ({ killPtys }))
-vi.mock('./sessionDiscovery', () => ({ releaseSessionClaim: vi.fn() }))
-vi.mock('./sessionResume', () => ({ removeSession: vi.fn() }))
-vi.mock('../stores/terminalsStore', () => ({
+vi.mock('../tauri', () => ({ killPtys }))
+vi.mock('../sessions/sessionDiscovery', () => ({ releaseSessionClaim: vi.fn() }))
+vi.mock('../sessions/sessionResume', () => ({ removeSession: vi.fn() }))
+vi.mock('../../stores/terminalsStore', () => ({
   useTerminalsStore: { getState: () => ({ unregister: vi.fn() }) },
 }))
 

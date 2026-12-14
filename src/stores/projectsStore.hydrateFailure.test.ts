@@ -15,7 +15,7 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
   recordFrontendError: vi.fn(async () => undefined),
   saveProjectsFile: vi.fn(async () => undefined),
 }))
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const pushToast = vi.fn()
 

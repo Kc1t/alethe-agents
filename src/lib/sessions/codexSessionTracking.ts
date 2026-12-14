@@ -1,11 +1,11 @@
-import { useProjectsStore } from '../stores/projectsStore'
-import { useTerminalsStore } from '../stores/terminalsStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useTerminalsStore } from '../../stores/terminalsStore'
+import { normalizeCwd } from '../platform'
+import { onPtyForgotten } from '../pty/ptyForgetters'
+import { recordAppEvent } from '../tauri/misc'
 import { shortSessionId } from './claudeSessionTracking'
-import { normalizeCwd } from './platform'
-import { onPtyForgotten } from './pty/ptyForgetters'
 import { isSessionClaimed, registerSessionClaim, releaseSessionClaim } from './sessionDiscovery'
 import { saveSession } from './sessionResume'
-import { recordAppEvent } from './tauri/misc'
 
 export type CodexRollout = {
   id: string

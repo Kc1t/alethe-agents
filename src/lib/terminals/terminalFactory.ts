@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid'
 
-import { MAX_RECENT_PROJECT_TABS } from '../stores/projectsStore.constants'
-import { basename } from './paths'
+import { MAX_RECENT_PROJECT_TABS } from '../../stores/projectsStore.constants'
+import { basename } from '../paths'
 import type {
   AgentHandoffBootstrap,
   AgentRuntimeProfile,
@@ -13,7 +13,7 @@ import type {
   Terminal,
   WorkspaceContainer,
   WorkspaceRecentTab,
-} from './types'
+} from '../types'
 
 export function newContainer(
   projectId: string,

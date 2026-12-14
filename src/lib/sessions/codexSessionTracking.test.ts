@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { useProjectsStore } from '../stores/projectsStore'
-import { useTerminalsStore } from '../stores/terminalsStore'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useTerminalsStore } from '../../stores/terminalsStore'
+import { EMPTY_PROJECTS_FILE } from '../types'
 import {
   type CodexPane,
   type CodexRollout,
@@ -17,7 +18,6 @@ import {
   resetSessionClaimsForTests,
 } from './sessionDiscovery'
 import { peekSession } from './sessionResume'
-import { EMPTY_PROJECTS_FILE } from './types'
 
 const NOW = 1_800_000_000_000
 const SPAWNED_AT = NOW - 60_000

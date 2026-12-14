@@ -20,7 +20,7 @@ import {
   rememberProjectTab,
   rememberWorkspaceTab,
   touchTerminalUsage,
-} from '../lib/terminalFactory'
+} from '../lib/terminals/terminalFactory'
 import type {
   GridLayout,
   GridLayoutHistoryEntry,

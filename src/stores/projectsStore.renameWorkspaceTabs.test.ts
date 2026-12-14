@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { makeDefaultTerminal, newContainer } from '../lib/terminalFactory'
+import { makeDefaultTerminal, newContainer } from '../lib/terminals/terminalFactory'
 import type { Group, Project, WorkspaceTab } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 

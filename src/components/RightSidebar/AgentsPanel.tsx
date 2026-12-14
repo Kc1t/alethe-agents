@@ -37,7 +37,7 @@ import {
   type OrchestratorJobStatus,
   orchestratorRestart,
 } from '../../lib/tauri/orchestrator'
-import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
+import { sidebarTerminalDisplayName } from '../../lib/terminals/terminalFactory'
 import type { Project, Theme } from '../../lib/types'
 import { fmtUsd } from '../../lib/usage/costFormat'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'

@@ -12,7 +12,7 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
   recordAppEvent: vi.fn(async () => undefined),
   saveProjectsFile: vi.fn(async () => undefined),
 }))
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 function projectsFileWithHandoff(): string {
   useProjectsStore.setState({ ...structuredClone(EMPTY_PROJECTS_FILE), hydrated: true })

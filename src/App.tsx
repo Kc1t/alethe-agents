@@ -48,13 +48,13 @@ import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
 import { intlLocale, translate, useT } from './lib/i18n'
 import { applyLegacyPluginMigrations } from './lib/plugins'
 import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebarPanelState'
-import { setMaxConcurrentSpawns } from './lib/spawnQueue'
 import { setWslIntegrationEnabled } from './lib/tauri'
 import {
   getLastCrashReport,
   orchestratorDefaultRuleSets,
   orchestratorSetRuleSets,
 } from './lib/tauri'
+import { setMaxConcurrentSpawns } from './lib/terminals/spawnQueue'
 import { loadThemeIconBytes } from './lib/themeIcons'
 import { useAppliedTheme } from './lib/themes'
 import { checkForUpdate } from './lib/updater'

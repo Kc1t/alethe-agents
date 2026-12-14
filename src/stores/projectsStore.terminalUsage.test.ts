@@ -4,7 +4,7 @@ import { TERMINAL_USAGE_REFRESH_MS } from '../lib/terminals/terminalUsage'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 
