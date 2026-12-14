@@ -90,7 +90,7 @@ function GsdSyncRow({
       : null
 
   return (
-    <button type="button" className={todoStyles.gsdRow} onClick={onOpen} title={terminal.name}>
+    <button type="button" className={styles.gsdRow} onClick={onOpen} title={terminal.name}>
       <span className={styles.gsdRowState}>
         {session.hasError ? (
           <span className={styles.gsdErrorDot} />
