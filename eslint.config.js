@@ -9,8 +9,6 @@ import tseslint from 'typescript-eslint'
 // Files that still import another folder's stylesheet (see docs/rules/structure.md §4). This list
 // only shrinks: move the shared look into a ui/ component instead of adding a file here.
 const LEGACY_CROSS_FOLDER_CSS = [
-  'src/components/Router9/Router9InstallModal.tsx',
-  'src/components/modals/preferences/RoutingSection.tsx',
   'src/components/modals/preferences/voice/CloudKeyForm.tsx',
   'src/components/modals/preferences/voice/LocalModelsView.tsx',
   'src/components/modals/preferences/voice/ModelTable.tsx',
