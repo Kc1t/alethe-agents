@@ -29,7 +29,6 @@ import { IconButton } from '../../ui/IconButton'
 import { IconLabel } from '../../ui/IconLabel'
 import { Input } from '../../ui/Input'
 import { OptionCard, OptionCardIndicator, OptionCardText } from '../../ui/OptionCard'
-import rows from './orchestration/Orchestration.module.css'
 import { SettingRow, Switch } from './orchestration/rowControls'
 import styles from './RoutingSection.module.css'
 
@@ -157,7 +156,7 @@ export function RoutingSection() {
     ])
 
   return (
-    <div className={rows.stack}>
+    <div className={styles.stack}>
       <div className={styles.presets}>
         {ROUTING_PRESET_IDS.map((presetId) => (
           <OptionCard
@@ -189,13 +188,13 @@ export function RoutingSection() {
         </OptionCard>
       </div>
 
-      <div className={rows.group}>
+      <div className={styles.group}>
         <SettingRow
           label={t('prefs.routingCriticalThreshold')}
           hint={t('prefs.routingCriticalThresholdHint')}
         >
           <Input
-            className={rows.number}
+            className={styles.number}
             type="number"
             min={10}
             max={99}
@@ -207,7 +206,7 @@ export function RoutingSection() {
               if (percent !== undefined) saveRouting({ criticalThreshold: percent })
             }}
           />
-          <span className={rows.unit}>%</span>
+          <span className={styles.unit}>%</span>
         </SettingRow>
         <SettingRow
           label={t('prefs.routingAllowOpusOnDeep')}
@@ -221,7 +220,7 @@ export function RoutingSection() {
         </SettingRow>
         <SettingRow label={t('prefs.routingOnBothCritical')}>
           <Dropdown
-            rootClassName={rows.select}
+            rootClassName={styles.select}
             value={routing.onBothCritical}
             ariaLabel={t('prefs.routingOnBothCritical')}
             options={BOTH_CRITICAL.map((value) => ({
