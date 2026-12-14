@@ -1,4 +1,4 @@
-import { closeOpenTurns } from '../lib/chatStream'
+import { closeOpenTurns } from '../lib/chat/chatStream'
 import { chatMessagesLoad, chatMessagesSave, chatStoreLoad, chatStoreSave } from '../lib/tauri'
 import type { ChatConversation, ChatMessage } from '../lib/types'
 

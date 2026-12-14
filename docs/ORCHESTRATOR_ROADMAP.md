@@ -152,7 +152,7 @@ looking, with a one-click way to send new work to the other side.
 
 Reuses what already exists and works, currently stranded in the abandoned `AgentCanvasPOC` pane:
 `getClaudeUsage`, `getCodexUsage` (`src/lib/tauri/usage.ts`), and the threshold logic in
-`useUsagePolling.ts` (`USAGE_FALLBACK_THRESHOLD`, `USAGE_POLL_MS` in `lib/agentCanvasConfig.ts`).
+`useUsagePolling.ts` (`USAGE_FALLBACK_THRESHOLD`, `USAGE_POLL_MS` in `lib/agents/agentCanvasConfig.ts`).
 
 **Correction to the plan above**: the live `rate_limit_event` does NOT carry a percentage — only
 `status` (`allowed`/`rejected`), `rateLimitType` and `resetsAt`. It is a coarse "did this turn get
@@ -364,7 +364,7 @@ part of this phase, not a separate cleanup.
 **Checklist**
 - [x] `worstWindow(agent)` — collapse each vendor's windows to the one closest to its ceiling, so
       the two shapes become comparable and the planner never sees the difference —
-      `src/lib/agentFitness.ts` (`claudeFitness` over 5h/week/opus, `codexFitness` over 5h/week),
+      `src/lib/agents/agentFitness.ts` (`claudeFitness` over 5h/week/opus, `codexFitness` over 5h/week),
       4 tests. Carries the detected Codex `plan`; deliberately reports **no** plan for Claude,
       because `UsageStrip.tsx:204` hardcodes `'max · 5x'` rather than detecting it.
 - [x] `AgentFitness` computation + `Core::set_agent_fitness` push path — new

@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Circle, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 
-import type { ChatTodo } from '../../lib/chatStream'
+import type { ChatTodo } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import styles from './ChatTodos.module.css'
 

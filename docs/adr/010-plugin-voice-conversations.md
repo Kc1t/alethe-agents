@@ -21,7 +21,7 @@ Use opaque session ids for terminal operations and agent hooks.
 
 Keep safe submission inside the mounted terminal, where rendered choice prompts, bracketed-paste
 mode, and completion monitoring are available. Share the existing pane restart/resume behavior
-through `restartAgentTab` (`src/lib/agentTabRestart.ts:13`).
+through `restartAgentTab` (`src/lib/agents/agentTabRestart.ts:13`).
 
 Separate observation (`agent.observe`), permission decisions (`agent.approve`), restarts
 (`terminal.restart`), and conversation hooks (`voice.converse`). Target selection also requires

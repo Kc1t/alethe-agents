@@ -24,7 +24,7 @@ import {
   type AgentsProjectGroup,
   groupAgentJobs,
   sumJobCost,
-} from '../../lib/agentsPanelGroups'
+} from '../../lib/agents/agentsPanelGroups'
 import { fmtUsd } from '../../lib/costFormat'
 import { useT } from '../../lib/i18n'
 import { nativeSubagentJobs } from '../../lib/orchestratorSubagents'

@@ -6,7 +6,7 @@ import codexLogo from '../../assets/codex.png'
 import freebuffLogo from '../../assets/freebuff.png'
 import { iconMap } from '../../assets/icons'
 import kiroLogo from '../../assets/kiro.svg'
-import { findAgentProvider } from '../../lib/agentProviders'
+import { findAgentProvider } from '../../lib/agents/agentProviders'
 import { isLightTheme } from '../../lib/themes'
 import type { AgentType, Theme } from '../../lib/types'
 

@@ -1,5 +1,5 @@
 import { useProjectsStore } from '../stores/projectsStore'
-import { resolveAgentCliCommand } from './agentProviders'
+import { resolveAgentCliCommand } from './agents/agentProviders'
 import type { AgentType } from './types'
 
 /**

@@ -6,14 +6,14 @@ import { Terminal } from '@xterm/xterm'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { useEffect, useRef } from 'react'
 
-import { cliPathMatchesAgent } from '../../lib/agentCliPath'
+import { cliPathMatchesAgent } from '../../lib/agents/agentCliPath'
 import {
   acquireAgentCompletionMonitor,
   type AgentCompletionLease,
   armAgentSubmit,
   recordAgentInput,
-} from '../../lib/agentCompletionMonitor'
-import { registerAgentInput } from '../../lib/agentInputRegistry'
+} from '../../lib/agents/agentCompletionMonitor'
+import { registerAgentInput } from '../../lib/agents/agentInputRegistry'
 import {
   beginCodexInitialPrompt,
   claudeDialogOpen,
@@ -29,9 +29,9 @@ import {
   readRecentLines,
   TerminalPromptOpenError,
   waitForClaudeDialogsToClose,
-} from '../../lib/agentPromptDelivery'
-import { resolveAgentCliCommand, resolveCustomAgentArgs } from '../../lib/agentProviders'
-import { preparePtyRuntimeLaunch } from '../../lib/agentRuntimeAdapter'
+} from '../../lib/agents/agentPromptDelivery'
+import { resolveAgentCliCommand, resolveCustomAgentArgs } from '../../lib/agents/agentProviders'
+import { preparePtyRuntimeLaunch } from '../../lib/agents/agentRuntimeAdapter'
 import {
   type ClaudeLaunchExtras,
   claudeLaunchExtras,

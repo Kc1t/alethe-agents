@@ -1,8 +1,8 @@
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { create } from 'zustand'
 
-import { agentLabel } from '../lib/agentProviders'
-import { aletheAction } from '../lib/chatOrchestration'
+import { agentLabel } from '../lib/agents/agentProviders'
+import { aletheAction } from '../lib/chat/chatOrchestration'
 import {
   applyClaudeEvent,
   applyCodexEvent,
@@ -14,7 +14,7 @@ import {
   IDLE_LIVE,
   titleFromPrompt,
   transcriptToMessages,
-} from '../lib/chatStream'
+} from '../lib/chat/chatStream'
 import { claudeLaunchExtras, graphifyRepoOf } from '../lib/claudeMcpConfigs'
 import { loadClaudeUsage } from '../lib/claudeUsageCache'
 import { getLocale, translate } from '../lib/i18n'

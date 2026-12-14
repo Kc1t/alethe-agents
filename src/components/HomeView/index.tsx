@@ -18,7 +18,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import homeBackground from '../../assets/home-bg-right.png'
 import { getCachedActivity } from '../../lib/activityCache'
-import { resolveUnrestrictedFlag } from '../../lib/agentProviders'
+import { resolveUnrestrictedFlag } from '../../lib/agents/agentProviders'
 import { pickDirectory } from '../../lib/dialog'
 import { formatHomeDate, formatRelativeTimestamp, getGreeting } from '../../lib/greeting'
 import { type TFunction, useT } from '../../lib/i18n'

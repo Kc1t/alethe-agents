@@ -1,7 +1,7 @@
 import { Bot } from 'lucide-react'
 import { type ComponentType, useEffect, useState } from 'react'
 
-import { customAgentIconFileSrc } from '../../lib/customAgentIconAssets'
+import { customAgentIconFileSrc } from '../../lib/agents/customAgentIconAssets'
 import {
   AntigravityIcon,
   ClaudeIcon,

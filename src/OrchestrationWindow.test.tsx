@@ -13,7 +13,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   }),
 }))
 vi.mock('./components/OrchestratorPane', () => ({ OrchestratorPane: () => null }))
-vi.mock('./lib/agentCanvasMirror', () => ({ useAgentCanvasMirror: () => undefined }))
+vi.mock('./lib/agents/agentCanvasMirror', () => ({ useAgentCanvasMirror: () => undefined }))
 
 const hydrate = vi.fn(async () => undefined)
 

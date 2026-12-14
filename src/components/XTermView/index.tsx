@@ -12,8 +12,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { cliPathMatchesAgent } from '../../lib/agentCliPath'
-import { agentLabel, resolveAgentCliCommand } from '../../lib/agentProviders'
+import { cliPathMatchesAgent } from '../../lib/agents/agentCliPath'
+import { agentLabel, resolveAgentCliCommand } from '../../lib/agents/agentProviders'
 import { normalizeBrowserUrl } from '../../lib/browserUrl'
 import { noteCodexPaneInput } from '../../lib/codexSessionTracking'
 import { pickFile } from '../../lib/dialog'

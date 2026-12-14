@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'luc
 import { nanoid } from 'nanoid'
 import { useMemo, useState } from 'react'
 
-import { agentLabel } from '../../../lib/agentProviders'
+import { agentLabel } from '../../../lib/agents/agentProviders'
 import { useT } from '../../../lib/i18n'
 import type { MessageKey } from '../../../lib/i18n/messages/en'
 import {

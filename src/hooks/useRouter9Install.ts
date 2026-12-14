@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { INSTALL_SHELL_ENV, installCommandLine } from '../lib/agentInstall'
+import { INSTALL_SHELL_ENV, installCommandLine } from '../lib/agents/agentInstall'
 import {
   attachPty,
   killPty,

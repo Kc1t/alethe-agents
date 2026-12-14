@@ -1,7 +1,7 @@
 import { Link2, Lock, Plug, Plus, RefreshCw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { agentLabel } from '../../lib/agentProviders'
+import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
 import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp'
 import { groupSkillsByName, matchesSkillQuery } from '../../lib/skills'

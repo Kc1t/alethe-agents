@@ -72,7 +72,7 @@ vi.mock('../../lib/tauri', () => ({
   orchestratorRestart: vi.fn(),
   openOrchestrationWindow: vi.fn(),
 }))
-vi.mock('../../lib/agentCanvasMirror', () => ({ startAgentCanvasMirror: vi.fn() }))
+vi.mock('../../lib/agents/agentCanvasMirror', () => ({ startAgentCanvasMirror: vi.fn() }))
 vi.mock('../../stores/agentCanvasStore', () => ({
   useAgentCanvasStore: (select: (state: unknown) => unknown) => select({ nodes: [] }),
 }))

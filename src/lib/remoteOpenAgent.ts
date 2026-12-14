@@ -1,5 +1,5 @@
 import { flushProjectsState, useProjectsStore } from '../stores/projectsStore'
-import { agentLabel } from './agentProviders'
+import { agentLabel } from './agents/agentProviders'
 import type { RemoteOpenAgentEvent } from './tauri'
 
 /**

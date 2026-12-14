@@ -1,4 +1,4 @@
-import { resolveAgentCliCommand } from '../../lib/agentProviders'
+import { resolveAgentCliCommand } from '../../lib/agents/agentProviders'
 import { messageOf } from '../../lib/errors'
 import { getLocale, translate } from '../../lib/i18n'
 import { forgetCliLauncher } from '../../lib/tauri'

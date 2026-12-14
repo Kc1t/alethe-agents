@@ -1,4 +1,4 @@
-import { modelLabel } from '../../lib/chatStream'
+import { modelLabel } from '../../lib/chat/chatStream'
 import type { MessageKey, useT } from '../../lib/i18n'
 import type { ChatModelInfo, ClaudeCatalog, CodexModelOption } from '../../lib/tauri'
 import type { ChatAgent, ChatPermissionMode } from '../../lib/types'

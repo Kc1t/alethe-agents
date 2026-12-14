@@ -1,8 +1,8 @@
 import { Activity, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { cliPathMatchesAgent } from '../../../lib/agentCliPath'
-import { agentLabel, resolveAgentCliCommand } from '../../../lib/agentProviders'
+import { cliPathMatchesAgent } from '../../../lib/agents/agentCliPath'
+import { agentLabel, resolveAgentCliCommand } from '../../../lib/agents/agentProviders'
 import { pickFile } from '../../../lib/dialog'
 import { useT, useTDynamic } from '../../../lib/i18n'
 import { isWindows } from '../../../lib/platform'

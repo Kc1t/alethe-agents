@@ -6,7 +6,7 @@ import {
   type InstallToolchain,
   stripInstallLogAnsi,
   uninstallMethodsFor,
-} from '../../lib/agentInstall'
+} from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
 import { probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'

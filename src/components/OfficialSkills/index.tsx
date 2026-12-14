@@ -1,7 +1,7 @@
 import { Download, ExternalLink, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { agentLabel } from '../../lib/agentProviders'
+import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
 import {
   hasBundledUpdate,

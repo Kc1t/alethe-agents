@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import { USAGE_FALLBACK_THRESHOLD, USAGE_POLL_MS } from '../lib/agentCanvasConfig'
-import { type AgentFitness, claudeFitness, codexFitness } from '../lib/agentFitness'
+import { USAGE_FALLBACK_THRESHOLD, USAGE_POLL_MS } from '../lib/agents/agentCanvasConfig'
+import { type AgentFitness, claudeFitness, codexFitness } from '../lib/agents/agentFitness'
 import { loadClaudeUsage } from '../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../lib/codexUsageCache'
 import { setAgentFitness } from '../lib/tauri'

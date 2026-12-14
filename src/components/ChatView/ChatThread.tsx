@@ -25,10 +25,10 @@ import {
 } from 'lucide-react'
 import { memo, type MutableRefObject, useCallback, useEffect, useState } from 'react'
 
-import { diffStats, inputDiffs } from '../../lib/chatDiff'
-import { isImagePath } from '../../lib/chatMedia'
-import { ALETHE_TOOL, aletheAction, foldOrchestration } from '../../lib/chatOrchestration'
-import { type ChatLive, IDLE_LIVE, modelLabel } from '../../lib/chatStream'
+import { diffStats, inputDiffs } from '../../lib/chat/chatDiff'
+import { isImagePath } from '../../lib/chat/chatMedia'
+import { ALETHE_TOOL, aletheAction, foldOrchestration } from '../../lib/chat/chatOrchestration'
+import { type ChatLive, IDLE_LIVE, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import type {
   ChatAssistantMessage,

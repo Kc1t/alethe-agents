@@ -104,7 +104,7 @@ const {
   sidebarTabContributions,
   themeContributions,
 } = await import('./registry')
-const { agentProviderContributions } = await import('../agentProviders')
+const { agentProviderContributions } = await import('../agents/agentProviders')
 
 function Dummy() {
   return null

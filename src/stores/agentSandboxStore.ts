@@ -2,14 +2,14 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { nanoid } from 'nanoid'
 import { create } from 'zustand'
 
-import { paneLaunchEnv } from '../lib/agentRuntimeAdapter'
+import { paneLaunchEnv } from '../lib/agents/agentRuntimeAdapter'
 import {
   codexApprovalAnswer,
   codexThreadStartParams,
   codexTurnStartParams,
   interactivePermissionArgs,
   oneShotArgs,
-} from '../lib/experimentalAgentPolicy'
+} from '../lib/agents/experimentalAgentPolicy'
 import { getLocale, translate } from '../lib/i18n'
 import {
   agentHooksEndpoint,

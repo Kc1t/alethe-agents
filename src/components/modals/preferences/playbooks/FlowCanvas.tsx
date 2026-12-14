@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 
-import { agentAccentVar } from '../../../../lib/agentProviders'
+import { agentAccentVar } from '../../../../lib/agents/agentProviders'
 import {
   arrowHead,
   type DecisionNode,

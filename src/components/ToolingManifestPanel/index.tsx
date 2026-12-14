@@ -1,7 +1,7 @@
 import { Download, Loader2, RefreshCw, ScanLine, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { agentLabel } from '../../lib/agentProviders'
+import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
 import { backendErrorText, skillErrorText } from '../../lib/mcp'
 import { scanSkills } from '../../lib/skillsScan'
