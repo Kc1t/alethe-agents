@@ -1,0 +1,107 @@
+/**
+ * How much of a conversation a handoff carries to the other agent: everything, or only the
+ * messages the user wrote. The backend treats any other value as `user-only`.
+ */
+export type HandoffScope = 'full' | 'user-only'
+
+export type ChatPermissionMode = 'default' | 'acceptEdits' | 'plan' | 'bypassPermissions'
+
+export type ChatApproval = {
+  requestId: string | number
+  agent: ChatAgent
+  tool: string
+  detail: string
+  input: Record<string, unknown>
+  suggestions?: unknown[]
+  questions?: ChatQuestion[]
+  at?: number
+}
+export type ChatQuestion = {
+  id: string
+  header: string
+  question: string
+  options: { label: string; description: string }[]
+  multiSelect: boolean
+  allowOther: boolean
+}
+export type ChatAgent = 'claude' | 'codex'
+
+export type ChatTextBlock = { kind: 'text'; text: string }
+export type ChatThinkingBlock = { kind: 'thinking'; text: string; durationMs?: number }
+export type ChatDiffHunk = { oldStart: number; newStart: number; lines: string[] }
+export type ChatFileDiff = { path: string; hunks: ChatDiffHunk[] }
+export type ChatTaskStatus = 'running' | 'completed' | 'failed' | 'stopped'
+export type ChatToolBlock = {
+  kind: 'tool'
+  id: string
+  name: string
+  input: Record<string, unknown>
+  result?: string
+  isError?: boolean
+  exitCode?: number
+  diffs?: ChatFileDiff[]
+  children?: ChatBlock[]
+  task?: { status: ChatTaskStatus; progress?: string }
+  startedAt: number
+  endedAt?: number
+}
+export type ChatPlanStep = { text: string; status: 'pending' | 'inProgress' | 'completed' }
+export type ChatPlanBlock = { kind: 'plan'; steps: ChatPlanStep[]; explanation?: string }
+export type ChatNoticeBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
+export type ChatBlock =
+  ChatTextBlock | ChatThinkingBlock | ChatToolBlock | ChatPlanBlock | ChatNoticeBlock
+
+export type ChatAttachment = { path: string; name: string; size: number; image: boolean }
+export type ChatUserMessage = {
+  role: 'user'
+  id: string
+  text: string
+  at: number
+  attachments?: ChatAttachment[]
+  turnId?: string
+}
+export type ChatHandoff = {
+  fromId: string
+  fromAgent: ChatAgent
+  fromTitle: string
+  context: string
+  delivered?: boolean
+}
+export type ChatAssistantMessage = {
+  role: 'assistant'
+  id: string
+  blocks: ChatBlock[]
+  model?: string
+  startedAt: number
+  endedAt?: number
+  durationMs?: number
+  tokens?: number
+  costUsd?: number
+  error?: string
+  interrupted?: boolean
+  lastUuid?: string
+}
+export type ChatMessage = ChatUserMessage | ChatAssistantMessage
+
+export type ChatConversation = {
+  id: string
+  agent: ChatAgent
+  title: string
+  cwd: string
+  projectId: string | null
+  model: string
+  resolvedModel?: string
+  effort?: string
+  context?: { used: number; window?: number }
+  permissionMode: ChatPermissionMode
+  sessionId: string | null
+  createdAt: number
+  updatedAt: number
+  untitled?: boolean
+  openedInTerminalAt?: number
+  resumeAt?: string
+  handoff?: ChatHandoff
+  // alethe_offer_chat tool id -> the chat it opened, or null once dismissed
+  offers?: Record<string, string | null>
+  messages: ChatMessage[]
+}
