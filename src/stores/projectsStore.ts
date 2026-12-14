@@ -9,7 +9,7 @@ import {
   normalizeProjectGrids,
   selectProjectGrid,
 } from '../lib/layout/projectGrids'
-import type { ProjectMergePlan } from '../lib/projectSync'
+import type { ProjectMergePlan } from '../lib/projects/projectSync'
 import type { SidebarRootItem } from '../lib/sidebar/sidebarOrder'
 import { setStorageNamespace } from '../lib/storageNamespace'
 import {

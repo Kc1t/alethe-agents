@@ -1,4 +1,4 @@
-import type { AppIconTheme } from './types'
+import type { AppIconTheme } from '../types'
 
 // Windows renders the taskbar button from the window icon at 32px scaled by the
 // display DPI, and it does not resample the source — the icon has to arrive at
@@ -6,13 +6,13 @@ import type { AppIconTheme } from './types'
 // 220px masters in this folder.
 const ICON_SIZES = [32, 48, 64] as const
 
-const ICON_URLS = import.meta.glob('../assets/theme-icons/*/*.png', {
+const ICON_URLS = import.meta.glob('../../assets/theme-icons/*/*.png', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>
 
-const MASTER_ICON_URLS = import.meta.glob('../assets/theme-icons/elite-*.png', {
+const MASTER_ICON_URLS = import.meta.glob('../../assets/theme-icons/elite-*.png', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -43,11 +43,13 @@ function preferredSize(): number {
 
 export function getThemeIcon(theme: AppIconTheme, size = preferredSize()): string {
   const file = ICON_FILES[theme] ?? ICON_FILES['elite-indigo']
-  return ICON_URLS[`../assets/theme-icons/${size}/${file}`] ?? ''
+  return ICON_URLS[`../../assets/theme-icons/${size}/${file}`] ?? ''
 }
 
 export function getAppIconImage(theme: AppIconTheme): string {
-  return MASTER_ICON_URLS[`../assets/theme-icons/${ICON_FILES[normalizeAppIconTheme(theme)]}`] ?? ''
+  return (
+    MASTER_ICON_URLS[`../../assets/theme-icons/${ICON_FILES[normalizeAppIconTheme(theme)]}`] ?? ''
+  )
 }
 
 const iconBytesCache = new Map<string, number[]>()

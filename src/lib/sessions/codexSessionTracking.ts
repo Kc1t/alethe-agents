@@ -1,6 +1,6 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
-import { normalizeCwd } from '../platform'
+import { normalizeCwd } from '../platform/platform'
 import { onPtyForgotten } from '../pty/ptyForgetters'
 import { recordAppEvent } from '../tauri/misc'
 import { shortSessionId } from './claudeSessionTracking'

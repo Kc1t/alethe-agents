@@ -1,5 +1,5 @@
-import { version as appVersion } from '../../package.json'
-import type { MessageKey } from './i18n'
+import { version as appVersion } from '../../../package.json'
+import type { MessageKey } from '../i18n'
 
 export type ChangelogRelease = {
   version: string

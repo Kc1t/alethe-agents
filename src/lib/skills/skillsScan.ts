@@ -1,4 +1,4 @@
-import { type SkillAgentSnapshot, skillsScan } from './tauri'
+import { type SkillAgentSnapshot, skillsScan } from '../tauri'
 
 const CACHE_TTL_MS = 10_000
 

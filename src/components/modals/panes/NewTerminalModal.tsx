@@ -19,7 +19,6 @@ import {
   resolveUnrestrictedFlag,
   useAgentTypes,
 } from '../../../lib/agents/agentProviders'
-import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
 import {
   DEFAULT_GRID_ID,
@@ -27,12 +26,13 @@ import {
   openProjectGrids,
 } from '../../../lib/layout/projectGrids'
 import { enableOrchestratorFeature } from '../../../lib/orchestrator/orchestratorUsageAccess'
-import { basename, pathSegments } from '../../../lib/paths'
-import { isWindows } from '../../../lib/platform'
+import { pickDirectory } from '../../../lib/platform/dialog'
+import { basename, pathSegments } from '../../../lib/platform/paths'
+import { isWindows } from '../../../lib/platform/platform'
+import { wslTargetFor } from '../../../lib/platform/wsl'
 import { router9RoutingReady } from '../../../lib/router9'
 import { visibleGridId } from '../../../lib/sessions/quickSessions'
 import type { AgentType } from '../../../lib/types'
-import { wslTargetFor } from '../../../lib/wsl'
 import { useChatStore } from '../../../stores/chatStore'
 import { getProjectDefaultCwd, useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'

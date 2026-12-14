@@ -20,7 +20,7 @@ import {
 } from '../../lib/orchestrator/orchestratorMedia'
 import { type ShellControl, shellControls } from '../../lib/orchestrator/orchestratorShells'
 import { shortcutsForJob } from '../../lib/orchestrator/orchestratorShortcuts'
-import { basename } from '../../lib/paths'
+import { basename } from '../../lib/platform/paths'
 import { openInBrowser } from '../../lib/tauri'
 import type { OrchestratorJob, OrchestratorShell } from '../../lib/tauri/orchestrator'
 import type { OrchestratorShortcut, Theme } from '../../lib/types'

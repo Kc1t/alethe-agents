@@ -1,8 +1,8 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 
+import { themeLabel, type ThemeOption } from '../../../../lib/appearance/themes'
 import { useT } from '../../../../lib/i18n'
-import { themeLabel, type ThemeOption } from '../../../../lib/themes'
 import type { Theme } from '../../../../lib/types'
 import { terminalPalette } from '../../../XTermView/xtermThemes'
 import styles from './ThemeTiles.module.css'

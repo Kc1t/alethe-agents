@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid'
 
 import { MAX_RECENT_PROJECT_TABS } from '../../stores/projectsStore.constants'
-import { basename } from '../paths'
+import { basename } from '../platform/paths'
 import type {
   AgentHandoffBootstrap,
   AgentRuntimeProfile,

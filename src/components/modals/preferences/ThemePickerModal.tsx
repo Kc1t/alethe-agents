@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 
+import { themeDescription, themeLabel, useThemeOptions } from '../../../lib/appearance/themes'
 import { useT } from '../../../lib/i18n'
-import { themeDescription, themeLabel, useThemeOptions } from '../../../lib/themes'
 import type { VisualStyle } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'

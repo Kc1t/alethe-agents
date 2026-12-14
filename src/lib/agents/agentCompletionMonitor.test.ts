@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-vi.mock('../notifications', () => ({ notifyAgentDone: vi.fn(async () => {}) }))
+vi.mock('../platform/notifications', () => ({ notifyAgentDone: vi.fn(async () => {}) }))
 vi.mock('./agentProviders', () => ({ agentLabel: (agent: string) => agent }))
-import { notifyAgentDone } from '../notifications'
+import { notifyAgentDone } from '../platform/notifications'
 import {
   acquireAgentCompletionMonitor,
   AgentCompletionMonitor,

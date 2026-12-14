@@ -20,11 +20,11 @@ import { useRef } from 'react'
 
 import { useOnClickOutside } from '../../hooks/useOnClickOutside'
 import { useOnEscape } from '../../hooks/useOnEscape'
-import { announceBackup, exportProfileState, importProfileState } from '../../lib/backup'
 import { seedDemoWorkspace } from '../../lib/devSeed'
-import { pickFile, saveFile } from '../../lib/dialog'
 import { AGENT_SANDBOX_ENABLED } from '../../lib/featureFlags'
 import { useT } from '../../lib/i18n'
+import { pickFile, saveFile } from '../../lib/platform/dialog'
+import { announceBackup, exportProfileState, importProfileState } from '../../lib/projects/backup'
 import {
   exportLogs,
   killPty,

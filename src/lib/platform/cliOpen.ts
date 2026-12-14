@@ -1,5 +1,5 @@
+import type { Project } from '../types'
 import { basename, sameCwd } from './paths'
-import type { Project } from './types'
 
 export type CliOpenPlan =
   { kind: 'existing'; projectId: string } | { kind: 'create'; name: string; cwd: string }

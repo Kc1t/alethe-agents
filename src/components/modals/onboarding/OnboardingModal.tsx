@@ -4,9 +4,10 @@ import { type ReactElement, useCallback, useEffect, useRef, useState } from 'rea
 
 import { resolveAgentCliCommand } from '../../../lib/agents/agentProviders'
 import { latestVersionFor } from '../../../lib/agents/agentVersions'
+import { getThemeIcon } from '../../../lib/appearance/themeIcons'
 import { FEATURES } from '../../../lib/features'
 import { LOCALES, useT } from '../../../lib/i18n'
-import { defaultProfileImageUrl, getProfileInitial } from '../../../lib/profile'
+import { defaultProfileImageUrl, getProfileInitial } from '../../../lib/projects/profile'
 import { openChatPane } from '../../../lib/sessions/quickSessions'
 import { syncNow } from '../../../lib/sync'
 import { notifyCloudStatusChanged } from '../../../lib/sync/events'
@@ -19,7 +20,6 @@ import {
   findCliLauncher,
   openInBrowser,
 } from '../../../lib/tauri'
-import { getThemeIcon } from '../../../lib/themeIcons'
 import {
   AGENT_TYPE_LABELS,
   type AgentType,

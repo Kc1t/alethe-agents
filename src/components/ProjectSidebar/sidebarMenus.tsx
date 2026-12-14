@@ -21,9 +21,9 @@ import {
 } from 'lucide-react'
 
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
-import { pickFile, saveFile } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
 import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
+import { pickFile, saveFile } from '../../lib/platform/dialog'
 import { groupMoveTargets } from '../../lib/sidebar/groupMoveTargets'
 import {
   getPtyCwd,

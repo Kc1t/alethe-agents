@@ -1,8 +1,8 @@
-import { normalizeProjectGrids } from './layout/projectGrids'
-import { isRecord } from './sync/contract'
-import { mergeFields, mergeKeyed, sameValue } from './sync/merge'
-import { getProjectRepoRoot } from './terminals/terminalFactory'
-import type { Project, ProjectOverrideGroup } from './types'
+import { normalizeProjectGrids } from '../layout/projectGrids'
+import { isRecord } from '../sync/contract'
+import { mergeFields, mergeKeyed, sameValue } from '../sync/merge'
+import { getProjectRepoRoot } from '../terminals/terminalFactory'
+import type { Project, ProjectOverrideGroup } from '../types'
 
 const SYNCED_PROJECT_KEYS = [
   'name',

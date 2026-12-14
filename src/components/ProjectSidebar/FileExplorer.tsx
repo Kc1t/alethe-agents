@@ -16,9 +16,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
-import { writeFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
-import { basename } from '../../lib/paths'
+import { writeFileDragPayload } from '../../lib/platform/fileDrag'
+import { basename } from '../../lib/platform/paths'
 import {
   deleteFilesystemEntry,
   type DirectoryEntry,

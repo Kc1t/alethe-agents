@@ -1,6 +1,6 @@
-import { useProjectsStore } from '../stores/projectsStore'
-import { useUiStore } from '../stores/uiStore'
-import { getLocale, translate } from './i18n'
+import { useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
+import { getLocale, translate } from '../i18n'
 import { countPending, inspectToolingManifest } from './toolingManifest'
 
 export async function notifyMissingProfileTooling(): Promise<void> {

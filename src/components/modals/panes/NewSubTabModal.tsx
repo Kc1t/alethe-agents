@@ -7,9 +7,9 @@ import {
   resolveUnrestrictedFlag,
   useAgentTypes,
 } from '../../../lib/agents/agentProviders'
-import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
-import { isWindows } from '../../../lib/platform'
+import { pickDirectory } from '../../../lib/platform/dialog'
+import { isWindows } from '../../../lib/platform/platform'
 import { type AgentRuntimeProfile, type AgentType, isShellAgentType } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'

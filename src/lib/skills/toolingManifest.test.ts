@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SkillAgentSnapshot } from './tauri/skills'
+import type { SkillAgentSnapshot } from '../tauri/skills'
+import type { McpAgentSnapshot, McpServerRecord, ToolingManifest } from '../types'
 import {
   bundledKey,
   countPending,
@@ -11,7 +12,6 @@ import {
   skillsFromScan,
   toServerInput,
 } from './toolingManifest'
-import type { McpAgentSnapshot, McpServerRecord, ToolingManifest } from './types'
 
 function record(overrides: Partial<McpServerRecord['server']> = {}): McpServerRecord {
   return {

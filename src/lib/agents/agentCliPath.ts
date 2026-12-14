@@ -1,4 +1,4 @@
-import { basename } from '../paths'
+import { basename } from '../platform/paths'
 import type { AgentType } from '../types'
 import { resolveAgentCliCommand } from './agentProviders'
 

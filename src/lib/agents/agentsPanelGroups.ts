@@ -1,5 +1,5 @@
 import { LANE_OF } from '../orchestrator/orchestratorRuns'
-import { normalizeCwd } from '../paths'
+import { normalizeCwd } from '../platform/paths'
 import type {
   OrchestratorJob,
   OrchestratorJobStatus,

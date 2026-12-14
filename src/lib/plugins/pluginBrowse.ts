@@ -1,4 +1,4 @@
-import type { CatalogPlugin } from './tauri'
+import type { CatalogPlugin } from '../tauri'
 
 /**
  * Where an installed plugin lives, which is all the app records today.

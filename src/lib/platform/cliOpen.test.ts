@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Project } from '../types'
 import { planCliOpen } from './cliOpen'
-import type { Project } from './types'
 
 function project(id: string, defaultCwd?: string): Project {
   return {

@@ -2,14 +2,14 @@ import { CloudOff, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
+import { PLUGIN_API_VERSION, refreshLocalPlugins, usePlugins } from '../../../lib/plugins'
 import {
   mergePluginMarket,
   type PluginMarketSort,
   type PluginMarketSource,
   type PluginMarketStatus,
   searchPluginMarket,
-} from '../../../lib/pluginMarket'
-import { PLUGIN_API_VERSION, refreshLocalPlugins, usePlugins } from '../../../lib/plugins'
+} from '../../../lib/plugins/pluginMarket'
 import {
   type CatalogPlugin,
   pluginCatalog,

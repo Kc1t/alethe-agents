@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useUiStore } from '../stores/uiStore'
+import { useUiStore } from '../../stores/uiStore'
+import { setStorageNamespace } from '../storageNamespace'
+import { exportBackup, exportProfileBackup, importBackup } from '../tauri/misc'
 import { announceBackup, backupSummary, exportProfileState, importProfileState } from './backup'
-import { setStorageNamespace } from './storageNamespace'
-import { exportBackup, exportProfileBackup, importBackup } from './tauri/misc'
 
-vi.mock('./tauri/misc', () => ({
+vi.mock('../tauri/misc', () => ({
   exportBackup: vi.fn(async () => ({ skipped: [], embeddedImages: 0, imageLinksKept: [] })),
   exportProfileBackup: vi.fn(async () => ({ skipped: [], embeddedImages: 0, imageLinksKept: [] })),
   importBackup: vi.fn(async () => ({

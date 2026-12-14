@@ -1,6 +1,6 @@
 import { getLocale, translate } from '../i18n'
-import { notifyAgentDone } from '../notifications'
-import { pathSegments } from '../paths'
+import { notifyAgentDone } from '../platform/notifications'
+import { pathSegments } from '../platform/paths'
 import type { AgentType } from '../types'
 import { agentLabel as providerAgentLabel } from './agentProviders'
 

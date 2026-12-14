@@ -25,9 +25,9 @@ import {
   IDLE_LIVE,
   modelLabel,
 } from '../../lib/chat/chatStream'
-import { saveFile } from '../../lib/dialog'
 import { isDragOver } from '../../lib/events/webviewDragDrop'
 import { useT } from '../../lib/i18n'
+import { saveFile } from '../../lib/platform/dialog'
 import {
   type ClaudeSessionMeta,
   listClaudeSessions,

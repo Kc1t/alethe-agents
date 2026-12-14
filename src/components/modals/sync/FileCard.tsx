@@ -1,8 +1,9 @@
 import { FileDown, FileUp, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { pickFile, saveFile } from '../../../lib/dialog'
 import { type MessageKey, useT } from '../../../lib/i18n'
+import { pickFile, saveFile } from '../../../lib/platform/dialog'
+import { notifyMissingProfileTooling } from '../../../lib/skills/toolingNotice'
 import { storeHost } from '../../../lib/sync'
 import {
   buildBundle,
@@ -13,7 +14,6 @@ import {
   prepareImport,
 } from '../../../lib/sync/bundle'
 import { readTextFile, writeTextFile } from '../../../lib/tauri'
-import { notifyMissingProfileTooling } from '../../../lib/toolingNotice'
 import styles from './FileCard.module.css'
 import syncModalStyles from './SyncModal.module.css'
 import { syncErrorText } from './syncText'

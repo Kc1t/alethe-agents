@@ -5,8 +5,8 @@ import {
   sendNotification,
 } from '@tauri-apps/plugin-notification'
 
-import { useUiStore } from '../stores/uiStore'
-import type { AgentType } from './types'
+import { useUiStore } from '../../stores/uiStore'
+import type { AgentType } from '../types'
 
 let permissionPromise: Promise<boolean> | null = null
 

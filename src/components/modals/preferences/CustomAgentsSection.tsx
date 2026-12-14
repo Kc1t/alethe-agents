@@ -18,8 +18,8 @@ import {
   toCustomAgentDefinition,
   validateCustomAgent,
 } from '../../../lib/agents/customAgents'
-import { pickFile } from '../../../lib/dialog'
 import { type MessageKey, useT } from '../../../lib/i18n'
+import { pickFile } from '../../../lib/platform/dialog'
 import type { AgentType, CustomAgentDefinition, CustomAgentIconSpec } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { customAgentIconComponent } from '../../icons/customAgentIcons'

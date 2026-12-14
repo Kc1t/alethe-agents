@@ -3,7 +3,7 @@ import { FolderOpen, GripVertical, Maximize2, Minimize2, Trash2 } from 'lucide-r
 import { memo, useRef } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { pathSegments } from '../../lib/paths'
+import { pathSegments } from '../../lib/platform/paths'
 import { openInFileExplorer } from '../../lib/tauri'
 import type { Terminal as TerminalEntry } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'

@@ -11,8 +11,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Panel, Separator } from 'react-resizable-panels'
 import { useShallow } from 'zustand/react/shallow'
 
-import { pickDirectory } from '../../lib/dialog'
-import { hasFileDragPayload, readFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
 import {
   cellStyle,
@@ -21,6 +19,8 @@ import {
   moveCellTo,
   reconcileGridLayout,
 } from '../../lib/layout/gridLayout'
+import { pickDirectory } from '../../lib/platform/dialog'
+import { hasFileDragPayload, readFileDragPayload } from '../../lib/platform/fileDrag'
 import type {
   AgentType,
   GridLayout,

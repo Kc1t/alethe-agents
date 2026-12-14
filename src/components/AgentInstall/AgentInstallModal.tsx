@@ -14,9 +14,9 @@ import {
   wslInstallMethodsFor,
 } from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
+import { wslTargetFor } from '../../lib/platform/wsl'
 import { openInBrowser, probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
-import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'

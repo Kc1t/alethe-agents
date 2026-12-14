@@ -24,7 +24,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { useT } from '../../../lib/i18n'
 import { settingsContributions, useContributions, usePlugins } from '../../../lib/plugins'
-import { getProfileImageUrl, getProfileInitial } from '../../../lib/profile'
+import { getProfileImageUrl, getProfileInitial } from '../../../lib/projects/profile'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { ErrorBoundary } from '../../ErrorBoundary'

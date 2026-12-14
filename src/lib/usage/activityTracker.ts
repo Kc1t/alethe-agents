@@ -5,7 +5,7 @@ import {
   acquireAgentCompletionMonitor,
   type AgentCompletionLease,
 } from '../agents/agentCompletionMonitor'
-import { normalizeCwd } from '../platform'
+import { normalizeCwd } from '../platform/platform'
 import {
   type ActivityAgentSample,
   type ActivitySample,

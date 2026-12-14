@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import type {
+  BundledSkill,
+  BundledSkillState,
+  SkillAgentSnapshot,
+  SkillSummary,
+} from '../tauri/skills'
 import {
   countSkills,
   groupSkillsByName,
@@ -9,12 +15,6 @@ import {
   pendingBundledAgents,
   splitBundledReport,
 } from './skills'
-import type {
-  BundledSkill,
-  BundledSkillState,
-  SkillAgentSnapshot,
-  SkillSummary,
-} from './tauri/skills'
 
 function skill(agent: string, name: string, overrides: Partial<SkillSummary> = {}): SkillSummary {
   return {

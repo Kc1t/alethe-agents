@@ -12,7 +12,7 @@ const dialog = vi.hoisted(() => ({
 
 vi.mock('../../../lib/tauri', () => tauri)
 
-vi.mock('../../../lib/dialog', () => dialog)
+vi.mock('../../../lib/platform/dialog', () => dialog)
 
 const features = vi.hoisted(() => ({ wsl: true }))
 

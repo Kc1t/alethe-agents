@@ -4,7 +4,7 @@ vi.mock('../../stores/projectsStore', () => ({
   useProjectsStore: { getState: () => ({ projects: [], preferences: { enabledFeatures: {} } }) },
 }))
 vi.mock('../tauri', () => ({ agentHooksSettingsPath: mocks.hooks }))
-vi.mock('../wsl', () => ({ wslTargetFor: () => null }))
+vi.mock('../platform/wsl', () => ({ wslTargetFor: () => null }))
 import { holdVoiceConversationHooks } from '../voice/conversationHooks'
 import { claudeLaunchExtras } from './claudeMcpConfigs'
 afterEach(() => {

@@ -4,6 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type MessageKey, useT } from '../../../lib/i18n'
 import {
+  PLUGIN_API_VERSION,
+  refreshLocalPlugins,
+  requiresTrustConfirmation,
+  setPluginEnabled,
+  usePlugins,
+} from '../../../lib/plugins'
+import {
   type BrowseFilter,
   type BrowseRow,
   browseRows,
@@ -13,14 +20,7 @@ import {
   listWindow,
   mergeRows,
   type PluginOrigin,
-} from '../../../lib/pluginBrowse'
-import {
-  PLUGIN_API_VERSION,
-  refreshLocalPlugins,
-  requiresTrustConfirmation,
-  setPluginEnabled,
-  usePlugins,
-} from '../../../lib/plugins'
+} from '../../../lib/plugins/pluginBrowse'
 import {
   type CatalogSnapshot,
   pluginCatalog,

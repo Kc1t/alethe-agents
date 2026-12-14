@@ -14,6 +14,7 @@ import {
 import { memo, useEffect, useMemo, useState } from 'react'
 
 import { useLiveSeconds } from '../../hooks/useLiveSeconds'
+import { isLightTheme, useAppliedTheme } from '../../lib/appearance/themes'
 import { type TFunction, useT } from '../../lib/i18n'
 import { workerSettingDisplay } from '../../lib/orchestrator/orchestratorWorkerDisplay'
 import {
@@ -30,7 +31,6 @@ import {
   type OrchestratorJob,
   orchestratorJobDiff,
 } from '../../lib/tauri'
-import { isLightTheme, useAppliedTheme } from '../../lib/themes'
 import { fmtUsd } from '../../lib/usage/costFormat'
 import {
   retainOrchestratorFeed,
