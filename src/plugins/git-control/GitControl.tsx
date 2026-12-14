@@ -1,28 +1,13 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderSearch,
-  GitBranch,
-  LayoutGrid,
-  Minus,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, FolderSearch, GitBranch, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
-import { type MessageKey, useT } from '../../lib/i18n'
+import { useT } from '../../lib/i18n'
 import {
   getPtyCwd,
   gitCommit,
   gitDiscard,
-  type GitFileChange,
   gitInit,
   gitPull,
   gitPush,
@@ -32,8 +17,9 @@ import {
   gitUnstage,
   openInFileExplorer,
 } from '../../lib/tauri'
-import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { ChangeGroup } from './ChangeTree'
+import { ERROR_KEYS, errorCode, uniquePaths } from './gitControl.helpers'
 import styles from './GitControl.module.css'
 import { GitGraph } from './GitGraph'
 import { IncomingOutgoing } from './IncomingOutgoing'
@@ -44,15 +30,6 @@ type GitControlProps = {
   ptyId: string | null
   terminalName: string
 }
-
-type GroupKind = 'staged' | 'changes' | 'untracked' | 'conflicts'
-
-const ERROR_KEYS: Record<string, MessageKey> = {
-  git_not_found: 'git.error.notFound',
-  not_a_git_repository: 'git.error.notRepository',
-  directory_not_found: 'git.error.directory',
-}
-
 export function GitControl({ projectId, cwd, ptyId, terminalName }: GitControlProps) {
   const t = useT()
   const pushToast = useUiStore((state) => state.pushToast)
@@ -374,249 +351,6 @@ export function GitControl({ projectId, cwd, ptyId, terminalName }: GitControlPr
     </div>
   )
 }
-
-function ChangeGroup({
-  projectId,
-  repoRoot,
-  kind,
-  label,
-  items,
-  disabled,
-  onPrimary,
-  onDiscard,
-}: {
-  projectId: string
-  repoRoot: string
-  kind: GroupKind
-  label: string
-  items: GitFileChange[]
-  disabled: boolean
-  onPrimary: (paths: string[]) => void
-  onDiscard?: (paths: string[]) => void
-}) {
-  const t = useT()
-  const [open, setOpen] = useState(true)
-  const tree = useMemo(() => buildTree(items), [items])
-  if (items.length === 0) return null
-  const paths = uniquePaths(items)
-  const primaryTitle = kind === 'staged' ? t('git.unstageAll') : t('git.stageAll')
-  const confirmDiscard = (selected: string[]) => {
-    if (onDiscard && window.confirm(t('git.confirm.discard', { count: selected.length })))
-      onDiscard(selected)
-  }
-  return (
-    <section className={styles.group}>
-      <div className={styles.groupHeader}>
-        <button
-          type="button"
-          className={styles.groupToggle}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          <strong>{label}</strong>
-          <span>{items.length}</span>
-        </button>
-        <div className={styles.groupActions}>
-          {onDiscard ? (
-            <button
-              type="button"
-              disabled={disabled}
-              title={t('git.discardAll')}
-              aria-label={t('git.discardAll')}
-              onClick={() => confirmDiscard(paths)}
-            >
-              <RotateCcw size={13} />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={disabled}
-            title={primaryTitle}
-            aria-label={primaryTitle}
-            onClick={() => onPrimary(paths)}
-          >
-            {kind === 'staged' ? <Minus size={14} /> : <Plus size={14} />}
-          </button>
-        </div>
-      </div>
-      {open ? (
-        <div className={styles.tree}>
-          {tree.map((node) => (
-            <TreeNodeView
-              key={node.type === 'dir' ? `d:${node.path}` : `f:${node.change.path}`}
-              projectId={projectId}
-              repoRoot={repoRoot}
-              node={node}
-              kind={kind}
-              depth={0}
-              disabled={disabled}
-              onPrimary={onPrimary}
-              onDiscard={onDiscard ? confirmDiscard : undefined}
-            />
-          ))}
-        </div>
-      ) : null}
-    </section>
-  )
-}
-
-function TreeNodeView({
-  projectId,
-  repoRoot,
-  node,
-  kind,
-  depth,
-  disabled,
-  onPrimary,
-  onDiscard,
-}: {
-  projectId: string
-  repoRoot: string
-  node: TreeNode
-  kind: GroupKind
-  depth: number
-  disabled: boolean
-  onPrimary: (paths: string[]) => void
-  onDiscard?: (paths: string[]) => void
-}) {
-  const t = useT()
-  const [open, setOpen] = useState(true)
-  const indent = { paddingLeft: 8 + depth * 12 }
-
-  const createDiffPane = useProjectsStore((s) => s.createDiffPane)
-  const createFilePane = useProjectsStore((s) => s.createFilePane)
-  const openPane = useProjectsStore((s) => s.openPane)
-  const requestPaneFocus = useUiStore((s) => s.requestPaneFocus)
-
-  const handleDoubleClick = (filePath: string) => {
-    if (kind === 'untracked') {
-      openFile(filePath)
-      return
-    }
-    const isStaged = kind === 'staged'
-    const pane = createDiffPane(projectId, { filePath, repoRoot, staged: isStaged })
-    openPane(projectId, pane.id)
-    requestPaneFocus(pane.id)
-  }
-
-  const openFile = (filePath: string) => {
-    const pane = createFilePane(projectId, { filePath: absoluteRepoPath(repoRoot, filePath) })
-    openPane(projectId, pane.id)
-    requestPaneFocus(pane.id)
-  }
-
-  if (node.type === 'file') {
-    const change = node.change
-    const isStaged = kind === 'staged'
-    return (
-      <div
-        className={styles.file}
-        style={indent}
-        title={change.originalPath ? `${change.originalPath} → ${change.path}` : change.path}
-        onDoubleClick={() => handleDoubleClick(change.path)}
-      >
-        <span className={styles.fileName}>{node.name}</span>
-        <span className={`${styles.status} ${statusClass(kind, change.status)}`}>
-          {statusChar(kind, change.status)}
-        </span>
-        <div className={styles.fileActions}>
-          <button
-            type="button"
-            title={t('files.reveal')}
-            aria-label={t('files.reveal')}
-            onClick={() => void openInFileExplorer(absoluteRepoPath(repoRoot, change.path))}
-          >
-            <FolderSearch size={12} />
-          </button>
-          <button
-            type="button"
-            title={t('files.addToGrid')}
-            aria-label={t('files.addToGrid')}
-            onClick={() => openFile(change.path)}
-          >
-            <LayoutGrid size={12} />
-          </button>
-          {onDiscard ? (
-            <button
-              type="button"
-              disabled={disabled}
-              title={t('git.discard')}
-              aria-label={t('git.discard')}
-              onClick={() => onDiscard([change.path])}
-            >
-              <RotateCcw size={12} />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={disabled}
-            title={isStaged ? t('git.unstage') : t('git.stage')}
-            aria-label={isStaged ? t('git.unstage') : t('git.stage')}
-            onClick={() => onPrimary([change.path])}
-          >
-            {isStaged ? <Minus size={13} /> : <Plus size={13} />}
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  const descendants = collectPaths(node)
-  const isStaged = kind === 'staged'
-  return (
-    <>
-      <div className={styles.dir} style={indent}>
-        <button
-          type="button"
-          className={styles.dirToggle}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-          <Folder size={13} className={styles.dirIcon} />
-          <span className={styles.dirName}>{node.name}</span>
-        </button>
-        <div className={styles.fileActions}>
-          {onDiscard ? (
-            <button
-              type="button"
-              disabled={disabled}
-              title={t('git.discardAll')}
-              aria-label={t('git.discardAll')}
-              onClick={() => onDiscard(descendants)}
-            >
-              <RotateCcw size={12} />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={disabled}
-            title={isStaged ? t('git.unstageAll') : t('git.stageAll')}
-            aria-label={isStaged ? t('git.unstageAll') : t('git.stageAll')}
-            onClick={() => onPrimary(descendants)}
-          >
-            {isStaged ? <Minus size={13} /> : <Plus size={13} />}
-          </button>
-        </div>
-      </div>
-      {open
-        ? node.children.map((child) => (
-            <TreeNodeView
-              key={child.type === 'dir' ? `d:${child.path}` : `f:${child.change.path}`}
-              projectId={projectId}
-              repoRoot={repoRoot}
-              node={child}
-              kind={kind}
-              depth={depth + 1}
-              disabled={disabled}
-              onPrimary={onPrimary}
-              onDiscard={onDiscard}
-            />
-          ))
-        : null}
-    </>
-  )
-}
-
 function GitMessage({
   title,
   description,
@@ -634,89 +368,4 @@ function GitMessage({
       {action}
     </div>
   )
-}
-
-type DirNode = { type: 'dir'; name: string; path: string; children: TreeNode[] }
-type FileNode = { type: 'file'; name: string; change: GitFileChange }
-type TreeNode = DirNode | FileNode
-
-function buildTree(items: GitFileChange[]): TreeNode[] {
-  const root: DirNode = { type: 'dir', name: '', path: '', children: [] }
-  for (const change of items) {
-    const parts = change.path.split('/')
-    const fileName = parts.pop() ?? change.path
-    let cursor = root
-    let acc = ''
-    for (const part of parts) {
-      acc = acc ? `${acc}/${part}` : part
-      let next = cursor.children.find(
-        (child): child is DirNode => child.type === 'dir' && child.name === part,
-      )
-      if (!next) {
-        next = { type: 'dir', name: part, path: acc, children: [] }
-        cursor.children.push(next)
-      }
-      cursor = next
-    }
-    cursor.children.push({ type: 'file', name: fileName, change })
-  }
-  return root.children.map(compress).sort(compareNodes)
-}
-
-function compress(node: TreeNode): TreeNode {
-  if (node.type === 'file') return node
-  let current = node
-  while (current.children.length === 1 && current.children[0].type === 'dir') {
-    const only = current.children[0]
-    current = {
-      type: 'dir',
-      name: `${current.name}/${only.name}`,
-      path: only.path,
-      children: only.children,
-    }
-  }
-  current.children = current.children.map(compress).sort(compareNodes)
-  return current
-}
-
-function compareNodes(a: TreeNode, b: TreeNode): number {
-  if (a.type !== b.type) return a.type === 'dir' ? -1 : 1
-  return a.name.localeCompare(b.name)
-}
-
-function collectPaths(node: TreeNode): string[] {
-  if (node.type === 'file') return [node.change.path]
-  return node.children.flatMap(collectPaths)
-}
-
-function statusClass(kind: GroupKind, status: string): string {
-  if (kind === 'untracked') return styles.stAdded
-  if (kind === 'conflicts') return styles.stConflict
-  const code = (status.trim()[0] ?? '').toUpperCase()
-  if (code === 'A') return styles.stAdded
-  if (code === 'D') return styles.stDeleted
-  if (code === 'R' || code === 'C') return styles.stRenamed
-  if (code === 'M') return styles.stModified
-  return styles.stOther
-}
-
-function statusChar(kind: GroupKind, status: string): string {
-  if (kind === 'untracked') return 'U'
-  if (kind === 'conflicts') return '!'
-  return (status.trim()[0] ?? '•').toUpperCase()
-}
-
-function uniquePaths(items: GitFileChange[]): string[] {
-  return [...new Set(items.map((item) => item.path))]
-}
-
-function errorCode(error: unknown): string {
-  const value = String(error)
-  return Object.keys(ERROR_KEYS).find((key) => value.includes(key)) ?? value
-}
-
-function absoluteRepoPath(repoRoot: string, relativePath: string): string {
-  if (/^(?:[A-Za-z]:[\\/]|\/)/.test(relativePath)) return relativePath
-  const separator = repoRoot.includes('\\') ? '\\' : '/'
-  return `${repoRoot.replace(/[\\/]+$/, '')}${separator}${relativePath.replace(/^[\\/]+/, '').replace(/[\\/]/g, separator)}`
 }
