@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(router9): start 9router without its interactive menu and bind it to loopback
+  - Files: `src-tauri/src/integrations/router9.rs`
+  - Behavior: `router9_start` passes `--tray --no-browser --skip-update --host 127.0.0.1 --port <port>` for both the managed and the external install, so the CLI skips its "Choose Interface" menu (which exits on the null stdin) and the server listens on loopback at the chosen port.
 - `pending` · `ui` · feat(chat): open chat links through the link actions menu
   - Files: `src/components/ChatView/ChatLink.tsx`, `src/components/ui/LinkMenu/index.tsx`
 - `skip` (repository metadata and README links; nothing changes in the app) · `ui` · `d1320e38` Add CITATION.cff and video/author links to README (#415)
