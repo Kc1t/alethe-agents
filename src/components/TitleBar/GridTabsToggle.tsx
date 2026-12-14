@@ -2,7 +2,7 @@ import { LayoutGrid } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { useProjectsStore } from '../../stores/projectsStore'
-import styles from './TitleBar.module.css'
+import styles from './WorkspaceTabStrip.module.css'
 
 export function GridTabsToggle({ projectId }: { projectId: string }) {
   const t = useT()
