@@ -3,9 +3,18 @@ import { useTerminalsStore } from '../../stores/terminalsStore'
 import { claudeLaunchExtras, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import { ptyLaunchTarget } from '../pty/ptyLaunchTarget'
 import { type AgentLaunch, buildAgentLaunch } from '../sessions/sessionLaunch'
-import { restartPty } from '../tauri'
+import { claudeSessionExists, restartPty } from '../tauri'
 import type { AgentRuntimeProfile, AgentType } from '../types'
 import { preparePtyRuntimeLaunch } from './agentRuntimeAdapter'
+
+/**
+ * Claude only writes a conversation to disk once its first message is sent, so a pane killed before
+ * that has an id that `--resume` refuses ("No conversation found"). A failed check counts as saved:
+ * it must not discard a known conversation.
+ */
+async function isUnsavedClaudeSession(cwd: string, sessionId: string): Promise<boolean> {
+  return !(await claudeSessionExists(cwd, sessionId).catch(() => true))
+}
 
 /**
  * Replaces the process in a pane's pty with a fresh launch of its agent. Every relaunch goes
@@ -36,11 +45,15 @@ export async function relaunchAgentPty({
   })
   const extras =
     agent === 'claude' ? await claudeLaunchExtras({ ptyId, cwd, graphifyRepo }) : undefined
+  const unsaved =
+    agent === 'claude' && sessionId && cwd ? await isUnsavedClaudeSession(cwd, sessionId) : false
+  // An unsaved conversation starts over under the same id, so the tab, its saved record and its
+  // claim all stay valid.
   const launch = buildAgentLaunch(
     agent,
     prepared.args,
-    sessionId,
-    undefined,
+    unsaved ? undefined : sessionId,
+    unsaved && sessionId ? () => sessionId : undefined,
     extras?.mcpConfigPaths,
     extras?.hooksSettingsPath,
   )

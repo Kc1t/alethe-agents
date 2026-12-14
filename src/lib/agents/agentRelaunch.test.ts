@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useProjectsStore } from '../../stores/projectsStore'
 import { hasOrchestratorTools, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
-import { restartPty } from '../tauri'
+import { claudeSessionExists, restartPty } from '../tauri'
 import { relaunchAgentPty } from './agentRelaunch'
 
 vi.mock('../tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../tauri')>()),
   agentHooksSettingsPath: vi.fn(async () => 'C:\\Temp\\hooks.json'),
+  claudeSessionExists: vi.fn(async () => true),
   restartPty: vi.fn(async ({ id }: { id: string }) => ({ id })),
   orchestratorMcpConfigPath: vi.fn(async () => 'C:\\Temp\\orchestrator-mcp.json'),
   playwrightMcpConfigPath: vi.fn(async () => 'C:\\Temp\\playwright-mcp.json'),
@@ -53,6 +54,45 @@ describe('relaunchAgentPty', () => {
     )
     expect(args).toEqual(expect.arrayContaining(['--settings', '/mnt/c/Temp/hooks.json']))
     expect(args.some((arg) => arg.includes('C:\\'))).toBe(false)
+  })
+
+  it('resumes a Claude conversation that is saved on disk', async () => {
+    const launch = await relaunchAgentPty({
+      ptyId: 'pty-1',
+      agent: 'claude',
+      sessionId: 'session-1',
+      cwd: '/repo',
+    })
+
+    expect(launch.args.slice(0, 2)).toEqual(['--resume', 'session-1'])
+  })
+
+  it('starts a Claude conversation that was never saved over under the same id', async () => {
+    vi.mocked(claudeSessionExists).mockResolvedValueOnce(false)
+
+    const launch = await relaunchAgentPty({
+      ptyId: 'pty-1',
+      agent: 'claude',
+      sessionId: 'session-1',
+      cwd: '/repo',
+    })
+
+    expect(launch.args.slice(0, 2)).toEqual(['--session-id', 'session-1'])
+    expect(launch.args).not.toContain('--resume')
+    expect(launch.sessionId).toBe('session-1')
+  })
+
+  it('still resumes when the check for a saved conversation fails', async () => {
+    vi.mocked(claudeSessionExists).mockRejectedValueOnce(new Error('unreadable'))
+
+    const launch = await relaunchAgentPty({
+      ptyId: 'pty-1',
+      agent: 'claude',
+      sessionId: 'session-1',
+      cwd: '/repo',
+    })
+
+    expect(launch.args.slice(0, 2)).toEqual(['--resume', 'session-1'])
   })
 
   it('records nothing when the restart fails', async () => {

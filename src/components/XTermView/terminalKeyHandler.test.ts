@@ -84,5 +84,7 @@ describe('Ctrl+C in the terminal', () => {
     expect(deps.killPty).not.toHaveBeenCalled()
     expect(handle(keydown('c', { ctrlKey: true }))).toBe(false)
     expect(deps.killPty).toHaveBeenCalledWith('pty-1')
+    // Below the dead program's frame, not over it.
+    expect(deps.terminal.write).toHaveBeenLastCalledWith(expect.stringMatching(/^\x1b\[999;1H\r\n/))
   })
 })

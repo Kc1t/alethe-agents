@@ -7,6 +7,7 @@ import { resumeSessionInPane } from './paneResume'
 vi.mock('../tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../tauri')>()),
   agentHooksSettingsPath: vi.fn(async () => 'C:\\Temp\\hooks.json'),
+  claudeSessionExists: vi.fn(async () => true),
   restartPty: vi.fn(async ({ id }: { id: string }) => ({ id })),
   orchestratorMcpConfigPath: vi.fn(async () => 'C:\\Temp\\orchestrator-mcp.json'),
   playwrightMcpConfigPath: vi.fn(async () => 'C:\\Temp\\playwright-mcp.json'),

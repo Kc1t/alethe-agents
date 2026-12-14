@@ -24,8 +24,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Restarting a Claude terminal that was stopped before its first message no longer fails with
+  "No conversation found with session ID"; it opens again as an empty conversation.
 - Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,
   or where you were reading.
+- The notice shown when Ctrl+C force-stops a terminal now appears below the program's last screen
+  instead of on top of it.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
 
