@@ -1,15 +1,34 @@
-use super::scrollback_store::{
-    compact_scrollback, scrollback_tmp_path, ScrollbackFiles, MAX_OPEN_SCROLLBACKS,
+use super::lifecycle::{
+    exit_reason, watcher_should_close, TEARDOWN_KILLED, TEARDOWN_NORMAL, TEARDOWN_SUSPENDED,
 };
-use super::session::{resume_hidden_output, set_output_visible, HIDDEN_OUTPUT_CAP};
+use super::scrollback_store::{
+    compact_scrollback, lossy_from_char_boundary, read_file_tail, reset_scrollback_buffer,
+    scrollback_tmp_path, ScrollbackFiles, MAX_OPEN_SCROLLBACKS,
+};
+use super::session::{apply_pty_size, resume_hidden_output, set_output_visible, HIDDEN_OUTPUT_CAP};
+use super::stream::{
+    activity_emit_due, env_preview, pty_stream_is_busy, push_activity_tail, PTY_BATCH_WINDOW,
+};
 #[cfg(not(windows))]
 use super::teardown::process_group_target;
 use super::*;
+use portable_pty::{native_pty_system, PtySize};
+use std::collections::VecDeque;
 use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// Every file the PTY module's code was split across, for the checks that scan all of it.
 const PTY_SOURCES: &str = concat!(
     include_str!("mod.rs"),
+    include_str!("commands/io.rs"),
+    include_str!("commands/lifecycle.rs"),
+    include_str!("commands/mod.rs"),
+    include_str!("commands/process.rs"),
+    include_str!("commands/spawn.rs"),
+    include_str!("commands/spawn_steps.rs"),
     include_str!("lifecycle.rs"),
     include_str!("scrollback_store.rs"),
     include_str!("session.rs"),
@@ -192,7 +211,7 @@ fn a_kill_never_runs_while_the_child_lock_is_held() {
 /// The snapshot paths run under the global session lock, so they must never wait on a child.
 #[test]
 fn telemetry_never_waits_on_a_child_lock() {
-    let source = include_str!("mod.rs");
+    let source = include_str!("commands/process.rs");
     let snapshot = source
         .split("fn list_pty_processes")
         .nth(1)
@@ -262,7 +281,7 @@ fn the_child_watcher_never_holds_the_child_lock_across_a_wait() {
 
 #[test]
 fn the_child_watcher_is_scoped_to_wsl_sessions() {
-    let source = include_str!("mod.rs");
+    let source = include_str!("commands/spawn.rs");
     let spawn = source
         .split("let watch_child_exit = wsl_target.is_some();")
         .nth(1)
