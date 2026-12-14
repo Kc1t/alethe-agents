@@ -12,6 +12,7 @@ import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/DotmCircular2'
 import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectNode.module.css'
+import projectRowsStyles from './ProjectRows.module.css'
 import projectSidebarStyles from './ProjectSidebar.module.css'
 import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowLead } from './SidebarRowLead'
@@ -32,9 +33,9 @@ export type ProjectNodeProps = {
 
 function ProjectVisual({ project }: { project: Project }) {
   return project.iconUrl ? (
-    <img className={projectSidebarStyles.projectLogo} src={project.iconUrl} alt="" />
+    <img className={projectRowsStyles.projectLogo} src={project.iconUrl} alt="" />
   ) : (
-    <Folder size={13} className={projectSidebarStyles.projectFolderIcon} aria-hidden />
+    <Folder size={13} className={projectRowsStyles.projectFolderIcon} aria-hidden />
   )
 }
 
@@ -85,15 +86,15 @@ export function ProjectNode({
   return (
     <div
       ref={draggable.setNodeRef}
-      className={`${projectSidebarStyles.projectNode} ${draggable.isDragging ? projectSidebarStyles.dragSource : ''} ${
-        allDisabled ? projectSidebarStyles.projectDisabled : ''
+      className={`${projectRowsStyles.projectNode} ${draggable.isDragging ? projectSidebarStyles.dragSource : ''} ${
+        allDisabled ? projectRowsStyles.projectDisabled : ''
       }`}
       style={{ ['--project-color' as string]: project.color || 'var(--border-strong)' }}
     >
       <div
         ref={dropRef}
-        className={`${projectSidebarStyles.projectRow} ${isActive ? projectSidebarStyles.projectActive : ''} ${
-          isEmpty ? projectSidebarStyles.projectEmpty : ''
+        className={`${projectRowsStyles.projectRow} ${isActive ? projectRowsStyles.projectActive : ''} ${
+          isEmpty ? projectRowsStyles.projectEmpty : ''
         } ${dropClass}`}
         data-sidebar-row
         onClick={activateRow}
@@ -112,13 +113,13 @@ export function ProjectNode({
         >
           <ProjectVisual project={project} />
         </RowLead>
-        <span className={projectSidebarStyles.projectName} title={project.name}>
-          <span className={projectSidebarStyles.projectNameText}>{project.name}</span>
+        <span className={projectRowsStyles.projectName} title={project.name}>
+          <span className={projectRowsStyles.projectNameText}>{project.name}</span>
         </span>
         {allDisabled ? <Pause size={10} className={styles.projectPauseIcon} /> : null}
         <button
           type="button"
-          className={projectSidebarStyles.projectAddTerminalButton}
+          className={projectRowsStyles.projectAddTerminalButton}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.preventDefault()
@@ -131,7 +132,7 @@ export function ProjectNode({
           <Plus size={12} />
         </button>
         <span
-          className={`${projectSidebarStyles.rowEndSlot} ${hiddenWork ? projectSidebarStyles.rowEndSlotActive : ''}`}
+          className={`${projectRowsStyles.rowEndSlot} ${hiddenWork ? projectRowsStyles.rowEndSlotActive : ''}`}
         >
           {hiddenWork ? (
             <DotmCircular2
@@ -141,12 +142,12 @@ export function ProjectNode({
               speed={1.2}
               bloom
               ariaLabel={t('ui.terminal.working')}
-              className={`${projectSidebarStyles.terminalLoading} ${projectSidebarStyles.rowStatusIndicator}`}
+              className={`${projectRowsStyles.terminalLoading} ${projectRowsStyles.rowStatusIndicator}`}
             />
           ) : null}
           <button
             type="button"
-            className={`${projectSidebarStyles.rowMenuBtn} ${projectSidebarStyles.rowEndAction}`}
+            className={`${projectRowsStyles.rowMenuBtn} ${projectRowsStyles.rowEndAction}`}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation()
@@ -161,7 +162,7 @@ export function ProjectNode({
       </div>
 
       <Collapse open={expanded}>
-        <div className={projectSidebarStyles.terminals}>
+        <div className={projectRowsStyles.terminals}>
           <ProjectGrids project={project} isActive={isActive}>
             {(terminal) => (
               <TerminalNode
