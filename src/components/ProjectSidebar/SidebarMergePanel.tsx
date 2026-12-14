@@ -1,33 +1,17 @@
 import { ChevronDown, ChevronUp, GitMerge } from 'lucide-react'
-import type React from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useGsdSyncSessionsWatcher } from '../../hooks/useGsdSyncSessions'
 import { useT } from '../../lib/i18n'
-import { evaluateMergeGuard } from '../../lib/pullRequestMerge'
 import {
-  detectProjectStack,
-  type DiffSummaryEntry,
-  gitDiffSummary,
-  githubPrFind,
-  githubPrMerge,
-  gitStatus,
-  type GsdProcedureStep,
-  healthProbe,
-  type HealthProbeResult,
   killPtyTree,
-  type PullRequestSummary,
-  readGsdProcedure,
   readTextFile,
   runValidation,
-  type ValidationResult,
   worktreeCommitWorktree,
   type WorktreePendingChange,
   worktreePendingChanges,
   worktreeRemove,
-  writePty,
 } from '../../lib/tauri'
-import type { AgentType } from '../../lib/types'
 import { MERGE_BUSY_PHASES, useMergeStore } from '../../stores/mergeStore'
 import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -35,56 +19,16 @@ import { BranchTestingModal, type TestingItem } from '../modals/git/BranchTestin
 import { ConfirmWorktreeCommitModal } from '../modals/git/ConfirmWorktreeCommitModal'
 import { MergeCenterModal } from '../modals/git/MergeCenterModal'
 import { PullRequestReviewModal } from '../PullRequestReview/PullRequestReviewModal'
-import type { GateResult } from './mergeCardStatus'
 import { MergeTree } from './MergeTree'
+import type { PendingMergeCard } from './sidebarMerge.types'
 import styles from './SidebarMergePanel.module.css'
+import { useMergeGate } from './useMergeGate'
+import { useMergePanelResize } from './useMergePanelResize'
+import { useMergePullRequests } from './useMergePullRequests'
+import { useMergeReview } from './useMergeReview'
+import { useMergeTestBriefing } from './useMergeTestBriefing'
 
-/** Initial prompt for the Branch Reviewer — agent-facing (appears in its own
- *  terminal, not in the Alethe UI), so it lives outside i18n, same as
- *  conflictPrompt() in mergeStore. Doesn't implement/fix anything on its
- *  own — only evaluates and responds to the user in its own terminal. */
-function reviewPrompt(branch: string, target: string): string {
-  return (
-    `Review the changes on branch "${branch}" before it is merged into "${target}". ` +
-    `Run \`git diff ${target}...HEAD\` in this directory to see the full diff. ` +
-    'Point out real problems (bugs, broken contracts, missing error handling, ' +
-    'inconsistencies with the rest of the code). Do not implement or fix anything on your own; ' +
-    'only evaluate and explain. The user may reply here in the terminal with requested changes; ' +
-    'when you think everything is fine, say so explicitly.'
-  )
-}
-
-/** Agent-facing prompt for the PR reviewer (shown in its terminal, not in the
- *  Alethe UI) — out of i18n scope, same convention as reviewPrompt() above.
- *  Never commits, pushes, merges, or comments on GitHub by itself. */
-function pullRequestReviewPrompt(branch: string, target: string, pr: PullRequestSummary): string {
-  return (
-    `Review Pull Request #${pr.number}: "${pr.title}". ` +
-    `The local branch is "${branch}" and the target is "${target}"; the remote SHA under review is ${pr.headSha}. ` +
-    `Use git diff ${target}...HEAD and inspect the changed files. ` +
-    'Look for bugs, security risks, broken contracts, missing tests and compatibility problems. ' +
-    'Do not commit, push, merge or comment on GitHub. Only report objective findings, severity and recommendations.'
-  )
-}
-
-export type PendingMergeCard = {
-  id: string
-  projectId: string
-  projectName: string
-  terminalId: string
-  worktreeAgentId: string
-  branchName: string
-  worktreePath: string
-  agentName: string
-  /** Provider of the agent running in this worktree (terminal's active tab)
-   *  — only used to pick the right icon (AgentIcon), has no effect on the gate. */
-  agentType: AgentType
-  gsdWatcherEnabled: boolean
-  /** false when this worktree's provider isn't OpenCode — the GSD plugin
-   *  (which writes `.planning/status.md`) is only installed in OpenCode
-   *  terminals, so gate Layer 1 could never pass here. */
-  gsdGateApplicable: boolean
-}
+export type { PendingMergeCard } from './sidebarMerge.types'
 
 export function SidebarMergePanel() {
   const t = useT()
@@ -94,7 +38,6 @@ export function SidebarMergePanel() {
     (s) => s.preferences.terminalTheme ?? s.preferences.uiTheme,
   )
   const pushToast = useUiStore((s) => s.pushToast)
-  const createTerminal = useProjectsStore((s) => s.createTerminal)
   const deleteTerminal = useProjectsStore((s) => s.deleteTerminal)
 
   const mergePhase = useMergeStore((s) => s.phase)
@@ -108,99 +51,53 @@ export function SidebarMergePanel() {
   const finalizeResolution = useMergeStore((s) => s.finalize)
   const abortMerge = useMergeStore((s) => s.abort)
 
-  const [testModalTarget, setTestModalTarget] = useState<PendingMergeCard | null>(null)
+  const {
+    treeCollapsed,
+    setTreeCollapsed,
+    panelHeight,
+    HEADER_ONLY_HEIGHT,
+    isResizingPanel,
+    handlePanelResizeStart,
+  } = useMergePanelResize()
   const [commitConfirmTarget, setCommitConfirmTarget] = useState<{
     item: PendingMergeCard
     repo: string
     pending: WorktreePendingChange[]
     defaultMessage: string
   } | null>(null)
-  const [testBriefing, setTestBriefing] = useState<{
-    id: string
-    /** null = still loading the real diff. */
-    diff: DiffSummaryEntry[] | null
-    validation: 'idle' | 'loading' | ValidationResult
-    /** Structured test steps, recorded by the child session via a dedicated
-     *  tool (`gsd_record_step`) — null = still loading; [] = no GSD planning
-     *  in this project (falls back to the deterministic fallback). */
-    procedure: GsdProcedureStep[] | null
-    /** Shield Layer 4 — 'idle' when there's no `healthCheckCommand`
-     *  configured on this project (never fires on its own). */
-    health: 'idle' | 'loading' | HealthProbeResult
-  } | null>(null)
   const [validatingId, setValidatingId] = useState<string | null>(null)
-  const [reviewSessions, setReviewSessions] = useState<
-    Record<string, { terminalId: string; tabId: string }>
-  >({})
-  const [reviewInputId, setReviewInputId] = useState<string | null>(null)
-  const [reviewFeedback, setReviewFeedback] = useState('')
-  const [prTarget, setPrTarget] = useState<PendingMergeCard | null>(null)
-  const [prLoading, setPrLoading] = useState(false)
-  const [prError, setPrError] = useState<string | null>(null)
-  const [prList, setPrList] = useState<PullRequestSummary[]>([])
-  const [gateStatus, setGateStatus] = useState<Record<string, GateResult>>({})
-  const probingRef = useRef<Set<string>>(new Set())
   const [centerModalOpen, setCenterModalOpen] = useState(false)
   const [centerModalIndex, setCenterModalIndex] = useState(0)
-  /** Panel grows large with many pending worktrees at once — lets the user
-   *  collapse the tree (header/badge stay visible) without losing the
-   *  signal that there are pending merges. */
-  const [treeCollapsed, setTreeCollapsed] = useState(false)
-  /** Total panel height (header + tree) — dragging the handle at the TOP of
-   *  the panel pushes the boundary with the project list above up or down.
-   *  The project list is `flex:1` (ProjectSidebar.module.css `.list`), so
-   *  growing this panel automatically shrinks the list — it never overlaps,
-   *  it only divides the space. */
-  const [panelHeight, setPanelHeight] = useState(220)
-  const MIN_PANEL_HEIGHT = 90
-  /** Height of just the header+handle, when collapsed — same as what the
-   *  right sidebar separator (react-resizable-panels, see App.tsx
-   *  `collapsedSize="0px"`) does on collapse: it always animates FROM→TO
-   *  between two numbers with an animatable `height`, never a jump to `auto`. */
-  const HEADER_ONLY_HEIGHT = 44
-  /** true only during active dragging — turns off the CSS `height`
-   *  transition so it follows the pointer 1:1 (same as
-   *  `:has([data-separator='active'])` in App.module.css), and turns it
-   *  back on on pointerup so the final "snap" (expand/collapse) feels
-   *  smooth instead of instant. */
-  const [isResizingPanel, setIsResizingPanel] = useState(false)
-
-  const handlePanelResizeStart = (e: React.PointerEvent) => {
-    e.preventDefault()
-    // Caps at at most half the sidebar's real height at drag time —
-    // guarantees the project list above (and the fixed footer below)
-    // always keep some room left, instead of letting this panel eat up
-    // the whole sidebar.
-    const asideEl = (e.currentTarget as HTMLElement).closest('aside')
-    const maxHeight = asideEl
-      ? Math.max(MIN_PANEL_HEIGHT + 40, asideEl.getBoundingClientRect().height * 0.5)
-      : 480
-    const startY = e.clientY
-    const startHeight = treeCollapsed ? HEADER_ONLY_HEIGHT : panelHeight
-    setIsResizingPanel(true)
-    const onMove = (ev: PointerEvent) => {
-      // Dragging the TOP handle UPWARD (mouse moves up, deltaY negative)
-      // should INCREASE the panel's height — hence the inverted sign here.
-      const raw = startHeight - (ev.clientY - startY)
-      // Dragging past the minimum threshold collapses it outright (same
-      // state as clicking the header), instead of getting stuck at a
-      // sliver too small to be useful. If the user drags back up without
-      // releasing, it reopens and resumes the resize normally — the gesture is reversible.
-      if (raw < MIN_PANEL_HEIGHT) {
-        setTreeCollapsed(true)
-        return
-      }
-      setTreeCollapsed(false)
-      setPanelHeight(Math.min(maxHeight, raw))
-    }
-    const onUp = () => {
-      setIsResizingPanel(false)
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-  }
+  const {
+    setReviewSessions,
+    reviewInputId,
+    setReviewInputId,
+    reviewFeedback,
+    setReviewFeedback,
+    handleToggleReview,
+    handleSendReview,
+  } = useMergeReview()
+  const {
+    prTarget,
+    setPrTarget,
+    prLoading,
+    prError,
+    setPrError,
+    prList,
+    setPrList,
+    handleOpenPullRequest,
+    handleStartPullRequestReview,
+    handleMergePullRequest,
+  } = useMergePullRequests(setCenterModalOpen, setReviewSessions)
+  const {
+    testModalTarget,
+    setTestModalTarget,
+    testBriefing,
+    setTestBriefing,
+    handleStartTesting,
+    handleOpenTestModal,
+    handleSendTestFeedback,
+  } = useMergeTestBriefing(setCenterModalOpen)
 
   // Collects all active worktrees from projects that have pending
   // changes/branches. useMemo avoids a new array identity on every render —
@@ -232,105 +129,7 @@ export function SidebarMergePanel() {
     return result
   }, [projects])
 
-  /** GSD Planning Completion Gate — only runs for cards of projects with
-   *  `gsdWatcherEnabled`. Layer 1 (complete planning, `.planning/STATE.md`/
-   *  `roadmap.md` in the worktree ITSELF) decides whether the card stays
-   *  hidden; only once it passes do Layer 2 (real diff exists) and Layer 3
-   *  (validation passes) run. Failing 2/3 NEVER hides the card — it shows
-   *  with a failed status, because hiding a real problem would be worse
-   *  than showing it. `probingRef` prevents a duplicate fire if the next
-   *  poll fires before the previous promise resolves. */
-  const checkCard = async (item: PendingMergeCard) => {
-    if (probingRef.current.has(item.id)) return
-    probingRef.current.add(item.id)
-    setGateStatus((prev) => ({
-      ...prev,
-      [item.id]: prev[item.id]?.stage === 'failed' ? prev[item.id] : { stage: 'checking' },
-    }))
-    try {
-      // Layer 1 (GSD planning) doesn't block the card: even with
-      // `item.gsdGateApplicable`, a planning still in progress doesn't hide
-      // or lock the card forever — Layer 2 (real diff) below already
-      // decides that on its own, so there's no planning check here.
-      const proj = projects.find((p) => p.id === item.projectId)
-      const repo = proj ? getProjectRepoRoot(proj) : ''
-      if (!repo) {
-        setGateStatus((prev) => ({ ...prev, [item.id]: { stage: 'hidden' } }))
-        return
-      }
-      let target = 'main'
-      try {
-        target = (await gitStatus(repo)).branch
-      } catch {
-        // no resolvable repo / gitStatus failed — proceed with the 'main' fallback
-      }
-      const diff = await gitDiffSummary(repo, item.branchName, target, item.worktreePath).catch(
-        () => [],
-      )
-      if (diff.length === 0) {
-        setGateStatus((prev) => ({
-          ...prev,
-          [item.id]: {
-            stage: 'failed',
-            detail: t('merge.gateFailedDiffEmpty', { branch: item.branchName, target }),
-          },
-        }))
-        return
-      }
-
-      const commands = proj?.validationCommands ?? []
-      if (commands.length === 0) {
-        // With no commands configured, nothing was actually checked — it
-        // can't turn into the same green "passed" badge (that's exactly
-        // what made the gate lie about validating when it validated nothing).
-        setGateStatus((prev) => ({ ...prev, [item.id]: { stage: 'unverified' } }))
-        return
-      }
-      try {
-        const result = await runValidation(item.worktreePath, commands)
-        setGateStatus((prev) => ({
-          ...prev,
-          [item.id]: result.success
-            ? { stage: 'ready' }
-            : {
-                stage: 'failed',
-                detail: t('merge.gateFailedValidation', {
-                  stage: result.stage,
-                  output: result.output.slice(0, 240),
-                }),
-              },
-        }))
-      } catch (err) {
-        setGateStatus((prev) => ({
-          ...prev,
-          [item.id]: {
-            stage: 'failed',
-            detail: t('merge.gateFailedValidation', { stage: 'run', output: String(err) }),
-          },
-        }))
-      }
-    } finally {
-      probingRef.current.delete(item.id)
-    }
-  }
-
-  useEffect(() => {
-    const gatedPending = pendingMerges.filter((item) => {
-      if (!item.gsdWatcherEnabled) return false
-      const stage = gateStatus[item.id]?.stage
-      return !stage || stage === 'hidden' || stage === 'checking'
-    })
-    if (gatedPending.length === 0) return
-
-    for (const item of gatedPending) {
-      if (!gateStatus[item.id]) void checkCard(item)
-    }
-    const interval = setInterval(() => {
-      for (const item of gatedPending) void checkCard(item)
-    }, 8000)
-    return () => clearInterval(interval)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingMerges, gateStatus])
+  const { gateStatus, checkCard } = useMergeGate(pendingMerges)
 
   // Isolated child session discovery and status reading (busy/error) —
   // extracted into the `useGsdSyncSessions` hook (also used by the GSD
@@ -514,342 +313,6 @@ export function SidebarMergePanel() {
       pushToast({ title: t('merge.validationFailedTitle'), body: String(err) })
     } finally {
       setValidatingId(null)
-    }
-  }
-
-  /** Spawns (or reopens the feedback box for) a dedicated review agent in
-   *  the pane's own worktree — reuses the same terminal mechanism used by
-   *  the ephemeral conflict agent, with no new Rust command required. The
-   *  user's feedback is typed directly into the running agent's stdin
-   *  (writePty), just like a human would in the terminal. */
-  const handleToggleReview = async (item: PendingMergeCard) => {
-    const existing = reviewSessions[item.id]
-    if (existing) {
-      setReviewInputId((cur) => (cur === item.id ? null : item.id))
-      return
-    }
-
-    const proj = projects.find((p) => p.id === item.projectId)
-    if (!proj) return
-    const repo = getProjectRepoRoot(proj)
-    let target = 'main'
-    try {
-      if (repo) target = (await gitStatus(repo)).branch
-    } catch {
-      // no resolvable repo / gitStatus failed — proceed with the 'main' fallback
-    }
-
-    const provider = proj.reviewAgentProvider ?? proj.conflictAgentProvider ?? 'claude'
-    const model = proj.reviewAgentModel ?? proj.conflictAgentModel
-
-    const terminal = createTerminal(item.projectId, {
-      name: `review-${item.agentName}`,
-      cwd: item.worktreePath,
-      firstTab: {
-        type: provider,
-        cwd: item.worktreePath,
-        initialInput: reviewPrompt(item.branchName, target),
-        extraArgs: model ? ['--model', model] : undefined,
-      },
-      ephemeralUtility: true,
-    })
-    const tabId = terminal.tabs[0]?.id
-    if (!tabId) return
-    setReviewSessions((prev) => ({ ...prev, [item.id]: { terminalId: terminal.id, tabId } }))
-    setReviewInputId(item.id)
-    pushToast({ title: t('merge.reviewStartedTitle'), body: t('merge.reviewStartedBody') })
-  }
-
-  const handleSendReview = async (item: PendingMergeCard) => {
-    const feedback = reviewFeedback.trim()
-    const session = reviewSessions[item.id]
-    if (!feedback || !session) return
-
-    const proj = useProjectsStore.getState().projects.find((p) => p.id === item.projectId)
-    const term = proj?.terminals.find((t) => t.id === session.terminalId)
-    const tab = term?.tabs.find((t) => t.id === session.tabId)
-    if (!tab?.ptyId) {
-      pushToast({ title: t('merge.reviewNotReadyTitle'), body: t('merge.reviewNotReadyBody') })
-      return
-    }
-
-    try {
-      await writePty(tab.ptyId, `${feedback}\r`)
-      setReviewFeedback('')
-      setReviewInputId(null)
-      pushToast({
-        title: t('merge.reviewFeedbackSentTitle'),
-        body: t('merge.reviewFeedbackSentBody'),
-      })
-    } catch (err) {
-      pushToast({ title: t('merge.reviewNotReadyTitle'), body: String(err) })
-    }
-  }
-
-  const handleOpenPullRequest = async (item: PendingMergeCard) => {
-    setCenterModalOpen(false)
-    const proj = projects.find((p) => p.id === item.projectId)
-    const repo = proj ? getProjectRepoRoot(proj) : ''
-    if (!repo) {
-      pushToast({ title: t('merge.prNoRepoTitle'), body: t('merge.prNoRepoBody') })
-      return
-    }
-
-    setPrTarget(item)
-    setPrList([])
-    setPrError(null)
-    setPrLoading(true)
-    try {
-      setPrList(await githubPrFind(repo, item.branchName))
-    } catch (err) {
-      setPrError(String(err))
-    } finally {
-      setPrLoading(false)
-    }
-  }
-
-  const handleStartPullRequestReview = async (pr: PullRequestSummary) => {
-    if (!prTarget) return
-    const proj = projects.find((p) => p.id === prTarget.projectId)
-    if (!proj) return
-
-    let target = pr.baseBranch
-    const repo = getProjectRepoRoot(proj)
-    if (repo) {
-      try {
-        target = (await gitStatus(repo)).branch
-      } catch {
-        // Keep the base branch reported by GitHub as a safe fallback.
-      }
-    }
-
-    const provider = proj.reviewAgentProvider ?? proj.conflictAgentProvider ?? 'claude'
-    const model = proj.reviewAgentModel ?? proj.conflictAgentModel
-    const terminal = createTerminal(prTarget.projectId, {
-      name: `pr-review-${pr.number}`,
-      cwd: prTarget.worktreePath,
-      firstTab: {
-        type: provider,
-        cwd: prTarget.worktreePath,
-        initialInput: pullRequestReviewPrompt(prTarget.branchName, target, pr),
-        extraArgs: model ? ['--model', model] : undefined,
-      },
-    })
-    const tabId = terminal.tabs[0]?.id
-    if (!tabId) return
-
-    setReviewSessions((prev) => ({ ...prev, [prTarget.id]: { terminalId: terminal.id, tabId } }))
-    setPrTarget(null)
-    pushToast({
-      title: t('merge.prReviewStartedTitle'),
-      body: t('merge.prReviewStartedBody', { number: pr.number }),
-    })
-  }
-
-  const handleMergePullRequest = async (pr: PullRequestSummary) => {
-    if (!prTarget) return
-    const proj = projects.find((p) => p.id === prTarget.projectId)
-    const repo = proj ? getProjectRepoRoot(proj) : ''
-    if (!repo) return
-
-    if (!confirm(t('merge.prMergeConfirm', { number: pr.number, title: pr.title }))) return
-
-    try {
-      const latestOpenPrs = await githubPrFind(repo, pr.headBranch)
-      const guard = evaluateMergeGuard(pr, latestOpenPrs)
-      if (!guard.ok) throw new Error(t(guard.errorKey))
-
-      const result = await githubPrMerge(repo, pr.number, 'squash', guard.latest.headSha)
-      pushToast({
-        title: t('merge.prMergedTitle'),
-        body: result || t('merge.prMergedBody', { number: pr.number }),
-      })
-      setPrTarget(null)
-      setPrList([])
-    } catch (err) {
-      setPrError(String(err))
-    }
-  }
-
-  const handleStartTesting = async (item: PendingMergeCard) => {
-    const proj = projects.find((p) => p.id === item.projectId)
-
-    // 1. Look for explicit action/run commands in the procedure recorded by GSD
-    let runCommand = testBriefing?.procedure
-      ?.map((step) => {
-        const match = /["'`](.+?)["'`]/.exec(step.description)
-        return match ? match[1].trim() : null
-      })
-      .find(
-        (cmd): cmd is string =>
-          cmd !== null &&
-          (cmd.startsWith('go run') ||
-            cmd.startsWith('npm') ||
-            cmd.startsWith('cargo run') ||
-            cmd.startsWith('python') ||
-            cmd.startsWith('make') ||
-            cmd.startsWith('go build')),
-      )
-
-    if (runCommand && runCommand.startsWith('go build')) {
-      // If it's "go build ./cmd/animego", chain the generated binary's execution right after
-      const binName = runCommand.split('/').pop() || 'app'
-      runCommand = `${runCommand} && .\\${binName}.exe`
-    }
-
-    // 2. If not in the procedure, look in healthCheck / validationCommands
-    if (!runCommand) {
-      runCommand = proj?.healthCheckCommand?.trim() || proj?.validationCommands?.[0]?.trim()
-    }
-
-    let initialInput: string | undefined = runCommand ? `${runCommand}\r` : undefined
-
-    if (!initialInput) {
-      try {
-        const detection = await detectProjectStack(item.worktreePath)
-        if (detection.suggestedCommands.length > 0) {
-          initialInput = `${detection.suggestedCommands[0]}\r`
-        }
-      } catch {
-        // fallback
-      }
-    }
-
-    createTerminal(item.projectId, {
-      name: `test-${item.agentName}`,
-      cwd: item.worktreePath,
-      firstTab: {
-        type: 'shell',
-        cwd: item.worktreePath,
-        initialInput,
-      },
-      ephemeralUtility: true,
-    })
-
-    pushToast({
-      title: t('merge.testingStartedTitle'),
-      body: t('merge.testingStartedBody', { branch: item.branchName }),
-    })
-  }
-
-  /** Opens the Test Briefing with real data: diff of changed files (actual
-   *  git) + the project's real validationCommands result — no fabricated
-   *  text. Both calls run in parallel; every state update checks
-   *  `prev?.id === item.id` so it doesn't stomp on the result if the user
-   *  switches cards before the responses arrive. */
-  const handleOpenTestModal = (item: PendingMergeCard) => {
-    // Closes the detail popup before stacking the Test Briefing — never two
-    // Radix Dialogs open at the same time (see reopenCenterModalFor).
-    setCenterModalOpen(false)
-    setTestModalTarget(item)
-    const proj = projects.find((p) => p.id === item.projectId)
-    const commands = proj?.validationCommands ?? []
-    const repo = proj ? getProjectRepoRoot(proj) : ''
-    const healthCommand = proj?.healthCheckCommand?.trim()
-    setTestBriefing({
-      id: item.id,
-      diff: repo ? null : [],
-      validation: commands.length > 0 ? 'loading' : 'idle',
-      procedure: null,
-      health: healthCommand ? 'loading' : 'idle',
-    })
-
-    if (healthCommand) {
-      healthProbe(item.worktreePath, healthCommand, proj?.healthCheckPath?.trim() || '/', 8000)
-        .then((result) =>
-          setTestBriefing((prev) => (prev?.id === item.id ? { ...prev, health: result } : prev)),
-        )
-        .catch((err) =>
-          setTestBriefing((prev) =>
-            prev?.id === item.id
-              ? {
-                  ...prev,
-                  health: {
-                    started: false,
-                    responded: false,
-                    statusCode: null,
-                    elapsedMs: 0,
-                    outputTail: String(err),
-                    terminalVerified: null,
-                  },
-                }
-              : prev,
-          ),
-        )
-    }
-
-    if (repo) {
-      void (async () => {
-        let target = 'main'
-        try {
-          target = (await gitStatus(repo)).branch
-        } catch {
-          // no resolvable repo / gitStatus failed — proceed with the 'main' fallback
-        }
-        try {
-          const diff = await gitDiffSummary(repo, item.branchName, target, item.worktreePath)
-          setTestBriefing((prev) => (prev?.id === item.id ? { ...prev, diff } : prev))
-        } catch {
-          setTestBriefing((prev) => (prev?.id === item.id ? { ...prev, diff: [] } : prev))
-        }
-      })()
-    }
-
-    if (commands.length > 0) {
-      runValidation(item.worktreePath, commands)
-        .then((result) =>
-          setTestBriefing((prev) =>
-            prev?.id === item.id ? { ...prev, validation: result } : prev,
-          ),
-        )
-        .catch((err) =>
-          setTestBriefing((prev) =>
-            prev?.id === item.id
-              ? {
-                  ...prev,
-                  validation: {
-                    success: false,
-                    stage: 'run',
-                    output: String(err),
-                    ranAnyCommand: true,
-                  },
-                }
-              : prev,
-          ),
-        )
-    }
-
-    // Structured test procedure, recorded by the child session via a
-    // dedicated tool (gsd_record_step) — never by parsing loose markdown.
-    // Empty list: no GSD planning in this project (or the cycle hasn't run
-    // yet), the modal falls back to the deterministic fallback that already existed before.
-    readGsdProcedure(item.worktreePath)
-      .then((procedure) =>
-        setTestBriefing((prev) => (prev?.id === item.id ? { ...prev, procedure } : prev)),
-      )
-      .catch(() =>
-        setTestBriefing((prev) => (prev?.id === item.id ? { ...prev, procedure: [] } : prev)),
-      )
-  }
-
-  /** Sends the human confirmation checklist (passed/failed + notes)
-   *  straight to the agent's terminal — reuses the SAME mechanism as the
-   *  Branch Reviewer (writePty on the already-live ptyId), without
-   *  inventing a new file/convention. If the terminal is no longer
-   *  open/alive, warns instead of failing silently. */
-  const handleSendTestFeedback = async (item: PendingMergeCard, summary: string) => {
-    const proj = useProjectsStore.getState().projects.find((p) => p.id === item.projectId)
-    const term = proj?.terminals.find((t) => t.id === item.terminalId)
-    const tab = term?.tabs.find((t) => t.id === term.activeTabId) ?? term?.tabs[0]
-    if (!tab?.ptyId) {
-      pushToast({ title: t('merge.reviewNotReadyTitle'), body: t('merge.reviewNotReadyBody') })
-      return
-    }
-    try {
-      await writePty(tab.ptyId, `${summary}\r`)
-      pushToast({ title: t('merge.testFeedbackSentTitle'), body: t('merge.testFeedbackSentBody') })
-    } catch (err) {
-      pushToast({ title: t('merge.reviewNotReadyTitle'), body: String(err) })
     }
   }
 
