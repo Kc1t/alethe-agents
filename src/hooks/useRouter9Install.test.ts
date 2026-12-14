@@ -16,7 +16,7 @@ const tauri = vi.hoisted(() => ({
 }))
 
 vi.mock('../lib/tauri', () => tauri)
-vi.mock('../lib/agentProviders', () => ({ resolveAgentCliCommand: () => null }))
+vi.mock('../lib/agents/agentProviders', () => ({ resolveAgentCliCommand: () => null }))
 
 import { acquireAgentOperation, releaseAgentOperation } from './useAgentInstall'
 import { useRouter9Install } from './useRouter9Install'

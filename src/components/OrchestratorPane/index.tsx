@@ -30,8 +30,8 @@ import {
 
 import { useLiveSeconds } from '../../hooks/useLiveSeconds'
 import { useOrchestratorQuotaWarnings } from '../../hooks/useOrchestratorQuotaWarnings'
-import { startAgentCanvasMirror } from '../../lib/agentCanvasMirror'
-import { formatReset } from '../../lib/agentCanvasUtils'
+import { startAgentCanvasMirror } from '../../lib/agents/agentCanvasMirror'
+import { formatReset } from '../../lib/agents/agentCanvasUtils'
 import { fmtUsd } from '../../lib/costFormat'
 import { type MessageKey, type TFunction, useT } from '../../lib/i18n'
 import {

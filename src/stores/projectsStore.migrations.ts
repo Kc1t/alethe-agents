@@ -1,8 +1,8 @@
 import { nanoid } from 'nanoid'
 
+import { sanitizeCustomAgents } from '../lib/agents/customAgents'
+import { normalizeExperimentalAgentPermissionMode } from '../lib/agents/experimentalAgentPolicy'
 import { normalizeThemeSync } from '../lib/appearance/themeSync'
-import { sanitizeCustomAgents } from '../lib/customAgents'
-import { normalizeExperimentalAgentPermissionMode } from '../lib/experimentalAgentPolicy'
 import {
   legacyGitFeatureFlag,
   legacyTodosFeatureFlag,

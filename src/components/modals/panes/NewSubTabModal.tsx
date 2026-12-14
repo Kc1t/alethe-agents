@@ -6,7 +6,7 @@ import {
   isAgentEnabled,
   resolveUnrestrictedFlag,
   useAgentTypes,
-} from '../../../lib/agentProviders'
+} from '../../../lib/agents/agentProviders'
 import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
 import { isWindows } from '../../../lib/platform'

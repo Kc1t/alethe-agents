@@ -20,7 +20,7 @@ import {
   Workflow,
 } from 'lucide-react'
 
-import { relaunchAgentPty } from '../../lib/agentRelaunch'
+import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
 import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
 import { pickFile, saveFile } from '../../lib/dialog'
 import { groupMoveTargets } from '../../lib/groupMoveTargets'

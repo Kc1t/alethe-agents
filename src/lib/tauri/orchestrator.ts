@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import type { AgentFitness } from '../agentFitness'
+import type { AgentFitness } from '../agents/agentFitness'
 import type { OrchestrationRole, OrchestrationSettings, RuleSet } from '../types'
 
 export type OrchestratorJobStatus =

@@ -1,7 +1,7 @@
 import { ChevronDown, CornerDownRight, Trash2 } from 'lucide-react'
 import { useId } from 'react'
 
-import { agentLabel } from '../../../../lib/agentProviders'
+import { agentLabel } from '../../../../lib/agents/agentProviders'
 import { useT } from '../../../../lib/i18n'
 import {
   canFallBackToName,

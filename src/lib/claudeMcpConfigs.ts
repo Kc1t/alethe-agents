@@ -1,5 +1,5 @@
 import { useProjectsStore } from '../stores/projectsStore'
-import { agentLabel } from './agentProviders'
+import { agentLabel } from './agents/agentProviders'
 import { onPtyForgotten } from './pty/ptyForgetters'
 import {
   agentHooksSettingsPath,

@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { isOutdated } from '../../../lib/agentVersions'
+import { isOutdated } from '../../../lib/agents/agentVersions'
 import { useT } from '../../../lib/i18n'
 import type { AgentType, Theme } from '../../../lib/types'
 import { AgentInstallButton } from '../../AgentInstall/AgentInstallButton'

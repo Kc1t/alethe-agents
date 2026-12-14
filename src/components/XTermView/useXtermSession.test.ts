@@ -7,7 +7,7 @@ import {
   finishCodexInitialPrompt,
   markCodexInitialPromptPasted,
   pendingCodexInitialPrompt,
-} from '../../lib/agentPromptDelivery'
+} from '../../lib/agents/agentPromptDelivery'
 import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import { plannerLabelFor } from '../../lib/claudeMcpConfigs'
 import {

@@ -1,7 +1,10 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { useUiStore } from '../stores/uiStore'
-import { acquireAgentCompletionMonitor, type AgentCompletionLease } from './agentCompletionMonitor'
+import {
+  acquireAgentCompletionMonitor,
+  type AgentCompletionLease,
+} from './agents/agentCompletionMonitor'
 import { normalizeCwd } from './platform'
 import {
   type ActivityAgentSample,

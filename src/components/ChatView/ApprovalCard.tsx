@@ -1,7 +1,7 @@
 import { ClipboardList, ShieldQuestion } from 'lucide-react'
 import { useState } from 'react'
 
-import { inputDiffs } from '../../lib/chatDiff'
+import { inputDiffs } from '../../lib/chat/chatDiff'
 import { useT } from '../../lib/i18n'
 import type { ChatApproval } from '../../lib/types'
 import type { ApprovalAnswer } from '../../stores/chatStore'

@@ -1,5 +1,5 @@
 import { useProjectsStore } from '../stores/projectsStore'
-import { relaunchAgentPty } from './agentRelaunch'
+import { relaunchAgentPty } from './agents/agentRelaunch'
 import { graphifyRepoOf } from './claudeMcpConfigs'
 import { registerSessionClaim, releaseSessionClaim } from './sessionDiscovery'
 import { saveSession } from './sessionResume'

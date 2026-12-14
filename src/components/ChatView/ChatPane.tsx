@@ -19,7 +19,12 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { usePlannerJobs } from '../../hooks/usePlannerJobs'
 import { useWebviewDragDrop } from '../../hooks/useWebviewDragDrop'
-import { conversationMarkdown, currentTodos, IDLE_LIVE, modelLabel } from '../../lib/chatStream'
+import {
+  conversationMarkdown,
+  currentTodos,
+  IDLE_LIVE,
+  modelLabel,
+} from '../../lib/chat/chatStream'
 import { saveFile } from '../../lib/dialog'
 import { isDragOver } from '../../lib/events/webviewDragDrop'
 import { useT } from '../../lib/i18n'

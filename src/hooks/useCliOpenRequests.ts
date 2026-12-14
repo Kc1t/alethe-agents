@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { agentLabel } from '../lib/agentProviders'
+import { agentLabel } from '../lib/agents/agentProviders'
 import { planCliOpen } from '../lib/cliOpen'
 import { useT } from '../lib/i18n'
 import { cliTakePendingOpen, listenCliOpenPath } from '../lib/tauri'

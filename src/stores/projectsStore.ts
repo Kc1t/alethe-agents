@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid'
 import { create } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
-import { syncCustomAgentProviders } from '../lib/agentProviders'
+import { syncCustomAgentProviders } from '../lib/agents/agentProviders'
 import { getLocale, translate, withLocaleLoaded } from '../lib/i18n'
 import { DEFAULT_GRID_ID, normalizeProjectGrids, selectProjectGrid } from '../lib/projectGrids'
 import type { ProjectMergePlan } from '../lib/projectSync'

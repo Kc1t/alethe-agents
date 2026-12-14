@@ -1,7 +1,7 @@
 import { Bot } from 'lucide-react'
 import { createContext, useContext, useId } from 'react'
 
-import type { DiagramStyle } from '../../lib/chatOrchestration'
+import type { DiagramStyle } from '../../lib/chat/chatOrchestration'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation } from '../../lib/types'

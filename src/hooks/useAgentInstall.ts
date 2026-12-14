@@ -5,8 +5,8 @@ import {
   installArgv,
   type InstallMethod,
   installShellLine,
-} from '../lib/agentInstall'
-import { resolveAgentCliCommand } from '../lib/agentProviders'
+} from '../lib/agents/agentInstall'
+import { resolveAgentCliCommand } from '../lib/agents/agentProviders'
 import {
   agentCliVersion,
   findWslCli,

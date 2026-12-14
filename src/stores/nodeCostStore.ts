@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 
 import { startVisibleInterval } from '../hooks/usePolling'
-import { COST_POLL_MS, COST_SETTLE_MS } from '../lib/agentCanvasConfig'
+import { COST_POLL_MS, COST_SETTLE_MS } from '../lib/agents/agentCanvasConfig'
 import { getTranscriptCost, type SessionCost } from '../lib/tauri'
 
 type NodeLike = {

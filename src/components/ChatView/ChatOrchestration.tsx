@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { openPlannerActivity } from '../../hooks/usePlannerJobs'
-import { DIAGRAM_STYLES, type DiagramStyle } from '../../lib/chatOrchestration'
+import { DIAGRAM_STYLES, type DiagramStyle } from '../../lib/chat/chatOrchestration'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation, ChatToolBlock } from '../../lib/types'
