@@ -204,3 +204,61 @@ fn the_index_lock_survives_a_panic_while_held() {
     .join();
     drop(index_lock());
 }
+
+#[test]
+fn staging_moves_the_profile_folder_out_of_profiles() {
+    let root = temp_root("stage");
+    let dir = profile_dir(&root, "work");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("github_sync.json"), "{}").unwrap();
+
+    let staged = deletion::stage_profile_dir(&root, "work").unwrap().unwrap();
+
+    assert!(!dir.exists());
+    assert_eq!(staged, deletion::staged_dir(&root, "work"));
+    assert!(staged.join("github_sync.json").is_file());
+    // Profile discovery scans `profiles/`; the staged folder must not show up there.
+    assert!(!staged.starts_with(profiles_root_dir(&root)));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn staging_a_profile_without_a_folder_is_a_no_op() {
+    let root = temp_root("stage-missing");
+    assert!(deletion::stage_profile_dir(&root, "ghost")
+        .unwrap()
+        .is_none());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn unstaging_puts_the_folder_back_whole() {
+    let root = temp_root("unstage");
+    let dir = profile_dir(&root, "work");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("projects.json"), "[]").unwrap();
+
+    let staged = deletion::stage_profile_dir(&root, "work").unwrap().unwrap();
+    deletion::unstage_profile_dir(&root, "work", &staged).unwrap();
+
+    assert_eq!(fs::read_to_string(dir.join("projects.json")).unwrap(), "[]");
+    assert!(!staged.exists());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn staging_replaces_a_folder_left_by_an_earlier_failed_cleanup() {
+    let root = temp_root("stage-leftover");
+    let leftover = deletion::staged_dir(&root, "work");
+    fs::create_dir_all(&leftover).unwrap();
+    fs::write(leftover.join("old.txt"), "old").unwrap();
+    let dir = profile_dir(&root, "work");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("new.txt"), "new").unwrap();
+
+    let staged = deletion::stage_profile_dir(&root, "work").unwrap().unwrap();
+
+    assert!(staged.join("new.txt").is_file());
+    assert!(!staged.join("old.txt").exists());
+    let _ = fs::remove_dir_all(&root);
+}
