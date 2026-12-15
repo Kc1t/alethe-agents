@@ -1,6 +1,5 @@
 import {
   ArrowRightLeft,
-  Code2,
   Columns2,
   Download,
   MoveHorizontal,
@@ -12,12 +11,15 @@ import {
 
 import type { ChatLive } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
+import { openQuickShell } from '../../lib/sessions/quickSessions'
 import { openInVscode } from '../../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../../lib/types'
 import type { ChatPaneKey } from '../../stores/chatStore'
+import { ShellIcon, VSCodeIcon } from '../icons/AgentIcons'
 import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import { ChatHistoryMenu } from './ChatHistoryMenu'
 import { agentName } from './chatOptions'
+import { quickShellTarget } from './chatPane.helpers'
 import styles from './ChatPane.module.css'
 import chatViewStyles from './ChatView.module.css'
 import type { ChatPaneActions, ChatPaneState } from './useChatPaneStore'
@@ -120,7 +122,18 @@ export function ChatPaneHeadActions({
           title={t('chatMode.slash.code')}
           aria-label={t('chatMode.slash.code')}
         >
-          <Code2 size={14} />
+          <VSCodeIcon size={14} />
+        </button>
+      ) : null}
+      {workCwd ? (
+        <button
+          type="button"
+          className={`${chatViewStyles.iconBtn} ${chatViewStyles.headSecondary}`}
+          onClick={() => openQuickShell(quickShellTarget(conv, state.draftTarget))}
+          title={t('chatMode.quickShellTitle')}
+          aria-label={t('chatMode.quickShellTitle')}
+        >
+          <ShellIcon size={14} />
         </button>
       ) : null}
       {conv?.sessionId ? (

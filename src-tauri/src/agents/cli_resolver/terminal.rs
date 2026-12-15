@@ -29,7 +29,7 @@ pub fn default_shell() -> String {
 /// override such as `C:\Program Files\PowerShell\7\pwsh.exe` is recognized just like a bare `pwsh`.
 /// Both separators are split on: a Windows path can reach a Unix build through a synced
 /// `projects.json`, where `std::path` would not treat the backslashes as separators.
-pub(super) fn is_powershell(shell: &str) -> bool {
+pub(crate) fn is_powershell(shell: &str) -> bool {
     let name = shell.rsplit(['/', '\\']).next().unwrap_or(shell);
     let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
     stem.eq_ignore_ascii_case("pwsh") || stem.eq_ignore_ascii_case("powershell")

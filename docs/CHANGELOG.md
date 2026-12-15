@@ -12,12 +12,24 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Shell commands in the chat with `!`.** In a chat, a message that starts with `!` (such as
+  `!git status`) runs as a terminal command in the chat's folder instead of going to the agent,
+  with the same shell a new terminal would start. The thread shows the command, how it ended and
+  what it printed (the last 64 KB, without colors), and the agent gets that output with your next
+  message, so you can ask about it. A command stops after 2 minutes, and Stop ends it earlier;
+  messages sent while it runs wait for it. The composer turns into shell mode as soon as you
+  type `!`.
+- **Quick shell.** A shell button in the chat header, `/shell` and Ctrl+Shift+` (the key left of
+  1) open a plain shell in a new pane of the project, in the chat's folder. Outside the chat view
+  the shortcut opens it in the active project's folder.
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
 
 ### Changed
 
+- **VS Code icon in the chat.** The chat header and the chat tools panel show the VS Code icon on
+  their Open in VS Code buttons instead of a generic code icon.
 - **Voice is now a separate download, used only by voice plugins.** Speech recognition, text to
   speech and model downloads moved out of Alethe into a separate voice engine
   ([`Kc1t/alethe-voice-engine`](https://github.com/Kc1t/alethe-voice-engine)). Alethe downloads it

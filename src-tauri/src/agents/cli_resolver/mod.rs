@@ -18,6 +18,7 @@ use probe::node_version;
 pub use probe::InstallToolchain;
 pub use search_dirs::find_vscode_launcher;
 pub use terminal::command_builder_for_terminal;
+pub(crate) use terminal::{default_shell, is_powershell};
 
 ///
 

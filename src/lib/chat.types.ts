@@ -49,9 +49,24 @@ export type ChatPlanStep = { text: string; status: 'pending' | 'inProgress' | 'c
 export type ChatPlanBlock = { kind: 'plan'; steps: ChatPlanStep[]; explanation?: string }
 export type ChatNoticeBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
 export type ChatBlock =
-  ChatTextBlock | ChatThinkingBlock | ChatToolBlock | ChatPlanBlock | ChatNoticeBlock
+  | ChatTextBlock
+  | ChatThinkingBlock
+  | ChatToolBlock
+  | ChatPlanBlock
+  | ChatNoticeBlock
 
 export type ChatAttachment = { path: string; name: string; size: number; image: boolean }
+/** `done` exited 0; `failed` exited with another code or could not start (`error`). */
+export type ChatShellStatus = 'running' | 'done' | 'failed' | 'timedOut' | 'cancelled'
+/** A `!command` the user ran from the composer, in the chat's folder. */
+export type ChatShellRun = {
+  status: ChatShellStatus
+  exitCode?: number
+  output?: string
+  truncated?: boolean
+  durationMs?: number
+  error?: string
+}
 export type ChatUserMessage = {
   role: 'user'
   id: string
@@ -59,6 +74,8 @@ export type ChatUserMessage = {
   at: number
   attachments?: ChatAttachment[]
   turnId?: string
+  // Set when the message is a shell command run by the app, not a prompt to the agent
+  shell?: ChatShellRun
 }
 export type ChatHandoff = {
   fromId: string

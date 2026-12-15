@@ -1,6 +1,7 @@
 import { ArrowDown, Check, Copy, Pencil, Undo2 } from 'lucide-react'
 import { memo, type MutableRefObject, useCallback, useState } from 'react'
 
+import { agentMessageBefore, isShellMessage } from '../../lib/chat/chatShell'
 import { type ChatLive, IDLE_LIVE } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import type { ChatConversation } from '../../lib/types'
@@ -8,6 +9,7 @@ import { AssistantMessage } from './AssistantMessage'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import { AttachmentChip } from './ChatComposer'
 import { ChatVideoEmbeds, LinkedText } from './ChatMedia'
+import { ChatShellMessage } from './ChatShellMessage'
 import { agentName } from './chatOptions'
 import styles from './ChatThread.module.css'
 import { ChatThreadEmpty } from './ChatThreadEmpty'
@@ -43,11 +45,12 @@ function lastPromptId(conv: ChatConversation): string | undefined {
 
 function canRewind(conv: ChatConversation, index: number, busy: boolean): boolean {
   const message = conv.messages[index]
-  if (busy || message?.role !== 'user') return false
+  if (busy || message?.role !== 'user' || message.shell) return false
   if (conv.agent === 'codex') return Boolean(message.turnId)
-  if (index === 0) return true
-  const previous = conv.messages[index - 1]
-  return previous?.role === 'assistant' && Boolean(previous.lastUuid) && Boolean(conv.sessionId)
+  // Shell runs never reached the agent, so the turn before them is what it resumes from
+  const previous = agentMessageBefore(conv.messages, index)
+  if (!previous) return true
+  return previous.role === 'assistant' && Boolean(previous.lastUuid) && Boolean(conv.sessionId)
 }
 
 export const ChatThread = memo(function ChatThread({
@@ -97,7 +100,14 @@ export const ChatThread = memo(function ChatThread({
           </div>
         ) : null}
         {conv.messages.map((message, index) =>
-          message.role === 'user' ? (
+          isShellMessage(message) ? (
+            <ChatShellMessage
+              key={message.id}
+              message={message}
+              running={live.busy && index === conv.messages.length - 1}
+              onEdit={onEdit}
+            />
+          ) : message.role === 'user' ? (
             <div key={message.id} className={styles.msgUser}>
               {message.attachments && message.attachments.length > 0 ? (
                 <div className={chatViewStyles.userAtt}>

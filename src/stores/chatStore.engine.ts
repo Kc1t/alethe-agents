@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand'
 
 import { agentLabel } from '../lib/agents/agentProviders'
 import { aletheAction } from '../lib/chat/chatOrchestration'
+import { isShellInput, shellRunsBefore, withShellContext } from '../lib/chat/chatShell'
 import {
   applyClaudeEvent,
   applyCodexEvent,
@@ -47,6 +48,7 @@ import {
   newCodexLink,
 } from './chatStore.helpers'
 import { codexLinks, detach, listeners, processes, starting } from './chatStore.runtime'
+import { createShellRunner } from './chatStore.shell'
 import { isStreamDelta, type StreamQueue } from './chatStore.streamQueue'
 import type { ChatPaneKey, ChatState } from './chatStore.types'
 import { useUiStore } from './uiStore'
@@ -87,12 +89,14 @@ export type ChatEngine = {
 export type ChatSliceCtx = ChatEngineCtx & ChatEngine & { scheduleSave: () => void }
 
 export function createChatEngine({ set, get, update, updateStream }: ChatEngineCtx): ChatEngine {
+  const runShell = createShellRunner({ get, update })
   const deliverTurn = async (
     conversationId: string,
     prompt: string,
     attachments: ChatAttachment[],
     pane: ChatPaneKey | null = null,
   ) => {
+    if (isShellInput(prompt)) return runShell(conversationId, prompt)
     const now = Date.now()
     update(conversationId, (conv) => ({
       conv: {
@@ -125,7 +129,8 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     try {
       await ensureProcess(conv)
       const handoff = conv.handoff && !conv.handoff.delivered ? conv.handoff : null
-      const outgoing = handoff ? `${handoff.context}\n\n---\n\n${prompt}` : prompt
+      const asked = withShellContext(prompt, shellRunsBefore(conv.messages, `u-${now}`))
+      const outgoing = handoff ? `${handoff.context}\n\n---\n\n${asked}` : asked
       await deliver(conv, outgoing, attachments)
       if (handoff) {
         update(conversationId, (current, live) => ({
@@ -245,7 +250,7 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     const last = get()
       .conversations.find((item) => item.id === id)
       ?.messages.at(-1)
-    if (last?.role === 'assistant' && last.interrupted) return
+    if (last?.role === 'assistant' ? last.interrupted : last?.shell?.status === 'cancelled') return
     set((state) => ({ queued: { ...state.queued, [id]: rest } }))
     void deliverTurn(id, first.text, first.attachments)
   }

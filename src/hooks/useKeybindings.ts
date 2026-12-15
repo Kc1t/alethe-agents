@@ -2,11 +2,20 @@ import { useEffect } from 'react'
 
 import { APP_SHELL_ID } from '../lib/appShell'
 import { getLocale, translate } from '../lib/i18n'
-import { matchesSharedShortcut, TERMINAL_SHARED_SHORTCUT_KEYS } from '../lib/keyboard/appShortcuts'
+import {
+  isQuickShellChord,
+  matchesSharedShortcut,
+  TERMINAL_SHARED_SHORTCUT_KEYS,
+} from '../lib/keyboard/appShortcuts'
 import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
 import { keybindingsSuspended } from '../lib/keyboard/keybindingSuspension'
 import { focusEmphasisApplies } from '../lib/layout/focusEmphasis'
-import { duplicateTerminal, openChatPane, visibleGridId } from '../lib/sessions/quickSessions'
+import {
+  duplicateTerminal,
+  openChatPane,
+  openQuickShellHere,
+  visibleGridId,
+} from '../lib/sessions/quickSessions'
 import { inSidebarOrder } from '../lib/sidebar/sidebarOrder'
 import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
@@ -186,6 +195,13 @@ export function useKeybindings() {
       if (ctrl && e.altKey && e.shiftKey && (e.key === 'T' || e.key === 't')) {
         e.preventDefault()
         useProjectsStore.getState().reopenClosedWorkspaceTab()
+        return
+      }
+
+      // Ctrl+Shift+` (the key left of 1): a shell in the focused chat's folder or the project's.
+      if (isQuickShellChord(e)) {
+        e.preventDefault()
+        openQuickShellHere()
         return
       }
 

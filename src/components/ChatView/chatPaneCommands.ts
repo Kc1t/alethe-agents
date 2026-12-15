@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react'
 
 import type { ChatLive } from '../../lib/chat/chatStream'
 import type { TFunction } from '../../lib/i18n'
+import { openQuickShell } from '../../lib/sessions/quickSessions'
 import { openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { ChatAgent, ChatConversation, ChatPermissionMode } from '../../lib/types'
 import type { ChatPaneKey } from '../../stores/chatStore'
@@ -10,6 +11,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import type { useUiStore } from '../../stores/uiStore'
 import type { MenuOption, SlashCommand } from './ChatComposer'
 import { agentName } from './chatOptions'
+import { quickShellTarget } from './chatPane.helpers'
 import { reloadPluginsCommand } from './reloadPluginsCommand'
 import { agentSlashCommands, matchOptions } from './slashCommands'
 import type { ChatPaneActions, ChatPaneState } from './useChatPaneStore'
@@ -205,6 +207,11 @@ export function chatPaneCommands({
             name: 'folder',
             description: t('chatMode.slash.folder'),
             run: () => openFolder(openInFileExplorer),
+          },
+          {
+            name: 'shell',
+            description: t('chatMode.slash.shell'),
+            run: () => void openQuickShell(quickShellTarget(conv, state.draftTarget)),
           },
         ]
       : []),

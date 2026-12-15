@@ -1,4 +1,4 @@
-import { Bot, Code2, FolderOpen, Network, Plug, RefreshCw, Search, Sparkles } from 'lucide-react'
+import { Bot, FolderOpen, Network, Plug, RefreshCw, Search, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -10,6 +10,7 @@ import { conversationById } from '../../stores/chatStore.records'
 import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { VSCodeIcon } from '../icons/AgentIcons'
 import { agentName } from './chatOptions'
 import styles from './ChatToolsPanel.module.css'
 import { shortPath } from './format'
@@ -156,7 +157,7 @@ export function ChatToolsPanel() {
               title={t('chatMode.slash.code')}
               aria-label={t('chatMode.slash.code')}
             >
-              <Code2 size={14} />
+              <VSCodeIcon size={14} />
             </button>
             <button
               type="button"

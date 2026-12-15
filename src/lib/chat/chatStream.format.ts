@@ -1,4 +1,5 @@
 import type { ChatConversation, ChatTextBlock, ChatToolBlock } from '../types'
+import { userMessageText } from './chatShell'
 import { asString } from './chatStream.shared'
 
 const HANDOFF_LIMIT = 12_000
@@ -26,7 +27,7 @@ export function conversationMarkdown(
   for (const message of conv.messages) {
     lines.push('')
     if (message.role === 'user') {
-      lines.push(`## ${labels.user}`, '', message.text)
+      lines.push(`## ${labels.user}`, '', userMessageText(message))
       for (const attachment of message.attachments ?? []) lines.push(`- ${attachment.path}`)
       continue
     }
@@ -44,7 +45,7 @@ export function handoffContext(conv: ChatConversation, agentLabel: string): stri
   const entries: string[] = []
   for (const message of conv.messages) {
     if (message.role === 'user') {
-      entries.push(`User: ${message.text.trim()}`)
+      entries.push(`User: ${userMessageText(message).trim()}`)
       continue
     }
     const text = message.blocks

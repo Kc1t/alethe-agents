@@ -1,6 +1,8 @@
 import type { ClaudeCatalogCommand } from '../../lib/tauri'
 import type { MenuOption, SlashCommand } from './ChatComposer'
 
+export { inShellMode } from '../../lib/chat/chatShell'
+
 // Claude Code answers these with "isn't available in this environment" when run headless
 export const TERMINAL_ONLY_COMMANDS = new Set([
   'doctor',

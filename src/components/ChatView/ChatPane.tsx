@@ -2,6 +2,7 @@ import { Gauge } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { usePlannerJobs } from '../../hooks/usePlannerJobs'
+import { isShellInput } from '../../lib/chat/chatShell'
 import { conversationMarkdown, currentTodos, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import { saveFile } from '../../lib/platform/dialog'
@@ -412,8 +413,9 @@ export function ChatPane({
         setAttachments((current) => current.filter((item) => item.path !== path))
       }
       onSend={(text) => {
-        const sending = attachments
-        setAttachments([])
+        // A !command runs in the shell; the attachments wait for the next prompt
+        const sending = isShellInput(text) ? [] : attachments
+        if (sending.length > 0) setAttachments([])
         void actions.send(pane, text, sending)
       }}
       onStop={() => conv && void actions.interrupt(conv.id)}
