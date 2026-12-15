@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager};
 
 pub(crate) use crate::agents::provider_common::now_ms;
 
+mod deletion;
 mod migration;
 pub use migration::*;
 
@@ -397,41 +398,45 @@ fn remove_from_index(index: &mut ProfilesIndex, profile_id: &str) -> Result<(), 
     Ok(())
 }
 
-/// Deletes a profile in two phases: its keychain secrets first, without the index lock (a keychain
-/// call can wait on a password prompt), then, under the lock, its folder and its index entry,
-/// re-checked against the index as it is now.
+/// Deletes a profile. Under the index lock its folder is moved aside and its index entry removed;
+/// only then, without the lock (a keychain call can wait on a password prompt), are its keychain
+/// secrets and the moved folder deleted. A deletion that fails leaves the profile whole: listed,
+/// with its folder and its credentials.
 pub fn delete_profile_state(app: &AppHandle, profile_id: &str) -> Result<ProfilesState, String> {
     let root = root_data_dir(app)?;
     let target = removal_target(&ensure_profiles_index(app)?, profile_id)?
         .ok_or_else(|| format!("profile not found: {profile_id}"))?;
-    let target_dir = profile_dir(&root, &target.id);
-    if target_dir.join("github_sync.json").is_file() {
-        crate::system::secure_store::delete_github_sync_token(&target.id)?;
-    }
-    if target_dir.join("cloud_sync.json").is_file() {
-        crate::projects::cloud_sync::delete_profile_session(&target.id)?;
-    }
-    crate::integrations::spotify::delete_profile_secrets(&target.id)?;
-    crate::voice_providers::keys::delete_profile_keys(&target.id)?;
-    crate::voice_providers::keys::delete_secret(
-        &target.id,
-        crate::system::secure_store::SecretKind::OpenrouterManagementKey,
-    )?;
-    crate::voice_servers::delete_profile_keys(&target.id, &target_dir)?;
 
-    let _index = index_lock();
-    let mut index = ensure_profiles_index(app)?;
-    if removal_target(&index, profile_id)?.is_none() {
-        // Removed meanwhile by another delete.
-        return Ok(profiles_state_from(&index));
+    let (state, staged) = {
+        let _index = index_lock();
+        let mut index = ensure_profiles_index(app)?;
+        if removal_target(&index, profile_id)?.is_none() {
+            // Removed meanwhile by another delete.
+            return Ok(profiles_state_from(&index));
+        }
+        let staged = deletion::stage_profile_dir(&root, &target.id)?;
+        let updated = remove_from_index(&mut index, profile_id)
+            .and_then(|()| ensure_profile_dirs(&root, &index))
+            .and_then(|()| write_profiles_index(&root, &index));
+        if let Err(error) = updated {
+            if let Some(staged) = &staged {
+                deletion::unstage_profile_dir(&root, &target.id, staged)?;
+            }
+            return Err(error);
+        }
+        (profiles_state_from(&index), staged)
+    };
+
+    let dir = staged
+        .clone()
+        .unwrap_or_else(|| profile_dir(&root, &target.id));
+    for (step, error) in deletion::delete_profile_leftovers(&target.id, &dir, staged.is_some()) {
+        let _ = crate::system::logging::record_app_event(
+            "profile.delete.cleanup_failed".to_string(),
+            format!("step={step} error={error}"),
+        );
     }
-    if target_dir.exists() {
-        fs::remove_dir_all(&target_dir).map_err(|error| error.to_string())?;
-    }
-    remove_from_index(&mut index, profile_id)?;
-    ensure_profile_dirs(&root, &index)?;
-    write_profiles_index(&root, &index)?;
-    Ok(profiles_state_from(&index))
+    Ok(state)
 }
 
 pub fn active_profile_state(app: &AppHandle) -> Result<ProfileMeta, String> {
