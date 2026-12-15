@@ -49,11 +49,7 @@ export type ChatPlanStep = { text: string; status: 'pending' | 'inProgress' | 'c
 export type ChatPlanBlock = { kind: 'plan'; steps: ChatPlanStep[]; explanation?: string }
 export type ChatNoticeBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
 export type ChatBlock =
-  | ChatTextBlock
-  | ChatThinkingBlock
-  | ChatToolBlock
-  | ChatPlanBlock
-  | ChatNoticeBlock
+  ChatTextBlock | ChatThinkingBlock | ChatToolBlock | ChatPlanBlock | ChatNoticeBlock
 
 export type ChatAttachment = { path: string; name: string; size: number; image: boolean }
 /** `done` exited 0; `failed` exited with another code or could not start (`error`). */

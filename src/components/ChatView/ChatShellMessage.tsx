@@ -3,8 +3,8 @@ import { useState } from 'react'
 
 import {
   type ChatShellMessage as ShellMessage,
-  SHELL_ERROR_CODES,
   settledStatus,
+  SHELL_ERROR_CODES,
   shellCommandOf,
 } from '../../lib/chat/chatShell'
 import { type MessageKey, useT } from '../../lib/i18n'
