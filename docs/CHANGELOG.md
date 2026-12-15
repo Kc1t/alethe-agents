@@ -40,6 +40,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
   highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
   (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
+- **The bundled alethe skill is now version 24.** Installing it from MCP & Skills gives the current
+  skill: Antigravity quota readings, consent before costly orchestrations, native OpenCode and
+  Copilot workers, and checks that keep workers inside their worktree.
+- **The playbooks editor keeps what the newer skill writes.** OpenCode and Copilot are built-in
+  providers, the provider panel shows an adapter's prompt flag and denied arguments and each
+  model's cost and efforts, effort pickers offer only the efforts the chosen model accepts, and
+  saving keeps settings the editor does not show, such as the skill's `passive` block.
 
 ### Fixed
 
@@ -57,6 +64,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   instead of on top of it.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
+- **The blocks palette no longer covers the YAML file.** With `alethe-playbooks.yaml` open in the
+  playbooks editor, the palette now ends above the drawer instead of hiding the left part of the
+  file text.
 
 ## [1.7.9] — 2026-12-13
 
