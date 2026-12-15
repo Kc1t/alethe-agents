@@ -31,6 +31,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Orchestrator shells in a project inside WSL (`\\wsl.localhost\...`) now run their command, for
+  example `npm run dev`, in the distro. Before, they opened an idle shell prompt while the board
+  showed them as running.
 - A profile deletion that fails (for example on Windows, while a file in the profile's folder is
   still open) now leaves the profile as it was. Before, it signed the profile out of GitHub sync,
   Cloud sync, Spotify and the voice providers but kept it in the list.
