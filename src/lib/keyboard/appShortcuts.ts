@@ -13,20 +13,39 @@ export const TERMINAL_SHARED_SHORTCUT_KEYS = ['b', 'n', 'p', 't', 'w'] as const
  */
 export const APP_CTRL_SHIFT_KEYS = ['a', 'b', 'd', 'g', 'h', 'n', 'p', 'r', 't', 'w'] as const
 
-type ShortcutKeyEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
+type ShortcutKeyEvent = Pick<
+  KeyboardEvent,
+  'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'
+> & {
+  code?: string
+}
 
 function letterOf(event: ShortcutKeyEvent): string {
   return event.key.length === 1 ? event.key.toLowerCase() : ''
+}
+
+/**
+ * Ctrl+Shift with the key left of 1 (backquote on US layouts) opens a quick shell. Matched by
+ * position, since Shift turns that key into another character on most layouts.
+ */
+export function isQuickShellChord(event: ShortcutKeyEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    event.shiftKey &&
+    !event.altKey &&
+    event.code === 'Backquote'
+  )
 }
 
 /** Whether the event is Ctrl+Shift (or Cmd+Shift) with a letter the app binds. */
 export function isAppCtrlShiftChord(event: ShortcutKeyEvent): boolean {
   const letter = letterOf(event)
   return (
-    (event.ctrlKey || event.metaKey) &&
-    event.shiftKey &&
-    !event.altKey &&
-    (APP_CTRL_SHIFT_KEYS as readonly string[]).includes(letter)
+    ((event.ctrlKey || event.metaKey) &&
+      event.shiftKey &&
+      !event.altKey &&
+      (APP_CTRL_SHIFT_KEYS as readonly string[]).includes(letter)) ||
+    isQuickShellChord(event)
   )
 }
 

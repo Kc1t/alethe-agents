@@ -35,6 +35,9 @@ const FORBIDDEN_COMMANDS = new Set([
   'write_pty',
   'restart_pty',
   'run_validation',
+  // Runs any command line in any folder, like spawn_pty.
+  'chat_shell_run',
+  'chat_shell_cancel',
   'plugin_install',
   'plugin_uninstall',
   'plugin_import_dir',

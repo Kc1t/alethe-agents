@@ -15,7 +15,7 @@ import { type ComposerMenu, Menu, type MenuOption } from './ComposerMenu'
 import { DictationButton } from './DictationButton'
 import { insertMention, mentionAt, rankFiles } from './fileMentions'
 import { formatTokens } from './format'
-import { findCommand, matchCommands, matchOptions } from './slashCommands'
+import { findCommand, inShellMode, matchCommands, matchOptions } from './slashCommands'
 import { useChatDraft } from './useChatDraft'
 import { useDictation } from './useDictation'
 
@@ -363,7 +363,7 @@ export function ChatComposer({
 
   return (
     <div
-      className={`${chatViewStyles.composer} ${bar.bar} ${dropping ? chatViewStyles.composerDrop : ''}`}
+      className={`${chatViewStyles.composer} ${bar.bar} ${dropping ? chatViewStyles.composerDrop : ''} ${inShellMode(text) ? styles.shellMode : ''}`}
     >
       {slashOpen ? (
         <div ref={slashRef} className={chatViewStyles.slashPop} role="listbox">

@@ -127,3 +127,12 @@ button.ctx:hover {
 .ctxFill {
   stroke: currentColor;
 }
+
+/* `!command`: the line runs in a shell, not as a prompt. Doubled to beat .composer:focus-within */
+.shellMode.shellMode {
+  border-color: var(--status-working);
+}
+
+.shellMode textarea {
+  font-family: var(--font-mono);
+}

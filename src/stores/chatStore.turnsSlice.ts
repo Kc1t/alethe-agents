@@ -18,6 +18,7 @@ import { DEFAULT_MODEL } from './chatStore.constants'
 import type { ChatSliceCtx } from './chatStore.engine'
 import { liveOf, newId, paneConversation } from './chatStore.helpers'
 import { codexLinks, detach, processes, starting } from './chatStore.runtime'
+import { cancelShellRun } from './chatStore.shell'
 import type { ChatState } from './chatStore.types'
 
 type TurnsSlice = Pick<
@@ -223,7 +224,8 @@ export function createTurnsSlice({
       } else {
         const previous = [...kept].reverse().find((message) => message.role === 'assistant')
         const resumeAt = previous?.role === 'assistant' ? previous.lastUuid : undefined
-        if (kept.length > 0 && !resumeAt) return null
+        // Shell runs alone never reached the agent: rewinding to them starts a new session
+        if (previous && !resumeAt) return null
         if (processes.has(conversationId)) {
           detach(conversationId)
           await chatStop(conversationId)
@@ -231,7 +233,7 @@ export function createTurnsSlice({
         update(conversationId, (current, live) => ({
           conv: {
             ...current,
-            sessionId: kept.length > 0 ? current.sessionId : null,
+            sessionId: previous ? current.sessionId : null,
             resumeAt,
           },
           live,
@@ -246,6 +248,7 @@ export function createTurnsSlice({
     },
 
     interrupt: async (id) => {
+      if (cancelShellRun(id)) return
       const live = liveOf(get(), id)
       if (!live.busy) return
       const pending = starting.get(id)

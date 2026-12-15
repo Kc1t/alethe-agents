@@ -17,12 +17,14 @@ mod catalog;
 mod files;
 pub(crate) mod history;
 mod lifecycle;
+mod shell;
 pub mod store;
 
 pub use attachments::*;
 pub use catalog::*;
 pub use files::*;
 use lifecycle::{forget_exited, stop_process};
+pub use shell::*;
 
 const PERMISSION_MODES: [&str; 4] = ["default", "acceptEdits", "plan", "bypassPermissions"];
 const EFFORT_LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];

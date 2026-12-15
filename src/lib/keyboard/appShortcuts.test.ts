@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isAppCtrlShiftChord, matchesSharedShortcut } from './appShortcuts'
+import { isAppCtrlShiftChord, isQuickShellChord, matchesSharedShortcut } from './appShortcuts'
 
 const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({
   key: k,
@@ -37,5 +37,24 @@ describe('app Ctrl+Shift chords', () => {
     expect(isAppCtrlShiftChord(key('C', { ctrlKey: true, shiftKey: true }))).toBe(false)
     expect(isAppCtrlShiftChord(key('V', { ctrlKey: true, shiftKey: true }))).toBe(false)
     expect(isAppCtrlShiftChord(key('t', { ctrlKey: true }))).toBe(false)
+  })
+})
+
+describe('quick shell chord', () => {
+  it('is Ctrl+Shift with the key left of 1, whatever character it types', () => {
+    const chord = (k: string, mods: Partial<KeyboardEvent>) =>
+      key(k, { code: 'Backquote', ...mods })
+    expect(isQuickShellChord(chord('~', { ctrlKey: true, shiftKey: true }))).toBe(true)
+    expect(isQuickShellChord(chord('"', { metaKey: true, shiftKey: true }))).toBe(true)
+    expect(isQuickShellChord(chord('`', { ctrlKey: true }))).toBe(false)
+    expect(isQuickShellChord(chord('~', { ctrlKey: true, shiftKey: true, altKey: true }))).toBe(
+      false,
+    )
+    expect(isQuickShellChord(key('~', { ctrlKey: true, shiftKey: true }))).toBe(false)
+  })
+
+  it('is kept from the program in a focused terminal', () => {
+    const chord = key('~', { code: 'Backquote', ctrlKey: true, shiftKey: true })
+    expect(isAppCtrlShiftChord(chord)).toBe(true)
   })
 })

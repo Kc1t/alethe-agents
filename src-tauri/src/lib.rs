@@ -365,6 +365,8 @@ pub fn run() {
             chat::store::chat_store_load,
             chat::store::chat_store_save,
             chat::chat_session_history,
+            chat::chat_shell_run,
+            chat::chat_shell_cancel,
             usage::activity_stats::record_activity_samples,
             usage::activity_stats::get_activity_summary,
             usage::activity_stats::clear_activity_stats,
