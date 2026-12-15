@@ -24,6 +24,7 @@ export function GridTabsToggle({ projectId }: { projectId: string }) {
       title={label}
       aria-label={label}
       aria-pressed={enabled}
+      data-tab-no-drag
     >
       <LayoutGrid size={10} />
     </button>

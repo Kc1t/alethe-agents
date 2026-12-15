@@ -29,6 +29,7 @@ function Strip({
           <button type="button" onClick={onOpen}>
             {tab.id}
           </button>
+          <button type="button" data-tab-no-drag data-testid={`${tab.id}-toggle`} />
         </div>
       ))}
     </div>
@@ -86,6 +87,17 @@ describe('useTabReorder', () => {
       expect(screen.getByTestId(id).style.transition).toBe('none')
     }
     await waitFor(() => expect(screen.getByTestId('b').style.transition).toBe(''))
+  })
+
+  it('leaves a tab in place when the press starts on a control inside it', () => {
+    const onMove = vi.fn()
+    render(<Strip onMove={onMove} onOpen={vi.fn()} />)
+    const tab = screen.getByTestId('a')
+    fireEvent.pointerDown(screen.getByTestId('a-toggle'), { button: 0, clientX: 10, pointerId: 1 })
+    fireEvent.pointerMove(tab, { clientX: 130, pointerId: 1 })
+    fireEvent.pointerUp(tab, { clientX: 130, pointerId: 1 })
+    expect(screen.getByTestId('b').style.transform).toBe('')
+    expect(onMove).not.toHaveBeenCalled()
   })
 
   it('treats a press without movement as a click', () => {
