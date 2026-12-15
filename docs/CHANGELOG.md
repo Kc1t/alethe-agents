@@ -31,6 +31,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Orchestrator shells in a project inside WSL (`\\wsl.localhost\...`) now run their command, for
+  example `npm run dev`, in the distro. Before, they opened an idle shell prompt while the board
+  showed them as running.
 - Restarting a Claude terminal that was stopped before its first message no longer fails with
   "No conversation found with session ID"; it opens again as an empty conversation.
 - Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,

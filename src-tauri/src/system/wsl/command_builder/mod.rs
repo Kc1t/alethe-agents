@@ -1,9 +1,12 @@
 use super::*;
 
+/// `command_line` is an orchestrator shell's line (`npm run dev`): with no `initial_command`, it
+/// runs through the distro's login shell and the PTY ends with it, as on a native terminal.
 pub fn command_builder_for_wsl(
     target: &WslPath,
     initial_command: Option<&str>,
     extra_args: &[String],
+    command_line: Option<&str>,
     env: Option<&HashMap<String, String>>,
 ) -> CommandBuilder {
     let mut builder = CommandBuilder::new("wsl.exe");
@@ -37,6 +40,10 @@ pub fn command_builder_for_wsl(
                 builder.arg(line);
             }
         }
+    } else if let Some(line) = command_line.map(str::trim).filter(|line| !line.is_empty()) {
+        for arg in command_line_args(&distro_login_shell(&target.distro), line) {
+            builder.arg(arg);
+        }
     }
 
     builder.env("TERM", "xterm-256color");
@@ -65,6 +72,18 @@ pub fn command_builder_for_wsl(
     builder.env("WSLENV", wslenv.join(":"));
 
     builder
+}
+
+/// Runs `line` as given (it can chain commands) through the login shell, so the profile that sets
+/// up `PATH` (nvm, pyenv) applies, the same shell a resolved CLI launches through.
+fn command_line_args(shell: &str, line: &str) -> Vec<String> {
+    let (program, flags) = posix_login_shell(shell);
+    vec![
+        "-e".to_string(),
+        program,
+        flags.to_string(),
+        line.to_string(),
+    ]
 }
 
 fn is_wsl_launcher(command: &str) -> bool {

@@ -109,6 +109,7 @@ pub async fn spawn_pty(
                 target,
                 requested_command.as_deref(),
                 &extras,
+                command_line.as_deref(),
                 env.as_ref(),
             )
         } else {
