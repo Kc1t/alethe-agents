@@ -25,7 +25,8 @@ const RESULT = {
 }
 
 function run(id: string, text: string, output = 'out', exitCode = 0): ChatShellMessage {
-  return { role: 'user', id, text, at: 1, shell: { status: 'done', exitCode, output } }
+  const status = exitCode === 0 ? 'done' : 'failed'
+  return { role: 'user', id, text, at: 1, shell: { status, exitCode, output } }
 }
 
 function prompt(id: string, text: string): ChatMessage {
