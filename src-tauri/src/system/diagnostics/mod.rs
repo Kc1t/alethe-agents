@@ -103,7 +103,9 @@ pub fn open_in_browser(target: String) -> Result<(), String> {
     result.map(reaper::reap).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+/// Off the main thread: on Linux it waits on wl-copy or xclip, and a tool that never answers
+/// would otherwise freeze the whole window.
+#[tauri::command(async)]
 pub fn write_clipboard_text(text: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {

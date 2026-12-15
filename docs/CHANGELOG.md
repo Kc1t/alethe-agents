@@ -43,6 +43,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Copying a terminal selection on Linux (right-click or Ctrl+C) no longer freezes the window when
+  the clipboard tool (`wl-copy`, `xclip`) hangs. Copying runs in the background and every clipboard
+  tool gives up after 3 seconds, falling back to the web view's clipboard.
 - Resuming a Claude conversation full of screenshots in a chat no longer makes Alethe use several
   GB of memory, which could close it on a machine short of RAM. The chat history now skips the
   image data and duplicated tool output it never shows.
