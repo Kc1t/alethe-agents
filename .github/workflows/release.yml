@@ -6,6 +6,14 @@ on:
   # `npm run release:publish` (gh workflow run) or Actions -> Release -> Run workflow.
   workflow_dispatch:
 
+# One release run at a time. Every run works on the draft named after the version in
+# tauri.conf.json, and a failed run deletes that draft, so two runs side by side could delete
+# a draft the other one is still uploading to. A second dispatch waits instead of cancelling
+# the first, which may already be uploading installers.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   quality:
     uses: ./.github/workflows/ci.yml
@@ -223,14 +231,29 @@ jobs:
           console.log('\nManifest OK')
           NODE
 
-      # Everything above ran against a draft. Promoting it here is what makes the installers
-      # downloadable and what lets the updater see the release, so it must stay last: any
-      # earlier step failing leaves the draft unpublished instead of shipping a broken build.
-      - name: Publish the release
+  # Everything above ran against a draft. Promoting it is what makes the installers downloadable
+  # and what lets the updater see the release, so it waits for both jobs that edit the draft:
+  # if either fails, the draft stays unpublished instead of shipping a broken manifest or the
+  # placeholder notes.
+  publish:
+    name: Publish the release
+    needs: [release-notes, fix-updater-target]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Publish the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          VERSION="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          if [ "$(gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" != "true" ]; then
+            echo "$VERSION is not a draft release — refusing to touch it" >&2
+            exit 1
+          fi
           gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "Published: $VERSION"
 
@@ -238,7 +261,7 @@ jobs:
   # cleans it up — the next run would then be working around state left by the failed one.
   discard-failed-draft:
     name: Discard the draft of a failed run
-    needs: [build, fix-updater-target]
+    needs: [build, release-notes, fix-updater-target, publish]
     if: failure()
     runs-on: ubuntu-latest
     permissions:

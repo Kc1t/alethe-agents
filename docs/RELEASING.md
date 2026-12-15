@@ -66,6 +66,11 @@ Two jobs run after the build:
   nor restarts the app, so the updater would close Alethe and nothing would come back. The job then
   verifies every platform is present and signed before it finishes.
 
+**Publish the release** promotes the draft only after both jobs above succeed, so a release never
+goes out with the placeholder notes or an unchecked `latest.json`. If any job fails, the draft is
+deleted. Release runs never overlap: a second dispatch waits for the first to finish, so a failed
+run can only delete its own draft.
+
 ## Release notes
 
 Every version gets one file, `docs/releases/v<version>.md`, written **before** the release is
