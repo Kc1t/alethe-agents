@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Linux clipboard tools; the Mac app uses NSPasteboard) · `backend` · fix(clipboard): stop a stuck clipboard tool from freezing the window on Linux
+  - Files: `src-tauri/src/system/diagnostics/unix_clipboard.rs`, `src-tauri/src/system/diagnostics/mod.rs`
 - `pending` · `backend` · fix(chat): leave image data and tool output out of the resumed chat history
   - Files: `src-tauri/src/chat/history.rs`
   - Behavior: when loading a Claude transcript for the chat view, drop each entry's `toolUseResult` and the `source` of every `image` content block (nested in `tool_result` too); the view renders images as `[image]`.

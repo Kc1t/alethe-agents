@@ -1,8 +1,69 @@
-use std::io::Write;
-use std::process::Stdio;
+use std::io::{Read, Write};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use super::ClipboardPayload;
 use crate::process::child_env::command;
+
+/// How long a clipboard tool may run before it is given up on. Writing and reading take
+/// milliseconds; a tool that has not answered by then is stuck (a compositor that never hands it
+/// the selection, a clipboard owner that never sends its data) and would hold the caller forever.
+const CLIPBOARD_TOOL_TIMEOUT: Duration = Duration::from_secs(3);
+/// How often a running clipboard tool is checked for having exited.
+const CLIPBOARD_TOOL_POLL: Duration = Duration::from_millis(10);
+
+/// Waits for `child` up to [`CLIPBOARD_TOOL_TIMEOUT`], killing it when it runs past it.
+fn wait_or_kill(child: &mut Child, tool: &str) -> Result<ExitStatus, String> {
+    let deadline = Instant::now() + CLIPBOARD_TOOL_TIMEOUT;
+    loop {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            return Ok(status);
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "{tool} did not answer within {}s",
+                CLIPBOARD_TOOL_TIMEOUT.as_secs()
+            ));
+        }
+        thread::sleep(CLIPBOARD_TOOL_POLL);
+    }
+}
+
+/// `Command::output` with [`CLIPBOARD_TOOL_TIMEOUT`]: a stuck tool is killed instead of blocking.
+/// Stdout is read on its own thread, so a large payload cannot fill the pipe and stall the tool.
+fn output_with_timeout(mut command: Command, tool: &str) -> Result<Output, String> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("failed to run {tool}: {e}"))?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| format!("{tool} stdout unavailable"))?;
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = stdout.read_to_end(&mut bytes);
+        let _ = sender.send(bytes);
+    });
+    let status = wait_or_kill(&mut child, tool)?;
+    // The tool has exited, so its end of the pipe is closed and the reader finishes; the bound
+    // only covers a grandchild that kept the pipe open, which must not hang the caller either.
+    let stdout = receiver
+        .recv_timeout(CLIPBOARD_TOOL_TIMEOUT)
+        .map_err(|_| format!("{tool} output was never closed"))?;
+    Ok(Output {
+        status,
+        stdout,
+        stderr: Vec::new(),
+    })
+}
 
 fn wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
@@ -19,19 +80,17 @@ fn qdbus() -> Option<&'static str> {
 /// its interface is enough to know it is there, without reading the clipboard to find out.
 fn klipper_available() -> bool {
     qdbus().is_some_and(|qdbus| {
-        command(qdbus)
-            .args(["org.kde.klipper", "/klipper"])
-            .output()
-            .is_ok_and(|output| output.status.success())
+        let mut probe = command(qdbus);
+        probe.args(["org.kde.klipper", "/klipper"]);
+        output_with_timeout(probe, qdbus).is_ok_and(|output| output.status.success())
     })
 }
 
 fn klipper_read_text() -> Result<String, String> {
     let qdbus = qdbus().ok_or_else(missing_tool_error)?;
-    let output = command(qdbus)
-        .args(["org.kde.klipper", "/klipper", "getClipboardContents"])
-        .output()
-        .map_err(|e| format!("failed to run {qdbus}: {e}"))?;
+    let mut read = command(qdbus);
+    read.args(["org.kde.klipper", "/klipper", "getClipboardContents"]);
+    let output = output_with_timeout(read, qdbus)?;
     if !output.status.success() {
         return Err(format!(
             "{qdbus} getClipboardContents failed (exit {})",
@@ -45,10 +104,9 @@ fn klipper_write_text(text: &str) -> Result<(), String> {
     let qdbus = qdbus().ok_or_else(missing_tool_error)?;
     // One argument, straight to qdbus: no shell reads the text, and it never touches the disk,
     // where a temporary file in a shared folder could be read by another user.
-    let output = command(qdbus)
-        .args(["org.kde.klipper", "/klipper", "setClipboardContents", text])
-        .output()
-        .map_err(|e| format!("failed to run {qdbus}: {e}"))?;
+    let mut write = command(qdbus);
+    write.args(["org.kde.klipper", "/klipper", "setClipboardContents", text]);
+    let output = output_with_timeout(write, qdbus)?;
     if !output.status.success() {
         return Err(format!(
             "{qdbus} setClipboardContents failed (exit {})",
@@ -107,14 +165,16 @@ fn list_types() -> Vec<String> {
         // Klipper is text-only — report a single text/plain type.
         return vec!["text/plain".to_string()];
     }
-    let output = if tool == "wl-paste" {
-        command("wl-paste").arg("--list-types").output()
+    let list = if tool == "wl-paste" {
+        let mut list = command("wl-paste");
+        list.arg("--list-types");
+        list
     } else {
-        command("xclip")
-            .args(["-selection", "clipboard", "-t", "TARGETS", "-o"])
-            .output()
+        let mut list = command("xclip");
+        list.args(["-selection", "clipboard", "-t", "TARGETS", "-o"]);
+        list
     };
-    output
+    output_with_timeout(list, tool)
         .ok()
         .filter(|o| o.status.success())
         .map(|o| {
@@ -143,16 +203,16 @@ fn read_type(mime: &str) -> Result<Vec<u8>, String> {
                 .to_string(),
         );
     }
-    let output = if tool == "wl-paste" {
-        command("wl-paste")
-            .args(["--type", mime, "--no-newline"])
-            .output()
+    let read = if tool == "wl-paste" {
+        let mut read = command("wl-paste");
+        read.args(["--type", mime, "--no-newline"]);
+        read
     } else {
-        command("xclip")
-            .args(["-selection", "clipboard", "-t", mime, "-o"])
-            .output()
-    }
-    .map_err(|e| e.to_string())?;
+        let mut read = command("xclip");
+        read.args(["-selection", "clipboard", "-t", mime, "-o"]);
+        read
+    };
+    let output = output_with_timeout(read, tool)?;
     if !output.status.success() {
         return Err(format!("Failed to read clipboard ({mime})"));
     }
@@ -247,18 +307,29 @@ pub fn write_text(text: &str) -> Result<(), String> {
         cmd
     };
 
+    // wl-copy and xclip fork a process that keeps serving the selection after they return. It
+    // gets no stdout or stderr of ours, so it holds none of the app's pipes open for its lifetime.
     let mut child = command
         .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
         .map_err(|e| e.to_string())?;
-    child
+    let mut stdin = child
         .stdin
         .take()
-        .ok_or_else(|| "clipboard stdin unavailable".to_string())?
-        .write_all(text.as_bytes())
-        .map_err(|e| e.to_string())?;
+        .ok_or_else(|| "clipboard stdin unavailable".to_string())?;
+    // A stuck tool stops reading, and a large selection would then block the write itself; on
+    // its own thread the write cannot outlive the wait below, which kills the tool and so ends it.
+    let text = text.to_owned();
+    let writer = thread::spawn(move || stdin.write_all(text.as_bytes()));
 
-    let status = child.wait().map_err(|e| e.to_string())?;
+    let status = wait_or_kill(&mut child, tool)?;
+    match writer.join() {
+        Ok(Ok(())) => {}
+        Ok(Err(error)) => return Err(error.to_string()),
+        Err(_) => return Err("clipboard writer panicked".to_string()),
+    }
     if !status.success() {
         return Err(format!("{tool} returned error"));
     }
@@ -268,6 +339,37 @@ pub fn write_text(text: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Past the timeout, with room for a slow CI machine to notice and kill.
+    const TIMEOUT_SLACK: Duration = Duration::from_secs(2);
+
+    #[test]
+    fn a_tool_that_never_answers_is_killed_at_the_timeout() {
+        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        let started = Instant::now();
+        assert!(wait_or_kill(&mut child, "sleep").is_err());
+        assert!(started.elapsed() < CLIPBOARD_TOOL_TIMEOUT + TIMEOUT_SLACK);
+        assert!(child.try_wait().unwrap().is_some());
+    }
+
+    #[test]
+    fn output_with_timeout_returns_what_the_tool_printed() {
+        let mut printf = Command::new("printf");
+        printf.arg("hello");
+        let output = output_with_timeout(printf, "printf").unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stdout, b"hello");
+    }
+
+    #[test]
+    fn a_forked_process_holding_the_pipe_does_not_hang_the_reader() {
+        // Like wl-copy: the tool returns at once and leaves a process behind that keeps its stdout.
+        let mut forks = Command::new("sh");
+        forks.args(["-c", "sleep 6 & echo ok"]);
+        let started = Instant::now();
+        assert!(output_with_timeout(forks, "sh").is_err());
+        assert!(started.elapsed() < CLIPBOARD_TOOL_TIMEOUT * 2 + TIMEOUT_SLACK);
+    }
 
     #[test]
     fn parse_uri_list_decodes_percent_encoded_paths() {
