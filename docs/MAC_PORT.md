@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(profiles): delete a profile's credentials only after the profile is gone
+  - Files: `src-tauri/src/projects/profiles/mod.rs`, `src-tauri/src/projects/profiles/deletion.rs`
+  - Mac port: move the profile folder aside and update the index first; delete the keychain secrets and the moved folder only after that succeeds, so a failed deletion keeps the profile signed in.
 - `skip` (the Mac app has its own native voice; the engine and its download are Tauri side only) · `backend` · feat(voice): move the voice engine out of the core into a separate download
   - Files: `src-tauri/src/voice_engine/mod.rs`, `src-tauri/src/voice_engine/install.rs`, `src/components/ChatView/DictationButton.tsx`
 - `pending` · `ui` · feat(chat): reload Claude plugins from the chat with /reload-plugins

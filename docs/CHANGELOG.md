@@ -31,6 +31,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- A profile deletion that fails (for example on Windows, while a file in the profile's folder is
+  still open) now leaves the profile as it was. Before, it signed the profile out of GitHub sync,
+  Cloud sync, Spotify and the voice providers but kept it in the list.
 - Restarting a Claude terminal that was stopped before its first message no longer fails with
   "No conversation found with session ID"; it opens again as an empty conversation.
 - Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,
