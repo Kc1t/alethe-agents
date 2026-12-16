@@ -43,6 +43,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- Resuming a Claude conversation full of screenshots in a chat no longer makes Alethe use several
+  GB of memory, which could close it on a machine short of RAM. The chat history now skips the
+  image data and duplicated tool output it never shows.
 - Orchestrator shells in a project inside WSL (`\\wsl.localhost\...`) now run their command, for
   example `npm run dev`, in the distro. Before, they opened an idle shell prompt while the board
   showed them as running.

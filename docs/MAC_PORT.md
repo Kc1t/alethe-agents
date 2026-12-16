@@ -36,11 +36,14 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `ui` · feat(chat): run !commands from the composer and open a quick shell
+- `pending` · `backend` · fix(chat): leave image data and tool output out of the resumed chat history
+  - Files: `src-tauri/src/chat/history.rs`
+  - Behavior: when loading a Claude transcript for the chat view, drop each entry's `toolUseResult` and the `source` of every `image` content block (nested in `tool_result` too); the view renders images as `[image]`.
+- `pending` · `ui` · `d484878d` feat(chat): run !commands from the composer and open a quick shell
   - Files: `src/stores/chatStore.shell.ts`, `src/lib/chat/chatShell.ts`, `src-tauri/src/chat/shell/mod.rs`, `src/lib/sessions/quickSessions.ts`
   - Contract: chat user messages gain an optional `shell` field (`status`, `exitCode`, `output`, `truncated`, `durationMs`, `error`); chats are not synced, so only the local chat store reads it.
   - Mac port: `!command` runs once in the chat's folder with the user's shell (2 minute limit, last 64 KB of output, colors stripped), shows as a shell card, and its output is prepended to the next prompt. Also: a quick shell button, `/shell` and Ctrl+Shift+` open a plain shell pane in the chat's folder, and the Open in VS Code buttons use the VS Code icon.
-- `pending` · `backend` · fix(profiles): delete a profile's credentials only after the profile is gone
+- `pending` · `backend` · `9ad1aaba` fix(profiles): delete a profile's credentials only after the profile is gone
   - Files: `src-tauri/src/projects/profiles/mod.rs`, `src-tauri/src/projects/profiles/deletion.rs`
   - Mac port: move the profile folder aside and update the index first; delete the keychain secrets and the moved folder only after that succeeds, so a failed deletion keeps the profile signed in.
 - `skip` (the Mac app has its own native voice; the engine and its download are Tauri side only) · `backend` · feat(voice): move the voice engine out of the core into a separate download
