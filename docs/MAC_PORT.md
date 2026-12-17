@@ -64,6 +64,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Behavior: `router9_start` passes `--tray --no-browser --skip-update --host 127.0.0.1 --port <port>` for both the managed and the external install, so the CLI skips its "Choose Interface" menu (which exits on the null stdin) and the server listens on loopback at the chosen port.
 - `pending` · `ui` · feat(chat): open chat links through the link actions menu
   - Files: `src/components/ChatView/ChatLink.tsx`, `src/components/ui/LinkMenu/index.tsx`
+- `skip` (Linux WebKitGTK only; the Mac app has its own native terminal pipeline) · `platform` · fix(terminal): keep Linux terminals on the DOM renderer
+  - Files: `src/components/XTermView/terminalWebgl.ts`, `src/lib/platform/platform.ts`
 - `skip` (repository metadata and README links; nothing changes in the app) · `ui` · `d1320e38` Add CITATION.cff and video/author links to README (#415)
   - Files: `CITATION.cff`, `README.md`, `README.pt-BR.md`
 - `pending` · `backend` · `f5b8a0f2` perf(pty): cap each terminal's unread output queue at 2 MB

@@ -1,6 +1,8 @@
 import { WebglAddon } from '@xterm/addon-webgl'
 import type { Terminal } from '@xterm/xterm'
 
+import { isLinux } from '../../lib/platform/platform'
+
 export const MAX_WEBGL_TERMINALS = 8
 /**
  * How long a terminal that left the screen keeps its context. A quick tab switch back then costs
@@ -139,6 +141,9 @@ function grantWaiting() {
  * waiting for it.
  */
 export function createTerminalWebglRenderer(terminal: Terminal): TerminalWebglRenderer {
+  // Linux runs WebKitGTK without DMABUF (see lib.rs), so each WebGL frame is read back by the CPU.
+  if (isLinux()) return { setActive() {}, dispose() {} }
+
   let addon: WebglAddon | null = null
   let addonCanvases: HTMLCanvasElement[] = []
   let active = false
