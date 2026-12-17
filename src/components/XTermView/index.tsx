@@ -70,6 +70,7 @@ export type XTermViewProps = {
   trustSessionId?: boolean
 
   readOnly?: boolean
+  resumeParked?: boolean
   runtimeProfile?: AgentRuntimeProfile
   useRouter9?: boolean
   terminalTheme?: Theme
@@ -98,7 +99,7 @@ export function XTermView({
   gsdWatcherEnabled,
   trustSessionId,
   readOnly,
-
+  resumeParked,
   runtimeProfile = 'lean',
   useRouter9 = false,
   terminalTheme = 'dark',
@@ -373,6 +374,7 @@ export function XTermView({
     gsdWatcherEnabled,
     trustSessionId,
     readOnly,
+    resumeParked,
     runtimeProfile,
     useRouter9,
     terminalTheme,

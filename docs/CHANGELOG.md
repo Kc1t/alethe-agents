@@ -31,7 +31,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Suspend idle agents (opt-in).** Preferences › Terminal › Memory monitoring can end Claude Code
   and Codex tabs that printed nothing for a set time (15 minutes by default) outside the pane you
   are in, freeing the 300–600 MB each one holds. The pane says it was suspended to free memory, and
-  Resume picks up the same conversation. Shells, working agents and planners with running workers
+  Resume picks up the same conversation; switching back to its project or tab leaves it suspended
+  until you press Resume. Shells, working agents and planners with running workers
   are never touched; when memory runs low, the 5-minute limit applies. Off unless you turn it on.
 
 ### Changed
