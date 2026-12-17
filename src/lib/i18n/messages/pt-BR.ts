@@ -1554,6 +1554,20 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1710.note1':
+    'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
+  'whatsNew.v1710.note2':
+    'Todos os comandos do Claude aparecem no menu / do chat. Os que só existem no terminal (/doctor, /hooks, /plugin...) abrem um terminal que roda o comando.',
+  'whatsNew.v1710.note3':
+    'Reconecte ou ligue e desligue servidores MCP pelo chat, e use o Claude in Chrome nos chats do Claude.',
+  'whatsNew.v1710.note4':
+    'Rode !comandos direto no campo do chat e recarregue plugins com /reload-plugins.',
+  'whatsNew.v1710.note5':
+    'As conversas do chat agora aparecem no /resume do terminal do Claude, e o cabeçalho do chat ganhou um menu ⋯ como o dos terminais.',
+  'whatsNew.v1710.note6':
+    'A voz virou um download separado, usado só pelos plugins de voz, então o Alethe ficou menor e mais leve.',
+  'whatsNew.v1710.note7':
+    'Correções: o seletor de effort não some mais do chat, e uma ferramenta de clipboard travada não congela mais a janela no Linux.',
   'whatsNew.v179.note1':
     'As atualizações no Windows voltaram a instalar. Depois de instalar esta versão manualmente uma vez, as próximas se instalam sozinhas.',
   'whatsNew.v179.note2':
@@ -5042,7 +5056,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.mcp.reconnect': 'Reconectar {name}',
   'chatMode.mcp.enable': 'Ativar {name}',
   'chatMode.mcp.disable': 'Desativar {name}',
-  'chatMode.mcp.liveHint': 'Mande uma mensagem para iniciar o chat; aí dá para reconectar ou ligar e desligar servidores aqui.',
+  'chatMode.mcp.liveHint':
+    'Mande uma mensagem para iniciar o chat; aí dá para reconectar ou ligar e desligar servidores aqui.',
   'chatMode.mcp.codexNote':
     'O Codex lê os servidores MCP de ~/.codex/config.toml e não informa o status deles ao chat.',
   'chatMode.tools.subagents': 'Subagentes',

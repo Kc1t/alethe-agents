@@ -1522,6 +1522,20 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1710.note1':
+    "Orchestration in the chat shows each worker's logo and model, and clicking a worker opens a short summary right there: time, cost, what it is doing, files touched and its report.",
+  'whatsNew.v1710.note2':
+    "Every Claude command now shows in the chat's / menu. The terminal-only ones (/doctor, /hooks, /plugin...) open a terminal that runs them.",
+  'whatsNew.v1710.note3':
+    'Reconnect or turn MCP servers on and off from the chat, and use Claude in Chrome in Claude chats.',
+  'whatsNew.v1710.note4':
+    'Run !commands straight from the chat composer, and reload plugins with /reload-plugins.',
+  'whatsNew.v1710.note5':
+    'Chat conversations now show up in /resume inside a Claude terminal, and the chat header has a ⋯ menu like terminals.',
+  'whatsNew.v1710.note6':
+    'Voice moved to a separate download used only by voice plugins, so Alethe is smaller and lighter.',
+  'whatsNew.v1710.note7':
+    'Fixes: the effort picker no longer vanishes from the chat, and a stuck clipboard tool no longer freezes the window on Linux.',
   'whatsNew.v179.note1':
     'Updates on Windows install again. After installing this version by hand once, the next updates install on their own.',
   'whatsNew.v179.note2':
@@ -4982,7 +4996,8 @@ export const en = {
   'chatMode.mcp.reconnect': 'Reconnect {name}',
   'chatMode.mcp.enable': 'Enable {name}',
   'chatMode.mcp.disable': 'Disable {name}',
-  'chatMode.mcp.liveHint': 'Send a message to start the chat, then you can reconnect or turn servers on and off here.',
+  'chatMode.mcp.liveHint':
+    'Send a message to start the chat, then you can reconnect or turn servers on and off here.',
   'chatMode.mcp.codexNote':
     'Codex reads its MCP servers from ~/.codex/config.toml and does not report their status to the chat.',
   'chatMode.tools.subagents': 'Subagents',
