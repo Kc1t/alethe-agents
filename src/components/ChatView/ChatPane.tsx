@@ -11,7 +11,6 @@ import type { ChatAgent, Project } from '../../lib/types'
 import { type ChatPaneKey, chatPlannerId } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { OrchestrationBadge } from '../OrchestrationBadge'
 import { ApprovalCard } from './ApprovalCard'
 import { attachmentsFromFiles, formatBytes, MAX_PASTE_BYTES, mergeAttachments } from './attachments'
 import { ChatAgentIcon } from './ChatAgentIcon'
@@ -35,6 +34,7 @@ import styles from './ChatPane.module.css'
 import { chatPaneCommands } from './chatPaneCommands'
 import { ChatPaneDraft } from './ChatPaneDraft'
 import { ChatPaneHeadActions } from './ChatPaneHeadActions'
+import { ChatPinnedOrchestration } from './ChatPinnedOrchestration'
 import { chatTerminalActions } from './chatTerminalActions'
 import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
@@ -544,11 +544,11 @@ export function ChatPane({
             ) : null}
             {limitBanner}
             {errorBanner}
-            <OrchestrationBadge
+            <ChatPinnedOrchestration
+              conv={conv}
               activity={plannerActivity}
               plannerIds={plannerIds}
               terminalId={typeof pane === 'string' ? pane : ''}
-              variant="card"
             />
             {showTodos ? <ChatTodos todos={todos} /> : null}
             {approvals.length > 0 ? (

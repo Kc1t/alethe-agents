@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): open the latest run's workers and diagram from the pinned orchestration bar
+  - Files: `src/components/ChatView/ChatPinnedOrchestration.tsx`, `src/components/ChatView/ChatPane.tsx`
+  - Mac port: the orchestration bar pinned above the chat composer toggles a scrollable panel (max ~55% height) with the latest successful delegate call's card (worker rows and diagram); a separate button still opens the agents sidebar.
 - `pending` · `ui` · fix(chat): keep the effort picker while the model list reloads or does not match
   - Files: `src/components/ChatView/chatOptions.ts`, `src/stores/chatStore.ts`
   - Mac port: keep the last model catalog while a forced reload runs or fails; match the chat model against the catalog ignoring a `[1m]`-style suffix; when the catalog is missing or has no match, offer the default effort levels instead of hiding the picker.

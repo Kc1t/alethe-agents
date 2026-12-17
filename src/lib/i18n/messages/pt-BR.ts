@@ -4782,6 +4782,8 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestration.badge.running': '{count} rodando',
   'orchestration.badge.waiting': '{count} esperando você',
   'orchestration.badge.settled': 'tudo pronto',
+  'orchestration.pinned.show': 'Mostrar os workers e o diagrama',
+  'orchestration.pinned.hide': 'Esconder os workers',
   'orchestration.badge.open': 'Ver atividade',
   'orchestration.badge.title':
     'Orquestração: {done}/{total} prontos, {status}. Clique para ver o que cada worker está fazendo.',

@@ -4726,6 +4726,8 @@ export const en = {
   'orchestration.badge.waiting': '{count} waiting on you',
   'orchestration.badge.settled': 'all done',
   'orchestration.badge.open': 'See activity',
+  'orchestration.pinned.show': 'Show the workers and the diagram',
+  'orchestration.pinned.hide': 'Hide the workers',
   'orchestration.badge.title':
     'Orchestration: {done}/{total} done, {status}. Click to see what each worker is doing.',
   'orchestration.chat.diagram': 'Diagram',

@@ -43,8 +43,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Orchestration card in chat.** Every worker shows its agent's logo and model (with effort), in
   the list and in the diagram, and the header stacks the logos of the agents taking part. Clicking a
   worker opens a short summary right in the chat: model, time, tokens and cost, what it is doing now,
-  the files it touched and its report, with the full activity one click away. Following a run no
-  longer needs the right sidebar (a sidebar button is still in the card header).
+  the files it touched and its report, with the full activity one click away. The orchestration bar
+  pinned above the composer opens the latest run's workers and diagram in place, so a long wait no
+  longer buries them. Following a run no longer needs the right sidebar (a sidebar button is still
+  there).
 - **More actions in the chat header.** Chat panes now have a "⋯" menu like terminal panes: continue
   in the other agent, open in terminal, find, export, rename, open the folder in VS Code or
   Explorer, and, for chats in the workspace grid, move to another grid or close the pane. Actions
