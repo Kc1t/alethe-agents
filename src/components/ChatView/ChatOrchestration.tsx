@@ -4,16 +4,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { openPlannerActivity } from '../../hooks/usePlannerJobs'
 import { DIAGRAM_STYLES, type DiagramStyle, firstLine } from '../../lib/chat/chatOrchestration'
+import { earlierAttempts, retryCandidates } from '../../lib/chat/orchestrationHistory'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation, ChatToolBlock } from '../../lib/types'
 import { chatPlannerId } from '../../stores/chatStore'
 import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import styles from './ChatOrchestration.module.css'
+import { EarlierAttempts, RetryOffer } from './ChatOrchestrationHistory'
 import { WorkerRow } from './ChatOrchestrationWorker'
 import { ChatSpinner } from './ChatSpinner'
 import { ChatWorkerIcon } from './ChatWorkerIcon'
 import { type DiagramPhase, type DiagramWorker, OrchestrationDiagram } from './OrchestrationDiagram'
+import { workerModelText } from './workerModel'
 
 type Phase = DiagramPhase
 type Worker = DiagramWorker
@@ -38,14 +41,13 @@ function phaseOf(job: OrchestratorJob): Phase {
   }
 }
 
-function useRunJobs(conversationId: string, runId: string | null): OrchestratorJob[] {
-  useEffect(() => (runId ? retainOrchestratorFeed() : undefined), [runId])
+function usePlannerFeed(conversationId: string, active: boolean): OrchestratorJob[] {
+  useEffect(() => (active ? retainOrchestratorFeed() : undefined), [active])
   const filter = useMemo(() => {
-    if (!runId) return null
+    if (!active) return null
     const planner = chatPlannerId(conversationId)
-    return (job: OrchestratorJob) =>
-      job.runId === runId && job.plannerId === planner && !job.supersededBy
-  }, [runId, conversationId])
+    return (job: OrchestratorJob) => job.plannerId === planner
+  }, [active, conversationId])
   return useFeedJobs(filter)
 }
 
@@ -106,7 +108,13 @@ export function OrchestrationStep({
     }
   }
   const runId = tool.result ? (RUN_ID.exec(tool.result)?.[1] ?? null) : null
-  const jobs = useRunJobs(conv.id, runId)
+  const plannerJobs = usePlannerFeed(conv.id, runId !== null)
+  const jobs = useMemo(
+    () => plannerJobs.filter((job) => job.runId === runId && !job.supersededBy),
+    [plannerJobs, runId],
+  )
+  const attempts = runId ? earlierAttempts(plannerJobs, runId) : []
+  const retry = runId ? retryCandidates(jobs, plannerJobs) : []
   const tasks = Array.isArray(tool.input.tasks) ? tool.input.tasks.map(String) : []
   const label = typeof tool.input.label === 'string' ? tool.input.label : ''
   const requestedAgent = typeof tool.input.agent === 'string' ? tool.input.agent : 'codex'
@@ -197,6 +205,16 @@ export function OrchestrationStep({
       {tool.isError && tool.result ? (
         <div className={styles.error}>{firstLine(tool.result, 200)}</div>
       ) : null}
+      {!tool.isError ? (
+        <EarlierAttempts
+          attempts={attempts}
+          nextRun={
+            workers[0]
+              ? t('orchestration.history.laterRun', { model: workerModelText(t, workers[0]) })
+              : null
+          }
+        />
+      ) : null}
       {!tool.isError && workers.length > 0 ? (
         <div className={styles.rows}>
           {workers.map((worker) => (
@@ -209,6 +227,7 @@ export function OrchestrationStep({
           ))}
         </div>
       ) : null}
+      <RetryOffer conversationId={conv.id} failed={retry} />
       {diagram && !tool.isError && workers.length > 0 ? (
         <div
           className={styles.styleBar}
@@ -236,6 +255,7 @@ export function OrchestrationStep({
           conv={conv}
           prompt={promptBefore(conv, tool.id)}
           settled={settled}
+          attempts={attempts}
           onOpen={(key) => setExpanded((prev) => new Set(prev).add(key))}
         />
       ) : null}

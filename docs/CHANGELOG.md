@@ -46,7 +46,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   the files it touched and its report, with the full activity one click away. The orchestration bar
   pinned above the composer opens the latest run's workers and diagram in place, so a long wait no
   longer buries them. Following a run no longer needs the right sidebar (a sidebar button is still
-  there).
+  there). The card and the diagram keep the history of the chat's earlier attempts: workers that
+  hit a usage limit or failed, and the agent and model that took their tasks over. When a run ends
+  with tasks nobody took over, the card asks whether to delegate them again to Claude or Codex.
 - **More actions in the chat header.** Chat panes now have a "⋯" menu like terminal panes: continue
   in the other agent, open in terminal, find, export, rename, open the folder in VS Code or
   Explorer, and, for chats in the workspace grid, move to another grid or close the pane. Actions

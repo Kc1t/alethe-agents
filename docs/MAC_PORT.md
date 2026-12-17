@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): show earlier orchestration attempts and offer to re-delegate failed tasks
+  - Files: `src/lib/chat/orchestrationHistory.ts`, `src/components/ChatView/ChatOrchestrationHistory.tsx`, `src/components/ChatView/OrchestrationDiagram.tsx`
+  - Mac port: classify failed workers as usage limit (rejected quota or limit wording in the outcome), error or stopped; list failed workers of earlier runs (by run number, plus ones superseded in this run) with who took over (`supersededBy`, else the current run's model) in the card and in a dashed "earlier attempts" box in the diagram; when the latest run settles with failures nobody took over, offer buttons that send the planner a message to re-delegate those briefs to Claude or Codex. The diagram's result card drops its stacked back sheet.
 - `pending` · `ui` · feat(chat): open the latest run's workers and diagram from the pinned orchestration bar
   - Files: `src/components/ChatView/ChatPinnedOrchestration.tsx`, `src/components/ChatView/ChatPane.tsx`
   - Mac port: the orchestration bar pinned above the chat composer toggles a scrollable panel (max ~55% height) with the latest successful delegate call's card (worker rows and diagram); a separate button still opens the agents sidebar.

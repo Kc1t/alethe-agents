@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { isLightTheme, useAppliedTheme } from '../../lib/appearance/themes'
 import { firstLine } from '../../lib/chat/chatOrchestration'
+import { failureReason } from '../../lib/chat/orchestrationHistory'
 import { useT } from '../../lib/i18n'
 import { basename } from '../../lib/platform/paths'
 import type { OrchestratorActivityItem, OrchestratorJob } from '../../lib/tauri'
@@ -165,7 +166,11 @@ export function WorkerRow({ worker, expanded, onToggle }: WorkerRowProps) {
         ) : null}
         <span className={styles.rowRight}>
           <span className={styles.model}>{workerModelText(t, worker)}</span>
-          <span className={styles[`label_${phase}`]}>{t(`orchestration.chat.phase.${phase}`)}</span>
+          <span className={styles[`label_${phase}`]}>
+            {job && failureReason(job) === 'limit'
+              ? t('orchestration.history.reason.limit')
+              : t(`orchestration.chat.phase.${phase}`)}
+          </span>
           {job?.seconds ? <span>{Math.round(job.seconds)}s</span> : null}
           <ChevronRight size={12} className={expanded ? styles.chevOpen : styles.chev} />
         </span>
