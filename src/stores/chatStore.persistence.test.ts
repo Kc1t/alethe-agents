@@ -61,6 +61,27 @@ describe('chat store with messages read on demand', () => {
     if (result) conversations = result.conversations
   }
 
+  it('keeps queued messages across a restart, dropping ones of deleted chats', async () => {
+    const queued = { a: [{ id: 'q1', text: 'next', attachments: [] }], gone: [] }
+    await store.saveConversations(
+      () => conversations,
+      () => queued,
+    )
+    const raw = vi.mocked(chatStoreSave).mock.calls.at(-1)?.[0] ?? '{}'
+    expect(JSON.parse(raw).queued).toEqual({ a: queued.a })
+
+    vi.resetModules()
+    const reopened: Persistence = await import('./chatStore.persistence')
+    vi.mocked(chatStoreLoad).mockResolvedValue(
+      JSON.stringify({
+        ...JSON.parse(raw),
+        queued: { ...JSON.parse(raw).queued, missing: queued.a },
+      }),
+    )
+    const loaded = await reopened.loadChatStore()
+    expect(loaded.queued).toEqual({ a: queued.a })
+  })
+
   it('lists conversations without reading their messages', () => {
     expect(conversations.map((conv) => conv.messages)).toEqual([[], []])
     expect(conversations.map(store.hasMessages)).toEqual([true, false])

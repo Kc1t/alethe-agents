@@ -1,6 +1,6 @@
 import { closeOpenTurns } from '../lib/chat/chatStream'
 import { chatMessagesLoad, chatMessagesSave, chatStoreLoad, chatStoreSave } from '../lib/tauri'
-import type { ChatConversation, ChatMessage } from '../lib/types'
+import type { ChatAttachment, ChatConversation, ChatMessage } from '../lib/types'
 
 /**
  * The chat store on disk: a list of conversations, and each conversation's messages in a file of
@@ -11,6 +11,11 @@ const STORE_VERSION = 2
 
 /** Only these ids can name a messages file; any other conversation keeps its messages in the list. */
 const FILE_SAFE_ID = /^[\w-]+$/
+
+export type StoredQueue = Record<
+  string,
+  { id: string; text: string; attachments: ChatAttachment[] }[]
+>
 
 type StoredConversation = Omit<ChatConversation, 'messages'> & {
   messages?: ChatMessage[]
@@ -42,15 +47,42 @@ export function hasMessages(conv: ChatConversation): boolean {
   return conv.messages.length > 0 || onDisk.has(conv.id)
 }
 
-export async function loadConversations(): Promise<ChatConversation[]> {
+function readQueue(value: unknown, ids: ReadonlySet<string>): StoredQueue {
+  if (!value || typeof value !== 'object') return {}
+  const queue: StoredQueue = {}
+  for (const [id, items] of Object.entries(value)) {
+    if (!ids.has(id) || !Array.isArray(items)) continue
+    const kept = items.filter(
+      (item): item is StoredQueue[string][number] =>
+        typeof item?.id === 'string' &&
+        typeof item.text === 'string' &&
+        Array.isArray(item.attachments),
+    )
+    if (kept.length > 0) queue[id] = kept
+  }
+  return queue
+}
+
+export async function loadChatStore(): Promise<{
+  conversations: ChatConversation[]
+  queued: StoredQueue
+}> {
   const raw = await chatStoreLoad()
-  const parsed = raw ? (JSON.parse(raw) as { conversations?: StoredConversation[] }) : null
-  if (!Array.isArray(parsed?.conversations)) return []
-  return parsed.conversations.map(({ messages, messageCount, ...conv }) => {
+  const parsed = raw
+    ? (JSON.parse(raw) as { conversations?: StoredConversation[]; queued?: unknown })
+    : null
+  if (!Array.isArray(parsed?.conversations)) return { conversations: [], queued: {} }
+  const conversations = parsed.conversations.map(({ messages, messageCount, ...conv }) => {
     if (messages) return closeOpenTurns({ ...conv, messages })
     if (messageCount) onDisk.set(conv.id, messageCount)
     return { ...conv, messages: [] }
   })
+  const queued = readQueue(parsed.queued, new Set(conversations.map((conv) => conv.id)))
+  return { conversations, queued }
+}
+
+export async function loadConversations(): Promise<ChatConversation[]> {
+  return (await loadChatStore()).conversations
 }
 
 /** Reads a conversation's messages, once however often it is asked; null when there is nothing. */
@@ -150,7 +182,7 @@ function listEntry(conv: ChatConversation): StoredConversation {
  * first await, while the list and what is on disk still agree: a conversation read from disk in the
  * meantime must not be written over with the empty stub it had before.
  */
-async function writeStore(conversations: ChatConversation[]): Promise<void> {
+async function writeStore(conversations: ChatConversation[], queue: StoredQueue): Promise<void> {
   const ids = new Set(conversations.map((conv) => conv.id))
   const gone = [...written.keys(), ...onDisk.keys()].filter((id) => !ids.has(id))
   const changed = conversations.filter(
@@ -160,9 +192,13 @@ async function writeStore(conversations: ChatConversation[]): Promise<void> {
       written.get(conv.id) !== conv.messages &&
       (conv.messages.length > 0 || written.has(conv.id)),
   )
+  const queued = Object.fromEntries(
+    Object.entries(queue).filter(([id, items]) => items.length > 0 && ids.has(id)),
+  )
   const list = JSON.stringify({
     version: STORE_VERSION,
     conversations: conversations.map(listEntry),
+    ...(Object.keys(queued).length > 0 ? { queued } : {}),
   })
   for (const id of gone) {
     written.delete(id)
@@ -179,9 +215,12 @@ async function writeStore(conversations: ChatConversation[]): Promise<void> {
 }
 
 /** Saves the conversations once any save still running is done; changed messages only. */
-export function saveConversations(current: () => ChatConversation[]): Promise<void> {
+export function saveConversations(
+  current: () => ChatConversation[],
+  queue: () => StoredQueue = () => ({}),
+): Promise<void> {
   saving = saving
-    .then(() => writeStore(current()))
+    .then(() => writeStore(current(), queue()))
     .catch((error: unknown) => console.warn('[chat] save failed', error))
   return saving
 }

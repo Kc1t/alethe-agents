@@ -71,6 +71,13 @@ export function paneOfConversation(
   return grid ? grid[0] : null
 }
 
+export function lastTurnStopped(conversations: ChatConversation[], id: string): boolean {
+  const last = conversations.find((item) => item.id === id)?.messages.at(-1)
+  return Boolean(
+    last?.role === 'assistant' ? last.interrupted : last?.shell?.status === 'cancelled',
+  )
+}
+
 export function newId(): string {
   return `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }

@@ -330,6 +330,9 @@ export function ChatPane({
       onUnqueue={(queuedId) => {
         if (conv) actions.unqueue(conv.id, queuedId)
       }}
+      onSendQueued={() => {
+        if (conv) actions.sendQueued(conv.id)
+      }}
       insertRequest={state.composerInsert}
       effortMenu={
         levels.length > 0

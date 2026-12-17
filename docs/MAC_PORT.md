@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(chat): keep queued messages across restarts and crashes
+  - Files: `src/stores/chatStore.persistence.ts`, `src/stores/chatStore.ts`, `src/components/ChatView/ChatQueue.tsx`
+  - Contract: the local chat store list gains an optional top-level `queued` map (conversation id → `{ id, text, attachments }[]`), written immediately whenever the queue changes; entries for unknown conversations are dropped on load. Chats are not synced.
+  - Mac port: restore the queue on launch; when the chat is idle (e.g. the last turn was interrupted) show "Send now" to deliver it; a message sent while a queue is waiting is appended and the queue flushed in order.
 - `pending` · `ui` · feat(chat): show earlier orchestration attempts and offer to re-delegate failed tasks
   - Files: `src/lib/chat/orchestrationHistory.ts`, `src/components/ChatView/ChatOrchestrationHistory.tsx`, `src/components/ChatView/OrchestrationDiagram.tsx`
   - Mac port: classify failed workers as usage limit (rejected quota or limit wording in the outcome), error or stopped; list failed workers of earlier runs (by run number, plus ones superseded in this run) with who took over (`supersededBy`, else the current run's model) in the card and in a dashed "earlier attempts" box in the diagram; when the latest run settles with failures nobody took over, offer buttons that send the planner a message to re-delegate those briefs to Claude or Codex. The diagram's result card drops its stacked back sheet.

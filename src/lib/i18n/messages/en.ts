@@ -4927,6 +4927,7 @@ export const en = {
   'chatMode.context.compact': 'click to compact the conversation',
   'chatMode.queue.add': 'Queue this message, it goes when the reply ends',
   'chatMode.queue.title': 'Queued ({count})',
+  'chatMode.queue.sendNow': 'Send now',
   'chatMode.queue.remove': 'Remove from the queue',
   'chatMode.mention.loading': 'Reading the project files…',
   'chatMode.mention.empty': 'No matching file',

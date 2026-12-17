@@ -70,6 +70,7 @@ export function useChatPaneActions() {
       loadCodexSkills: s.loadCodexSkills,
       loadFiles: s.loadFiles,
       unqueue: s.unqueue,
+      sendQueued: s.sendQueued,
       answerApproval: s.answerApproval,
       rewind: s.rewind,
       cycleMode: s.cycleMode,

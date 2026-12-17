@@ -43,6 +43,7 @@ import {
   codexApprovalPolicy,
   codexPlanner,
   codexThreadParams,
+  lastTurnStopped,
   liveOf,
   mentionedSkills,
   newCodexLink,
@@ -76,7 +77,7 @@ export type ChatEngine = {
   dropApproval: (id: string, requestId: string | number) => void
   syncCommands: (cwd: string, raw: unknown) => void
   claudeControl: (id: string, request: Record<string, unknown>) => Promise<boolean>
-  flushQueue: (id: string) => void
+  flushQueue: (id: string, resume?: boolean) => void
   failTurn: (id: string, reason: string) => void
   setPaneError: (pane: ChatPaneKey, error: string | null) => void
   openInFocused: (id: string | null) => void
@@ -244,13 +245,10 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     }
   }
 
-  const flushQueue = (id: string) => {
+  const flushQueue = (id: string, resume = false) => {
     const [first, ...rest] = get().queued[id] ?? []
     if (!first || liveOf(get(), id).busy) return
-    const last = get()
-      .conversations.find((item) => item.id === id)
-      ?.messages.at(-1)
-    if (last?.role === 'assistant' ? last.interrupted : last?.shell?.status === 'cancelled') return
+    if (!resume && lastTurnStopped(get().conversations, id)) return
     set((state) => ({ queued: { ...state.queued, [id]: rest } }))
     void deliverTurn(id, first.text, first.attachments)
   }

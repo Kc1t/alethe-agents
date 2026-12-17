@@ -9,6 +9,7 @@ import { formatBytes, useImagePreview } from './attachments'
 import styles from './ChatComposer.module.css'
 import { ChatMediaContext } from './chatLightbox'
 import { ChatImageThumb } from './ChatMedia'
+import { ChatQueue } from './ChatQueue'
 import chatViewStyles from './ChatView.module.css'
 import { bar, barClass } from './composerBar'
 import { type ComposerMenu, Menu, type MenuOption } from './ComposerMenu'
@@ -151,6 +152,7 @@ export function ChatComposer({
   files,
   queued,
   onUnqueue,
+  onSendQueued,
   context,
   onCompact,
   onNeedFiles,
@@ -183,6 +185,7 @@ export function ChatComposer({
   context: { used: number; window?: number } | null
   onCompact: (() => void) | null
   onUnqueue: (id: string) => void
+  onSendQueued: () => void
   onNeedFiles: () => void
   insertRequest: { text: string; nonce: number } | null
   permissionMode: ChatPermissionMode
@@ -488,33 +491,7 @@ export function ChatComposer({
           </button>
         </div>
       ) : null}
-      {queued.length > 0 ? (
-        <div className={styles.queue}>
-          <span className={styles.queueHead}>
-            {t('chatMode.queue.title', { count: queued.length })}
-          </span>
-          {queued.map((item) => (
-            <div key={item.id} className={styles.queueItem} title={item.text}>
-              <span className={styles.queueText}>{item.text}</span>
-              {item.attachments.length > 0 ? (
-                <span className={styles.queueMeta}>
-                  <Paperclip size={11} />
-                  {item.attachments.length}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                className={styles.dictationDismiss}
-                onClick={() => onUnqueue(item.id)}
-                title={t('chatMode.queue.remove')}
-                aria-label={t('chatMode.queue.remove')}
-              >
-                <X size={11} />
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <ChatQueue queued={queued} busy={busy} onUnqueue={onUnqueue} onSendQueued={onSendQueued} />
       {attachments.length > 0 ? (
         <div className={chatViewStyles.attachments}>
           {attachments.map((attachment) => (

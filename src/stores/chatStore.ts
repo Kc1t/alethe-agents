@@ -15,7 +15,7 @@ import { createConversationsSlice } from './chatStore.conversationsSlice'
 import { type ChatSliceCtx, createChatEngine } from './chatStore.engine'
 import { liveOf, readPreference } from './chatStore.helpers'
 import {
-  loadConversations,
+  loadChatStore,
   messagesLoader,
   messagesOnDisk,
   saveConversations,
@@ -60,6 +60,13 @@ const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 
 
 export const useChatStore = create<ChatState>((set, get, api) => {
   const diskMessages = messagesLoader<ChatState>(set)
+  const saveQueueNow = () => {
+    if (!get().loaded || saveBlocked) return
+    void saveConversations(
+      () => get().conversations,
+      () => get().queued,
+    )
+  }
   const scheduleSave = () => {
     if (!get().loaded || saveBlocked) return
     if (saveTimer) {
@@ -71,9 +78,10 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     }
     saveTimer = setTimeout(() => {
       saveTimer = null
-      void saveConversations(() => get().conversations).then(() =>
-        set((state) => withoutSavedMessages(state) ?? state),
-      )
+      void saveConversations(
+        () => get().conversations,
+        () => get().queued,
+      ).then(() => set((state) => withoutSavedMessages(state) ?? state))
     }, SAVE_DEBOUNCE_MS)
   }
   const applyChange = (id: string, change: ConversationChange<ChatConversation, ChatLive>) => {
@@ -132,7 +140,11 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       loading ??= (async () => {
         try {
           api.subscribe(diskMessages.showShown)
-          set({ conversations: await loadConversations(), loaded: true })
+          const stored = await loadChatStore()
+          set({ conversations: stored.conversations, queued: stored.queued, loaded: true })
+          api.subscribe((state, previous) => {
+            if (state.queued !== previous.queued) saveQueueNow()
+          })
         } catch (error) {
           console.warn('[chat] load failed; saving is off until the next launch', error)
           saveBlocked = true

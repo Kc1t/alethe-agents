@@ -26,6 +26,7 @@ type TurnsSlice = Pick<
   | 'send'
   | 'answerApproval'
   | 'unqueue'
+  | 'sendQueued'
   | 'compactCodex'
   | 'rewind'
   | 'interrupt'
@@ -45,6 +46,7 @@ export function createTurnsSlice({
   setPaneError,
   openInFocused,
   ensureProcess,
+  flushQueue,
 }: ChatSliceCtx): TurnsSlice {
   return {
     send: async (pane, text, attachments = []) => {
@@ -80,7 +82,8 @@ export function createTurnsSlice({
           return { conversations: [conv, ...state.conversations], panes }
         })
       }
-      if (liveOf(get(), id).busy) {
+      const waiting = (get().queued[id]?.length ?? 0) > 0
+      if (liveOf(get(), id).busy || waiting) {
         const queuedId = id
         set((state) => ({
           queued: {
@@ -91,6 +94,7 @@ export function createTurnsSlice({
             ],
           },
         }))
+        if (!liveOf(get(), id).busy) flushQueue(id, true)
         return
       }
       await deliverTurn(id, prompt, attachments, pane)
@@ -164,6 +168,8 @@ export function createTurnsSlice({
         console.warn('[chat] approval answer failed', error)
       }
     },
+
+    sendQueued: (conversationId) => flushQueue(conversationId, true),
 
     unqueue: (conversationId, queuedId) =>
       set((state) => ({

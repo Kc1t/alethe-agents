@@ -4987,6 +4987,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.context.compact': 'clique para compactar a conversa',
   'chatMode.queue.add': 'Enfileirar, vai quando a resposta terminar',
   'chatMode.queue.title': 'Na fila ({count})',
+  'chatMode.queue.sendNow': 'Enviar agora',
   'chatMode.queue.remove': 'Tirar da fila',
   'chatMode.mention.loading': 'Lendo os arquivos do projeto…',
   'chatMode.mention.empty': 'Nenhum arquivo encontrado',

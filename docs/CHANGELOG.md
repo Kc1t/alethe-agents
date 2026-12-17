@@ -69,6 +69,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Queued chat messages survive a restart.** Messages waiting in a chat's queue are saved right
+  away and come back after Alethe closes or crashes. A queue left from an interrupted turn shows a
+  **Send now** button, and a new message sent while a queue waits goes after it instead of jumping
+  ahead.
 - **Effort picker in chat.** The effort picker no longer disappears from the chat composer while
   Claude's model list reloads, after it fails to load, or when the model carries a context suffix
   such as `[1m]`.
