@@ -1,13 +1,13 @@
-import { Bot } from 'lucide-react'
 import { createContext, useContext, useId } from 'react'
 
 import type { DiagramStyle } from '../../lib/chat/chatOrchestration'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation } from '../../lib/types'
-import { ChatAgentIcon } from './ChatAgentIcon'
 import { agentName } from './chatOptions'
+import { ChatWorkerIcon } from './ChatWorkerIcon'
 import styles from './OrchestrationDiagram.module.css'
+import { workerModelText } from './workerModel'
 
 export type DiagramPhase = 'queued' | 'running' | 'blocked' | 'done' | 'stopped' | 'failed'
 
@@ -15,6 +15,8 @@ export type DiagramWorker = {
   key: string
   job: OrchestratorJob | null
   agent: string
+  model: string | null
+  effort: string | null
   spec: string
   phase: DiagramPhase
 }
@@ -175,7 +177,7 @@ export function OrchestrationDiagram({
   conv: ChatConversation
   prompt: string
   settled: boolean
-  onOpen: () => void
+  onOpen: (key: string) => void
   look: DiagramStyle
 }) {
   const t = useT()
@@ -284,15 +286,11 @@ export function OrchestrationDiagram({
           const cx = WAVE.x + 20
           const tone = toneOf(worker.agent)
           const meta = [
-            worker.job?.model,
-            worker.job?.readOnly ? t('orchestration.diagram.readOnly') : null,
-            worker.job?.worktree ? t('orchestration.chat.worktree') : null,
+            workerModelText(t, worker),
             t(`orchestration.chat.phase.${worker.phase}`),
-          ]
-            .filter(Boolean)
-            .join(' · ')
+          ].join(' · ')
           return (
-            <g key={worker.key} className={styles.node} onClick={onOpen}>
+            <g key={worker.key} className={styles.node} onClick={() => onOpen(worker.key)}>
               <SketchBox
                 x={cx}
                 y={y}
@@ -312,11 +310,7 @@ export function OrchestrationDiagram({
               />
               <foreignObject x={cx + 19} y={y + 27} width={24} height={24}>
                 <div className={styles.icon}>
-                  {worker.agent === 'claude' || worker.agent === 'codex' ? (
-                    <ChatAgentIcon agent={worker.agent} size={22} />
-                  ) : (
-                    <Bot size={20} />
-                  )}
+                  <ChatWorkerIcon agent={worker.agent} size={22} />
                 </div>
               </foreignObject>
               <text x={cx + 62} y={y + 26} className={styles.title}>
@@ -325,7 +319,7 @@ export function OrchestrationDiagram({
                   : worker.agent}
               </text>
               <text x={cx + 62} y={y + 46} className={styles.label}>
-                {wrap(meta, 26, 1)[0]}
+                {wrap(meta, 30, 1)[0]}
               </text>
               <text x={cx + 62} y={y + 66} className={styles.note}>
                 {wrap(worker.spec, 28, 1)[0]}

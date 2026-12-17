@@ -35,6 +35,7 @@ import styles from './ChatPane.module.css'
 import { chatPaneCommands } from './chatPaneCommands'
 import { ChatPaneDraft } from './ChatPaneDraft'
 import { ChatPaneHeadActions } from './ChatPaneHeadActions'
+import { chatTerminalActions } from './chatTerminalActions'
 import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
 import chatViewStyles from './ChatView.module.css'
@@ -167,41 +168,13 @@ export function ChatPane({
     else actions.setDraftAgent(agent, model)
   }
 
-  const openInTerminal = async () => {
-    if (!conv?.sessionId || !conv.projectId) return
-    const projectsState = useProjectsStore.getState()
-    const created = projectsState.createTerminal(conv.projectId, {
-      name: conv.title.slice(0, 32),
-      cwd: conv.cwd,
-      firstTab: { type: conv.agent, cwd: conv.cwd },
-    })
-    projectsState.setSubTabSessionId(
-      conv.projectId,
-      created.id,
-      created.activeTabId,
-      conv.sessionId,
-    )
-    projectsState.setActiveProject(conv.projectId)
-    await actions.release(conv.id)
-    const ui = useUiStore.getState()
-    ui.setLeftSidebarTab('projects')
-    ui.setActiveView('workspace')
-  }
-
-  const signIn = () => {
-    const projectsState = useProjectsStore.getState()
-    const projectId = conv?.projectId ?? projectsState.activeProjectId
-    if (!conv || !projectId) return
-    projectsState.createTerminal(projectId, {
-      name: t('chatMode.signIn', { agent: agentName(t, conv.agent) }).slice(0, 32),
-      cwd: conv.cwd,
-      firstTab: { type: conv.agent, cwd: conv.cwd },
-    })
-    projectsState.setActiveProject(projectId)
-    const ui = useUiStore.getState()
-    ui.setLeftSidebarTab('projects')
-    ui.setActiveView('workspace')
-  }
+  const { openInTerminal, runInTerminal, signIn } = chatTerminalActions({
+    t,
+    agent,
+    conv,
+    workCwd,
+    release: actions.release,
+  })
 
   const rewindTo = async (messageId: string) => {
     if (!conv) return
@@ -301,6 +274,7 @@ export function ChatPane({
     signIn,
     openFolder,
     openInTerminal,
+    runInTerminal,
   })
   const currentEffort = conv ? (conv.effort ?? '') : state.draftEffort
 
@@ -428,7 +402,12 @@ export function ChatPane({
   )
 
   const mcpCard = mcpOpen ? (
-    <ChatMcpCard agent={agent} cwd={workCwd} onClose={() => setMcpOpen(false)} />
+    <ChatMcpCard
+      agent={agent}
+      cwd={workCwd}
+      conversationId={conv?.id ?? null}
+      onClose={() => setMcpOpen(false)}
+    />
   ) : null
 
   const errorBanner = state.error ? (

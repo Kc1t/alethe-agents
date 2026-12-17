@@ -40,6 +40,28 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
   highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
   (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
+- **Orchestration card in chat.** Every worker shows its agent's logo and model (with effort), in
+  the list and in the diagram, and the header stacks the logos of the agents taking part. Clicking a
+  worker opens a short summary right in the chat: model, time, tokens and cost, what it is doing now,
+  the files it touched and its report, with the full activity one click away. Following a run no
+  longer needs the right sidebar (a sidebar button is still in the card header).
+- **More actions in the chat header.** Chat panes now have a "⋯" menu like terminal panes: continue
+  in the other agent, open in terminal, find, export, rename, open the folder in VS Code or
+  Explorer, and, for chats in the workspace grid, move to another grid or close the pane. Actions
+  hidden from the header in narrow panes stay reachable there.
+- **MCP servers in chat.** The chat's MCP card now shows the live state of the running conversation
+  and can reconnect a server or turn it on and off, like `/mcp` in the terminal. Claude chats start
+  with Claude in Chrome enabled, so its tools are available when the extension is connected.
+- **Every Claude command in chat.** The chat's `/` menu now lists all of Claude's commands. Commands
+  that only work in a terminal (such as `/doctor`, `/hooks`, `/plugin` or `/memory`) open a Claude
+  terminal that runs them, and the ones about the conversation itself (`/status`, `/diff`, `/btw`...)
+  move the conversation to a terminal first. `/copy` copies the last reply and `/exit` stops the chat
+  session.
+- **Chat conversations in `/resume`.** Claude chats now show up in the terminal's `/resume` list.
+  Claude hides sessions it ran headless, so after each turn Alethe marks the chat's session as a
+  regular one; older chats appear after their next message.
+- **Chat loaders.** Thinking, running tools, retries and in-progress todos in the chat use the same
+  dot-matrix loader as the sidebar instead of a spinning ring.
 
 ### Fixed
 

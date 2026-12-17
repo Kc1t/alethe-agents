@@ -27,6 +27,7 @@ fn a_new_chat_streams_both_ways_without_resume() {
         .windows(2)
         .any(|w| w == ["--mcp-config", "C:/cfg/alethe.json"]));
     assert!(args.windows(2).any(|w| w == ["--model", "opus"]));
+    assert!(args.contains(&"--chrome".to_string()));
     assert!(!args.contains(&"--resume".to_string()));
 }
 

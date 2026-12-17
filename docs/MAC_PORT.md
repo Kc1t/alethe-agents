@@ -36,6 +36,13 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): richer orchestration card, header menu, live MCP controls, terminal commands and /resume listing
+  - Files: `src/components/ChatView/ChatOrchestrationWorker.tsx`, `src/components/ChatView/ChatPaneMoreMenu.tsx`, `src/lib/chat/chatMcp.ts`, `src/components/ChatView/chatTerminalActions.ts`, `src-tauri/src/chat/resume_listing.rs`
+  - Mac port: the chat's orchestration card shows each worker's logo and model (with effort); clicking a worker or diagram node opens an inline summary (model, time, tokens, cost, current step, touched files, report) with the full activity feed behind a toggle, no sidebar needed; chat loaders use the dot-matrix ring.
+  - Mac port: a "⋯" button in the chat header lists continue in the other agent, open in terminal, find, export, rename, open folder in the editor or file manager and, for grid chat panes, move to grid and close pane (with a confirm; the conversation is kept).
+  - Mac port: start Claude chats with `--chrome`; the MCP card reads `mcp_status` from the live process and sends `mcp_reconnect` / `mcp_toggle` control requests per server, falling back to the probe catalog when the chat is not running.
+  - Mac port: keep Claude's terminal-only commands in the chat menu; running one opens a Claude terminal with `/<command>` as its first input (status/diff/branch/btw/tasks/bashes resume the conversation there instead); `/copy` copies the last reply and `/exit` releases the chat process.
+  - Mac port: after each `result` line and on exit, rewrite `"entrypoint":"sdk-cli"` to `"entrypoint":"cli"` padded with four spaces in the session JSONL, in place and same length, scanning only bytes written since the last pass; Claude's /resume filters out `sdk-*` entrypoints.
 - `skip` (Linux clipboard tools; the Mac app uses NSPasteboard) · `backend` · fix(clipboard): stop a stuck clipboard tool from freezing the window on Linux
   - Files: `src-tauri/src/system/diagnostics/unix_clipboard.rs`, `src-tauri/src/system/diagnostics/mod.rs`
 - `pending` · `backend` · fix(chat): leave image data and tool output out of the resumed chat history

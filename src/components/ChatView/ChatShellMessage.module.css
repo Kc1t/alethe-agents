@@ -57,20 +57,6 @@
   color: var(--status-working);
 }
 
-.spin {
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: shellSpin 0.8s linear infinite;
-}
-
-@keyframes shellSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 .output,
 .error,

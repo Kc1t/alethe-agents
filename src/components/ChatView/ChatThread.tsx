@@ -11,6 +11,7 @@ import { AttachmentChip } from './ChatComposer'
 import { ChatVideoEmbeds, LinkedText } from './ChatMedia'
 import { agentName } from './chatOptions'
 import { ChatShellMessage } from './ChatShellMessage'
+import { ChatSpinner } from './ChatSpinner'
 import styles from './ChatThread.module.css'
 import { ChatThreadEmpty } from './ChatThreadEmpty'
 import chatViewStyles from './ChatView.module.css'
@@ -170,7 +171,7 @@ export const ChatThread = memo(function ChatThread({
           aria-label={t('chatMode.scrollToBottom')}
         >
           <ArrowDown size={14} />
-          {live.busy ? <span className={styles.spin} /> : null}
+          {live.busy ? <ChatSpinner /> : null}
         </button>
       ) : null}
     </section>

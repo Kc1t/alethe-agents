@@ -17,6 +17,7 @@ mod catalog;
 mod files;
 pub(crate) mod history;
 mod lifecycle;
+mod resume_listing;
 mod shell;
 pub mod store;
 
@@ -109,6 +110,7 @@ pub fn claude_chat_args(
         "--include-partial-messages",
         "--permission-prompt-tool",
         "stdio",
+        "--chrome",
         "--permission-mode",
     ]
     .iter()
@@ -269,12 +271,17 @@ pub fn chat_start(
     let reader_child = Arc::clone(&child);
     let exit_event = exit_event_name(&id);
     let reader_id = id.clone();
+    let listing_cwd = (agent == "claude").then(|| cwd.clone());
     thread::spawn(move || {
+        let mut listing = resume_listing::ResumeListing::default();
         for line in BufReader::new(stdout).lines() {
             match line {
                 Ok(line) if !line.trim().is_empty() => {
                     let payload = serde_json::from_str::<Value>(&line)
                         .unwrap_or_else(|_| json!({ "type": "raw", "data": line }));
+                    if let Some(cwd) = listing_cwd.as_deref() {
+                        listing.observe(cwd, &payload);
+                    }
                     let _ = reader_app.emit(&event, payload);
                 }
                 Ok(_) => {}
@@ -286,6 +293,9 @@ pub fn chat_start(
             .ok()
             .and_then(|mut child| child.wait().ok())
             .and_then(|status| status.code());
+        if let Some(cwd) = listing_cwd.as_deref() {
+            listing.flush(cwd);
+        }
         if let Some(state) = reader_app.try_state::<ChatState>() {
             forget_exited(&state, &reader_id, &reader_child);
         }
