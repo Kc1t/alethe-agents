@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(chat): keep the effort picker while the model list reloads or does not match
+  - Files: `src/components/ChatView/chatOptions.ts`, `src/stores/chatStore.ts`
+  - Mac port: keep the last model catalog while a forced reload runs or fails; match the chat model against the catalog ignoring a `[1m]`-style suffix; when the catalog is missing or has no match, offer the default effort levels instead of hiding the picker.
 - `pending` · `ui` · feat(chat): richer orchestration card, header menu, live MCP controls, terminal commands and /resume listing
   - Files: `src/components/ChatView/ChatOrchestrationWorker.tsx`, `src/components/ChatView/ChatPaneMoreMenu.tsx`, `src/lib/chat/chatMcp.ts`, `src/components/ChatView/chatTerminalActions.ts`, `src-tauri/src/chat/resume_listing.rs`
   - Mac port: the chat's orchestration card shows each worker's logo and model (with effort); clicking a worker or diagram node opens an inline summary (model, time, tokens, cost, current step, touched files, report) with the full activity feed behind a toggle, no sidebar needed; chat loaders use the dot-matrix ring.

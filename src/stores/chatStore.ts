@@ -47,6 +47,7 @@ const SAVE_DEBOUNCE_MS = 500
 const SAVE_MAX_WAIT_MS = 5000
 
 const filesLoading = new Set<string>()
+const catalogsLoading = new Set<string>()
 const FILE_INDEX_TTL_MS = 30_000
 let saveBlocked = false
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -190,14 +191,18 @@ export const useChatStore = create<ChatState>((set, get, api) => {
 
     loadCatalog: async (cwd, force = false) => {
       const current = get().catalogs[cwd]
-      if (current === 'loading' || (current && current !== 'failed' && !force)) return
-      set((state) => ({ catalogs: { ...state.catalogs, [cwd]: 'loading' } }))
+      if (catalogsLoading.has(cwd) || (current && current !== 'failed' && !force)) return
+      const previous = current && typeof current === 'object' ? current : null
+      catalogsLoading.add(cwd)
+      if (!previous) set((state) => ({ catalogs: { ...state.catalogs, [cwd]: 'loading' } }))
       try {
         const catalog = await chatClaudeCatalog(cwd)
         set((state) => ({ catalogs: { ...state.catalogs, [cwd]: catalog } }))
       } catch (error) {
         console.warn('[chat] claude catalog unavailable', error)
-        set((state) => ({ catalogs: { ...state.catalogs, [cwd]: 'failed' } }))
+        set((state) => ({ catalogs: { ...state.catalogs, [cwd]: previous ?? 'failed' } }))
+      } finally {
+        catalogsLoading.delete(cwd)
       }
     },
 

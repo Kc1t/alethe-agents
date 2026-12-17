@@ -65,6 +65,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Effort picker in chat.** The effort picker no longer disappears from the chat composer while
+  Claude's model list reloads, after it fails to load, or when the model carries a context suffix
+  such as `[1m]`.
 - Copying a terminal selection on Linux (right-click or Ctrl+C) no longer freezes the window when
   the clipboard tool (`wl-copy`, `xclip`) hangs. Copying runs in the background and every clipboard
   tool gives up after 3 seconds, falling back to the web view's clipboard.
