@@ -56,6 +56,7 @@ type ModalKind =
   | 'handoff'
   | 'mcpManager'
   | 'mcpIntro'
+  | 'crashResume'
   /** Open on purpose: plugins contribute their own modals at runtime. */
   | (string & {})
   | null

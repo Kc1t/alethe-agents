@@ -1,19 +1,15 @@
 import { useEffect, useRef } from 'react'
 
-import { intlLocale, translate } from '../lib/i18n'
+import { useCrashRecovery } from '../hooks/useCrashRecovery'
 import { checkForUpdate } from '../lib/platform/updater'
-import {
-  getLastCrashReport,
-  orchestratorDefaultRuleSets,
-  orchestratorSetRuleSets,
-} from '../lib/tauri'
+import { orchestratorDefaultRuleSets, orchestratorSetRuleSets } from '../lib/tauri'
 import { startActivityTracker } from '../lib/usage/activityTracker'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 
 /** One-off work that starts once the projects store has hydrated: first-launch bookkeeping, the
  *  activity tracker, the background update check, publishing the worker rule sets to the core and
- *  the unclean-shutdown toast. */
+ *  the unclean-shutdown toast with its offer to resume interrupted agents. */
 export function useAppStartupTasks(hydrated: boolean): void {
   useEffect(() => {
     if (!hydrated) return
@@ -68,25 +64,5 @@ export function useAppStartupTasks(hydrated: boolean): void {
     )
   }, [hydrated, storedRuleSets])
 
-  useEffect(() => {
-    if (!hydrated) return
-    void getLastCrashReport()
-      .then((report) => {
-        if (!report) return
-        const { session, orphans_reaped: orphansReaped } = report
-        const lang = useProjectsStore.getState().preferences.language
-        const when = new Date(session.last_heartbeat_ms || session.started_at_ms)
-        const bodyKey = orphansReaped > 0 ? 'crash.uncleanBodyWithOrphans' : 'crash.uncleanBody'
-        useUiStore.getState().pushToast({
-          title: translate(lang, 'crash.uncleanTitle'),
-          body: translate(lang, bodyKey, {
-            total: Math.round(session.total_mb),
-            procs: session.process_count,
-            time: when.toLocaleTimeString(intlLocale(lang)),
-            orphans: orphansReaped,
-          }),
-        })
-      })
-      .catch(() => {})
-  }, [hydrated])
+  useCrashRecovery(hydrated)
 }
