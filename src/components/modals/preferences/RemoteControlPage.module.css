@@ -1,12 +1,10 @@
 .statusCard,
-.device,
-.setting,
-.securityNote {
+.device {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -20,7 +18,7 @@
   flex: 0 0 30px;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   color: var(--accent);
   background: var(--accent-faint);
 }
@@ -40,30 +38,10 @@
   font-size: 11px;
   line-height: 1.4;
 }
-.settingsGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.setting {
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-}
-.setting > span {
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-.securityNote {
-  margin-top: 10px;
-  color: var(--fg-muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
 .deviceList {
   display: grid;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 .deviceCopy {
   min-width: 0;
@@ -83,10 +61,11 @@
   color: var(--fg-muted);
   font-size: 11px;
   line-height: 1.45;
+  margin-top: 0;
 }
 .pairingCredentials {
-  max-width: 280px;
-  margin-top: 10px;
+  max-width: 100%;
+  margin-top: 0;
 }
 .tutorialList {
   margin: 0;
@@ -105,9 +84,6 @@
   font-size: 11px;
 }
 @media (max-width: 640px) {
-  .settingsGrid {
-    grid-template-columns: 1fr;
-  }
   .device {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -115,4 +91,16 @@
   .device button {
     margin-left: 40px;
   }
+}
+
+.statusCard,
+.device {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.statusCard > button,
+.device > button {
+  margin-inline-start: auto;
+  max-width: 100%;
 }

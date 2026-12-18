@@ -37,7 +37,7 @@ Roughly ordered from "you can do this today" to "talk to us first":
    don't need to understand the whole app to finish one.
 2. **Report a bug** with steps to reproduce, your OS, and the app version. A good bug report is
    a real contribution — several fixes here started as one.
-3. **Validate a platform.** Alethe is Windows-first and still under-tested on Linux and macOS.
+3. **Validate a platform.** Alethe is Windows-first and still under-tested on Linux.
    Running it on your machine and reporting exactly what broke is genuinely useful.
 4. **Improve docs, screenshots, or setup notes.** If something confused you during setup, you're
    the best-positioned person in the world to fix it. See the [theme guide](docs/THEMES.md) for adding or documenting themes.
@@ -81,7 +81,8 @@ sudo apt update
 sudo apt install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 ```
 
-**macOS** — install Xcode Command Line Tools: `xcode-select --install`.
+**macOS** is not built from this repository; the Mac app is the native SwiftUI
+[`Kc1t/alethe-agents-mac`](https://github.com/Kc1t/alethe-agents-mac).
 
 ### Clone and run
 
@@ -125,8 +126,8 @@ Rust side:
 npm run test:rust  # cargo test --lib
 ```
 
-CI runs the frontend tests, the typecheck/build, and `cargo check` + `cargo test` on Windows,
-Linux, and macOS. If those four commands pass locally, CI will almost certainly be green.
+CI runs the frontend tests, the typecheck/build, and `cargo check` + `cargo test` on Windows
+and Linux. If those four commands pass locally, CI will almost certainly be green.
 
 > `npm run build` also **validates translations** — see [House rules](#house-rules). A missing
 > `pt-BR` or `zh-CN` key is a type error, not a runtime surprise.
@@ -156,7 +157,7 @@ src/                  React 18 + TypeScript frontend
   stores/             Zustand — projectsStore (persisted), uiStore (ephemeral)
   hooks/              Shared React hooks
   lib/                Pure logic, no React. Best place to start reading.
-    tauri.ts          Every backend `invoke` call goes through here
+    tauri/            Every backend `invoke` call goes through here, one typed module per area
     types.ts          Domain types (Project, Group, Terminal, GridLayout…)
     i18n/             messages/en.ts (source of truth) + pt-BR.ts, zh-CN.ts
   styles/theme.css    Design tokens for all 12 themes
@@ -179,12 +180,12 @@ docs/                 Feature docs, changelog, brand
 - **Sub-tab** — a separate shell or agent session inside the same pane.
 - **PTY** — the real backend process, which keeps running even when the UI changes.
 
-The frontend talks to the backend through `invoke(...)` in `lib/tauri.ts`. Terminal output
+The frontend talks to the backend through `invoke(...)` in `lib/tauri/`. Terminal output
 streams back as Tauri events: `pty://data/{id}` and `pty://exit/{id}`.
 
 ## House rules
 
-These five come up in review more than anything else. Following them makes your PR boring to
+These six come up in review more than anything else. Following them makes your PR boring to
 merge, which is exactly what you want.
 
 **1. Every visible string goes through `t()`.**
@@ -207,16 +208,25 @@ becomes the dated version at release time, and the release notes are written fro
 [`docs/RELEASING.md`](docs/RELEASING.md). Pure bug fixes and refactors don't need an entry.
 
 **5. Reuse the domain types.**
-New domain types go in `src/lib/types.ts`. Check what's there before defining a near-duplicate.
+Shared domain types live in `src/lib/types.ts`. Check what's there before defining a
+near-duplicate. That file is already large, so a new group of shared types goes in a sibling
+`src/lib/<domain>.types.ts` and is re-exported from `types.ts`.
+
+**6. Follow the code standards.**
+For new and changed code: files stay at or under 600 lines (a file already over that must not
+grow), types are explicit (no `any`), code lives in feature subfolders with consistent naming,
+values are named constants instead of loose literals, `useEffect` is a last resort wrapped in a
+named hook, and shared state goes in a Zustand store with narrow selectors. The full rules, with
+patterns and exceptions, are in [`docs/rules/code-standards.md`](docs/rules/code-standards.md).
 
 A few more, less often hit:
 
-- Zustand selectors should be narrow — broad selectors cause rerender loops.
 - `projects.json` is written debounced and atomically (tmp → rename). Preserve that.
 - The `projects.json` schema is versioned with migrations. If you change its shape, add the
   migration in `src/stores/projectsStore.migrations.ts`.
 - `spawn_pty` runs a shell with a command and args coming from the frontend. Validate input on
   the frontend before spawning; treat anything rendered from disk or the network as untrusted.
+  More in [`docs/rules/security.md`](docs/rules/security.md).
 
 ## Commits and pull requests
 
@@ -240,14 +250,14 @@ resource in this project.
 - `Closes #123` if it resolves an issue.
 - **Before/after screenshots or a GIF for any UI change.** Not optional — Alethe is a visual app
   and this is often the fastest way to get a yes.
-- Which OS you tested on. "Windows only, untested on macOS" is a perfectly good thing to write,
+- Which OS you tested on. "Windows only, untested on Linux" is a perfectly good thing to write,
   and far better than silence.
 
 Run `npm run format` before pushing.
 
 ## What happens after you open a PR
 
-CI runs the frontend build and tests plus `cargo check`/`cargo test` on all three platforms. Get
+CI runs the frontend build and tests plus `cargo check`/`cargo test` on Windows and Linux. Get
 it green — a red PR usually just waits.
 
 Review is done by the maintainer ([@Kc1t](https://github.com/Kc1t)), who works on this alongside a

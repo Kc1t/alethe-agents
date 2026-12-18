@@ -214,7 +214,7 @@ específico — candidato claro a struct base + extensão por provider.
 
 **Volume estimado: ~150-200 linhas.**
 
-**Recomendação:** criar `src-tauri/src/provider_common.rs` com `provider_home_dir(provider)`,
+**Recomendação:** criar `src-tauri/src/agents/provider_common.rs` com `provider_home_dir(provider)`,
 `file_modified_ms(&Metadata)`, `now_ms()`, um helper de iteração JSONL
 (`for_each_jsonl_value(reader, |v| {...})`), e um `SessionSnapshotBase` compartilhado (via
 `#[serde(flatten)]` ou composição). Trocar as 2 reimplementações de `CREATE_NO_WINDOW` por chamadas
@@ -226,8 +226,8 @@ além do scaffolding básico — a duplicação real ali é ~15-20%, não vale a
 ### 3.2 Frontend
 
 **Os 4 arquivos de cache — praticamente idênticos byte a byte.**
-`src/lib/claudeUsageCache.ts`, `codexUsageCache.ts`, `antigravityUsageCache.ts` (25-26 linhas cada)
-e `src/lib/activityCache.ts` (variante com `days` na chave) implementam o mesmo padrão
+`src/lib/usage/claudeUsageCache.ts`, `codexUsageCache.ts`, `antigravityUsageCache.ts` (25-26 linhas cada)
+e `src/lib/usage/activityCache.ts` (variante com `days` na chave) implementam o mesmo padrão
 cached-value + TTL + dedupe de in-flight promise, só trocando o fetcher/tipo/TTL:
 ```ts
 let cached: { value: ClaudeUsage; at: number } | null = null
@@ -265,7 +265,7 @@ repete.) **Recomendação:** hooks `useColorSwatchPicker(colors, initial)` e
 
 **15 loops `setInterval` independentes**, cada um reimplementando cancelamento/cleanup na mão —
 `hooks/useResourceSupervisor.ts`, `useNowPlaying.ts`, `useGsdSyncSessions.ts`,
-`useDiscordPresence.ts`, `lib/activityTracker.ts` (2 no mesmo arquivo), `lib/limitResetWatch.ts`,
+`useDiscordPresence.ts`, `lib/usage/activityTracker.ts` (2 no mesmo arquivo), `lib/usage/limitResetWatch.ts`,
 `stores/mergeStore.ts`, `AgentCanvasPOC` (2 no mesmo arquivo), `TokenHud`, os 3 já citados de
 `TitleBar`, `SidebarMergePanel`, `HomeView/TimeAnalytics`, `HomeView/index.tsx`, `GitControl.tsx`,
 `GhosttySurface`. **Recomendação:** hook `usePolling(fn, intervalMs, { enabled, startDelayMs })`
@@ -375,7 +375,7 @@ Locks em `pty.rs` (ex. `write_pty`) são cuidadosamente escopados dentro de `spa
 comentário explicando por que (para não travar attach/resize/kill de outros PTYs). Isso é o padrão
 correto e não precisa de mudança.
 
-**Único achado real:** `src-tauri/src/projects.rs::save_projects` (linhas 59-89) segura
+**Único achado real:** `src-tauri/src/projects/mod.rs::save_projects` (linhas 59-89) segura
 `SAVE_MUTEX` (`tokio::sync::Mutex`) e, **ainda com o guard ativo**, roda `fs::create_dir_all`,
 `fs::write`, `fs::rename` síncronos diretamente na task async, sem `spawn_blocking` — inconsistente
 com o padrão que o próprio arquivo usa em `clone_github_repo` (que sim usa `spawn_blocking`).

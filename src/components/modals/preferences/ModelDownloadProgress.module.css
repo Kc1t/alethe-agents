@@ -1,7 +1,5 @@
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  composes: copy from './settingsLayout.module.css';
 }
 
 .track {

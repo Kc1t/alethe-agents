@@ -5,7 +5,7 @@ import {
   projectPath,
   type SyncedProject,
   toPathHint,
-} from '../projectSync'
+} from '../projects/projectSync'
 import type { Project, ProjectOverrideGroup } from '../types'
 
 export type ProjectMachine = {

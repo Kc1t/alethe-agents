@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import type { InstallToolchain } from '../lib/agentInstall'
+import type { InstallToolchain } from '../lib/agents/agentInstall'
 import { router9HasInstall, router9ResolveSource } from '../lib/router9'
 import {
   probeInstallToolchain,

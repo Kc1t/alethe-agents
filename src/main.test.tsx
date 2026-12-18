@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   render: vi.fn(),
   initPluginHost: vi.fn(async () => undefined),
   setProjectsReadOnly: vi.fn(),
+  loadTerminalFonts: vi.fn(async () => undefined),
+  chooseStartViewOnHydration: vi.fn(),
 }))
 
 vi.mock('./bootstrap', () => ({}))
@@ -20,10 +22,17 @@ vi.mock('./components/VoiceHud', () => ({ VoiceHud: function VoiceHud() {} }))
 vi.mock('./OrchestrationWindow', () => ({
   OrchestrationWindow: function OrchestrationWindow() {},
 }))
+vi.mock('./lib/i18n', () => ({ watchActiveLocale: vi.fn() }))
 vi.mock('./lib/plugins', () => ({ initPluginHost: mocks.initPluginHost }))
 vi.mock('./lib/tauri', () => ({ recordFrontendError: vi.fn() }))
 vi.mock('./lib/themeTokens', () => ({ watchPluginThemeStyles: vi.fn() }))
 vi.mock('./stores/projectsStore', () => ({ setProjectsReadOnly: mocks.setProjectsReadOnly }))
+vi.mock('./components/XTermView/terminalFont', () => ({
+  loadTerminalFonts: mocks.loadTerminalFonts,
+}))
+vi.mock('./lib/startup/startView', () => ({
+  chooseStartViewOnHydration: mocks.chooseStartViewOnHydration,
+}))
 
 async function boot(label: string): Promise<string> {
   mocks.label = label
@@ -43,11 +52,14 @@ describe('window entry', () => {
     expect(await boot('voice-hud')).toBe('VoiceHud')
     expect(mocks.setProjectsReadOnly).toHaveBeenCalledWith(true)
     expect(mocks.initPluginHost).not.toHaveBeenCalled()
+    expect(mocks.loadTerminalFonts).not.toHaveBeenCalled()
   })
 
   it('runs the app shell and hosts plugins in the main window', async () => {
     expect(await boot('main')).toBe('App')
     expect(mocks.setProjectsReadOnly).not.toHaveBeenCalled()
     expect(mocks.initPluginHost).toHaveBeenCalledTimes(1)
+    expect(mocks.loadTerminalFonts).toHaveBeenCalledTimes(1)
+    expect(mocks.chooseStartViewOnHydration).toHaveBeenCalledTimes(1)
   })
 })

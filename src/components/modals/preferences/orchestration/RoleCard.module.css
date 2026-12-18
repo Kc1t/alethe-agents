@@ -1,0 +1,124 @@
+.card {
+  min-width: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  transition: border-color 100ms;
+}
+
+.card:hover,
+.cardOpen {
+  border-color: var(--border-strong);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 6px 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle svg {
+  flex: none;
+}
+
+.name {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.meta > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}
+
+.meta > span + span::before {
+  content: '·';
+  margin-right: 3px;
+  color: var(--fg-faint);
+}
+
+.chevron {
+  color: var(--fg-muted);
+  transition: transform 120ms ease;
+}
+
+.cardOpen .chevron {
+  transform: rotate(180deg);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px 14px;
+  padding: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.fieldHint {
+  color: var(--fg-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.switchField {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--status-offline);
+  font-size: 11px;
+}

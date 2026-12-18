@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { usePolling } from './usePolling'
+import { startVisibleInterval, usePolling } from './usePolling'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -69,5 +69,39 @@ describe('usePolling', () => {
     vi.advanceTimersByTime(1000)
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('startVisibleInterval', () => {
+  const setVisibility = (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  afterEach(() => setVisibility('visible'))
+
+  it('pauses while the document is hidden and ticks once on return', () => {
+    const tick = vi.fn()
+    const stop = startVisibleInterval(tick, 1000)
+    vi.advanceTimersByTime(2000)
+    expect(tick).toHaveBeenCalledTimes(2)
+    setVisibility('hidden')
+    vi.advanceTimersByTime(5000)
+    expect(tick).toHaveBeenCalledTimes(2)
+    setVisibility('visible')
+    expect(tick).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(1000)
+    expect(tick).toHaveBeenCalledTimes(4)
+    stop()
+  })
+
+  it('stops ticking and listening once stopped', () => {
+    const tick = vi.fn()
+    const stop = startVisibleInterval(tick, 1000)
+    stop()
+    setVisibility('hidden')
+    setVisibility('visible')
+    vi.advanceTimersByTime(5000)
+    expect(tick).not.toHaveBeenCalled()
   })
 })

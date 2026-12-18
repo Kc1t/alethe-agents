@@ -9,6 +9,7 @@ vi.mock('../lib/tauri', () => ({
   codexAppServerStart: vi.fn(async () => ({})),
   codexAppServerStop: vi.fn(async () => {}),
   killPty: vi.fn(async () => {}),
+  killPtys: vi.fn(async () => {}),
   listenCodexAppServer: vi.fn(async () => () => {}),
   listenPtyData: vi.fn(async () => () => {}),
   listenPtyExit: vi.fn(async () => () => {}),

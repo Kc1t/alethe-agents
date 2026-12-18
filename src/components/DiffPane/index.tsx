@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
+
 import { useT } from '../../lib/i18n'
 import { gitDiff } from '../../lib/tauri'
 import { type Terminal } from '../../lib/types'
@@ -58,7 +59,7 @@ export const DiffPane = memo(function DiffPane({ projectId, terminal }: DiffPane
     return () => {
       cancelled = true
     }
-  }, [terminal.filePath, terminal.cwd, terminal.staged, pushToast])
+  }, [terminal.filePath, terminal.cwd, terminal.staged, pushToast, t])
 
   const renderDiffLine = (line: string, index: number) => {
     let className = ''

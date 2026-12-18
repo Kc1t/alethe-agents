@@ -1,0 +1,213 @@
+.historyControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.historyBtn {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.historyBtn:hover:not(:disabled) {
+  color: var(--fg);
+  background: var(--panel-hover);
+  transform: scale(1.08);
+}
+.historyBtn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.groupTab {
+  height: 26px;
+  min-width: 96px;
+  max-width: 190px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  background: transparent;
+  flex: 0 0 auto;
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+.groupTab:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+.groupTabActive {
+  background: var(--bg-elevated);
+  color: var(--fg);
+}
+
+.groupTabMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  cursor: pointer;
+}
+
+.groupTabClose {
+  display: grid;
+  place-items: center;
+
+  width: 0;
+  height: 18px;
+  margin-left: 0;
+  border-radius: 999px;
+  color: var(--fg-faint);
+  opacity: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    width 0.12s ease,
+    margin-left 0.12s ease,
+    opacity 0.12s ease;
+}
+.groupTab:hover .groupTabClose,
+.groupTab:focus-within .groupTabClose,
+.groupTabActive .groupTabClose {
+  width: 18px;
+  margin-left: 2px;
+  opacity: 1;
+}
+.groupTabGrid {
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 16px;
+  margin-left: 0;
+  border-radius: var(--radius-sm);
+  color: var(--fg-faint);
+  opacity: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    width 0.12s ease,
+    margin-left 0.12s ease,
+    opacity 0.12s ease;
+}
+.groupTab:hover .groupTabGrid,
+.groupTabGrid:focus-visible {
+  width: 16px;
+  margin-left: 6px;
+  opacity: 1;
+}
+.groupTabGridOn {
+  color: var(--fg);
+}
+.groupTabGrid:hover {
+  background: var(--bg-sunken);
+  color: var(--fg);
+}
+
+.groupTabClose:hover {
+  background: var(--bg-sunken);
+  color: var(--fg);
+}
+
+.groupTabDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.groupTabIcon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.groupTabIconSvg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.groupTabPinned {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.groupTabPinIcon {
+  flex-shrink: 0;
+  color: var(--accent);
+  transform: rotate(45deg);
+}
+
+.groupTabName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Clean tabs share the sidebar's flat, single-focus selection language. */
+:global([data-visual-style='clean']) .groupTab {
+  border-radius: 4px;
+  color: var(--fg-muted);
+  box-shadow: none;
+  transform: none;
+}
+
+:global([data-visual-style='clean']) .groupTab:hover,
+:global([data-visual-style='clean']) .groupTabActive {
+  color: var(--fg);
+  background: var(--panel-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+:global([data-visual-style='clean']) .groupTabIcon,
+:global([data-visual-style='clean']) .groupTabIconSvg,
+:global([data-visual-style='clean']) .groupTabDot {
+  opacity: 0.72;
+  filter: saturate(0.82);
+}
+
+:global([data-visual-style='clean']) .groupTabActive .groupTabIcon,
+:global([data-visual-style='clean']) .groupTabActive .groupTabIconSvg,
+:global([data-visual-style='clean']) .groupTabActive .groupTabDot {
+  opacity: 1;
+  filter: none;
+}
+
+:global([data-visual-style='clean']) .groupTabPinned {
+  box-shadow: none;
+}
+
+:global([data-visual-style='clean']) .historyBtn {
+  border-radius: 4px;
+  color: var(--fg-faint);
+}
+
+:global([data-visual-style='clean']) .historyBtn:hover:not(:disabled) {
+  color: var(--fg);
+  background: var(--panel-hover);
+  transform: none;
+}

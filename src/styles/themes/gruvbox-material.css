@@ -1,0 +1,55 @@
+/* Gruvbox Material (sainnhe), hard dark background. Uses the `hard` variant
+   (#1d2021) rather than `medium` (#282828) because medium is the exact
+   background of the existing `gruvbox` theme — the two would be hard to tell
+   apart in the picker. The palette is also markedly less saturated than
+   classic Gruvbox, which is what distinguishes it. */
+[data-theme='gruvbox-material'] {
+  --bg: #1d2021;
+  --bg-elevated: #282828;
+  --bg-sunken: #141617;
+  --panel: #32302f;
+  --panel-hover: #3c3836;
+  --border: #3c3836;
+  --border-strong: rgba(212, 190, 152, 0.24);
+  --fg: #d4be98;
+  --fg-muted: #c2b193;
+  --fg-faint: #a89984;
+  --text-primary: #d4be98;
+  --text-secondary: #c2b193;
+  --text-tertiary: #a89984;
+  --text-quaternary: #928374;
+  --accent: #e78a4e;
+  --accent-strong: #d8a657;
+  --accent-on: #1d2021;
+  --accent-soft: rgba(231, 138, 78, 0.14);
+  --accent-faint: rgba(231, 138, 78, 0.14);
+  --accent-border: rgba(231, 138, 78, 0.42);
+  --accent-ring: rgba(231, 138, 78, 0.18);
+  --accent-bg-soft: rgba(231, 138, 78, 0.14);
+  --accent-border-soft: rgba(231, 138, 78, 0.36);
+  --surface-modal: #282828;
+  --surface-card-default: #32302f;
+  --surface-card-default-strong: #3c3836;
+  --surface-card-selected: rgba(231, 138, 78, 0.14);
+  --border-subtle: #3c3836;
+  --border-accent: rgba(231, 138, 78, 0.42);
+  --status-working: #a9b665;
+  --status-working-soft: rgba(169, 182, 101, 0.16);
+  --status-waiting: #d8a657;
+  --status-waiting-soft: rgba(216, 166, 87, 0.16);
+  --status-stopped: #a89984;
+  --status-stopped-soft: rgba(168, 153, 132, 0.14);
+  --status-disabled: #3c3836;
+  --status-offline: #ea6962;
+  --status-offline-soft: rgba(234, 105, 98, 0.16);
+  --agent-shell: #a9b665;
+  --agent-claude: #e78a4e;
+  --agent-codex: #7daea3;
+  --agent-opencode: #d3869b;
+  --focus-ring: #e78a4e;
+  --shape-tabs-lane-bg: #141617;
+  --shape-tabs-lane-border: rgba(212, 190, 152, 0.08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+}

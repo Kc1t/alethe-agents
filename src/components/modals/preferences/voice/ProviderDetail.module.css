@@ -23,7 +23,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   color: var(--fg);
   background: var(--bg-sunken);

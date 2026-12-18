@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../../lib/i18n'
-import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestratorShortcuts'
+import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestrator/orchestratorShortcuts'
+import type { DefaultRuleSetsStatus } from '../../../lib/orchestrator/workerRules'
+import {
+  resolveRuleSets,
+  ruleSetsEditorState,
+  uniqueRuleSetName,
+} from '../../../lib/orchestrator/workerRules'
 import type { EventBusPayload, MetricData, PlanningCommit } from '../../../lib/tauri'
 import {
   getPlanningAutocommit,
@@ -12,34 +19,49 @@ import {
   setPlanningAutocommit,
 } from '../../../lib/tauri'
 import type { OrchestratorShortcut, RuleSet, ShortcutRule } from '../../../lib/types'
-import type { DefaultRuleSetsStatus } from '../../../lib/workerRules'
-import {
-  isDuplicateRuleSetName,
-  isProtectedRuleSet,
-  resolveRuleSets,
-  ruleSetsEditorState,
-  uniqueRuleSetName,
-} from '../../../lib/workerRules'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useSchedulerStore } from '../../../stores/schedulerStore'
 import { useUiStore } from '../../../stores/uiStore'
+import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
-import controls from '../controls.module.css'
-import styles from '../PreferencesModal.module.css'
+import { Input } from '../../ui/Input'
 import multiagentStyles from './MultiagentPage.module.css'
+import styles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
+import { RuleSetCard } from './RuleSetCard'
 
 export function MultiagentPage() {
   const t = useT()
   const pushToast = useUiStore((state) => state.pushToast)
-  const projects = useProjectsStore((state) => state.projects)
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id ?? '')
-  const schedulerStore = useSchedulerStore()
+  const projectIds = useProjectsStore(useShallow((state) => state.projects.map((p) => p.id)))
+  const projectNames = useProjectsStore(useShallow((state) => state.projects.map((p) => p.name)))
+  const projectCwds = useProjectsStore(
+    useShallow((state) => state.projects.map((p) => p.terminals[0]?.cwd)),
+  )
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(projectIds[0] ?? '')
+  const projectOptions = useMemo(
+    () => projectIds.map((id, index) => ({ value: id, label: projectNames[index] })),
+    [projectIds, projectNames],
+  )
+  const shortcutRuleOptions = useMemo(
+    () => [
+      { value: 'any', label: t('prefs.shortcutRuleAny') },
+      { value: 'finished', label: t('prefs.shortcutRuleFinished') },
+      { value: 'finishedIsolated', label: t('prefs.shortcutRuleIsolated') },
+    ],
+    [t],
+  )
+  const schedulerTasks = useSchedulerStore((s) => s.tasks)
+  const schedulerLoading = useSchedulerStore((s) => s.loading)
+  const initSchedulerListener = useSchedulerStore((s) => s.initListener)
+  const loadSchedulerTasks = useSchedulerStore((s) => s.loadTasks)
+  const tickScheduler = useSchedulerStore((s) => s.tick)
+  const cancelSchedulerTask = useSchedulerStore((s) => s.cancel)
 
   const storedShortcuts = useProjectsStore((state) => state.preferences.orchestratorShortcuts)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
-  const shortcuts = resolveShortcuts(storedShortcuts, t)
-  const builtins = builtinShortcuts(t)
+  const shortcuts = useMemo(() => resolveShortcuts(storedShortcuts, t), [storedShortcuts, t])
+  const builtins = useMemo(() => builtinShortcuts(t), [t])
   const saveShortcuts = (next: OrchestratorShortcut[]) =>
     setPreferences({ orchestratorShortcuts: next })
   const updateShortcut = (index: number, patch: Partial<OrchestratorShortcut>) =>
@@ -76,7 +98,10 @@ export function MultiagentPage() {
     void loadDefaultRuleSets()
   }, [loadDefaultRuleSets])
 
-  const ruleSets = resolveRuleSets(storedRuleSets, defaultRuleSets)
+  const ruleSets = useMemo(
+    () => resolveRuleSets(storedRuleSets, defaultRuleSets),
+    [storedRuleSets, defaultRuleSets],
+  )
   const ruleEditorState = ruleSetsEditorState(storedRuleSets, defaultRuleSetsStatus)
   // Without ours and without a list of the person's own, no list can be built: one that left out
   // General would silently drop it from every worker and from the lead agent's briefing.
@@ -117,8 +142,7 @@ export function MultiagentPage() {
     }
   }, [])
 
-  const selectedProject = projects.find((p) => p.id === selectedProjectId)
-  const repoPath = selectedProject?.terminals[0]?.cwd
+  const repoPath = projectCwds[projectIds.indexOf(selectedProjectId)]
 
   const loadAuditHistory = useCallback(async (path: string) => {
     setLoadingAudit(true)
@@ -144,23 +168,23 @@ export function MultiagentPage() {
   }, [loadAutocommitState])
 
   useEffect(() => {
-    return schedulerStore.initListener()
-  }, [])
+    return initSchedulerListener()
+  }, [initSchedulerListener])
 
   useEffect(() => {
     if (selectedProjectId) {
-      void schedulerStore.loadTasks(selectedProjectId)
+      void loadSchedulerTasks(selectedProjectId)
       if (repoPath) {
         void loadAuditHistory(repoPath)
       }
     } else {
       setAuditLogs([])
     }
-  }, [selectedProjectId, repoPath, loadAuditHistory])
+  }, [selectedProjectId, repoPath, loadAuditHistory, loadSchedulerTasks])
 
   const handleTick = () => {
     if (selectedProjectId && repoPath) {
-      void schedulerStore.tick(selectedProjectId, repoPath)
+      void tickScheduler(selectedProjectId, repoPath)
     }
   }
 
@@ -182,15 +206,15 @@ export function MultiagentPage() {
       >
         <div className={multiagentStyles.toolbar}>
           <Dropdown
-            rootClassName={styles.select}
+            rootClassName={multiagentStyles.select}
             value={selectedProjectId}
             onChange={setSelectedProjectId}
             ariaLabel={t('prefs.multiagentSelectProjectOption')}
             placeholder={t('prefs.multiagentSelectProjectOption')}
-            disabled={projects.length === 0}
-            searchable={projects.length > 8}
+            disabled={projectIds.length === 0}
+            searchable={projectIds.length > 8}
             searchPlaceholder={t('prefs.multiagentSelectProjectOption')}
-            options={projects.map((p) => ({ value: p.id, label: p.name }))}
+            options={projectOptions}
           />
 
           {selectedProjectId && repoPath ? (
@@ -205,13 +229,13 @@ export function MultiagentPage() {
         </div>
 
         {selectedProjectId ? (
-          schedulerStore.loading ? (
+          schedulerLoading ? (
             <div className={multiagentStyles.mutedNote}>{t('prefs.multiagentLoadingQueue')}</div>
-          ) : schedulerStore.tasks.length === 0 ? (
+          ) : schedulerTasks.length === 0 ? (
             <div className={multiagentStyles.emptyNote}>{t('prefs.multiagentNoTasks')}</div>
           ) : (
             <div className={multiagentStyles.list}>
-              {schedulerStore.tasks.map((task) => (
+              {schedulerTasks.map((task) => (
                 <div key={task.id} className={multiagentStyles.taskRow}>
                   <div className={multiagentStyles.taskBody}>
                     <div className={multiagentStyles.taskTitleRow}>
@@ -237,7 +261,7 @@ export function MultiagentPage() {
                     <button
                       type="button"
                       className={multiagentStyles.cancelButton}
-                      onClick={() => schedulerStore.cancel(task.id)}
+                      onClick={() => cancelSchedulerTask(task.id)}
                     >
                       {t('prefs.multiagentCancel')}
                     </button>
@@ -372,13 +396,9 @@ export function MultiagentPage() {
         {shortcuts.length === 0 ? (
           <div className={multiagentStyles.shortcutsEmpty}>
             <span className={multiagentStyles.emptyNote}>{t('prefs.shortcutsEmpty')}</span>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
-              onClick={restoreDefaults}
-            >
+            <Button size="sm" type="button" onClick={restoreDefaults}>
               {t('prefs.shortcutsRestoreDefaults')}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className={multiagentStyles.shortcutList}>
@@ -386,8 +406,7 @@ export function MultiagentPage() {
               const isBuiltin = builtins.some((entry) => entry.id === shortcut.id)
               return (
                 <div key={shortcut.id} className={multiagentStyles.shortcut}>
-                  <input
-                    className={controls.input}
+                  <Input
                     value={shortcut.name}
                     aria-label={t('prefs.shortcutName')}
                     onChange={(event) => updateShortcut(index, { name: event.target.value })}
@@ -397,11 +416,7 @@ export function MultiagentPage() {
                     value={shortcut.rule}
                     ariaLabel={t('prefs.shortcutRule')}
                     onChange={(value) => updateShortcut(index, { rule: value as ShortcutRule })}
-                    options={[
-                      { value: 'any', label: t('prefs.shortcutRuleAny') },
-                      { value: 'finished', label: t('prefs.shortcutRuleFinished') },
-                      { value: 'finishedIsolated', label: t('prefs.shortcutRuleIsolated') },
-                    ]}
+                    options={shortcutRuleOptions}
                   />
                   <textarea
                     className={multiagentStyles.shortcutText}
@@ -411,9 +426,9 @@ export function MultiagentPage() {
                     onChange={(event) => updateShortcut(index, { text: event.target.value })}
                   />
                   <div className={multiagentStyles.shortcutActions}>
-                    <button
+                    <Button
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm}`}
                       disabled={!isBuiltin}
                       onClick={() => {
                         const original = builtins.find((entry) => entry.id === shortcut.id)
@@ -421,14 +436,15 @@ export function MultiagentPage() {
                       }}
                     >
                       {t('prefs.shortcutRestore')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="danger-quiet"
+                      size="sm"
                       type="button"
-                      className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                       onClick={() => saveShortcuts(shortcuts.filter((_, i) => i !== index))}
                     >
                       {t('prefs.shortcutDelete')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )
@@ -436,9 +452,9 @@ export function MultiagentPage() {
           </div>
         )}
         <p className={multiagentStyles.shortcutHint}>{t('prefs.shortcutPlaceholders')}</p>
-        <button
+        <Button
+          size="sm"
           type="button"
-          className={`${controls.btn} ${controls.btnSm}`}
           onClick={() =>
             saveShortcuts([
               ...shortcuts,
@@ -452,7 +468,7 @@ export function MultiagentPage() {
           }
         >
           {t('prefs.shortcutAdd')}
-        </button>
+        </Button>
       </SettingsSection>
 
       <SettingsSection
@@ -477,21 +493,16 @@ export function MultiagentPage() {
         ) : ruleEditorState === 'unavailable' ? (
           <div className={multiagentStyles.ruleUnavailable}>
             <span className={multiagentStyles.errorNote}>{t('prefs.ruleSetsUnavailable')}</span>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
-              onClick={() => void loadDefaultRuleSets()}
-            >
+            <Button size="sm" type="button" onClick={() => void loadDefaultRuleSets()}>
               {t('prefs.ruleSetsRetry')}
-            </button>
+            </Button>
           </div>
         ) : ruleSets.length === 0 ? (
           <p className={multiagentStyles.shortcutHint}>{t('prefs.ruleSetsEmpty')}</p>
         ) : null}
         <div className={multiagentStyles.ruleActions}>
-          <button
+          <Button
             type="button"
-            className={controls.btn}
             disabled={!canEditRuleSets}
             onClick={() =>
               saveRuleSets([
@@ -507,135 +518,12 @@ export function MultiagentPage() {
             }
           >
             {t('prefs.ruleSetAdd')}
-          </button>
-          <button
-            type="button"
-            className={controls.btn}
-            onClick={() => setPreferences({ workerRuleSets: null })}
-          >
+          </Button>
+          <Button type="button" onClick={() => setPreferences({ workerRuleSets: null })}>
             {t('prefs.ruleSetsRestoreAll')}
-          </button>
+          </Button>
         </div>
       </SettingsSection>
     </>
-  )
-}
-
-/**
- * One rule set.
- *
- * The name is edited as a draft and only committed when the field is left, because a duplicate has
- * to be refused: committing per keystroke would either store an unreachable set or reject the
- * half-typed names every real rename passes through.
- */
-function RuleSetCard({
-  set,
-  allSets,
-  ours,
-  onPatch,
-  onDelete,
-}: {
-  set: RuleSet
-  allSets: readonly RuleSet[]
-  ours: RuleSet | undefined
-  onPatch: (patch: Partial<RuleSet>) => void
-  onDelete: () => void
-}) {
-  const t = useT()
-  const isGeneral = isProtectedRuleSet(set)
-  const [draftName, setDraftName] = useState(set.name)
-  const [rejectedName, setRejectedName] = useState<string | null>(null)
-
-  useEffect(() => {
-    setDraftName(set.name)
-    setRejectedName(null)
-  }, [set.name])
-
-  const duplicate = isDuplicateRuleSetName(allSets, draftName, set.id)
-
-  const commitName = () => {
-    if (draftName === set.name) return
-    if (isDuplicateRuleSetName(allSets, draftName, set.id)) {
-      // Say what happened and put the working name back, rather than dropping the edit in silence.
-      setRejectedName(draftName)
-      setDraftName(set.name)
-      return
-    }
-    setRejectedName(null)
-    onPatch({ name: draftName })
-  }
-
-  const hint = duplicate
-    ? t('prefs.ruleSetDuplicate')
-    : rejectedName
-      ? t('prefs.ruleSetDuplicateRejected', { name: rejectedName })
-      : null
-  const hintId = `worker-rule-name-${set.id}`
-
-  return (
-    <div className={multiagentStyles.ruleSet}>
-      <input
-        className={controls.input}
-        value={draftName}
-        disabled={isGeneral}
-        aria-label={t('prefs.ruleSetName')}
-        aria-invalid={duplicate || undefined}
-        aria-describedby={hint ? hintId : undefined}
-        onChange={(event) => {
-          setDraftName(event.target.value)
-          setRejectedName(null)
-        }}
-        onBlur={commitName}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return
-          event.preventDefault()
-          event.currentTarget.blur()
-        }}
-      />
-      {hint ? (
-        <span id={hintId} className={multiagentStyles.ruleWarn}>
-          {hint}
-        </span>
-      ) : null}
-      <textarea
-        className={multiagentStyles.ruleText}
-        value={set.text}
-        rows={10}
-        aria-label={t('prefs.ruleSetText')}
-        onChange={(event) => onPatch({ text: event.target.value })}
-      />
-      <div className={multiagentStyles.ruleFoot}>
-        <span className={multiagentStyles.ruleCount}>
-          {t('prefs.ruleSetSize', { count: set.text.length })}
-        </span>
-        {ours ? (
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnSm}`}
-            onClick={() => {
-              // Another set may have taken our name while this one was renamed; restoring the text
-              // is still right, restoring the name on top of it would not be.
-              if (isDuplicateRuleSetName(allSets, ours.name, set.id)) {
-                setRejectedName(ours.name)
-                onPatch({ text: ours.text })
-                return
-              }
-              onPatch({ name: ours.name, text: ours.text })
-            }}
-          >
-            {t('prefs.shortcutRestore')}
-          </button>
-        ) : null}
-        {!isGeneral ? (
-          <button
-            type="button"
-            className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
-            onClick={onDelete}
-          >
-            {t('prefs.shortcutDelete')}
-          </button>
-        ) : null}
-      </div>
-    </div>
   )
 }

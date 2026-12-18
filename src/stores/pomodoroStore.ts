@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 import { getLocale, translate } from '../lib/i18n'
-import { notifyPomodoro } from '../lib/notifications'
+import { notifyPomodoro } from '../lib/platform/notifications'
 import type { PomodoroPhase, PomodoroSessionSnapshot, PomodoroStatus } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 

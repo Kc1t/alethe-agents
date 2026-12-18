@@ -11,8 +11,9 @@ import {
 import type { VoiceServerKind } from '../../../../lib/types'
 import { serverErrorKey } from '../../../../lib/voice/serverErrors'
 import { useVoiceServersStore } from '../../../../stores/voiceServersStore'
+import { Button } from '../../../ui/Button'
 import { Dropdown } from '../../../ui/Dropdown'
-import controls from '../../controls.module.css'
+import { Input } from '../../../ui/Input'
 import styles from './ServerDetail.module.css'
 
 function isLoopbackUrl(baseUrl: string): boolean {
@@ -139,9 +140,9 @@ export function ServerDetail({
           <label className={styles.label} htmlFor={ids.name}>
             {t('prefs.voiceServerName')}
           </label>
-          <input
+          <Input
             id={ids.name}
-            className={controls.input}
+
             maxLength={64}
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -151,9 +152,9 @@ export function ServerDetail({
           <label className={styles.label} htmlFor={ids.address}>
             {t('prefs.voiceServerAddress')}
           </label>
-          <input
+          <Input
             id={ids.address}
-            className={controls.input}
+
             spellCheck={false}
             placeholder={t('prefs.voiceServerAddressPlaceholder')}
             value={baseUrl}
@@ -166,9 +167,9 @@ export function ServerDetail({
             <label className={styles.label} htmlFor={ids.model}>
               {t('prefs.voiceServerModel')}
             </label>
-            <input
+            <Input
               id={ids.model}
-              className={controls.input}
+
               spellCheck={false}
               placeholder={t('prefs.voiceServerModelPlaceholder')}
               maxLength={128}
@@ -181,9 +182,9 @@ export function ServerDetail({
           <label className={styles.label} htmlFor={ids.key}>
             {t('prefs.voiceServerKey')}
           </label>
-          <input
+          <Input
             id={ids.key}
-            className={controls.input}
+
             type="password"
             autoComplete="off"
             spellCheck={false}
@@ -196,17 +197,17 @@ export function ServerDetail({
       </div>
       {lan ? <p className={styles.notice}>{t('prefs.voiceServerLanNotice')}</p> : null}
       <div className={styles.actions}>
-        <button
+        <Button
           type="button"
-          className={`${controls.btn} ${controls.btnPrimary}`}
+          variant="primary"
           disabled={busy || !name.trim() || !baseUrl.trim()}
           onClick={() => void save(key.trim() ? key.trim() : null)}
         >
           {t('prefs.voiceServerSave')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={`${controls.btn} ${styles.iconButton}`}
+          className={styles.iconButton}
           disabled={busy || !id}
           onClick={async () => {
             if (!id) return
@@ -220,26 +221,27 @@ export function ServerDetail({
         >
           <PlugZap size={14} aria-hidden="true" />
           {t('prefs.voiceServerTest')}
-        </button>
+        </Button>
         {hasKey ? (
-          <button
+          <Button
             type="button"
-            className={controls.btn}
+
             disabled={busy}
             onClick={() => void save('')}
           >
             {t('prefs.voiceServerRemoveKey')}
-          </button>
+          </Button>
         ) : null}
-        <button
+        <Button
           type="button"
-          className={`${controls.btn} ${controls.btnSmDanger} ${styles.iconButton} ${styles.remove}`}
+          variant="danger-quiet"
+          className={`${styles.iconButton} ${styles.remove}`}
           disabled={busy || !id}
           onClick={() => void remove()}
         >
           <Trash2 size={14} aria-hidden="true" />
           {t('prefs.voiceServerRemove')}
-        </button>
+        </Button>
       </div>
       {feedback ? (
         <p role="status" className={styles.feedback} data-tone={feedback.tone}>

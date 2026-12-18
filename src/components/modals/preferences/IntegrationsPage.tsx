@@ -9,10 +9,12 @@ import {
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { Router9Settings } from '../../Router9/Router9Settings'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
+import { Input } from '../../ui/Input'
 import { UsageAccessStep } from '../onboarding/UsageAccessStep'
-import styles from '../PreferencesModal.module.css'
 import { ContributedSettings } from './ContributedSettings'
+import styles from './IntegrationsPage.module.css'
+import preferencesModalStyles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 
 function TerminalCommandSection() {
@@ -53,9 +55,9 @@ function TerminalCommandSection() {
       title={t('prefs.cliCommand')}
       description={t('prefs.cliCommandDesc')}
     >
-      <div className={styles.integrationFields}>
+      <div className={preferencesModalStyles.integrationFields}>
         <pre className={styles.cliUsage}>
-          <code>{'alethe\nalethe .\nalethe ~/meu-projeto'}</code>
+          <code>{'alethe\nalethe .\nalethe ~/my-project'}</code>
         </pre>
 
         {status?.supported === false ? (
@@ -63,37 +65,43 @@ function TerminalCommandSection() {
         ) : (
           <>
             <div className={styles.cliActions}>
-              <button
+              <Button
+                variant="primary"
                 type="button"
-                className={`${controls.btn} ${controls.btnPrimary}`}
                 disabled={busy || !status}
                 onClick={() => void run(cliShimInstall)}
               >
                 {status?.installed ? t('prefs.cliReinstall') : t('prefs.cliInstall')}
-              </button>
+              </Button>
               {status?.installed ? (
-                <button
+                <Button
+                  variant="danger"
                   type="button"
-                  className={`${controls.btn} ${controls.btnDanger}`}
                   disabled={busy}
                   onClick={() => void run(cliShimUninstall)}
                 >
                   {t('prefs.cliUninstall')}
-                </button>
+                </Button>
               ) : null}
             </div>
 
             {status?.installed && status.path ? (
-              <p className={styles.cliPath}>{t('prefs.cliInstalledAt', { path: status.path })}</p>
+              <p className={preferencesModalStyles.cliPath}>
+                {t('prefs.cliInstalledAt', { path: status.path })}
+              </p>
             ) : null}
 
-            {status?.stale ? <p className={styles.cliWarning}>{t('prefs.cliStale')}</p> : null}
+            {status?.stale ? (
+              <p className={preferencesModalStyles.cliWarning}>{t('prefs.cliStale')}</p>
+            ) : null}
 
             {status?.installed && !status.onPath && status.binDir ? (
-              <p className={styles.cliWarning}>{t('prefs.cliNotOnPath', { dir: status.binDir })}</p>
+              <p className={preferencesModalStyles.cliWarning}>
+                {t('prefs.cliNotOnPath', { dir: status.binDir })}
+              </p>
             ) : null}
 
-            {error ? <p className={styles.cliWarning}>{error}</p> : null}
+            {error ? <p className={preferencesModalStyles.cliWarning}>{error}</p> : null}
           </>
         )}
       </div>
@@ -103,7 +111,11 @@ function TerminalCommandSection() {
 
 export function IntegrationsPage() {
   const t = useT()
-  const preferences = useProjectsStore((state) => state.preferences)
+  const spotifyClientId = useProjectsStore((state) => state.preferences.spotifyClientId)
+  const spotifyClientSecret = useProjectsStore((state) => state.preferences.spotifyClientSecret)
+  const discordRichPresenceEnabled = useProjectsStore(
+    (state) => state.preferences.discordRichPresenceEnabled,
+  )
   const setPreferences = useProjectsStore((state) => state.setPreferences)
   return (
     <>
@@ -120,22 +132,20 @@ export function IntegrationsPage() {
       <Router9Settings />
 
       <SettingsSection id="spotify" title={t('prefs.spotify')} description={t('prefs.spotifyDesc')}>
-        <div className={styles.integrationFields}>
+        <div className={preferencesModalStyles.integrationFields}>
           <label>
-            <span>Client ID</span>
-            <input
-              className={controls.input}
-              value={preferences.spotifyClientId}
+            <span>{t('prefs.spotifyClientId')}</span>
+            <Input
+              value={spotifyClientId}
               onChange={(event) => setPreferences({ spotifyClientId: event.target.value })}
               spellCheck={false}
             />
           </label>
           <label>
-            <span>Client Secret</span>
-            <input
-              className={controls.input}
+            <span>{t('prefs.spotifyClientSecret')}</span>
+            <Input
               type="password"
-              value={preferences.spotifyClientSecret}
+              value={spotifyClientSecret}
               onChange={(event) => setPreferences({ spotifyClientSecret: event.target.value })}
               spellCheck={false}
             />
@@ -155,17 +165,21 @@ export function IntegrationsPage() {
         title={t('prefs.discordPresence')}
         description={t('prefs.discordPresenceHint')}
       >
-        <div className={styles.segmented}>
+        <div className={preferencesModalStyles.segmented}>
           <button
             type="button"
-            className={preferences.discordRichPresenceEnabled ? styles.segmentActive : undefined}
+            className={
+              discordRichPresenceEnabled ? preferencesModalStyles.segmentActive : undefined
+            }
             onClick={() => setPreferences({ discordRichPresenceEnabled: true })}
           >
             {t('prefs.discordPresenceEnabled')}
           </button>
           <button
             type="button"
-            className={!preferences.discordRichPresenceEnabled ? styles.segmentActive : undefined}
+            className={
+              !discordRichPresenceEnabled ? preferencesModalStyles.segmentActive : undefined
+            }
             onClick={() => setPreferences({ discordRichPresenceEnabled: false })}
           >
             {t('prefs.discordPresenceDisabled')}

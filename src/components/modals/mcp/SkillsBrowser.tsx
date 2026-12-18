@@ -9,10 +9,11 @@ import {
   Lock,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { agentLabel as agentTypeLabel } from '../../../lib/agentProviders'
+import { agentLabel as agentTypeLabel } from '../../../lib/agents/agentProviders'
 import { useT } from '../../../lib/i18n'
+import { skillErrorText } from '../../../lib/mcp/mcp'
 import {
   groupSkillsByName,
   hasBundledUpdate,
@@ -20,8 +21,8 @@ import {
   SHARED_SKILL_AGENT,
   type SkillGroup,
   splitBundledReport,
-} from '../../../lib/skills'
-import { scanSkills } from '../../../lib/skillsScan'
+} from '../../../lib/skills/skills'
+import { scanSkills } from '../../../lib/skills/skillsScan'
 import {
   type BundledSkill,
   type BundledSkillState,
@@ -38,8 +39,8 @@ import {
 import { useUiStore } from '../../../stores/uiStore'
 import { EmptyState } from '../../EmptyState'
 import { MarkdownRenderer } from '../../MarkdownPane/MarkdownRenderer'
-import controls from '../controls.module.css'
-import { Modal } from '../Modal'
+import { Button } from '../../ui/Button'
+import { Modal } from '../../ui/Modal'
 import styles from './SkillsBrowser.module.css'
 
 type RemoveTarget = { group: SkillGroup; entries: SkillSummary[] }
@@ -104,13 +105,20 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
     ? (catalog.find((skill) => skill.name === active.name) ?? null)
     : null
 
+  const activeRef = useRef(active)
+  useLayoutEffect(() => {
+    activeRef.current = active
+  })
+  const activeName = active?.name
+
   useEffect(() => {
-    if (!active) {
+    const current = activeRef.current
+    if (!current) {
       setDetail(null)
       return
     }
     // Read the definition from wherever it actually lives; every copy is the same folder.
-    const source = active.entries[0]
+    const source = current.entries[0]
     let cancelled = false
     void skillsDetail(source.agent, source.name)
       .then((next) => {
@@ -122,7 +130,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [active?.name, revision])
+  }, [activeName, revision])
 
   const confirmRemove = async () => {
     const target = removeTarget
@@ -140,12 +148,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
         removed.push(agentLabel(entry.agent))
         if (report.sharedCopyPath) sharedKept = report.sharedCopyPath
       } catch (error) {
-        const raw = error instanceof Error ? error.message : String(error)
-        failed.push(
-          `${agentLabel(entry.agent)}: ${
-            raw.startsWith('bundled_skill') ? t('skills.errBundled') : t('mcp.errGeneric')
-          }`,
-        )
+        failed.push(`${agentLabel(entry.agent)}: ${skillErrorText(error, t)}`)
       }
     }
 
@@ -178,13 +181,15 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
       if (failed.length > 0) {
         pushToast({
           title: t('skills.installFailed'),
-          body: failed.map((entry) => `${agentLabel(entry.agent)}: ${entry.error}`).join(' · '),
+          body: failed
+            .map((entry) => `${agentLabel(entry.agent)}: ${skillErrorText(entry.error ?? '', t)}`)
+            .join(' · '),
         })
       } else if (done.length === 0) {
         pushToast({ title: t('skills.installFailed'), body: t('skills.conflictNote') })
       }
-    } catch {
-      pushToast({ title: t('skills.installFailed'), body: t('mcp.errGeneric') })
+    } catch (error) {
+      pushToast({ title: t('skills.installFailed'), body: skillErrorText(error, t) })
     }
     if (!mountedRef.current) return
     setSelected(offerKey(skill.name))
@@ -285,16 +290,12 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
           width={440}
           footer={
             <>
-              <button type="button" className={controls.btn} onClick={() => setRemoveTarget(null)}>
+              <Button type="button" onClick={() => setRemoveTarget(null)}>
                 {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnDanger}`}
-                onClick={() => void confirmRemove()}
-              >
+              </Button>
+              <Button variant="danger" type="button" onClick={() => void confirmRemove()}>
                 {t('skills.removeAction')}
-              </button>
+              </Button>
             </>
           }
         >
@@ -329,15 +330,10 @@ function InstallButton({
   const t = useT()
   if (pendingBundledAgents(skill).length === 0) return null
   return (
-    <button
-      type="button"
-      className={`${controls.btn} ${controls.btnSm}`}
-      disabled={busy}
-      onClick={onInstall}
-    >
+    <Button size="sm" type="button" disabled={busy} onClick={onInstall}>
       <Download size={11} />
       {hasBundledUpdate(skill) ? t('skills.updateAction') : t('skills.installAction')}
-    </button>
+    </Button>
   )
 }
 
@@ -366,15 +362,15 @@ function BundledSkillView({
             {t('skills.versionLabel', { version: skill.version })}
           </span>
           {skill.repository ? (
-            <button
+            <Button
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm}`}
               onClick={() => void openInBrowser(skill.repository)}
               title={skill.repository}
             >
               <ExternalLink size={11} />
               {t('skills.sourceAction')}
-            </button>
+            </Button>
           ) : null}
           <InstallButton skill={skill} busy={busy} onInstall={onInstall} />
         </div>
@@ -453,9 +449,10 @@ function SkillDetailView({
               <Lock size={10} /> {t('skills.badgeBundled')}
             </span>
           ) : group.removable.length > 0 ? (
-            <button
+            <Button
+              variant="danger-quiet"
+              size="sm"
               type="button"
-              className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
               disabled={busy}
               onClick={() => onRemove(group.removable)}
             >
@@ -463,7 +460,7 @@ function SkillDetailView({
               {group.removable.length > 1
                 ? t('skills.removeAllAction', { count: group.removable.length })
                 : t('skills.removeAction')}
-            </button>
+            </Button>
           ) : null}
         </div>
         {group.description ? <p className={styles.description}>{group.description}</p> : null}
@@ -489,16 +486,17 @@ function SkillDetailView({
                 {entry.path}
               </span>
               {entry.bundled || entry.agent === SHARED_SKILL_AGENT ? null : (
-                <button
+                <Button
+                  variant="danger-quiet"
+                  size="sm"
                   type="button"
-                  className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                   disabled={busy}
                   onClick={() => onRemove([entry])}
                   title={t('skills.removeAction')}
                   aria-label={t('skills.removeAction')}
                 >
                   <Trash2 size={11} />
-                </button>
+                </Button>
               )}
             </div>
           ))}

@@ -4,8 +4,9 @@ import { useT } from '../../lib/i18n'
 import type { Theme } from '../../lib/types'
 import type { MergePhase } from '../../stores/mergeStore'
 import { AgentIcon } from '../icons/AgentIcons'
+import { deriveCardStatus, type GateResult } from './mergeCardStatus'
 import styles from './MergeTree.module.css'
-import { deriveCardStatus, type GateResult, type PendingMergeCard } from './SidebarMergePanel'
+import type { PendingMergeCard } from './SidebarMergePanel'
 
 type MergeTreeProps = {
   /** Already filtered by the parent: `visiblePendingMerges` for the active

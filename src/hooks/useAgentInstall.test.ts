@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { InstallMethod } from '../lib/agentInstall'
+import type { InstallMethod } from '../lib/agents/agentInstall'
 
 const tauri = vi.hoisted(() => ({
   agentCliVersion: vi.fn(),
@@ -14,7 +14,7 @@ const tauri = vi.hoisted(() => ({
 }))
 
 vi.mock('../lib/tauri', () => tauri)
-vi.mock('../lib/agentProviders', () => ({ resolveAgentCliCommand: () => 'freebuff' }))
+vi.mock('../lib/agents/agentProviders', () => ({ resolveAgentCliCommand: () => 'freebuff' }))
 
 import { acquireAgentOperation, releaseAgentOperation, useAgentInstall } from './useAgentInstall'
 

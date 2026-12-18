@@ -15,7 +15,7 @@
  * already hardened against known collisions); use this file to explore
  * new screens or one-off cases.
  */
-import { markScreenshotAndClick, captureScreenshot } from './screenshot'
+import { captureScreenshot, markScreenshotAndClick } from './screenshot'
 
 let shotCounter = 0
 function nextShotName(label: string): string {

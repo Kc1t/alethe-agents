@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ensureAgentReady, readPtyScrollback, sendPtyLine, waitUntil } from './ptyAgent'
 import { sendOpenCodePrompt } from './openCodePrompt'
+import { ensureAgentReady, readPtyScrollback, sendPtyLine, waitUntil } from './ptyAgent'
 
 const RULE_PREFIX = 'ALETHE_E2E_RULE: '
 

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { Profiler } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { resetCollapsedSectionsCache } from '../../../lib/settingsSections'
+import { resetCollapsedSectionsCache, setSectionCollapsed } from '../../../lib/settingsSections'
 import { SettingsSection } from './primitives'
 
 function renderSection(defaultCollapsed = false) {
@@ -21,6 +22,26 @@ describe('a settings section folds away', () => {
   beforeEach(() => {
     localStorage.clear()
     resetCollapsedSectionsCache()
+  })
+
+  it('does not rerender when another section is toggled', () => {
+    const committed = vi.fn()
+    render(
+      <Profiler id="settings-section" onRender={committed}>
+        <SettingsSection id="profile" title="Profile" description="Personal details">
+          <p>Profile content</p>
+        </SettingsSection>
+      </Profiler>,
+    )
+    const commits = committed.mock.calls.length
+    act(() => setSectionCollapsed('unrelated', true))
+    expect(committed).toHaveBeenCalledTimes(commits)
+    act(() => setSectionCollapsed('profile', true))
+    expect(screen.getByRole('button', { name: /Profile/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(committed.mock.calls.length).toBeGreaterThan(commits)
   })
 
   it('opens and closes from its own heading', () => {

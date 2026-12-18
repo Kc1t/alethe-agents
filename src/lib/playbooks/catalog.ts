@@ -1,4 +1,4 @@
-import { ROUTING_PRESET_IDS, ROUTING_PRESETS } from '../routingPresets'
+import { ROUTING_PRESET_IDS, ROUTING_PRESETS } from '../orchestrator/routingPresets'
 import type { AgentType } from '../types'
 
 export type WindowLabel =

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { orchestratorCodexModels } from '../../../lib/tauri/orchestrator'
@@ -39,6 +39,26 @@ function choose(control: string, option: string) {
   fireEvent.click(screen.getByRole('option', { name: option }))
 }
 
+function section(id: string) {
+  const element = document.querySelector<HTMLElement>(`[data-setting-id="${id}"]`)
+  if (!element) throw new Error(`no section ${id}`)
+  return within(element)
+}
+
+function openAdvanced(id: string) {
+  fireEvent.click(section(id).getByRole('button', { name: 'Advanced' }))
+}
+
+function pickStrategy(name: string) {
+  const group = screen.getByRole('radiogroup', { name: 'Default strategy' })
+  fireEvent.click(within(group).getByRole('radio', { name }))
+}
+
+function edit(role: string) {
+  const toggle = screen.getByRole('button', { name: `Edit ${role}` })
+  if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
+}
+
 beforeEach(() => withRoles([]))
 
 // The Orchestration category of Preferences (#254).
@@ -46,11 +66,12 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   it('saves the bundled skill backend, strategy, and provider switching policy', () => {
     render(<OrchestrationPage />)
 
-    choose('Preferred backend', 'Local skill only')
-    choose('Default strategy', 'Economy')
-    choose('Provider to conserve', 'Claude Code')
-    choose('When that provider is selected', 'Switch automatically')
-    choose('Preferred local provider', 'Kimi Code')
+    openAdvanced('orchestration-strategy')
+    choose('Backend', 'Local skill only')
+    pickStrategy('Economy')
+    choose('Spare quota on', 'Claude Code')
+    choose('When a plan names it', 'Switch to another')
+    choose('Preferred provider', 'Kimi Code')
 
     expect(orchestration().skill).toEqual({
       backend: 'skill',
@@ -61,10 +82,19 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     })
   })
 
+  it('asks what to do with a spared provider only once one is chosen', () => {
+    render(<OrchestrationPage />)
+
+    expect(screen.queryByRole('button', { name: 'When a plan names it' })).toBeNull()
+    choose('Spare quota on', 'Codex')
+    expect(screen.getByRole('button', { name: 'When a plan names it' })).toBeTruthy()
+  })
+
   it('previews the selected strategy and shows 9router only for the default route', () => {
     render(<OrchestrationPage />)
 
-    choose('Default strategy', 'Quality')
+    pickStrategy('Quality')
+    expect(screen.getByRole('radio', { name: 'Quality' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByRole('region', { name: 'Strategy architecture' })).toBeTruthy()
     expect(screen.getByText('Worker 2 · review')).toBeTruthy()
     expect(screen.queryByText('9router')).toBeNull()
@@ -82,6 +112,9 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add role' }))
 
+    expect(screen.getByRole('button', { name: 'Edit role-1' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    )
     expect(orchestration().roles).toEqual([
       {
         name: 'role-1',
@@ -100,6 +133,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     // Let the model list Codex reports arrive.
     await act(async () => {})
 
+    edit('reviewer')
     choose('Model for reviewer', 'GPT-6 Astra')
     // The effort it had is not one the new model accepts.
     expect(orchestration().roles[0]).toMatchObject({ model: 'gpt-6-astra', effort: null })
@@ -118,6 +152,8 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     render(<OrchestrationPage />)
     await act(async () => {})
 
+    edit('reviewer')
+    expect(screen.getByText(/list the Codex models/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Effort for reviewer' }))
     expect(screen.getByRole('option', { name: 'xhigh' })).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: 'medium' }))
@@ -129,6 +165,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     withRoles([{ ...reviewer, effort: null }])
     render(<OrchestrationPage />)
 
+    edit('reviewer')
     fireEvent.click(screen.getByRole('button', { name: 'Effort for reviewer' }))
     expect(screen.getByRole('option', { name: 'high' })).toBeTruthy()
   })
@@ -146,6 +183,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     ])
     render(<OrchestrationPage />)
 
+    edit('executor')
     fireEvent.click(screen.getByRole('button', { name: 'Effort for executor' }))
     expect(screen.getByRole('option', { name: 'max' })).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: 'high' }))
@@ -157,6 +195,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     withRoles([reviewer])
     render(<OrchestrationPage />)
 
+    edit('reviewer')
     choose('Agent for reviewer', 'Claude Code')
 
     expect(orchestration().roles[0]).toMatchObject({
@@ -179,6 +218,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     withRoles([writer, reviewer])
     render(<OrchestrationPage />)
 
+    edit('writer')
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of role writer' }), {
       target: { value: 'reviewer' },
     })
@@ -191,7 +231,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   it('saves how many workers run at the same time', () => {
     render(<OrchestrationPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'More workers at the same time' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More workers at once' }))
 
     expect(orchestration().maxConcurrent).toBe(5)
   })
@@ -200,6 +240,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   it('saves the Codex plugins workers start without, one id per line or comma', () => {
     render(<OrchestrationPage />)
 
+    openAdvanced('orchestration-workers')
     fireEvent.change(screen.getByRole('textbox', { name: 'Codex plugins off in workers' }), {
       target: { value: 'claude-mem@claude-mem-local, ecc@ecc\nponytail@ponytail' },
     })
@@ -225,11 +266,13 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     render(<OrchestrationPage />)
 
     // A read-only role cannot fall back to the writable executor.
+    edit('reviewer')
     fireEvent.click(screen.getByRole('button', { name: 'Fallback for reviewer' }))
     expect(screen.queryByRole('option', { name: 'executor' })).toBeNull()
     fireEvent.click(screen.getByRole('option', { name: 'reviewer-b' }))
     expect(orchestration().roles[0]).toMatchObject({ name: 'reviewer', fallback: 'reviewer-b' })
 
+    edit('executor')
     choose('Fallback for executor', 'reviewer')
     expect(orchestration().roles[1]).toMatchObject({ name: 'executor', fallback: 'reviewer' })
   })
@@ -241,6 +284,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     ])
     render(<OrchestrationPage />)
 
+    edit('reviewer-b')
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of role reviewer-b' }), {
       target: { value: 'reviewer-c' },
     })
@@ -259,23 +303,27 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     ])
     render(<OrchestrationPage />)
 
-    choose('Orchestrator for reviewer', 'Codex')
+    edit('reviewer')
+    choose('Planner for reviewer', 'Codex')
     expect(orchestration().roles[1]).toMatchObject({ name: 'reviewer', orchestrator: 'codex' })
 
     // The same name for another orchestrator is a second row, not a clash, and a fallback that
     // names it stays where it was.
+    edit('reviewer-b')
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of role reviewer-b' }), {
       target: { value: 'reviewer' },
     })
     expect(orchestration().roles[2].name).toBe('reviewer')
     expect(orchestration().roles[2].orchestrator).toBeUndefined()
     // The fallback options list each name once.
+    edit('lead')
     fireEvent.click(screen.getByRole('button', { name: 'Fallback for lead' }))
     expect(screen.getAllByRole('option', { name: 'reviewer' })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Fallback for lead' }))
 
     // That row cannot become a second Codex row of reviewer.
-    fireEvent.click(screen.getByRole('button', { name: 'Orchestrator for reviewer' }))
+    edit('reviewer')
+    fireEvent.click(screen.getByRole('button', { name: 'Planner for reviewer' }))
     expect(screen.getByRole('option', { name: 'Codex' })).toBeDisabled()
     fireEvent.click(screen.getByRole('option', { name: 'Claude Code' }))
     expect(orchestration().roles[2]).toMatchObject({ name: 'reviewer', orchestrator: 'claude' })

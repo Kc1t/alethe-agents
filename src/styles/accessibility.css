@@ -1,0 +1,57 @@
+/* Keyboard focus ring for controls. :root lifts it above a single-class `outline: none` in a
+   component module, which would otherwise hide where keyboard focus is; a component's own
+   `.x:focus-visible` style still wins (same specificity, loaded later). Text fields and selects
+   keep their border focus styles, terminals draw their own cursor, and mouse focus never matches
+   :focus-visible on these elements, so clicking looks the same as before. */
+:root
+  :where(
+    button,
+    a[href],
+    summary,
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='range'],
+    [role='button'],
+    [role='link'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio'],
+    [role='option'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='treeitem'],
+    [tabindex]:not([tabindex='-1'], input, textarea, select, [contenteditable])
+  ):where(:not(.xterm, .xterm *)):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Sidebar rows (dnd-kit draggables) sit edge to edge in a clipped list: draw the ring inside. */
+:root [aria-roledescription='draggable']:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Reduced motion: transitions and animations finish at once, so nothing slides, fades or pulses.
+   Spinner icons (Lucide's loader and refresh icons, the ones the app spins while it works) keep
+   turning, slowed to one turn every 2.4 s, because a frozen spinner reads as "stuck" rather than
+   "working". Components with their own reduced-motion rule (the dot-matrix working indicator
+   shows a static ring) keep it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :root :is(svg[class*='lucide-loader'], svg[class*='lucide-refresh']) {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

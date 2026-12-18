@@ -1,4 +1,5 @@
 import { Plus, X } from 'lucide-react'
+import { useState } from 'react'
 
 import type { MessageKey } from '../../../../lib/i18n'
 import { EFFORTS, RUNNERS, TIER_NAMES } from '../../../../lib/playbooks/catalog'
@@ -19,6 +20,7 @@ import {
   providerLabel,
   tierOf,
 } from '../../../../lib/playbooks/state'
+import { isSafeName } from '../../../../lib/playbooks/validate'
 import { usePlaybooks } from './context'
 import {
   Check,
@@ -26,7 +28,6 @@ import {
   Facts,
   Field,
   Hint,
-  move,
   MoveButtons,
   NumberField,
   PanelHead,
@@ -35,10 +36,32 @@ import {
   Select,
   TextField,
 } from './fields'
-import styles from './Playbooks.module.css'
+import { move } from './move'
+import styles from './PhaseEditors.module.css'
+import playbooksStyles from './Playbooks.module.css'
 
-export const runnerLabel = (t: ReturnType<typeof usePlaybooks>['t'], runner: string) =>
+const runnerLabel = (t: ReturnType<typeof usePlaybooks>['t'], runner: string) =>
   RUNNERS.includes(runner) ? t(`prefs.orchestrationSkillStrategy.${runner}` as MessageKey) : runner
+
+function useModelInput(apply: (model: string) => void) {
+  const { t } = usePlaybooks()
+  const [error, setError] = useState<string | null>(null)
+  const pick = (value: string) => {
+    const next = value.trim()
+    if (next && !isSafeName(next)) {
+      setError(t('playbooks.modelInvalid', { value: next }))
+      return
+    }
+    setError(null)
+    apply(next)
+  }
+  const message = error ? (
+    <p className={styles.fieldError} role="alert">
+      {error}
+    </p>
+  ) : null
+  return { pick, message }
+}
 
 export function CondEditor({
   value,
@@ -72,7 +95,7 @@ export function CondEditor({
             {list.length > 1 ? (
               <button
                 type="button"
-                className={styles.iconButton}
+                className={playbooksStyles.iconButton}
                 aria-label={t('playbooks.removeCondition')}
                 onClick={() => write(list.filter((_, k) => k !== i))}
               >
@@ -82,7 +105,11 @@ export function CondEditor({
           </span>
         )
       })}
-      <button type="button" className={styles.button} onClick={() => write([...list, 'deep'])}>
+      <button
+        type="button"
+        className={playbooksStyles.button}
+        onClick={() => write([...list, 'deep'])}
+      >
         <Plus size={12} />
         {list.length ? t('playbooks.addAnd') : t('playbooks.addCondition')}
       </button>
@@ -100,6 +127,7 @@ function UseEditor({ use, baseProvider }: { use: PhaseUse; baseProvider: string 
     else delete use[key]
     touch()
   }
+  const modelInput = useModelInput((model) => setKey('model', model))
   return (
     <>
       <Row>
@@ -145,10 +173,9 @@ function UseEditor({ use, baseProvider }: { use: PhaseUse; baseProvider: string 
             ]}
             allowCustom
             customLabel={(value) => t('playbooks.customModel', { value: value.trim() })}
-            onChange={(value) => {
-              if (!/\s/.test(value.trim())) setKey('model', value.trim())
-            }}
+            onChange={modelInput.pick}
           />
+          {modelInput.message}
         </Field>
         <Field label={t('playbooks.fieldEffort')}>
           <Select
@@ -179,6 +206,11 @@ export function PhaseEditor({
   const models = modelsOf(s, base.provider)
   const rules = p.rules ?? []
   const cliDefault = t('playbooks.cliDefault')
+  const modelInput = useModelInput((model) => {
+    if (model) p.model = model
+    else delete p.model
+    touch()
+  })
   return (
     <>
       <PanelHead
@@ -290,14 +322,9 @@ export function PhaseEditor({
             ]}
             allowCustom
             customLabel={(value) => t('playbooks.customModel', { value: value.trim() })}
-            onChange={(value) => {
-              const next = value.trim()
-              if (/\s/.test(next)) return
-              if (next) p.model = next
-              else delete p.model
-              touch()
-            }}
+            onChange={modelInput.pick}
           />
+          {modelInput.message}
         </Field>
         <Field label={t('playbooks.fieldEffort')}>
           <Select
@@ -375,7 +402,7 @@ export function PhaseEditor({
           {t('playbooks.rulesHint')}
           {lead ? '' : ` ${t('playbooks.rulesHintLow')}`}
         </Hint>
-        <div className={styles.cards}>
+        <div className={playbooksStyles.cards}>
           {rules.map((rule, i) => {
             const use = rule.use ?? {}
             const preview = finalize(s, applyUse(base, use))
@@ -384,7 +411,7 @@ export function PhaseEditor({
               effort: preview.effort ?? t('playbooks.default'),
             })
             return (
-              <div key={i} className={styles.card}>
+              <div key={i} className={playbooksStyles.card}>
                 <header>
                   <b>{heading}</b>
                   <MoveButtons
@@ -416,10 +443,10 @@ export function PhaseEditor({
             )
           })}
         </div>
-        <div className={styles.actions}>
+        <div className={playbooksStyles.actions}>
           <button
             type="button"
-            className={styles.button}
+            className={playbooksStyles.button}
             onClick={() => {
               p.rules = [
                 ...rules,

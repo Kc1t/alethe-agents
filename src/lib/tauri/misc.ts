@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import type { InstallToolchain } from '../agentInstall'
+import type { InstallToolchain } from '../agents/agentInstall'
 import type { WorktreeMode } from './git'
 
 export type RemoteControlInfo = {
@@ -139,6 +139,10 @@ export async function loadProjectsFile(): Promise<string | null> {
   return invoke<string | null>('load_projects')
 }
 
+export async function backupCorruptProjectsFile(): Promise<string | null> {
+  return invoke<string | null>('backup_corrupt_projects')
+}
+
 export async function saveProjectsFile(content: string, sequence: number): Promise<void> {
   await invoke('save_projects', { content, sequence })
 }
@@ -174,19 +178,6 @@ export async function setDiscordPresence(
 
 export async function clearDiscordPresence(): Promise<void> {
   await invoke('clear_discord_presence')
-}
-
-export async function findCliLauncher(agent: string): Promise<string | null> {
-  return invoke<string | null>('find_cli_launcher', { agent })
-}
-
-/**
- * Same lookup as `findCliLauncher`, but re-reads the machine's environment first. An installer
- * that puts its CLI on PATH only reaches processes started afterwards, so this is what an install
- * screen asks to see a CLI that landed while the app was already running.
- */
-export async function refreshCliLauncher(command: string): Promise<string | null> {
-  return invoke<string | null>('refresh_cli_launcher', { command })
 }
 
 export async function probeInstallToolchain(): Promise<InstallToolchain> {
@@ -268,7 +259,7 @@ export type EventBusPayload = {
   correlation_id: string
   task_id: string | null
   agent_id: string | null
-  data: Record<string, any>
+  data: Record<string, unknown>
 }
 
 export type MetricData = {

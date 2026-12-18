@@ -1,6 +1,7 @@
-import styles from './NormalProjectSidebar.module.css'
+import normalProjectSidebarStyles from './NormalProjectSidebar.module.css'
+import styles from './normalSidebarPrimitives.module.css'
 
-export function initialsOf(name: string): string {
+function initialsOf(name: string): string {
   const parts = name
     .trim()
     .split(/[\s\-_./\\]+/)
@@ -26,7 +27,7 @@ export function Monogram({
       <img
         src={iconUrl}
         alt=""
-        className={styles.projectIcon}
+        className={normalProjectSidebarStyles.projectIcon}
         style={{ width: size, height: size }}
       />
     )
@@ -38,6 +39,7 @@ export function Monogram({
         width: size,
         height: size,
         background: color || 'var(--panel-hover)',
+        color: color ? 'var(--accent-on)' : 'var(--fg)',
         fontSize: Math.round(size * 0.46),
       }}
       aria-hidden

@@ -13,12 +13,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
-import { useProjectsStore } from '../../stores/projectsStore'
 import { type SandboxNodeStatus, useAgentSandboxStore } from '../../stores/agentSandboxStore'
+import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { Dropdown } from '../ui/Dropdown'
 import { XTermView } from '../XTermView'
 import styles from './AgentSandbox.module.css'
-import { Dropdown } from '../ui/Dropdown'
 
 export function AgentSandbox() {
   const t = useT()
@@ -174,12 +174,12 @@ export function AgentSandbox() {
   const groupBoxes = groups.map((group) => {
     const groupNodes = group.nodeIds
       .map((id) => nodeMap.get(id))
-      .filter((node) => node !== undefined)
+      .filter((node): node is NonNullable<typeof node> => node !== undefined)
     if (groupNodes.length < 2) return null
-    const left = Math.min(...groupNodes.map((node) => node!.x)) - 14
-    const top = Math.min(...groupNodes.map((node) => node!.y)) - 28
-    const right = Math.max(...groupNodes.map((node) => node!.x + node!.width)) + 14
-    const bottom = Math.max(...groupNodes.map((node) => node!.y + node!.height)) + 14
+    const left = Math.min(...groupNodes.map((node) => node.x)) - 14
+    const top = Math.min(...groupNodes.map((node) => node.y)) - 28
+    const right = Math.max(...groupNodes.map((node) => node.x + node.width)) + 14
+    const bottom = Math.max(...groupNodes.map((node) => node.y + node.height)) + 14
     return (
       <div
         key={group.id}

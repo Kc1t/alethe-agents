@@ -8,13 +8,13 @@ import {
   NODE_DOWNLOAD_URL,
   nodeInstallMethods,
   stripInstallLogAnsi,
-} from '../../lib/agentInstall'
+} from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
 import { ROUTER9_ADVISORIES_URL } from '../../lib/router9'
 import { openInBrowser, probeInstallToolchain } from '../../lib/tauri'
-import styles from '../AgentInstall/agentActions.module.css'
-import controls from '../modals/controls.module.css'
-import { Modal } from '../modals/Modal'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
+import styles from './Router9InstallModal.module.css'
 
 const NODE_LOCK = 'node-toolchain'
 
@@ -84,14 +84,14 @@ export function Router9InstallModal({ action, open, onClose, onSettled, nested }
       nested={nested}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={cancel}>
+          <Button type="button" onClick={cancel}>
             {settled ? t('common.close') : t('agentInstall.cancel')}
-          </button>
+          </Button>
           {/* The run is over and it worked: offering to do it again would undo what just happened. */}
           {status !== 'success' ? (
-            <button
+            <Button
+              variant={installing ? 'primary' : 'danger'}
               type="button"
-              className={`${controls.btn} ${installing ? controls.btnPrimary : controls.btnDanger}`}
               disabled={running || blocked || (installing && missingNode)}
               onClick={() => void run(action)}
             >
@@ -105,7 +105,7 @@ export function Router9InstallModal({ action, open, onClose, onSettled, nested }
                   : installing
                     ? t('agentInstall.install')
                     : t('agentInstall.uninstall')}
-            </button>
+            </Button>
           ) : null}
         </>
       }

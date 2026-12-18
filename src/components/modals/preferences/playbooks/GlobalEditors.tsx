@@ -38,7 +38,8 @@ import {
   Section,
   Select,
 } from './fields'
-import styles from './Playbooks.module.css'
+import styles from './GlobalEditors.module.css'
+import playbooksStyles from './Playbooks.module.css'
 import { ProviderMark } from './ProviderMark'
 
 const profileName = (s: ReturnType<typeof usePlaybooks>['s']) => profileNow(s).name ?? s.profile
@@ -188,7 +189,7 @@ export function GlobalRulesEditor() {
               {providerLabel(s, id)}
             </span>
             <input
-              className={styles.input}
+              className={playbooksStyles.input}
               type="date"
               style={{ colorScheme: lightTheme ? 'light' : 'dark' }}
               aria-label={t('playbooks.planEndsFor', { provider: providerLabel(s, id) })}
@@ -304,10 +305,10 @@ export function ProviderPanel({ id }: { id: string }) {
       />
       <Section title={t('playbooks.orderTitle', { profile: name })}>
         <Hint>{t('playbooks.orderHint', { position: position + 1, total: order.length })}</Hint>
-        <div className={styles.actions}>
+        <div className={playbooksStyles.actions}>
           <button
             type="button"
-            className={styles.button}
+            className={playbooksStyles.button}
             disabled={position <= 0}
             onClick={() => shift(-1)}
           >
@@ -316,7 +317,7 @@ export function ProviderPanel({ id }: { id: string }) {
           </button>
           <button
             type="button"
-            className={styles.button}
+            className={playbooksStyles.button}
             disabled={position >= order.length - 1}
             onClick={() => shift(1)}
           >
@@ -347,11 +348,11 @@ export function ProviderPanel({ id }: { id: string }) {
       ) : null}
       <Section title={t('playbooks.tiersTitle', { profile: name })}>
         <Hint>{models.length ? t('playbooks.modelsFound') : t('playbooks.modelsNone')}</Hint>
-        <div className={styles.cards}>
+        <div className={playbooksStyles.cards}>
           {TIER_NAMES.map((tier) => {
             const current = tiers[tier]?.[id] ?? {}
             return (
-              <div key={tier} className={styles.card}>
+              <div key={tier} className={playbooksStyles.card}>
                 <header>
                   <b>{tierLabel(t, tier)}</b>
                 </header>

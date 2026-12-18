@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 
-import type { AgentProviderContribution } from '../agentProviders'
+import type { AgentProviderContribution } from '../agents/agentProviders'
 import type { Locale } from '../i18n'
 import type { PluginManifest } from '../tauri'
 import type { Terminal } from '../types'

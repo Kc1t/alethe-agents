@@ -24,7 +24,7 @@ import {
   removeEdge,
   removeNode,
 } from '../../../../lib/playbooks/flowDoc'
-import { type DocView, saveLayout, tidyDoc } from '../../../../lib/playbooks/flowView'
+import { type DocView, tidyDoc } from '../../../../lib/playbooks/flowView'
 import {
   arrowHead,
   type DecisionNode,
@@ -43,13 +43,15 @@ import {
   type PlaybookWorkflow,
 } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
-import { Decision, End, ghostParts, Role } from './FlowCanvas'
+import { Decision, End, Role } from './FlowCanvas'
+import { ghostParts } from './ghostParts'
+import styles from './NodeCanvas.module.css'
 import { type Block, Palette } from './Palette'
-import styles from './Playbooks.module.css'
+import playbooksStyles from './Playbooks.module.css'
 
 const PALETTE_WIDTH = 190
 
-export const edgeKey = (e: { from: string; port: DocPort; to: string }) =>
+const edgeKey = (e: { from: string; port: DocPort; to: string }) =>
   `edge:${e.from}|${e.port}|${e.to}`
 
 type Drag =
@@ -110,9 +112,9 @@ function Start({ n, selected }: { n: DocNode; selected: boolean }) {
   const { t } = usePlaybooks()
   const { w, h } = nodeSize(n)
   return (
-    <g className={styles.node} data-node={n.id}>
+    <g className={playbooksStyles.node} data-node={n.id}>
       <rect
-        className={styles.shape}
+        className={playbooksStyles.shape}
         data-tone={selected ? 'selected' : 'border'}
         x={n.x}
         y={n.y}
@@ -122,7 +124,7 @@ function Start({ n, selected }: { n: DocNode; selected: boolean }) {
         strokeWidth={1.3}
       />
       <text
-        className={styles.svgMuted}
+        className={playbooksStyles.svgMuted}
         x={n.x + w / 2}
         y={n.y + h / 2 + 4}
         fontSize={11.5}
@@ -139,12 +141,14 @@ export function NodeCanvas({
   view: docView,
   pulse,
   reserved,
+  simple = false,
   onStructure,
 }: {
   wf: PlaybookWorkflow
   view: DocView
   pulse: number
   reserved: boolean
+  simple?: boolean
   onStructure: () => void
 }) {
   const { s, t, select, selectedId, redraw } = usePlaybooks()
@@ -167,7 +171,7 @@ export function NodeCanvas({
     const svg = svgRef.current
     if (!svg) return
     const rect = svg.getBoundingClientRect()
-    const left = paletteOpen ? PALETTE_WIDTH : 0
+    const left = paletteOpen && !simple ? PALETTE_WIDTH : 0
     const shapes = extentRef.current
     if (rect.width > left && rect.height && shapes.length) {
       const next = fitView(
@@ -178,7 +182,7 @@ export function NodeCanvas({
       )
       setView({ ...next, x: next.x + left })
     }
-  }, [reserved, paletteOpen])
+  }, [reserved, paletteOpen, simple])
 
   useLayoutEffect(() => {
     fit()
@@ -328,7 +332,9 @@ export function NodeCanvas({
     <>
       <svg
         ref={svgRef}
-        className={panning ? `${styles.canvas} ${styles.panning}` : styles.canvas}
+        className={
+          panning ? `${playbooksStyles.canvas} ${playbooksStyles.panning}` : playbooksStyles.canvas
+        }
         role="application"
         aria-label={t('playbooks.canvasLabel')}
         tabIndex={0}
@@ -420,7 +426,10 @@ export function NodeCanvas({
             return
           }
           if (!current.moved) select(current.kind === 'node' ? current.id : null)
-          else if (current.kind === 'node') saveLayout(wf)
+          else if (current.kind === 'node') {
+            s.layoutEdited = true
+            redraw()
+          }
         }}
       >
         <defs>
@@ -431,7 +440,7 @@ export function NodeCanvas({
             patternUnits="userSpaceOnUse"
             patternTransform={view ? `translate(${view.x} ${view.y}) scale(${view.k})` : undefined}
           >
-            <circle className={styles.gridDot} cx={1} cy={1} r={1} />
+            <circle className={playbooksStyles.gridDot} cx={1} cy={1} r={1} />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill={`url(#${gridId})`} />
@@ -469,7 +478,7 @@ export function NodeCanvas({
                             : 'on'
                 const d = rounded(points)
                 return (
-                  <g key={key} className={styles.edge} data-tone={tone}>
+                  <g key={key} className={playbooksStyles.edge} data-tone={tone}>
                     <path
                       d={d}
                       fill="none"
@@ -479,7 +488,7 @@ export function NodeCanvas({
                       }
                       strokeLinejoin="round"
                     />
-                    <path className={styles.arrow} d={arrowHead(points)} />
+                    <path className={playbooksStyles.arrow} d={arrowHead(points)} />
                     <path className={styles.edgeHit} data-edge={key} d={d} fill="none" />
                   </g>
                 )
@@ -496,7 +505,7 @@ export function NodeCanvas({
                 : null}
             </g>
             <g>{links}</g>
-            <g className={styles.nodes}>{shapes}</g>
+            <g className={playbooksStyles.nodes}>{shapes}</g>
             <g>
               {doc.nodes.map((n) => {
                 const { w, h } = nodeSize(n)
@@ -538,8 +547,10 @@ export function NodeCanvas({
           </g>
         ) : null}
       </svg>
-      <Palette open={paletteOpen} onToggle={() => setPaletteOpen(!paletteOpen)} onDrop={drop} />
-      <div className={styles.zoom}>
+      {simple ? null : (
+        <Palette open={paletteOpen} onToggle={() => setPaletteOpen(!paletteOpen)} onDrop={drop} />
+      )}
+      <div className={playbooksStyles.zoom}>
         <button
           type="button"
           aria-label={t('playbooks.zoomIn')}

@@ -1,4 +1,4 @@
-import type { MachineInfo, ProjectMergePlan } from '../projectSync'
+import type { MachineInfo, ProjectMergePlan } from '../projects/projectSync'
 import type { Preferences, Project } from '../types'
 import type { ImplementedScope } from './contract'
 

@@ -1,0 +1,54 @@
+/* Terminal font embedded in the app (doesn't depend on an OS-installed font).
+   On Windows "Cascadia Mono" ships installed by default and covers the
+   Powerline/Nerd Font-style glyphs that modern TUIs (e.g. OpenCode's
+   `opentui`) use for decorative icons/separators — on Linux/macOS it
+   normally does NOT exist, and the browser falls back to the system's
+   generic fallback. That fallback covers the normal alphabet but not the
+   decorative glyphs — so, only for THOSE specific characters, the browser
+   silently switches fonts again, to a third font with different width
+   metrics. Since xterm.js's Canvas renderer draws every cell with a FIXED
+   pixel advance (measured from a single reference font), that "wrong-font"
+   glyph doesn't fit the grid — the visual result is letters/symbols
+   overlapping, worse the more compact the pane (confirmed live, and via
+   `fc-match` checking per-font charset coverage on this machine).
+   Fix: embed "Caskaydia Cove Nerd Font Mono" (the Nerd Font variant of
+   Cascadia Code itself, full glyph coverage, SIL OFL 1.1 — see
+   src/assets/fonts/LICENSE-CascadiaCode.txt) as the FIRST option for the
+   terminal font — the same visual family on every OS, guaranteed, with no
+   dependency on any fallback. The faces ship as WOFF2: the same glyphs as the
+   TTF release, at about 43% of the size. */
+@font-face {
+  font-family: 'Caskaydia Cove Nerd Font Mono';
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Caskaydia Cove Nerd Font Mono';
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Caskaydia Cove Nerd Font Mono';
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Caskaydia Cove Nerd Font Mono';
+  src: url('../assets/fonts/CaskaydiaCoveNerdFontMono-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Alethe Terminal Symbols';
+  src: url('../assets/fonts/AletheTerminalSymbols-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}

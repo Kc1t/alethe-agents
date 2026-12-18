@@ -24,6 +24,7 @@ export type SpeechModelState = {
   error?: string | null
   downloadedBytes?: number | null
   totalBytes?: number | null
+  kind?: 'stt' | 'tts'
 }
 
 export const DOWNLOAD_PAUSED = 'speech_download_paused'
@@ -142,4 +143,29 @@ export async function onSpeechDownloadProgress(
 
 export async function speechCaptureLevel(): Promise<number> {
   return invoke('speech_capture_level')
+}
+
+export async function speechPrepare(modelId: string, locale: string | null): Promise<boolean> {
+  return invoke('speech_prepare', { provider: null, modelId, locale })
+}
+
+export async function speechStartCapture(deviceId: string | null = null): Promise<void> {
+  await invoke('speech_start_capture', { deviceId })
+}
+
+export async function speechStopCapture(): Promise<void> {
+  await invoke('speech_stop_capture')
+}
+
+export async function speechStopAndTranscribe(
+  modelId: string,
+  locale: string | null,
+): Promise<string> {
+  return invoke('speech_stop_and_transcribe', {
+    provider: null,
+    modelId,
+    locale,
+    fallbackLocale: null,
+    usage: 'dictation',
+  })
 }

@@ -85,6 +85,6 @@ src-tauri/target/release/bundle/
 
 ## Current Scope
 
-Alethe is currently focused on the local desktop app. Windows is the most tested platform, while Linux and macOS builds are supported by the release workflow and need broader real-machine validation.
+Alethe is currently focused on the local desktop app. Windows is the most tested platform, while Linux builds are supported by the release workflow and need broader real-machine validation. macOS is served by the separate native SwiftUI app, [Kc1t/alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac).
 
 Alethe does not require an Alethe cloud account. Current first-party and third-party network surfaces, their defaults, and local retention/deletion behavior are documented in [`PRIVACY.md`](PRIVACY.md).

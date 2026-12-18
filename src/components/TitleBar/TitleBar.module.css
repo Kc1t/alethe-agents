@@ -1,9 +1,11 @@
 .bar {
   height: 32px;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   user-select: none;
   flex-shrink: 0;
   padding: 0 6px;
@@ -12,8 +14,10 @@
 
 .bar[data-style='three-areas'] {
   display: grid;
+  /* The right column is at least as wide as its fixed buttons (min-content; the widgets
+     contribute nothing to it), so minimize, maximize and close are never clipped. */
   grid-template-columns: minmax(38px, var(--topbar-left-width)) minmax(0, 1fr) minmax(
-      38px,
+      min-content,
       var(--topbar-right-width)
     );
   padding: 0;
@@ -25,14 +29,13 @@
   gap: 4px;
   flex: 0 0 auto;
   padding-right: 8px;
-  /* Room for the native macOS traffic lights; 0 elsewhere. */
-  padding-left: var(--traffic-lights-inset, 0px);
   border-right: 1px solid var(--border);
 }
 
 .iconBtn {
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
@@ -68,36 +71,14 @@
   background: var(--status-working);
 }
 
-.title {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 6px;
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-  letter-spacing: 0.02em;
-}
-
-.titleMark {
-  width: 17px;
-  height: 17px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 5px;
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 750;
-}
-
 .barEnd {
   display: flex;
   align-items: center;
   gap: 6px;
   height: 100%;
-  flex-shrink: 0;
+  /* Shrinks only through .widgets; the sidebar and window buttons keep their size. */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .groupTabs {
@@ -116,164 +97,6 @@
   display: none;
 }
 
-.historyControls {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
-}
-
-.historyBtn {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms ease,
-    color 140ms ease;
-}
-.historyBtn:hover:not(:disabled) {
-  color: var(--fg);
-  background: var(--panel-hover);
-  transform: scale(1.08);
-}
-.historyBtn:disabled {
-  opacity: 0.28;
-  cursor: default;
-}
-
-.groupTab {
-  height: 26px;
-  min-width: 96px;
-  max-width: 190px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 4px 0 8px;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-  background: transparent;
-  flex: 0 0 auto;
-  transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
-}
-.groupTab:hover {
-  background: var(--panel-hover);
-  color: var(--fg);
-  transform: translateY(-1px);
-}
-.groupTabActive {
-  background: var(--bg-sunken);
-  color: var(--fg);
-  box-shadow:
-    inset 0 0 0 1px var(--border-strong),
-    0 2px 8px rgba(0, 0, 0, 0.25);
-  transform: translateY(-1px);
-}
-
-.groupTabMain {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  flex: 1;
-  height: 100%;
-  cursor: pointer;
-}
-
-.groupTabClose {
-  display: grid;
-  place-items: center;
-
-  width: 0;
-  height: 18px;
-  margin-left: 0;
-  border-radius: 999px;
-  color: var(--fg-faint);
-  opacity: 0;
-  overflow: hidden;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition:
-    width 0.12s ease,
-    margin-left 0.12s ease,
-    opacity 0.12s ease;
-}
-.groupTab:hover .groupTabClose,
-.groupTab:focus-within .groupTabClose,
-.groupTabActive .groupTabClose {
-  width: 18px;
-  margin-left: 2px;
-  opacity: 1;
-}
-.groupTabClose:hover {
-  background: var(--bg-sunken);
-  color: var(--fg);
-}
-
-.groupTabDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.groupTabIcon {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.groupTabIconSvg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: var(--accent);
-}
-
-.groupTabPinned {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
-.groupTabPinIcon {
-  flex-shrink: 0;
-  color: var(--accent);
-  transform: rotate(45deg);
-}
-
-.groupTabName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.groupTabCount {
-  min-width: 18px;
-  height: 14px;
-  padding: 0 5px;
-  border-radius: 7px;
-  display: inline-grid;
-  place-items: center;
-  background: var(--panel);
-  color: var(--fg-faint);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 14px;
-  flex-shrink: 0;
-}
-
 .spacer {
   flex: 1 1 0;
   height: 100%;
@@ -283,141 +106,31 @@
 .widgets {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 7px;
   height: 100%;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
+/* When the bar runs out of room, pills that do not fit wrap onto a second line that the
+   fixed height hides, so a pill disappears whole instead of being cut in half. */
 .utilityGroup,
 .statusGroup {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
+  row-gap: 8px;
   height: 24px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
 }
 
 .statusGroup {
   padding-left: 8px;
-  border-left: 1px solid var(--border);
-}
-
-.remoteDevicePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 22px;
-  padding: 2px 8px;
-  border: 1px solid var(--status-working);
-  border-radius: 8px;
-  color: var(--status-working);
-  background: var(--status-working-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-
-.remoteDevicePill:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.remoteDevicePillIdle {
-  border-color: var(--status-idle);
-  color: var(--status-idle);
-  background: var(--status-stopped-soft);
-}
-
-.remoteDevicePill svg {
-  flex-shrink: 0;
-}
-
-.pomodoroPill {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-sunken);
-  pointer-events: auto;
-}
-
-.pomodoroPillMain {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 8px 0 2px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.pomodoroPillMain:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.pomodoroRing {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-
-.pomodoroRingSvg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-  transition: stroke-dashoffset 900ms linear;
-}
-
-.pomodoroRingIcon {
-  display: grid;
-  place-items: center;
-}
-
-.pomodoroCountdown {
-  min-width: 30px;
-}
-
-.pomodoroDivider {
-  width: 1px;
-  height: 12px;
-  background: var(--border-strong);
-}
-
-.pomodoroToggle {
-  width: 18px;
-  height: 18px;
-  margin: 0 2px 0 4px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--fg-muted);
-}
-
-.pomodoroToggle:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.pomodoroPill[data-status='paused'] .pomodoroCountdown,
-.pomodoroPill[data-status='finished'] .pomodoroCountdown {
-  color: var(--status-waiting);
 }
 
 .rightSidebarBtn {
@@ -606,7 +319,7 @@
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--fg-muted);
-  background: var(--bg-sunken);
+  background: transparent;
   min-height: 22px;
   padding: 2px 8px;
   border-radius: 8px;
@@ -617,7 +330,7 @@
 }
 .profilePill:hover {
   color: var(--fg);
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 
 .profilePillLabel {
@@ -629,32 +342,32 @@
 .ramPill {
   font-size: 11px;
   font-family: var(--font-mono);
-  color: var(--fg-muted);
-  background: var(--bg-sunken);
+  color: var(--fg-faint);
+  background: transparent;
   min-height: 22px;
   padding: 2px 8px;
   border-radius: 8px;
   margin-right: 0;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: border-color 0.15s ease;
+  transition: color 0.15s ease;
 }
 .ramPill:hover {
   color: var(--fg);
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 .ramPressureLow {
-  border-color: var(--status-waiting);
+  color: var(--status-waiting);
 }
 .ramPressureMedium {
-  border-color: var(--status-working);
+  color: var(--status-working);
 }
 .ramPressureHigh {
-  border-color: var(--status-offline);
+  color: var(--status-offline);
   animation: ramPillPulse 1.5s infinite;
 }
 .ramPressureCritical {
-  border-color: var(--status-offline);
+  color: var(--status-offline);
   background: var(--status-offline-soft);
   animation: ramPillPulse 0.8s infinite;
 }
@@ -675,7 +388,7 @@
   width: 26px;
   height: 22px;
   color: var(--fg-muted);
-  background: var(--bg-sunken);
+  background: transparent;
   border-radius: 8px;
   margin-right: 0;
   cursor: pointer;
@@ -684,12 +397,13 @@
 }
 .syncPill:hover {
   color: var(--fg);
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
 }
 
 .windowBtn {
   width: 36px;
   height: 32px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   color: var(--fg-muted);
@@ -699,7 +413,6 @@
 .barEnd > .widgets + .windowBtn,
 .barEnd > .rightSidebarBtn + .windowBtn {
   margin-left: 4px;
-  border-left: 1px solid var(--border);
   padding-left: 6px;
   width: 34px;
 }
@@ -715,12 +428,8 @@
 .bar[data-style='three-areas'] .barStart {
   width: 100%;
   box-sizing: border-box;
-  padding: 0 8px 0 calc(8px + var(--traffic-lights-inset, 0px));
+  padding: 0 8px;
   border-right: 1px solid var(--border);
-}
-
-.bar[data-style='three-areas'] .title {
-  display: none;
 }
 
 .bar[data-style='three-areas'] .groupTabs {
@@ -740,11 +449,13 @@
   min-width: 0;
   justify-content: flex-end;
   padding: 0 8px;
-  border-left: 1px solid var(--border);
   overflow: hidden;
 }
 
 .bar[data-style='three-areas'] .widgets {
+  /* No intrinsic width: the column sizes to the buttons, and the widgets fill what is left. */
+  contain: inline-size;
+  flex: 1 1 0;
   min-width: 0;
   gap: 6px;
   overflow: hidden;
@@ -779,47 +490,7 @@
   width: 28px;
 }
 
-/* Clean tabs share the sidebar's flat, single-focus selection language. */
-:global([data-visual-style='clean']) .groupTab {
-  border-radius: 4px;
-  color: var(--fg-muted);
-  box-shadow: none;
-  transform: none;
-}
-
-:global([data-visual-style='clean']) .groupTab:hover,
-:global([data-visual-style='clean']) .groupTabActive {
-  color: var(--fg);
-  background: var(--panel-hover);
-  box-shadow: none;
-  transform: none;
-}
-
-:global([data-visual-style='clean']) .groupTabIcon,
-:global([data-visual-style='clean']) .groupTabIconSvg,
-:global([data-visual-style='clean']) .groupTabDot {
-  opacity: 0.72;
-  filter: saturate(0.82);
-}
-
-:global([data-visual-style='clean']) .groupTabActive .groupTabIcon,
-:global([data-visual-style='clean']) .groupTabActive .groupTabIconSvg,
-:global([data-visual-style='clean']) .groupTabActive .groupTabDot {
-  opacity: 1;
-  filter: none;
-}
-
-:global([data-visual-style='clean']) .groupTabPinned {
-  box-shadow: none;
-}
-
-:global([data-visual-style='clean']) .groupTabCount {
-  background: transparent;
-  font-weight: 500;
-}
-
 :global([data-visual-style='clean']) .iconBtn,
-:global([data-visual-style='clean']) .historyBtn,
 :global([data-visual-style='clean']) .rightSidebarBtn,
 :global([data-visual-style='clean']) .windowBtn {
   border-radius: 4px;
@@ -827,7 +498,6 @@
 }
 
 :global([data-visual-style='clean']) .iconBtn:hover,
-:global([data-visual-style='clean']) .historyBtn:hover:not(:disabled),
 :global([data-visual-style='clean']) .rightSidebarBtn:hover {
   color: var(--fg);
   background: var(--panel-hover);
@@ -840,17 +510,10 @@
   box-shadow: none;
 }
 
-:global([data-visual-style='clean']) .titleMark {
-  border-color: var(--border);
-  border-radius: 4px;
-}
-
 :global([data-visual-style='clean']) .usagePill,
 :global([data-visual-style='clean']) .profilePill,
 :global([data-visual-style='clean']) .syncPill,
-:global([data-visual-style='clean']) .ramPill,
-:global([data-visual-style='clean']) .remoteDevicePill,
-:global([data-visual-style='clean']) .pomodoroPill {
+:global([data-visual-style='clean']) .ramPill {
   border-radius: 4px;
   border-color: transparent;
   background: transparent;
@@ -861,16 +524,10 @@
 :global([data-visual-style='clean']) .usagePill:hover,
 :global([data-visual-style='clean']) .profilePill:hover,
 :global([data-visual-style='clean']) .syncPill:hover,
-:global([data-visual-style='clean']) .ramPill:hover,
-:global([data-visual-style='clean']) .remoteDevicePill:hover {
+:global([data-visual-style='clean']) .ramPill:hover {
   color: var(--fg);
   background: var(--panel-hover);
   border-color: transparent;
-}
-
-:global([data-visual-style='clean']) .pomodoroPillMain,
-:global([data-visual-style='clean']) .pomodoroToggle {
-  border-radius: 4px;
 }
 
 :global([data-visual-style='clean']) .ramPressureLow,

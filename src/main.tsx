@@ -2,6 +2,7 @@ import './bootstrap'
 import './styles/reset.css'
 import './styles/theme.css'
 import './styles/visual-clean.css'
+import './styles/accessibility.css'
 
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import React from 'react'
@@ -9,13 +10,17 @@ import ReactDOM from 'react-dom/client'
 
 import App from './App'
 import { VoiceHud } from './components/VoiceHud'
+import { loadTerminalFonts } from './components/XTermView/terminalFont'
+import { watchActiveLocale } from './lib/i18n'
 import { orchestrationWindowPane } from './lib/orchestrationWindow'
 import { initPluginHost } from './lib/plugins'
+import { chooseStartViewOnHydration } from './lib/startup/startView'
 import { recordFrontendError } from './lib/tauri'
 import { watchPluginThemeStyles } from './lib/themeTokens'
+import { watchVoiceEngineInstall } from './lib/voice/engineInstall'
 import { isVoiceHudWindow } from './lib/voice/hudWindow'
-import { OrchestrationWindow } from './OrchestrationWindow'
 import { setProjectsReadOnly } from './stores/projectsStore'
+import { OrchestrationWindowRoot } from './windowRoots'
 
 // Capture uncaught errors that React boundaries cannot handle, such as PTY callbacks.
 let lastErrorAt = 0
@@ -49,6 +54,7 @@ window.addEventListener('unhandledrejection', (event) => {
 })
 
 watchPluginThemeStyles()
+watchActiveLocale()
 
 function currentWindowLabel(): string | null {
   try {
@@ -69,10 +75,20 @@ if (voiceHud || boardPane) {
 } else {
   // The main window hosts plugins once; reactive registries update the shell as they activate.
   void initPluginHost()
+  // Fetch the terminal font while the workspace hydrates, so the first terminal does not wait on it.
+  void loadTerminalFonts()
+  chooseStartViewOnHydration()
+  watchVoiceEngineInstall()
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {voiceHud ? <VoiceHud /> : boardPane ? <OrchestrationWindow terminalId={boardPane} /> : <App />}
+    {voiceHud ? (
+      <VoiceHud />
+    ) : boardPane ? (
+      <OrchestrationWindowRoot terminalId={boardPane} />
+    ) : (
+      <App />
+    )}
   </React.StrictMode>,
 )

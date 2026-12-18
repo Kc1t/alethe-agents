@@ -82,7 +82,7 @@
   font: inherit;
 }
 
-/* Sync (push/pull) — estilo barra de status do VSCode */
+/* Sync (push/pull), styled like the VS Code status bar */
 .syncButton {
   margin-left: auto;
   display: flex;

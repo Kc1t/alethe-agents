@@ -3,6 +3,7 @@ import {
   FileArchive,
   FileText,
   FolderOpen,
+  FolderPlus,
   Globe2,
   Layers,
   Network,
@@ -19,10 +20,11 @@ import { useRef } from 'react'
 
 import { useOnClickOutside } from '../../hooks/useOnClickOutside'
 import { useOnEscape } from '../../hooks/useOnEscape'
-import { announceBackup, exportProfileState, importProfileState } from '../../lib/backup'
-import { pickFile, saveFile } from '../../lib/dialog'
+import { seedDemoWorkspace } from '../../lib/devSeed'
 import { AGENT_SANDBOX_ENABLED } from '../../lib/featureFlags'
 import { useT } from '../../lib/i18n'
+import { pickFile, saveFile } from '../../lib/platform/dialog'
+import { announceBackup, exportProfileState, importProfileState } from '../../lib/projects/backup'
 import {
   exportLogs,
   killPty,
@@ -174,6 +176,16 @@ export function MainMenu() {
             }}
           >
             <RefreshCw size={14} /> <span>{t('menu.redoOnboarding')}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.item}
+            onClick={() => {
+              void seedDemoWorkspace()
+              closeMainMenu()
+            }}
+          >
+            <FolderPlus size={14} /> <span>{t('menu.seedDemo')}</span>
           </button>
         </>
       ) : null}

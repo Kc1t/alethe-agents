@@ -1,39 +1,22 @@
 import {
-  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   type DragMoveEvent,
   DragOverlay,
   PointerSensor,
-  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import {
-  Folder,
-  FolderPlus,
-  Grid3x3,
-  Home,
-  MoreHorizontal,
-  Plus,
-  RefreshCw,
-  Search,
-  Users,
-} from 'lucide-react'
+import { Folder, FolderPlus, MoreHorizontal, RefreshCw, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
-import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
-import { formatShortcut } from '../../lib/platform'
-import {
-  projectDropGroupId,
-  sidebarDragKind,
-  type SidebarDropIndicator,
-  sidebarInsertionIndex,
-} from '../../lib/sidebarDrag'
+import { sidebarTabPanelLabel } from '../../lib/plugins'
+import { sidebarDragKind, type SidebarDropIndicator } from '../../lib/sidebar/sidebarDrag'
+import { sidebarRootItems } from '../../lib/sidebar/sidebarOrder'
+import { useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import { type Group, type Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -43,72 +26,23 @@ import { SidebarNowPlaying } from '../SidebarNowPlaying'
 import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
-import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { NormalProjectNode as ProjectNode } from './NormalProjectNode'
 import styles from './NormalProjectSidebar.module.css'
+import { NormalSidebarNav } from './NormalSidebarNav'
+import {
+  dropIndicatorForEvent,
+  handleSidebarDrop,
+  isNestedSidebarDrag,
+  sidebarCollisionDetection,
+} from './sidebarDnd'
 import { createSidebarMenus } from './sidebarMenus'
 import { SidebarMergePanel } from './SidebarMergePanel'
+import { SidebarToolbar } from './SidebarToolbar'
 import { SidebarUpdate } from './SidebarUpdate'
 
 type ContextMenuState = { x: number; y: number; items: MenuItem[] } | null
-
-const sidebarCollisionDetection: CollisionDetection = (args) => {
-  const kind = sidebarDragKind(String(args.active.id))
-  const candidates = pointerWithin(args).filter(({ id }) => {
-    const target = String(id)
-    if (target === String(args.active.id)) return false
-    if (kind === 'terminal') return target.startsWith('proj:')
-    if (kind === 'project') {
-      return target.startsWith('proj:') || projectDropGroupId(target) !== undefined
-    }
-    if (kind === 'group') {
-      const sourceId = String(args.active.id).slice('grp:'.length)
-      return (
-        target !== `group:${sourceId}` && (target.startsWith('grp:') || target.startsWith('group:'))
-      )
-    }
-    return false
-  })
-
-  const rank = (id: string) => {
-    if (kind === 'project') return id.startsWith('proj:') ? 0 : 1
-    if (kind === 'group') return id.startsWith('grp:') ? 0 : 1
-    return 0
-  }
-
-  return candidates.sort((a, b) => {
-    const rankDifference = rank(String(a.id)) - rank(String(b.id))
-    if (rankDifference !== 0) return rankDifference
-    const aRect = args.droppableRects.get(a.id)
-    const bRect = args.droppableRects.get(b.id)
-    const aArea = aRect ? aRect.width * aRect.height : Number.POSITIVE_INFINITY
-    const bArea = bRect ? bRect.width * bRect.height : Number.POSITIVE_INFINITY
-    return aArea - bArea
-  })
-}
-
-function dropIndicatorForEvent(event: DragMoveEvent | DragEndEvent): SidebarDropIndicator | null {
-  if (!event.over) return null
-  const id = String(event.over.id)
-  if (
-    id.startsWith('group:') ||
-    id.startsWith('group-body:') ||
-    sidebarDragKind(String(event.active.id)) === 'terminal'
-  ) {
-    return { id, edge: 'inside' }
-  }
-
-  const activatorEvent = event.activatorEvent
-  const pointerY =
-    'clientY' in activatorEvent && typeof activatorEvent.clientY === 'number'
-      ? activatorEvent.clientY + event.delta.y
-      : event.active.rect.current.translated
-        ? event.active.rect.current.translated.top + event.active.rect.current.translated.height / 2
-        : event.over.rect.top + event.over.rect.height / 2
-  const edge = pointerY < event.over.rect.top + event.over.rect.height / 2 ? 'before' : 'after'
-  return { id, edge }
-}
 
 export function NormalProjectSidebar() {
   const t = useT()
@@ -116,6 +50,7 @@ export function NormalProjectSidebar() {
   const projects = useProjectsStore((s) => s.projects)
   const groups = useProjectsStore((s) => s.groups)
   const ungroupedOrder = useProjectsStore((s) => s.ungroupedOrder)
+  const rootOrder = useProjectsStore((s) => s.rootOrder)
   const containers = useProjectsStore((s) => s.workspace.containers)
   const activeProjectId = useProjectsStore((s) => s.activeProjectId)
   const preferences = useProjectsStore((s) => s.preferences)
@@ -179,6 +114,9 @@ export function NormalProjectSidebar() {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropIndicator, setDropIndicator] = useState<SidebarDropIndicator | null>(null)
   const sidebarTab = useUiStore((s) => s.leftSidebarTab)
+  const sessionsLayout = useProjectsStore(
+    (s) => (s.preferences.sidebarLayout ?? 'sessions') === 'sessions',
+  )
   const setSidebarTab = useUiStore((s) => s.setLeftSidebarTab)
   const contributedTabs = useSidebarViews('left')
   const contributedTab = contributedTabs.find((tab) => tab.id === sidebarTab)
@@ -189,7 +127,7 @@ export function NormalProjectSidebar() {
     if (sidebarTab === 'files' || sidebarTab === 'projects') return
     if (contributedTabs.some((tab) => tab.id === sidebarTab)) return
     setSidebarTab('projects')
-  }, [contributedTabs, sidebarTab])
+  }, [contributedTabs, sidebarTab, setSidebarTab])
 
   const openPaneSets = useMemo(() => {
     const map: Record<string, Set<string>> = {}
@@ -198,6 +136,21 @@ export function NormalProjectSidebar() {
   }, [containers])
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
+  const groupsById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups])
+  const groupsByParent = useMemo(() => {
+    const map = new Map<string | null, Group[]>()
+    const visibleGroups = groups.filter((group) => !group.archived)
+    const visibleIds = new Set(visibleGroups.map((group) => group.id))
+    for (const g of visibleGroups) {
+      // Orphans from an archived/deleted parent remain visible with the root groups.
+      const key = g.parentGroupId && visibleIds.has(g.parentGroupId) ? g.parentGroupId : null
+      const arr = map.get(key) ?? []
+      arr.push(g)
+      map.set(key, arr)
+    }
+    return map
+  }, [groups])
+  const rootGroups = groupsByParent.get(null) ?? []
   const activeProject = useMemo(
     () => projectsById.get(activeProjectId ?? '') ?? projects[0] ?? null,
     [activeProjectId, projects, projectsById],
@@ -218,7 +171,7 @@ export function NormalProjectSidebar() {
         .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))[0] ?? null
     )
   }, [activeProject, activeTerminalRef, containers])
-  // Terminal real (com cwd/tabs) para o explorer e git — ignora viewers (file/diff/web)
+  // Real terminal (with cwd/tabs) for explorer and git; skips file/diff/web viewers
   const sidebarTerminal = useMemo(() => {
     if (selectedTerminal && !selectedTerminal.kind) return selectedTerminal
     if (!activeProject) return null
@@ -249,91 +202,7 @@ export function NormalProjectSidebar() {
   const onDragEnd = (event: DragEndEvent) => {
     const indicator = dropIndicatorForEvent(event)
     clearDragState()
-    const { active, over } = event
-    if (!over || !indicator) return
-    const dragged = String(active.id)
-    const target = String(over.id)
-    if (dragged === target) return
-
-    if (dragged.startsWith('term:') && target.startsWith('proj:')) {
-      const [, fromProject, terminalId] = dragged.split(':')
-      const [, toProject] = target.split(':')
-      if (fromProject !== toProject) actions.moveTerminal(fromProject, terminalId, toProject)
-      return
-    }
-
-    if (dragged.startsWith('proj:') && target.startsWith('proj:')) {
-      const fromId = dragged.slice('proj:'.length)
-      const toId = target.slice('proj:'.length)
-      const from = projectsById.get(fromId)
-      const to = projectsById.get(toId)
-      if (!from || !to) return
-
-      if (from.groupId === to.groupId) {
-        const edge = indicator.edge === 'inside' ? 'before' : indicator.edge
-        if (from.groupId === null) {
-          const ord = useProjectsStore.getState().ungroupedOrder
-          const fi = ord.indexOf(fromId)
-          const ti = ord.indexOf(toId)
-          if (fi !== -1 && ti !== -1) {
-            actions.reorderUngrouped(fromId, fi, sidebarInsertionIndex(fi, ti, edge, true))
-          }
-        } else {
-          const grp = useProjectsStore.getState().groups.find((g) => g.id === from.groupId)
-          if (!grp) return
-          const fi = grp.projectIds.indexOf(fromId)
-          const ti = grp.projectIds.indexOf(toId)
-          if (fi !== -1 && ti !== -1) {
-            actions.reorderProjectInGroup(fromId, fi, sidebarInsertionIndex(fi, ti, edge, true))
-          }
-        }
-      } else {
-        const targetParent = to.groupId
-        const targetIndex =
-          targetParent === null
-            ? useProjectsStore.getState().ungroupedOrder.indexOf(toId)
-            : (useProjectsStore
-                .getState()
-                .groups.find((group) => group.id === targetParent)
-                ?.projectIds.indexOf(toId) ?? -1)
-        const edge = indicator.edge === 'inside' ? 'before' : indicator.edge
-        const atIndex =
-          targetIndex === -1 ? undefined : sidebarInsertionIndex(0, targetIndex, edge, false)
-        actions.moveProjectToGroup(fromId, targetParent, atIndex)
-      }
-      return
-    }
-
-    const dropGroupId = projectDropGroupId(target)
-    if (dragged.startsWith('proj:') && dropGroupId !== undefined) {
-      actions.moveProjectToGroup(dragged.slice('proj:'.length), dropGroupId)
-      return
-    }
-
-    // grp:<id> → grp:<id> reorders groups among the target's siblings.
-    if (dragged.startsWith('grp:') && target.startsWith('grp:')) {
-      const fromId = dragged.slice('grp:'.length)
-      const toId = target.slice('grp:'.length)
-      const all = useProjectsStore.getState().groups
-      const from = all.find((group) => group.id === fromId)
-      const to = all.find((group) => group.id === toId)
-      if (!from || !to) return
-      const siblings = all.filter((group) => group.parentGroupId === to.parentGroupId)
-      const targetIndex = siblings.findIndex((group) => group.id === toId)
-      const sourceIndex = siblings.findIndex((group) => group.id === fromId)
-      const sameParent = from.parentGroupId === to.parentGroupId
-      const edge = indicator.edge === 'inside' ? 'before' : indicator.edge
-      const atIndex = sidebarInsertionIndex(sourceIndex, targetIndex, edge, sameParent)
-      actions.moveGroupToParent(fromId, to.parentGroupId, atIndex)
-      return
-    }
-
-    if (dragged.startsWith('grp:') && target.startsWith('group:')) {
-      const [, srcGroupId] = dragged.split(':')
-      const [, parentId] = target.split(':')
-      actions.moveGroupToParent(srcGroupId, parentId === 'ungrouped' ? null : parentId)
-      return
-    }
+    handleSidebarDrop(event, indicator)
   }
 
   const draggingLabel = draggingId
@@ -426,19 +295,12 @@ export function NormalProjectSidebar() {
       (p): p is Project => p !== undefined && !p.archived && (revealHiddenProjects || !p.hidden),
     )
 
-  const groupsByParent = useMemo(() => {
-    const map = new Map<string | null, Group[]>()
-    const visibleGroups = groups.filter((group) => !group.archived)
-    const visibleIds = new Set(visibleGroups.map((group) => group.id))
-    for (const g of visibleGroups) {
-      // Orphans from an archived/deleted parent remain visible with the root groups.
-      const key = g.parentGroupId && visibleIds.has(g.parentGroupId) ? g.parentGroupId : null
-      const arr = map.get(key) ?? []
-      arr.push(g)
-      map.set(key, arr)
-    }
-    return map
-  }, [groups])
+  const rootItems = sidebarRootItems(
+    rootGroups.map((group) => group.id),
+    ungroupedProjects.map((project) => project.id),
+    rootOrder,
+  )
+  const draggingNested = isNestedSidebarDrag(draggingId, projects, groups)
 
   const onGroupOpenAll = (g: Group, mode: 'append' | 'only' = 'append') => {
     actions.openGroupWorkspace(g.id, mode)
@@ -471,9 +333,15 @@ export function NormalProjectSidebar() {
         onOpenAll={() => onGroupOpenAll(g)}
         onOpenOnly={() => onGroupOpenAll(g, 'only')}
         dragKind={draggingKind}
-        reorderEdge={dropIndicator?.id === `grp:${g.id}` ? dropIndicator.edge : null}
+        reorderEdge={
+          dropIndicator?.id === `grp:${g.id}` && dropIndicator.edge !== 'inside'
+            ? dropIndicator.edge
+            : null
+        }
         dropInside={
-          dropIndicator?.id === `group:${g.id}` || dropIndicator?.id === `group-body:${g.id}`
+          (dropIndicator?.id === `grp:${g.id}` && dropIndicator.edge === 'inside') ||
+          dropIndicator?.id === `group:${g.id}` ||
+          dropIndicator?.id === `group-body:${g.id}`
         }
       />
     )
@@ -481,114 +349,19 @@ export function NormalProjectSidebar() {
 
   return (
     <aside className={styles.sidebar}>
-      <div className={styles.sidebarTabs} role="tablist" aria-label={t('ui.sidebar.navigation')}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeView === 'home'}
-          className={`${styles.sidebarTab} ${activeView === 'home' ? styles.sidebarTabActive : ''}`}
-          onClick={() => {
-            if (activeView !== 'home') {
-              setActiveView('home')
-            }
-          }}
-          title={t('ui.sidebar.homeTitle', { shortcut: formatShortcut('Ctrl+Shift+H') })}
-          aria-label={t('ui.sidebar.home')}
-        >
-          <Home size={14} />
-          <span>{t('ui.sidebar.home')}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sidebarTab === 'projects'}
-          aria-label={t('ui.sidebar.projects')}
-          title={t('ui.sidebar.projects')}
-          className={`${styles.sidebarTab} ${sidebarTab === 'projects' ? styles.sidebarTabActive : ''}`}
-          onClick={() => {
-            setSidebarTab('projects')
-            if (!keepHome) setActiveView('workspace')
-          }}
-        >
-          <Grid3x3 size={14} />
-          <span>{t('ui.sidebar.projects')}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sidebarTab === 'files'}
-          aria-label={t('ui.sidebar.files')}
-          title={t('ui.sidebar.files')}
-          className={`${styles.sidebarTab} ${sidebarTab === 'files' ? styles.sidebarTabActive : ''}`}
-          onClick={() => {
-            setSidebarTab('files')
-            if (!keepHome) setActiveView('workspace')
-          }}
-        >
-          <Folder size={14} />
-          <span>{t('ui.sidebar.files')}</span>
-        </button>
-        {contributedTabs.map((tab) => {
-          const TabIcon = tab.icon
-          const label = sidebarTabLabel(t, tab)
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === tab.id}
-              aria-label={label}
-              title={label}
-              className={`${styles.sidebarTab} ${sidebarTab === tab.id ? styles.sidebarTabActive : ''}`}
-              onClick={() => {
-                setSidebarTab(tab.id)
-                if (!keepHome) setActiveView('workspace')
-              }}
-            >
-              <TabIcon size={14} />
-              <span>{label}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className={styles.quickNavList}>
-        <button
-          type="button"
-          className={styles.quickNavItem}
-          onClick={() => openModal('findJump')}
-          title="Search"
-        >
-          <Search size={15} className={styles.quickNavIcon} />
-          <span>Search</span>
-        </button>
-      </div>
-
-      {sidebarTab === 'projects' ? (
-        <header className={styles.header}>
-          <span className={styles.title}>{t('ui.sidebar.projects')}</span>
-          <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              onClick={() => openModal('newGroup')}
-              title={t('ui.sidebar.newGroupTitle', { shortcut: formatShortcut('Ctrl+Shift+G') })}
-              aria-label={t('ui.sidebar.newGroup')}
-            >
-              <FolderPlus size={14} />
-            </button>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              onClick={() => openModal('newProject')}
-              title={t('ui.sidebar.newProjectTitle', { shortcut: formatShortcut('Ctrl+Shift+P') })}
-              aria-label={t('ui.sidebar.newProject')}
-            >
-              <Plus size={14} />
-            </button>
-          </div>
-        </header>
-      ) : null}
+      {sessionsLayout ? (
+        <SidebarToolbar activeProjectId={activeProject?.id ?? null} />
+      ) : (
+        <NormalSidebarNav
+          activeView={activeView}
+          sidebarTab={sidebarTab}
+          setSidebarTab={setSidebarTab}
+          setActiveView={setActiveView}
+          keepHome={keepHome}
+          contributedTabs={contributedTabs}
+          openModal={openModal}
+        />
+      )}
 
       {sidebarTab === 'files' ? (
         <section className={styles.explorerPanel}>
@@ -671,14 +444,14 @@ export function NormalProjectSidebar() {
               </div>
             ) : (
               <>
-                {(groupsByParent.get(null) ?? []).map(renderGroup)}
-
-                <UngroupedSection
-                  projects={ungroupedProjects}
-                  renderProject={renderProject}
-                  showDropZone={draggingKind === 'project' || draggingKind === 'group'}
-                  isDropTarget={dropIndicator?.id === 'group:ungrouped'}
-                />
+                {rootItems.map((item) =>
+                  item.kind === 'group'
+                    ? renderGroup(groupsById.get(item.id)!)
+                    : renderProject(projectsById.get(item.id)!),
+                )}
+                {draggingNested ? (
+                  <RootDropZone isDropTarget={dropIndicator?.id === 'group:ungrouped'} />
+                ) : null}
               </>
             )}
           </div>
@@ -736,29 +509,15 @@ export function NormalProjectSidebar() {
   )
 }
 
-function UngroupedSection({
-  projects,
-  renderProject,
-  showDropZone = false,
-  isDropTarget = false,
-}: {
-  projects: Project[]
-  renderProject: (p: Project) => React.ReactNode
-  showDropZone?: boolean
-  isDropTarget?: boolean
-}) {
+function RootDropZone({ isDropTarget }: { isDropTarget: boolean }) {
   const t = useT()
-  const { setNodeRef } = useDroppable({ id: 'group:ungrouped', disabled: !showDropZone })
-  if (projects.length === 0 && !showDropZone) return null
+  const { setNodeRef } = useDroppable({ id: 'group:ungrouped' })
   return (
     <div
       ref={setNodeRef}
       className={`${styles.ungroupedSection} ${isDropTarget ? styles.dropInside : ''}`}
     >
-      {projects.length === 0 ? (
-        <div className={styles.ungroupedEmptyDrop}>{t('ui.sidebar.ungroupedDropArea')}</div>
-      ) : null}
-      <div className={styles.ungroupedBody}>{projects.map((p) => renderProject(p))}</div>
+      <div className={styles.ungroupedEmptyDrop}>{t('ui.sidebar.ungroupedDropArea')}</div>
     </div>
   )
 }

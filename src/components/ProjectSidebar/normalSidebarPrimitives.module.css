@@ -1,0 +1,13 @@
+.monogram {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 6px;
+  color: var(--accent-on);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: lowercase;
+  box-shadow: 0 0 0 1px var(--border-soft) inset;
+}

@@ -1,0 +1,37 @@
+/* A plain text toggle, so the scope stops reading as a second tab bar. */
+.scopeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 11px;
+}
+
+.scopeToggle button {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--fg-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.scopeToggle button:hover:not(:disabled) {
+  color: var(--fg-muted);
+}
+
+.scopeToggle button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.scopeToggle button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.scopeToggle i {
+  width: 1px;
+  height: 10px;
+  background: var(--border-strong);
+}

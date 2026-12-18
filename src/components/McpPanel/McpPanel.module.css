@@ -18,7 +18,7 @@
   flex: 1;
   min-width: 0;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 3px;
   gap: 2px;
@@ -97,7 +97,7 @@
 .search input {
   width: 100%;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 6px 10px 6px 29px;
   color: var(--fg);
@@ -182,21 +182,6 @@
   white-space: nowrap;
 }
 
-.badge {
-  flex: none;
-  font-size: 10px;
-  line-height: 1;
-  padding: 3px 6px;
-  border-radius: 20px;
-  border: 1px solid var(--border);
-  color: var(--fg-faint);
-  white-space: nowrap;
-}
-
-.badgeWarn {
-  color: var(--status-waiting);
-}
-
 .diagnostics {
   border-top: 1px solid var(--border-subtle);
   padding: 8px 12px 10px;
@@ -245,7 +230,7 @@
 .error {
   margin: 10px;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   font-size: 12px;
@@ -290,44 +275,6 @@
   opacity: 1;
   background: var(--panel);
   border-color: var(--border-strong);
-}
-
-/* A plain text toggle, so the scope stops reading as a second tab bar. */
-.scopeToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  font-size: 11px;
-}
-
-.scopeToggle button {
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--fg-faint);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.scopeToggle button:hover:not(:disabled) {
-  color: var(--fg-muted);
-}
-
-.scopeToggle button[aria-pressed='true'] {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.scopeToggle button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.scopeToggle i {
-  width: 1px;
-  height: 10px;
-  background: var(--border-strong);
 }
 
 .agentIcons {

@@ -1,16 +1,15 @@
-import { expect } from '@wdio/globals'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { expect } from '@wdio/globals'
 
 import {
   commitFileOnBranch,
   createEmptyFixtureProject,
   fileContentAtBranchHead,
-  hasRealGitDir,
   initRepoWithInitialCommit,
 } from '../support/fixtureProject'
 import { completeOnboarding } from '../support/onboardingFlow'
-import { invokeTauri, waitUntil } from '../support/ptyAgent'
 import { suppressWindowFocusTax } from '../support/perf'
 import {
   completeAutoOpenedNewTerminalModal,
@@ -21,8 +20,8 @@ import {
   migrateExistingTerminalsViaUi,
   selectConflictAgentAndAutoWorktreeViaUi,
 } from '../support/projectUi'
-import { clickByText, snapshot, waitForText, waitForTextGone } from '../support/uiKit'
-import { recordStep } from '../support/report'
+import { invokeTauri, waitUntil } from '../support/ptyAgent'
+import { clickByText, snapshot, waitForText } from '../support/uiKit'
 
 describe('E2E: Merge conflict and clicking Integrate in the UI', function () {
   this.timeout(300_000)

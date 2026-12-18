@@ -40,6 +40,9 @@
   </p>
 </div>
 
+> **使用 Mac？** macOS 版 Alethe 是一个独立的原生 SwiftUI 应用：
+> **[Kc1t/alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac)**。本仓库构建的是 Windows 与 Linux 版应用。
+
 > [!IMPORTANT]
 > Alethe 目前仍是早期公开发布版本。桌面应用免费、开源，并且是**本地优先**（local-first），但并非完全离线：默认会进行更新检查与提供商用量轮询；其他网络功能多为可选，或由用户操作触发。手动的 GitHub Gist Sync 已经可用；官方托管同步或云备份可能会在之后单独提供。详见
 > [隐私与数据流说明](./docs/PRIVACY.md)。
@@ -56,7 +59,7 @@
 
 **Alethe 就是为这种情况打造的桌面工作区。** 每个智能体都在真实的 PTY 里运行，嵌在持久化的项目布局中，各自保留会话与历史；你调整界面时它们也不会因此中断。在此之上，Alethe 还统一管理智能体共享的部分：CLI、MCP 服务器、Skills，以及你在智能体之间流转的对话。
 
-跨平台（Windows、macOS、Linux），本地优先，基于 Tauri、Rust、React 与 `xterm.js` 构建。
+Windows 优先的桌面应用，支持 Windows 与 Linux，本地优先，基于 Tauri、Rust、React 与 `xterm.js` 构建。
 「本地优先」描述的是工作区持久化方式，并不保证完全无网络；当前的网络默认行为、凭据与保留策略见
 [`docs/PRIVACY.md`](./docs/PRIVACY.md)。
 
@@ -70,7 +73,9 @@
   </tr>
   <tr>
     <td align="center">
-      <img src="./docs/screenshots/alethe-macos.png" alt="在 macOS 上运行的 Alethe" width="100%">
+      <a href="https://github.com/Kc1t/alethe-agents-mac"><b>macOS 版 Alethe</b></a><br>
+      原生 SwiftUI 应用，在独立仓库中开发：
+      <a href="https://github.com/Kc1t/alethe-agents-mac">Kc1t/alethe-agents-mac</a>
     </td>
     <td align="center">
       <img src="./docs/screenshots/alethe-windows.png" alt="在 Windows 上运行的 Alethe" width="100%">
@@ -80,7 +85,7 @@
     </td>
   </tr>
   <tr>
-    <td align="center">支持 macOS</td>
+    <td align="center"><a href="https://github.com/Kc1t/alethe-agents-mac">前往 alethe-agents-mac 获取</a></td>
     <td align="center">支持 Windows</td>
     <td align="center">支持 Linux</td>
   </tr>
@@ -182,7 +187,7 @@
 > `Trojan:Win32/Bearfoos.A!ml` 并隔离。`!ml` 后缀表示机器学习启发式，而非发布者签名；像派生子进程、创建 PTY 这类终端复用行为也可能触发误报。请确认下载来自官方 Releases 页面；不要对其他来源的文件绕过警告。
 
 恢复方式：**Windows 安全中心 → 病毒和威胁防护 → 保护历史记录 → 操作 → 还原**，然后为 `%LOCALAPPDATA%\Alethe` 添加排除项（若从源码构建，也可排除 `src-tauri/target`）。误报可向
-[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission) 提交。macOS 构建也尚未公证——请右键应用并选择 **打开** 以绕过 Gatekeeper。签名与公证已在[路线图](#roadmap)中。
+[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission) 提交。签名已在[路线图](#roadmap)中。
 
 ## 从源码运行
 
@@ -215,16 +220,16 @@ alethe                # 将当前文件夹作为项目打开
 alethe ~/some/project # 打开指定文件夹
 ```
 
-若该文件夹已是项目，会把它带入工作区而不是重复创建。若 Alethe 已在运行，会聚焦现有窗口。命令安装到 `~/.local/bin/alethe`（macOS/Linux）或 `%LOCALAPPDATA%\Alethe\bin\alethe.cmd`（Windows）——移动应用后请重新安装。
+若该文件夹已是项目，会把它带入工作区而不是重复创建。若 Alethe 已在运行，会聚焦现有窗口。命令安装到 `~/.local/bin/alethe`（Linux）或 `%LOCALAPPDATA%\Alethe\bin\alethe.cmd`（Windows）——移动应用后请重新安装。
 
 ## 路线图
 
 - [x] 多智能体工作区：项目、分组、容器与子标签。
 - [x] 真实 PTY：启动、附着、调整大小、回滚缓冲与会话恢复。
 - [x] 智能体安装/更新/卸载，以及 MCP 与 skills 管理。
-- [x] Windows、Linux、macOS 发布包。
-- [ ] Windows 发布签名与 macOS 公证。
-- [ ] 在真实机器上更广泛地验证 Linux/macOS。
+- [x] Windows 与 Linux 发布包（macOS 版为原生应用 [alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac)）。
+- [ ] Windows 发布签名。
+- [ ] 在真实机器上更广泛地验证 Linux。
 - [ ] 官方托管云同步/备份（手动 GitHub Gist Sync 已可用）。
 
 ## 参与贡献 {#contributing}
@@ -233,7 +238,7 @@ alethe ~/some/project # 打开指定文件夹
 
 - 认领带 [`good first issue`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) 或 [`help wanted`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签的议题——先留言声明。
 - 用清晰复现步骤报告 bug，或说明能改进的工作流来提功能建议。
-- 改进文档、截图与平台验证——Linux 与 macOS 测试最少。
+- 改进文档、截图与平台验证——Linux 测试最少。
 
 较大改动请先开 issue 讨论方向。
 

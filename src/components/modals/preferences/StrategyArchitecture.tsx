@@ -1,16 +1,16 @@
-import { useT } from '../../../lib/i18n'
-import type { OrchestrationSkillProvider, OrchestrationStrategy } from '../../../lib/types'
-// Official 9router favicon: https://github.com/decolua/9router/blob/master/public/favicon.svg
-import router9Logo from '../../../assets/router9-official.svg'
-// Official Kimi icon: https://github.com/MoonshotAI/Branding-Guide/blob/main/scenarios/03-icon-without-kimi/kimi-icon-rounded-corner.png
-import kimiLogo from '../../../assets/kimi-official.png'
 // Official Google Antigravity press asset: https://www.antigravity.google/press
 import antigravityLogo from '../../../assets/antigravity-official.svg'
 // Official Anthropic press kit: https://www.anthropic.com/news (Claude icon, rounded PNG)
 import claudeLogo from '../../../assets/claude-official.png'
+// Official Kimi icon: https://github.com/MoonshotAI/Branding-Guide/blob/main/scenarios/03-icon-without-kimi/kimi-icon-rounded-corner.png
+import kimiLogo from '../../../assets/kimi-official.png'
 // Official OpenAI mark used for Codex: https://openai.com/brand/
 import openaiLogo from '../../../assets/openai-official.svg'
 import openaiLogoWhite from '../../../assets/openai-official-white.svg'
+// Official 9router favicon: https://github.com/decolua/9router/blob/master/public/favicon.svg
+import router9Logo from '../../../assets/router9-official.svg'
+import { useT } from '../../../lib/i18n'
+import type { OrchestrationSkillProvider, OrchestrationStrategy } from '../../../lib/types'
 import styles from './StrategyArchitecture.module.css'
 
 type Props = {
@@ -18,6 +18,13 @@ type Props = {
   provider: OrchestrationSkillProvider | null
   routedThrough9router: boolean
   lightTheme: boolean
+}
+
+const PROVIDER_NAMES: Record<OrchestrationSkillProvider, string> = {
+  codex: 'Codex',
+  claude: 'Claude Code',
+  agy: 'Agy / Antigravity',
+  kimi: 'Kimi Code',
 }
 
 const WORKERS: Record<OrchestrationStrategy, number> = {
@@ -75,12 +82,7 @@ export function StrategyArchitecture({
   lightTheme,
 }: Props) {
   const t = useT()
-  const names: Record<OrchestrationSkillProvider, string> = {
-    codex: 'Codex',
-    claude: 'Claude Code',
-    agy: 'Agy / Antigravity',
-    kimi: 'Kimi Code',
-  }
+
   const workerCount = WORKERS[strategy]
 
   return (
@@ -105,7 +107,7 @@ export function StrategyArchitecture({
                 <span className={styles.workerName}>
                   <ProviderMark provider={provider} lightTheme={lightTheme} />
                   <strong>
-                    {provider ? names[provider] : t('prefs.strategyDiagramAutomaticCli')}
+                    {provider ? PROVIDER_NAMES[provider] : t('prefs.strategyDiagramAutomaticCli')}
                   </strong>
                 </span>
                 <small>

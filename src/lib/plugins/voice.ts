@@ -23,7 +23,7 @@ export function createPluginVoice(
     },
     nativeLocales: () => {
       require('voice.listen')
-      return pluginInvoke('speech_native_locales')
+      return Promise.resolve([])
     },
     modelStates: (locale) => {
       require('voice.listen')

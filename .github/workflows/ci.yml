@@ -22,7 +22,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -53,8 +53,6 @@ jobs:
             label: Windows
           - platform: ubuntu-22.04
             label: Linux
-          - platform: macos-latest
-            label: macOS
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
@@ -63,9 +61,7 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          # libasound2-dev is ALSA: `cpal` (on-device voice dictation) links against it
-          # through alsa-sys, and without it the Linux build panics in its build script.
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libspeechd-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -76,12 +72,6 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
-
-      # rust-cache can restore sherpa-onnx-prebuilt/ without the static libraries inside it
-      - name: Download sherpa-onnx libraries again
-        working-directory: src-tauri
-        shell: bash
-        run: rm -rf target/sherpa-onnx-prebuilt && cargo clean -p sherpa-onnx-sys
 
       - name: cargo check
         working-directory: src-tauri

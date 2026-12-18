@@ -1,4 +1,4 @@
-//! Voice provider keys in the OS keychain. On macOS a keychain read can show a password prompt
+//! Voice provider keys in the OS keychain. A keychain read can show a password prompt
 //! that blocks its thread until answered, so every read and write runs on a blocking thread, each
 //! key is read at most once per run, and nothing reads a key until a voice actually needs it.
 
@@ -9,12 +9,12 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use super::CloudProvider;
-use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
+use crate::system::secure_store::{OsSecretStore, SecretKind, SecretStore};
 
 const MAX_KEY_LEN: usize = 512;
 
 fn active_profile_id(app: &AppHandle) -> Result<String, String> {
-    Ok(crate::profiles::ensure_profiles_index(app)?.active_profile_id)
+    Ok(crate::projects::profiles::ensure_profiles_index(app)?.active_profile_id)
 }
 
 /// Trimmed key, or a fixed error code; the message never repeats the input.
@@ -189,8 +189,7 @@ pub(crate) async fn write_secret_async(
     value: String,
 ) -> Result<(), String> {
     let app = app.clone();
-    blocking(move || KEYS.write_kind(&OsSecretStore, &active_profile_id(&app)?, kind, &value))
-        .await
+    blocking(move || KEYS.write_kind(&OsSecretStore, &active_profile_id(&app)?, kind, &value)).await
 }
 
 pub(crate) async fn delete_secret_async(app: &AppHandle, kind: SecretKind) -> Result<(), String> {
@@ -288,7 +287,7 @@ pub async fn voice_provider_test(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::secure_store::SecureStoreError;
+    use crate::system::secure_store::SecureStoreError;
     use std::cell::RefCell;
     use std::collections::HashMap;
 
@@ -594,9 +593,20 @@ mod tests {
         let id = crate::voice_servers::id::ServerId::parse("V1StGXR8_Z5jdHi6B-myT").unwrap();
         let kind = SecretKind::VoiceServerKey(id);
         cache.write_kind(&store, "p", kind, "server-key").unwrap();
-        cache.write(&store, "p", CloudProvider::Openai, "openai-key").unwrap();
-        assert_eq!(cache.read_kind(&store, "p", kind).unwrap().as_deref(), Some("server-key"));
-        assert_eq!(cache.read(&store, "p", CloudProvider::Openai).unwrap().as_deref(), Some("openai-key"));
+        cache
+            .write(&store, "p", CloudProvider::Openai, "openai-key")
+            .unwrap();
+        assert_eq!(
+            cache.read_kind(&store, "p", kind).unwrap().as_deref(),
+            Some("server-key")
+        );
+        assert_eq!(
+            cache
+                .read(&store, "p", CloudProvider::Openai)
+                .unwrap()
+                .as_deref(),
+            Some("openai-key")
+        );
         cache.delete_kind(&store, "p", kind).unwrap();
         assert_eq!(cache.read_kind(&store, "p", kind).unwrap(), None);
     }

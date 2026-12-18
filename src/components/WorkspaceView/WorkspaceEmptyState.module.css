@@ -8,15 +8,6 @@
   user-select: none;
 }
 
-.mark {
-  width: clamp(112px, 18vw, 190px);
-  aspect-ratio: 1;
-  background: var(--fg);
-  opacity: 0.045;
-  mask: url('../../assets/alethe-mark.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/alethe-mark.svg') center / contain no-repeat;
-}
-
 .actions {
   width: min(280px, 100%);
   display: grid;
@@ -63,7 +54,7 @@
   padding: 0 5px;
   color: var(--fg-muted);
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-bottom-color: var(--border-strong);
   border-radius: 3px;
   box-shadow: 0 1px 0 var(--border);
@@ -73,10 +64,6 @@
 }
 
 @media (max-width: 520px) {
-  .mark {
-    width: 104px;
-  }
-
   .root {
     gap: 16px;
   }

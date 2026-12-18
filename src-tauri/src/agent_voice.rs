@@ -3,7 +3,7 @@ use tauri::{
     AppHandle,
 };
 
-use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
+use crate::system::secure_store::{OsSecretStore, SecretKind, SecretStore};
 
 const TTS_URL: &str = "https://api.fish.audio/v1/tts";
 const MODELS: [&str; 2] = ["s2.1-pro-free", "drama-3"];
@@ -13,7 +13,7 @@ const MAX_AUDIO_BYTES: usize = 8 * 1024 * 1024;
 const SAMPLE_RATE: u32 = 44_100;
 
 fn active_profile_id(app: &AppHandle) -> Result<String, String> {
-    Ok(crate::profiles::ensure_profiles_index(app)?.active_profile_id)
+    Ok(crate::projects::profiles::ensure_profiles_index(app)?.active_profile_id)
 }
 
 fn valid_voice_id(value: &str) -> bool {
@@ -136,13 +136,22 @@ mod tests {
 
     #[test]
     fn rejects_malformed_requests() {
-        assert_eq!(validate_request("  ", VOICE, "drama-3").unwrap_err(), "invalid_text");
+        assert_eq!(
+            validate_request("  ", VOICE, "drama-3").unwrap_err(),
+            "invalid_text"
+        );
         assert_eq!(
             validate_request(&"a".repeat(MAX_TEXT_CHARS + 1), VOICE, "drama-3").unwrap_err(),
             "invalid_text"
         );
-        assert_eq!(validate_request("Hi", "../x", "drama-3").unwrap_err(), "invalid_voice_id");
-        assert_eq!(validate_request("Hi", VOICE, "other").unwrap_err(), "invalid_model");
+        assert_eq!(
+            validate_request("Hi", "../x", "drama-3").unwrap_err(),
+            "invalid_voice_id"
+        );
+        assert_eq!(
+            validate_request("Hi", VOICE, "other").unwrap_err(),
+            "invalid_model"
+        );
     }
 
     #[test]
@@ -156,7 +165,13 @@ mod tests {
 
     #[test]
     fn http_errors_never_carry_response_bodies() {
-        assert_eq!(http_error(reqwest::StatusCode::UNAUTHORIZED), "fish_unauthorized");
-        assert_eq!(http_error(reqwest::StatusCode::BAD_GATEWAY), "fish_http_502");
+        assert_eq!(
+            http_error(reqwest::StatusCode::UNAUTHORIZED),
+            "fish_unauthorized"
+        );
+        assert_eq!(
+            http_error(reqwest::StatusCode::BAD_GATEWAY),
+            "fish_http_502"
+        );
     }
 }

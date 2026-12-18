@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { PluginRuntimeEntry } from '../../lib/plugins/types'
 
 const mocks = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ vi.mock('./useCatalog', () => ({
 }))
 vi.mock('../modals/preferences/pluginCapabilities', () => ({ CapabilityList: () => null }))
 
-import { PluginsSidebar } from './index'
+import { PluginsSidebar } from '.'
 
 describe('plugin market profiles', () => {
   beforeEach(() => {

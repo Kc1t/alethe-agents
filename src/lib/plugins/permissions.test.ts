@@ -56,6 +56,8 @@ describe('canInvoke', () => {
       'spawn_pty',
       'write_pty',
       'run_validation',
+      'chat_shell_run',
+      'chat_shell_cancel',
       'save_projects',
       'write_text_file',
       'delete_filesystem_entry',

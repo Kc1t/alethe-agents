@@ -5,7 +5,7 @@
 **Goal:** Turning on AI Memory leads to a working install from inside Alethe, and the agents it
 launches capture to that memory as well as query it.
 
-**Architecture:** `src-tauri/src/ai_memory.rs` already ships the query half — detection and
+**Architecture:** `src-tauri/src/agents/ai_memory.rs` already ships the query half — detection and
 per-agent MCP config writing. This plan extends that module rather than adding one beside it: a
 central binary resolver so an Alethe-installed copy is the one the agents get, then install, then
 the `serve` child, then the capture hooks composed into the Claude settings file Alethe already
@@ -74,14 +74,14 @@ test pinned to the task that owns the code.
 ## File Structure
 
 **Create:**
-- `src-tauri/src/ai_memory_hooks.rs` — the pure merge of ai-memory's hook entries into Alethe's
+- `src-tauri/src/agents/ai_memory_hooks.rs` — the pure merge of ai-memory's hook entries into Alethe's
   hooks object. Its own file because it is the one piece with no I/O and the one most worth testing
   alone.
 - `src/lib/aiMemory.ts` + `src/lib/aiMemory.test.ts` — the panel's pure decisions and IPC bindings.
 - `src/components/modals/preferences/AiMemoryPanel.tsx` + `.module.css` — the sub-panel.
 
 **Modify:**
-- `src-tauri/src/ai_memory.rs` — resolver, install, lifecycle, hook config.
+- `src-tauri/src/agents/ai_memory.rs` — resolver, install, lifecycle, hook config.
 - `src-tauri/src/lib.rs` — module declaration, managed state, command registration.
 - `src-tauri/Cargo.toml` — `tar`, `flate2`.
 - `src-tauri/src/agent_events.rs` — compose the hooks in.
@@ -96,7 +96,7 @@ test pinned to the task that owns the code.
 ## Task 2: One place that decides which binary runs
 
 **Files:**
-- Modify: `src-tauri/src/ai_memory.rs`
+- Modify: `src-tauri/src/agents/ai_memory.rs`
 
 **Interfaces:**
 - Consumes: `release_asset` (done); `crate::paths::profile_data_dir(app) -> Result<PathBuf, String>`.
@@ -113,7 +113,7 @@ name; a copy in the profile folder is not on `PATH`, so without this the install
 
 - [ ] **Step 1: Write the failing test**
 
-Add to `mod tests` in `src-tauri/src/ai_memory.rs`:
+Add to `mod tests` in `src-tauri/src/agents/ai_memory.rs`:
 
 ```rust
     #[test]
@@ -150,7 +150,7 @@ Expected: does not compile — `pick_command` is not defined.
 
 - [ ] **Step 3: Write the implementation**
 
-In `src-tauri/src/ai_memory.rs`, after `release_asset`:
+In `src-tauri/src/agents/ai_memory.rs`, after `release_asset`:
 
 ```rust
 use std::path::PathBuf;
@@ -253,7 +253,7 @@ compile.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src-tauri/src/ai_memory.rs
+git add src-tauri/src/agents/ai_memory.rs
 git commit -m "feat(ai-memory): resolve the managed copy by path, so agents can run it"
 ```
 
@@ -262,7 +262,7 @@ git commit -m "feat(ai-memory): resolve the managed copy by path, so agents can 
 ## Task 3: Unpacking a tar.gz release
 
 **Files:**
-- Modify: `src-tauri/src/ai_memory.rs`, `src-tauri/Cargo.toml`
+- Modify: `src-tauri/src/agents/ai_memory.rs`, `src-tauri/Cargo.toml`
 
 **Interfaces:**
 - Consumes: `crate::plugin_package::safe_entry_path(name) -> Result<PathBuf, String>`.
@@ -325,7 +325,7 @@ flate2 = "1"
 
 - [ ] **Step 4: Write the implementation**
 
-In `src-tauri/src/ai_memory.rs`:
+In `src-tauri/src/agents/ai_memory.rs`:
 
 ```rust
 use std::path::Path;
@@ -368,7 +368,7 @@ Expected: 6 passed.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/src/ai_memory.rs
+git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/src/agents/ai_memory.rs
 git commit -m "feat(ai-memory): unpack the tar.gz releases Linux and macOS ship"
 ```
 
@@ -377,7 +377,7 @@ git commit -m "feat(ai-memory): unpack the tar.gz releases Linux and macOS ship"
 ## Task 4: Install, and the serve child
 
 **Files:**
-- Modify: `src-tauri/src/ai_memory.rs`, `src-tauri/src/lib.rs`
+- Modify: `src-tauri/src/agents/ai_memory.rs`, `src-tauri/src/lib.rs`
 
 **Interfaces:**
 - Consumes: `release_asset`, `install_dir`, `binary_name`, `managed_binary`, `pick_command`,
@@ -444,7 +444,7 @@ Expected: does not compile — `parse_sha256_file`, `parse_counts`, `Counts` und
 
 - [ ] **Step 3: Write the implementation**
 
-In `src-tauri/src/ai_memory.rs`:
+In `src-tauri/src/agents/ai_memory.rs`:
 
 ```rust
 use std::process::{Child, Stdio};
@@ -644,7 +644,7 @@ Run: `CARGO_TARGET_DIR=target-test cargo check --bins` — expected: clean.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src-tauri/src/ai_memory.rs src-tauri/src/lib.rs
+git add src-tauri/src/agents/ai_memory.rs src-tauri/src/lib.rs
 git commit -m "feat(ai-memory): install a verified copy, and run it"
 ```
 
@@ -831,8 +831,8 @@ git commit -m "feat(ai-memory): the decisions the panel needs"
 ## Task 6: Capture — the hooks, and the consent that gates them
 
 **Files:**
-- Create: `src-tauri/src/ai_memory_hooks.rs`
-- Modify: `src-tauri/src/ai_memory.rs`, `src-tauri/src/agent_events.rs`, `src-tauri/src/lib.rs`,
+- Create: `src-tauri/src/agents/ai_memory_hooks.rs`
+- Modify: `src-tauri/src/agents/ai_memory.rs`, `src-tauri/src/agent_events.rs`, `src-tauri/src/lib.rs`,
   `src/lib/tauri/agents.ts`, `src/components/TerminalPane/index.tsx`,
   `src/components/AgentCanvasPOC/index.tsx`, `src/components/XTermView/useXtermSession.ts`
 
@@ -852,7 +852,7 @@ proven by running it — so Alethe writes both into its own file and never runs
 
 - [ ] **Step 1: Write the failing tests**
 
-Create `src-tauri/src/ai_memory_hooks.rs`:
+Create `src-tauri/src/agents/ai_memory_hooks.rs`:
 
 ```rust
 #[cfg(test)]
@@ -929,7 +929,7 @@ Expected: does not compile — the module is not declared and `merge_hooks` does
 
 - [ ] **Step 3: Write the merge**
 
-At the top of `src-tauri/src/ai_memory_hooks.rs`:
+At the top of `src-tauri/src/agents/ai_memory_hooks.rs`:
 
 ```rust
 //! Merging ai-memory's lifecycle hooks into the settings file Alethe writes per terminal.
@@ -978,7 +978,7 @@ mod ai_memory_hooks;
 
 - [ ] **Step 4: Read the hook config out of the CLI**
 
-In `src-tauri/src/ai_memory.rs`:
+In `src-tauri/src/agents/ai_memory.rs`:
 
 ```rust
 /// The `hooks` object `install-hooks` prints for claude-code.
@@ -1104,7 +1104,7 @@ mocks `agentHooksSettingsPath` (line 66); confirm the mock still satisfies the s
 - [ ] **Step 8: Commit**
 
 ```bash
-git add src-tauri/src/ai_memory_hooks.rs src-tauri/src/ai_memory.rs src-tauri/src/agent_events.rs src-tauri/src/lib.rs src/lib/tauri/agents.ts src/components/TerminalPane/index.tsx src/components/AgentCanvasPOC/index.tsx src/components/XTermView/useXtermSession.ts
+git add src-tauri/src/agents/ai_memory_hooks.rs src-tauri/src/agents/ai_memory.rs src-tauri/src/agent_events.rs src-tauri/src/lib.rs src/lib/tauri/agents.ts src/components/TerminalPane/index.tsx src/components/AgentCanvasPOC/index.tsx src/components/XTermView/useXtermSession.ts
 git commit -m "feat(ai-memory): capture hooks in Alethe's own per-terminal settings"
 ```
 

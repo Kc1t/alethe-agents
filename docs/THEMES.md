@@ -57,7 +57,7 @@ The manifest must declare `"capabilities": ["ui.theme"]`, or activation fails.
 
 ### 3. Token reference
 
-Start from the `:root, [data-theme='dark']` block in `src/styles/theme.css` — it defines the full
+Start from the `:root, [data-theme='dark']` block in `src/styles/themes/dark.css` — it defines the full
 set and acts as the fallback, so you only need to override what differs. The groups are: surfaces
 (`--bg`, `--bg-elevated`, `--bg-sunken`, `--panel`, `--panel-hover`, `--border`, `--border-strong`),
 text (`--fg*`, `--text-*`), accent (`--accent`, `--accent-strong`, `--accent-on`, `--accent-soft`,
@@ -87,19 +87,19 @@ Only for a theme that is part of the product's identity. It costs six touchpoint
 which is exactly the cost the plugin path exists to avoid.
 
 1. `src/lib/types.ts` — add the id to the `BuiltinTheme` union.
-2. `src/lib/themes.ts` — add a `BUILTIN_THEME_OPTIONS` entry with the three swatch colors.
-3. `src/styles/theme.css` — add a `[data-theme='<id>']` block.
+2. `src/lib/appearance/themes.ts` — add a `BUILTIN_THEME_OPTIONS` entry with the three swatch colors.
+3. `src/styles/themes/<id>.css` — add a `[data-theme='<id>']` block, and import it from `src/styles/theme.css` with the other themes.
 4. `src/lib/i18n/messages/en.ts` — add `theme.<id>.label` and `theme.<id>.desc`.
 5. `src/lib/i18n/messages/pt-BR.ts` — the same keys. `pt-BR.ts` is typed against `en.ts`, so
    `npm run build` fails if one is missing.
 6. `src/components/XTermView/xtermThemes.ts` — add the palette to `XTERM_THEMES`, which
    `satisfies Record<BuiltinTheme, unknown>` and will not compile without it.
 
-`src/lib/themes.test.ts` asserts that the built-in list, the CSS blocks, and the i18n keys stay in
+`src/lib/appearance/themes.test.ts` asserts that the built-in list, the CSS blocks, and the i18n keys stay in
 sync in both directions, so a half-finished built-in theme fails the test suite.
 
 > App icons are a separate, independent four-value `AppIconTheme` union
-> (`src/lib/themeIcons.ts`) — a new theme does not need one.
+> (`src/lib/appearance/themeIcons.ts`) — a new theme does not need one.
 
 ## Terminal contrast
 

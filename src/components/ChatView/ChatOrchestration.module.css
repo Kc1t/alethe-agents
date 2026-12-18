@@ -1,0 +1,169 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.card:not(:first-child) {
+  border-top: 1px solid var(--border-soft);
+}
+
+.card:not(:last-child) {
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 12px;
+  font: 12px var(--font-sans);
+  color: var(--fg-muted);
+  min-width: 0;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--fg-muted);
+}
+
+.title {
+  color: var(--fg);
+  font-weight: 500;
+  flex: none;
+}
+
+.runLabel {
+  font: 11.5px var(--font-mono);
+  color: var(--fg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.headRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-faint);
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.headRight > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.headRight > button {
+  flex: none;
+}
+
+.headBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: 11px var(--font-sans);
+  cursor: pointer;
+}
+
+.headBtn:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.headBtnOn {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px 6px;
+}
+
+.stack {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.stackItem {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.stackItem + .stackItem {
+  margin-left: -6px;
+}
+
+.error {
+  padding: 0 12px 10px;
+  font: 11px var(--font-mono);
+  color: var(--status-offline);
+}
+
+.styleBar {
+  display: flex;
+  gap: 2px;
+  margin: 0 12px 4px auto;
+  padding: 2px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.styleBtn {
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-faint);
+  font: 11px var(--font-sans);
+  cursor: pointer;
+}
+
+.styleBtn:hover {
+  color: var(--fg);
+}
+
+.styleBtnOn {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+@container (max-width: 460px) {
+  .checks,
+  .runLabel {
+    display: none;
+  }
+}
+
+@container (max-width: 340px) {
+  .headBtnText {
+    display: none;
+  }
+}

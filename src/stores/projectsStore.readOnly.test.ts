@@ -8,7 +8,7 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/tauri')>()),
   saveProjectsFile: vi.fn(async () => undefined),
 }))
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 beforeEach(() => {
   vi.useFakeTimers()

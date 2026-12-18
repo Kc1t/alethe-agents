@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
-use crate::paths::projects_file_path;
+use crate::system::paths::projects_file_path;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

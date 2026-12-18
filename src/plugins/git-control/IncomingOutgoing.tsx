@@ -9,10 +9,7 @@ import {
 } from '../../lib/tauri'
 import styles from './IncomingOutgoing.module.css'
 
-/** Arquivos que um `pull`/`push` traria/enviaria — só aparece quando existe
- *  branch adiantada/atrasada (`ahead`/`behind` vêm do mesmo `GitRepositoryStatus`
- *  já usado pro botão de sync, evita duplicar a lógica de "existe algo pra
- *  sincronizar"). Busca sob demanda (só quando aberto), igual ao GitGraph. */
+/** Files a `pull`/`push` would bring or send; shown only when the branch is ahead/behind, fetched on open. */
 export function IncomingOutgoing({
   repoRoot,
   ahead,

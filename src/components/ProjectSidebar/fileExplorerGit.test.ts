@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildGitExplorerIndex, getGitEntryStatus, normalizeGitPath } from './fileExplorerGit'
+
 import type { GitRepositoryStatus } from '../../lib/tauri'
+import { buildGitExplorerIndex, getGitEntryStatus, normalizeGitPath } from './fileExplorerGit'
 
 describe('fileExplorerGit', () => {
   it('normalizes paths consistently across separators', () => {

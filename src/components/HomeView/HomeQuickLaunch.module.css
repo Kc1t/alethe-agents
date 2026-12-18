@@ -1,0 +1,345 @@
+/* Clean keeps Home informative while removing card lift and heavy chrome. */
+:global([data-visual-style='clean']) :is(.quickLaunch) {
+  border-radius: var(--clean-surface-radius);
+  box-shadow: var(--clean-shadow);
+}
+
+:global([data-visual-style='clean'])
+  :is(.quickAgentOptions, .quickSelectOptions, .quickModeOptions) {
+  border-radius: var(--clean-popover-radius);
+  box-shadow: var(--clean-shadow);
+}
+
+:global([data-visual-style='clean']) :is(.quickSend, .quickProject, .quickMode) {
+  border-radius: var(--clean-control-radius);
+}
+
+.quickLaunch {
+  width: min(100%, 620px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--bg) 48%, transparent);
+  overflow: visible;
+}
+
+.quickTerminalBar {
+  height: 27px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -7px -7px 0;
+  padding: 0 11px;
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: color-mix(in srgb, var(--bg-sunken) 78%, transparent);
+}
+
+.quickTerminalDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+}
+
+.quickTerminalClose {
+  background: var(--status-offline);
+}
+.quickTerminalWait {
+  background: var(--status-waiting);
+}
+.quickTerminalReady {
+  background: var(--status-working);
+}
+
+.quickTerminalTitle {
+  margin-left: 4px;
+  color: var(--fg-subtle);
+  font: 9px var(--font-mono);
+}
+
+.quickPromptLine {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--accent);
+  font: 17px var(--font-mono);
+}
+
+.quickPrompt {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 12px var(--font-mono);
+  outline: none;
+}
+
+.quickPrompt::placeholder {
+  color: var(--fg-subtle);
+}
+
+.quickToolbar {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quickAgentMenu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.quickAgentMenu summary {
+  min-width: 145px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent);
+  color: var(--fg-muted);
+  font-size: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.quickControlLabel {
+  color: var(--fg-subtle);
+}
+
+.quickAgentMenu summary > svg:last-child {
+  margin-left: auto;
+}
+
+.quickAgentMenu summary::-webkit-details-marker {
+  display: none;
+}
+
+.quickAgentMenu[open] summary {
+  border-color: var(--accent);
+}
+
+.quickAgentOptions {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+}
+
+:global([data-visual-style='clean']) .quickAgentOptions {
+  border-radius: var(--clean-popover-radius);
+  box-shadow: var(--clean-shadow);
+  transform-origin: top left;
+  animation: var(--clean-popover-animation);
+}
+
+.quickAgentOptions button {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  font: 10px var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.quickAgentOptions button > span {
+  flex: 1;
+}
+.quickAgentOptions button > svg:last-child {
+  color: var(--accent);
+}
+
+.quickAgentOptions button:hover,
+.quickAgentOptions .quickAgentActive {
+  background: var(--panel-hover);
+}
+
+.quickProject {
+  min-width: 0;
+  height: 30px;
+  flex: 1 1 190px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent);
+  color: var(--fg-muted);
+  font: 10px var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.quickMode summary {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent);
+  color: var(--fg-muted);
+  font: 10px var(--font-mono);
+  cursor: pointer;
+  list-style: none;
+}
+
+.quickMode summary::-webkit-details-marker {
+  display: none;
+}
+.quickMode[open] summary {
+  border-color: var(--accent-border);
+  background: var(--panel-hover);
+}
+.quickMode summary > svg:last-child {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.quickProject:hover {
+  border-color: var(--accent-border);
+  background: var(--panel-hover);
+}
+.quickProject > svg:last-child {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.quickPathValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quickMode {
+  position: relative;
+  flex: 0 0 132px;
+}
+
+.quickModeDot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.quickSelectOptions {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+}
+
+.quickSelectOptions button {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.quickSelectOptions button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quickSelectOptions button small {
+  margin-left: auto;
+  color: var(--fg-subtle);
+  font: 8px var(--font-mono);
+}
+.quickSelectOptions button:hover,
+.quickSelectOptions .quickSelectActive {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.quickModeOptions {
+  right: 0;
+  left: auto;
+  min-width: 132px;
+}
+
+.quickSend {
+  width: 38px;
+  height: 30px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-on);
+  cursor: pointer;
+}
+
+.quickSend:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.quickSend:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@container home (max-width: 620px) {
+  .quickToolbar {
+    flex-wrap: wrap;
+  }
+  .quickProject {
+    flex-basis: calc(100% - 136px);
+  }
+  .quickMode {
+    flex: 1 1 auto;
+  }
+  .quickSend {
+    margin-left: auto;
+  }
+}

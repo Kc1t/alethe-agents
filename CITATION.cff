@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: 'If you use this software, please cite it using the metadata from this file.'
+type: software
+title: 'Alethe'
+abstract: >-
+  Alethe is a local-first desktop workspace for running several coding agents
+  side by side. Every agent (Claude Code, Codex, Copilot or a plain shell) runs
+  in a real PTY inside a persistent project layout, keeps its own session and
+  history, and stays alive when you rearrange the UI. On top of that, Alethe
+  manages the things agents share: their CLIs, their MCP servers, their skills,
+  and the conversations you move between them. Built with Tauri, Rust, React
+  and xterm.js for Windows and Linux.
+authors:
+  - given-names: 'Kauã Miguel'
+    alias: kc1t
+    website: 'https://kc1t.com'
+repository-code: 'https://github.com/Kc1t/alethe-agents'
+url: 'https://alethe-agents.kc1t.com'
+license: AGPL-3.0-or-later
+version: '1.7.8'
+date-released: '2026-12-12'
+keywords:
+  - ai-agents
+  - coding-agents
+  - claude-code
+  - codex
+  - copilot
+  - mcp
+  - terminal
+  - pty
+  - tauri
+  - local-first

@@ -1,0 +1,456 @@
+/* ---------- vendor identity ---------- */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.glyph img {
+  display: block;
+  border-radius: 2px;
+}
+
+/* ---------- worker node ---------- */
+/* Visible, not hidden: a hidden overflow would clip .workerControls below, which sits above the
+   card at a negative top offset (see ShellNode's .node, which solves the same problem for shells).
+   The card's own rounded corners do not depend on this - border-radius still applies to .worker's
+   own background/border regardless of overflow. What DID depend on it is any full-width child with
+   its own background sitting flush against the bottom edge (.ask, .contextTrack): those get their
+   own bottom radius below instead of relying on the parent to crop them. */
+.worker {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+}
+
+.worker:hover {
+  border-color: var(--border-strong);
+}
+
+.worker[data-selected='true'] {
+  z-index: 2;
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-ring);
+}
+
+.worker[data-lane='finished'] {
+  opacity: 0.58;
+}
+
+.worker[data-lane='finished'][data-selected='true'],
+.worker[data-lane='finished']:hover {
+  opacity: 1;
+}
+
+.workerControls {
+  position: absolute;
+  top: -30px;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--anim-fast);
+}
+
+.worker:hover .workerControls,
+.worker:focus-within .workerControls {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.workerControlIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    background var(--anim-fast),
+    color var(--anim-fast);
+}
+
+.workerControlIcon:hover {
+  background: var(--panel-hover);
+  color: var(--status-offline);
+}
+
+.workerControlLabel {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 10px;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.workerControlLabel:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.worker[data-status='failed'] {
+  background: color-mix(in srgb, var(--status-offline-soft) 60%, var(--bg-elevated));
+}
+
+.worker[data-status='blocked'] {
+  z-index: 1;
+  background: color-mix(in srgb, var(--status-waiting-soft) 55%, var(--bg-elevated));
+}
+
+.workerCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 12px 11px 14px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.workerHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 20px;
+}
+
+.workerId {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+.workerElapsed {
+  flex: none;
+  font-size: 11px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.worker[data-status='running'] .workerElapsed {
+  color: var(--status-working);
+}
+
+.worker[data-status='failed'] .workerElapsed {
+  color: var(--status-offline);
+}
+
+.worker[data-status='interrupted'] .workerElapsed {
+  color: var(--status-waiting);
+}
+
+.worker[data-status='blocked'] .workerElapsed {
+  color: var(--status-waiting);
+}
+
+.workerLive {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 9px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.metaStatus {
+  color: var(--fg-faint);
+}
+
+.metaPlaybook {
+  color: var(--fg-muted);
+}
+
+.workerSettings {
+  white-space: nowrap;
+}
+
+.settingDefault {
+  color: var(--fg-muted);
+  font-style: italic;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.settingMarker {
+  margin-left: 2px;
+  color: var(--fg-muted);
+  font-size: 8px;
+  font-style: normal;
+  letter-spacing: normal;
+  vertical-align: super;
+}
+
+.worker[data-status='failed'] .metaStatus {
+  color: var(--status-offline);
+}
+
+.worker[data-status='interrupted'] .metaStatus {
+  color: var(--status-waiting);
+}
+
+.worker[data-status='blocked'] .metaStatus {
+  font-weight: 700;
+  color: var(--status-waiting);
+}
+
+.metaIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.contextTrack {
+  display: block;
+  flex: none;
+  height: 2px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.contextTrack i {
+  display: block;
+  height: 2px;
+  background: var(--fg-faint);
+}
+
+/* .worker no longer clips its children (see the comment on .worker above), so whichever of these
+   two ends up last - the context track almost always does, the ask panel only when a blocked
+   worker has no context share to show - needs its own bottom radius to match the card's corners,
+   instead of relying on the parent to crop a square edge into a rounded one. .errBar is excluded:
+   it paints no background of its own, so it has nothing that needs cropping. */
+.worker > .ask:last-child,
+.worker > .contextTrack:last-child {
+  border-radius: 0 0 7px 7px;
+}
+
+.errBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 14px;
+  font-size: 10px;
+  color: var(--status-offline);
+  border-top: 1px solid color-mix(in srgb, var(--status-offline) 30%, transparent);
+}
+
+.errText {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- the question a blocked worker is stopped on ---------- */
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px 11px 14px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--status-waiting-soft);
+}
+
+.askHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--status-waiting);
+}
+
+.askIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--status-waiting);
+}
+
+.askWhat {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fg);
+}
+
+.askCommand {
+  display: block;
+  max-height: 66px;
+  overflow: hidden;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--bg-sunken);
+  border-radius: 4px;
+}
+
+.askReason {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.askCwd {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-faint);
+}
+
+.askActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.askAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 4px 7px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--fg-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.askAction[data-decision='accept'] {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.askAction:hover:not(:disabled) {
+  color: var(--fg);
+  border-color: var(--accent);
+}
+
+.askAction[data-decision='abort']:hover:not(:disabled) {
+  color: var(--status-offline);
+  background: var(--status-offline-soft);
+}
+
+.askAction:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.askHint {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+/* ---------- shared status dot ---------- */
+.dot {
+  box-sizing: border-box;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-idle);
+}
+
+/* Blocked is the only dot that breathes: it is the one state costing a worker right now. Not the
+   planner tab's own dot, which reads liveness rather than job state - see .tab[data-live] above. */
+.worker[data-status='blocked'] .dot {
+  background: var(--status-waiting);
+  animation: block-pulse 1.8s ease-in-out infinite;
+}
+
+/* The dot itself breathes through transform and opacity, which the compositor animates without a
+   repaint; the old growing box-shadow repainted every blocked dot on every frame. */
+@keyframes block-pulse {
+  55% {
+    opacity: 0.7;
+    transform: scale(1.5);
+  }
+}
+
+.worker[data-status='running'] .dot {
+  background: var(--status-working);
+}
+
+.worker[data-status='queued'] .dot {
+  background: var(--status-waiting);
+}
+
+.worker[data-status='interrupted'] .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--status-waiting);
+}
+
+.worker[data-status='done'] .dot {
+  background: var(--status-stopped);
+}
+
+.worker[data-status='failed'] .dot {
+  background: var(--status-offline);
+}
+
+.worker[data-status='cancelled'] .dot,
+.worker[data-status='released'] .dot {
+  background: var(--status-stopped);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .worker[data-status='blocked'] .dot {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--status-waiting-soft);
+  }
+}

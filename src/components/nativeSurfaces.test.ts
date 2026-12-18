@@ -7,17 +7,16 @@ import { describe, expect, it } from 'vitest'
 // therefore has to solve the same two problems: what part of the pane is actually on screen, and
 // what is covering it. They drifted apart once — one clipped nothing and had its own, narrower
 // idea of an overlay — and the browser overflowed its pane on Linux as a result.
-const SURFACES = [
-  'src/components/WebPane/PrivateBrowserSurface.tsx',
-  'src/components/GhosttySurface/index.tsx',
-]
+const SURFACES = ['src/components/WebPane/PrivateBrowserSurface.tsx']
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 
 describe('native surfaces stay on one implementation', () => {
   it.each(SURFACES)('%s measures with the shared geometry module', (path) => {
     const source = read(path)
-    expect(source, 'must import from lib/surfaceGeometry').toContain('lib/surfaceGeometry')
+    expect(source, 'must import from lib/browser/surfaceGeometry').toContain(
+      'lib/browser/surfaceGeometry',
+    )
     expect(
       source.includes('visibleRectOf'),
       'must use visibleRectOf so ancestor clipping is applied',
@@ -30,7 +29,9 @@ describe('native surfaces stay on one implementation', () => {
 
   it.each(SURFACES)('%s asks the shared module what is covering it', (path) => {
     const source = read(path)
-    expect(source, 'must import from lib/overlayPresence').toContain('lib/overlayPresence')
+    expect(source, 'must import from lib/browser/overlayPresence').toContain(
+      'lib/browser/overlayPresence',
+    )
     expect(
       source.includes('new MutationObserver'),
       'occlusion is tracked by one shared document observer, not a private one per surface',

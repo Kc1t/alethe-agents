@@ -13,6 +13,14 @@ export type PlaybooksEditorContext = {
   redraw: () => void
   select: (id: string | null) => void
   selectedId: string | null
+  openOrchestration?: () => void
+}
+
+export type PlaybooksGuard = {
+  dirty: () => boolean
+  canSave: () => boolean
+  save: () => Promise<boolean>
+  escape: () => void
 }
 
 export const PlaybooksContext = createContext<PlaybooksEditorContext | null>(null)

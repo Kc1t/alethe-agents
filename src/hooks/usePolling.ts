@@ -33,3 +33,29 @@ export function usePolling(
     }
   }, [intervalMs, enabled, startDelayMs])
 }
+
+export function startVisibleInterval(tick: () => void, intervalMs: number): () => void {
+  let interval: ReturnType<typeof setInterval> | null = null
+  const resume = () => {
+    if (interval === null) interval = setInterval(tick, intervalMs)
+  }
+  const pause = () => {
+    if (interval !== null) clearInterval(interval)
+    interval = null
+  }
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') {
+      pause()
+      return
+    }
+    if (interval !== null) return
+    tick()
+    resume()
+  }
+  if (document.visibilityState !== 'hidden') resume()
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  return () => {
+    pause()
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  }
+}

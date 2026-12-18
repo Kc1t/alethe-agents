@@ -1,5 +1,5 @@
 import { formatSurfaceRect, type SurfaceDebugInfo } from './surfaceDebug'
-import styles from './WebPane.module.css'
+import styles from './SurfaceDebugPanel.module.css'
 
 /**
  * Diagnostic overlay for native surface placement. Values only, no prose: it exists to be

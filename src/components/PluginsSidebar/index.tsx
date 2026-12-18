@@ -5,11 +5,11 @@ import { useT } from '../../lib/i18n'
 import { usePlugins } from '../../lib/plugins'
 import {
   mergePluginMarket,
-  searchPluginMarket,
-  type PluginMarketStatus,
-  type PluginMarketSource,
   type PluginMarketSort,
-} from '../../lib/pluginMarket'
+  type PluginMarketSource,
+  type PluginMarketStatus,
+  searchPluginMarket,
+} from '../../lib/plugins/pluginMarket'
 import { PluginDetailsModal } from './PluginDetailsModal'
 import { PluginMarketFilters } from './PluginMarketFilters'
 import styles from './PluginsSidebar.module.css'
