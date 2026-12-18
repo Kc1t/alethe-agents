@@ -36,6 +36,20 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(backup): carry agent transcripts in profile backups
+  - Files: `src-tauri/src/projects/backup/mod.rs`, `src-tauri/src/projects/backup/sessions.rs`
+  - Contract: with `extras.includeAgentSessions` (default false) the backup zip gains
+    `agent-sessions/claude/<project-dir>/<id>.jsonl` and
+    `agent-sessions/codex/<yyyy>/<mm>/<dd>/<file>.jsonl` for every `sessionId` and
+    `previousSessionIds` entry in `projects.json`. Import writes them under `~/.claude/projects`
+    and `~/.codex/sessions` (never into the profile), skips any name that could leave those roots,
+    keeps a local copy that is the same size or longer, and records a failed write in
+    `agentSessionsSkipped` instead of aborting. Reports gain `agentSessions`,
+    `agentSessionsRestored` and `agentSessionsSkipped`.
+- `pending` · `ui` · fix(backup): make agent transcripts opt-in and skip ones that cannot be restored
+  - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
+  - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
+
 - `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
   - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
   - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.

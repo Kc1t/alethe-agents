@@ -12,6 +12,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Backups can carry agent conversations.** Export backup… asks whether to include the Claude
+  Code and Codex transcripts the profile's tabs resume from (off unless you accept), and the saved
+  notice says when the file holds them, since they can contain file contents, command output and
+  pasted keys. Importing it on another computer puts them back where each agent looks for them, so
+  the tabs pick up their chats there. A longer copy already on that computer is kept, and a
+  transcript that cannot be written (for example, one an agent has open) is skipped instead of
+  stopping the import. Projects must sit at the same paths on both computers.
 - **Message outline in chat.** A long chat shows one short line per message you sent along its right
   edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
   scrolls straight to it. It hides in narrow panes.

@@ -205,7 +205,11 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'backup.skipped': '未包含的正在使用的文件（{count} 个）：{files}。',
   'backup.embeddedImages': '已保存到备份中的链接图片：{count} 张。',
   'backup.linksKept': '无法下载、仍保留为链接的图片：{count} 张。',
+  'backup.agentSessions':
+    '备份中包含的代理对话：{count} 个。其中可能包含文件内容、命令输出和粘贴的密钥，请谨慎分享此文件。',
   'menu.backupFilter': 'Alethe 备份',
+  'menu.confirmIncludeAgentSessions':
+    '是否同时包含标签页用于恢复的 Claude Code 和 Codex 对话？它们能让标签页在另一台电脑上继续聊天，但可能包含文件内容、命令输出以及粘贴的密钥或令牌。“确定”表示包含；“取消”表示不包含它们导出。',
   'menu.confirmReset': '清除所有应用状态（项目、回滚、设置）？此操作无法撤销。',
   'menu.confirmFactoryReset':
     '删除所有内容——所有资料、账户、项目、回滚、设置和日志——以便应用像全新安装一样启动？此操作无法撤销。如果想保留任何内容，请先导出备份。',
