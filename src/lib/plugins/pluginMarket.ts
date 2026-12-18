@@ -40,7 +40,7 @@ export function mergePluginMarket(
       id: manifest.id,
       name: manifest.name,
       description: manifest.description,
-      author: typeof manifest.spec.author === 'string' ? manifest.spec.author : '',
+      author: typeof manifest.spec?.author === 'string' ? manifest.spec.author : '',
       version: manifest.version,
       capabilities: manifest.capabilities,
       repo: '',
