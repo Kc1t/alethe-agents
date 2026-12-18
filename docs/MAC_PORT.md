@@ -716,6 +716,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
     include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
     before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
+- `pending` · `ui` · fix(graphify): show an existing empty graph instead of a false generation timeout
+  - Files: `src/stores/graphifyStore.ts`
+  - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 
 ## Since 1.7.0
 
