@@ -12,6 +12,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Message outline in chat.** A long chat shows one short line per message you sent along its right
+  edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
+  scrolls straight to it. It hides in narrow panes.
 - **Shell commands in the chat with `!`.** In a chat, a message that starts with `!` (such as
   `!git status`) runs as a terminal command in the chat's folder instead of going to the agent,
   with the same shell a new terminal would start. The thread shows the command, how it ended and

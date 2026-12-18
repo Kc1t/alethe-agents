@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
+  - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
+  - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.
 - `pending` · `contract` · fix(chat): keep queued messages across restarts and crashes
   - Files: `src/stores/chatStore.persistence.ts`, `src/stores/chatStore.ts`, `src/components/ChatView/ChatQueue.tsx`
   - Contract: the local chat store list gains an optional top-level `queued` map (conversation id → `{ id, text, attachments }[]`), written immediately whenever the queue changes; entries for unknown conversations are dropped on load. Chats are not synced.

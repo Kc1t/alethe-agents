@@ -4734,7 +4734,8 @@ export const en = {
   'orchestration.history.notRetried': 'not retried',
   'orchestration.history.laterRun': 'redone on {model}',
   'orchestration.history.redelegated': 're-delegated',
-  'orchestration.history.retryAsk': '{count} workers did not finish ({reason}). Delegate them again?',
+  'orchestration.history.retryAsk':
+    '{count} workers did not finish ({reason}). Delegate them again?',
   'orchestration.history.retryTo': 'To {agent}',
   'orchestration.pinned.show': 'Show the workers and the diagram',
   'orchestration.pinned.hide': 'Hide the workers',
@@ -4927,6 +4928,7 @@ export const en = {
   'chatMode.context.compact': 'click to compact the conversation',
   'chatMode.queue.add': 'Queue this message, it goes when the reply ends',
   'chatMode.queue.title': 'Queued ({count})',
+  'chatMode.outline': 'Messages in this conversation',
   'chatMode.queue.sendNow': 'Send now',
   'chatMode.queue.remove': 'Remove from the queue',
   'chatMode.mention.loading': 'Reading the project files…',
