@@ -71,6 +71,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `backend` · `9ad1aaba` fix(profiles): delete a profile's credentials only after the profile is gone
   - Files: `src-tauri/src/projects/profiles/mod.rs`, `src-tauri/src/projects/profiles/deletion.rs`
   - Mac port: move the profile folder aside and update the index first; delete the keychain secrets and the moved folder only after that succeeds, so a failed deletion keeps the profile signed in.
+- `pending` · `contract` · fix: keep a tab's earlier chats and reopen them on a claim conflict
+  - Files: `src/lib/sessions/sessionLineage.ts`, `src/stores/projectsStore.slices.ts`, `src/components/XTermView/useXtermSession.ts`, `src/components/modals/sessions/RecentChatsModal.tsx`
+  - Also: fix: show the terminal chat lineage in Recent chats
+  - Contract: additive optional `previousSessionIds` (string[], newest first, at most 10) on each sub-tab in `projects.json`; absent means none, no migration. Changing a tab's conversation id puts the old one at the front and drops the new one from the list; moving the tab to a worktree or resetting its runtime clears it. When the saved conversation is already claimed by another pane at launch, resume the first entry not claimed (the orphan check still applies) instead of starting fresh. Recent chats orders this tab's current chat first, then `previousSessionIds`, then the rest.
 - `skip` (the Mac app has its own native voice; the engine and its download are Tauri side only) · `backend` · feat(voice): move the voice engine out of the core into a separate download
   - Files: `src-tauri/src/voice_engine/mod.rs`, `src-tauri/src/voice_engine/install.rs`, `src/components/ChatView/DictationButton.tsx`
 - `pending` · `ui` · feat(chat): reload Claude plugins from the chat with /reload-plugins
