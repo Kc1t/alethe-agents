@@ -1392,6 +1392,9 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
 
 ### Fixed
 
+- **Clickable agent links.** Links that agents print as terminal hyperlinks (OSC 8, shown with a
+  dashed underline, as Claude Code now does) open the link actions menu again; clicking them used
+  to do nothing.
 - **Claude planners survive the folder trust prompt.** A Claude terminal started with a goal in a
   folder Claude has not trusted yet no longer has its goal submitted into the trust prompt, which
   picked "No, exit" and closed Claude; the goal is sent once the prompt is answered.

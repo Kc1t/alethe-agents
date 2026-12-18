@@ -185,6 +185,26 @@ describe('Codex terminal session lifecycle', () => {
   })
 })
 
+describe('OSC 8 hyperlinks', () => {
+  it('opens the link actions menu instead of the webview default', async () => {
+    const input = params()
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    const terminal = input.terminalRef.current as unknown as {
+      linkHandler?: { activate: (event: MouseEvent, uri: string) => void }
+    }
+    const event = new MouseEvent('click')
+    const uri = 'https://github.com/zaqueu-1/exonous/pull/90'
+
+    terminal.linkHandler?.activate(event, uri)
+
+    expect(input.showLinkActionsMenu).toHaveBeenCalledWith(
+      event,
+      expect.objectContaining({ text: uri, target: uri, kind: 'url' }),
+    )
+  })
+})
+
 describe('pane visibility', () => {
   async function hiddenLivePane() {
     useTerminalsStore.getState().registerPty('pty-0')

@@ -52,7 +52,9 @@ vi.mock('@xterm/xterm', () => ({
     scrollLines = vi.fn()
     scrollToLine = vi.fn()
     scrollToBottom() {}
-    constructor() {
+    linkHandler: { activate: (event: MouseEvent, uri: string) => void } | undefined
+    constructor(init?: { linkHandler?: { activate: (event: MouseEvent, uri: string) => void } }) {
+      this.linkHandler = init?.linkHandler
       terminals.push(this)
     }
     write(data: string, callback?: () => void) {
