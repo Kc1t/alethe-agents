@@ -46,6 +46,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
     keeps a local copy that is the same size or longer, and records a failed write in
     `agentSessionsSkipped` instead of aborting. Reports gain `agentSessions`,
     `agentSessionsRestored` and `agentSessionsSkipped`.
+- `pending` · `ui` · fix(backup): make agent transcripts opt-in and skip ones that cannot be restored
+  - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
+  - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
 
 - `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
   - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
