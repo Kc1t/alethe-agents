@@ -63,7 +63,7 @@ vi.mock('../../stores/uiStore', () => ({
     }),
   },
 }))
-vi.mock('../agentProviders', () => ({
+vi.mock('../agents/agentProviders', () => ({
   agentLabel: (agent: string) => ({ claude: 'Claude Code', shell: 'Shell' })[agent] ?? agent,
 }))
 vi.mock('../tauri', () => ({ writePty: mocks.writePty }))

@@ -2,7 +2,7 @@ import { Check, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp'
+import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp/mcp'
 import { mcpScan, mcpSync } from '../../../lib/tauri'
 import type { McpAgentSnapshot } from '../../../lib/types'
 import { AGENT_TYPE_LABELS } from '../../../lib/types'

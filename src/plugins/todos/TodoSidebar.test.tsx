@@ -7,10 +7,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTodosStore } from './store'
+import styles from './TodoRow.module.css'
 import { TodoSidebar } from './TodoSidebar'
-import styles from './TodoSidebar.module.css'
 
-const css = readFileSync(resolve('src/plugins/todos/TodoSidebar.module.css'), 'utf8')
+const css = readFileSync(resolve('src/plugins/todos/TodoRow.module.css'), 'utf8')
 const originalProjects = useProjectsStore.getState()
 const originalTodos = useTodosStore.getState()
 let stylesheet: HTMLStyleElement

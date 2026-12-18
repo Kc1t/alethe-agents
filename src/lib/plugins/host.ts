@@ -3,7 +3,7 @@ import type { ComponentType } from 'react'
 import { BUNDLED_PLUGINS } from '../../plugins'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { agentProviderContributions } from '../agentProviders'
+import { agentProviderContributions } from '../agents/agentProviders'
 import {
   getLocale,
   type Locale,
@@ -11,7 +11,7 @@ import {
   translateDynamic,
   useTDynamic,
 } from '../i18n'
-import { suspendKeybindings } from '../keybindingSuspension'
+import { suspendKeybindings } from '../keyboard/keybindingSuspension'
 import {
   pluginInvoke,
   pluginListen,

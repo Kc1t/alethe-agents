@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MenuOption, SlashCommand } from './ChatComposer'
-import { findCommand, matchCommands, matchOptions } from './slashCommands'
+import { agentSlashCommands, findCommand, matchCommands, matchOptions } from './slashCommands'
 
 const commands: SlashCommand[] = [
   { name: 'clear', aliases: ['reset'], description: 'New conversation' },
@@ -39,5 +39,36 @@ describe('slash commands', () => {
     ])
     expect(matchOptions(models, 'capable')).toHaveLength(2)
     expect(matchOptions(models, '  ')).toHaveLength(2)
+  })
+
+  const label = (description: string) => `${description} (terminal)`
+  const agent = ['review', 'reload-plugins', 'doctor', 'diff', '_internal'].map((name) => ({
+    name,
+    description: name,
+  }))
+
+  it('drops terminal-only commands when no terminal can run them', () => {
+    expect(
+      agentSlashCommands(agent, new Set(['reload-plugins']), null, label).map((c) => c.name),
+    ).toEqual(['review'])
+  })
+
+  it('runs terminal-only commands in a terminal, moving the session for conversation ones', () => {
+    const calls: [string, boolean][] = []
+    const commands = agentSlashCommands(
+      agent,
+      new Set(['reload-plugins']),
+      (input, withSession) => calls.push([input, withSession]),
+      label,
+    )
+    expect(commands.map((c) => c.name)).toEqual(['review', 'doctor', 'diff'])
+    expect(commands[0].run).toBeUndefined()
+    expect(commands[1].description).toBe('doctor (terminal)')
+    commands[1].run?.('')
+    commands[2].run?.(' HEAD~1 ')
+    expect(calls).toEqual([
+      ['/doctor', false],
+      ['/diff HEAD~1', true],
+    ])
   })
 })

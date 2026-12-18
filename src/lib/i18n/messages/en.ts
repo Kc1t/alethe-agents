@@ -459,6 +459,9 @@ export const en = {
   'xterm.exitedImmediatelyHint': 'Check the CLI installation or set its path in Preferences.',
   'xterm.cliNotFound':
     '{agent} was not found. Check that it is installed and on PATH (or set its path in Preferences), then restart this terminal.',
+  'xterm.cwdUnavailableTitle': 'Project folder unavailable',
+  'xterm.cwdUnavailableBody':
+    'The session was not started because Alethe cannot use {path}. Check that it exists, is a directory, and is accessible.',
   'recentChats.title': 'Recent chats',
   'recentChats.unrestricted': 'Unrestricted mode',
   'recentChats.openInNewPane': 'New pane',
@@ -1523,6 +1526,20 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1710.note1':
+    "Orchestration in the chat shows each worker's logo and model, and clicking a worker opens a short summary right there: time, cost, what it is doing, files touched and its report.",
+  'whatsNew.v1710.note2':
+    "Every Claude command now shows in the chat's / menu. The terminal-only ones (/doctor, /hooks, /plugin...) open a terminal that runs them.",
+  'whatsNew.v1710.note3':
+    'Reconnect or turn MCP servers on and off from the chat, and use Claude in Chrome in Claude chats.',
+  'whatsNew.v1710.note4':
+    'Run !commands straight from the chat composer, and reload plugins with /reload-plugins.',
+  'whatsNew.v1710.note5':
+    'Chat conversations now show up in /resume inside a Claude terminal, and the chat header has a ⋯ menu like terminals.',
+  'whatsNew.v1710.note6':
+    'Voice moved to a separate download used only by voice plugins, so Alethe is smaller and lighter.',
+  'whatsNew.v1710.note7':
+    'Fixes: the effort picker no longer vanishes from the chat, and a stuck clipboard tool no longer freezes the window on Linux.',
   'whatsNew.v179.note1':
     'Updates on Windows install again. After installing this version by hand once, the next updates install on their own.',
   'whatsNew.v179.note2':
@@ -2992,6 +3009,14 @@ export const en = {
   'crash.uncleanBody': 'Last reading before it died: {total} MB · {procs} processes · {time}',
   'crash.uncleanBodyWithOrphans':
     'Last reading before it died: {total} MB · {procs} processes · {time}. Cleaned up {orphans} leftover orphaned process(es).',
+  /* ---- voice engine ---- */
+  'voiceEngine.downloadingTitle': 'Downloading the voice engine',
+  'voiceEngine.downloadingBody':
+    'Voice plugins need it. This happens once and takes about a minute.',
+  'voiceEngine.readyTitle': 'Voice engine ready',
+  'voiceEngine.readyBody': 'Voice plugins can listen and speak now.',
+  'voiceEngine.failedTitle': 'Could not set up the voice engine',
+  'voiceEngine.failedBody': 'Voice stays off until it installs. Reason: {error}',
 
   /* ---- app update ---- */
   'update.chipLabel': 'Update available',
@@ -4705,6 +4730,19 @@ export const en = {
   'orchestration.badge.waiting': '{count} waiting on you',
   'orchestration.badge.settled': 'all done',
   'orchestration.badge.open': 'See activity',
+  'orchestration.history.earlier': 'Earlier attempts in this chat',
+  'orchestration.history.earlierShort': 'earlier attempts · {count}',
+  'orchestration.history.reason.limit': 'usage limit',
+  'orchestration.history.reason.error': 'failed',
+  'orchestration.history.reason.stopped': 'stopped',
+  'orchestration.history.notRetried': 'not retried',
+  'orchestration.history.laterRun': 'redone on {model}',
+  'orchestration.history.redelegated': 're-delegated',
+  'orchestration.history.retryAsk':
+    '{count} workers did not finish ({reason}). Delegate them again?',
+  'orchestration.history.retryTo': 'To {agent}',
+  'orchestration.pinned.show': 'Show the workers and the diagram',
+  'orchestration.pinned.hide': 'Hide the workers',
   'orchestration.badge.title':
     'Orchestration: {done}/{total} done, {status}. Click to see what each worker is doing.',
   'orchestration.chat.diagram': 'Diagram',
@@ -4716,6 +4754,11 @@ export const en = {
   'orchestration.chat.progress': '{done}/{total} done',
   'orchestration.chat.checks': 'checked {count}×',
   'orchestration.chat.worktree': 'worktree',
+  'orchestration.chat.defaultModel': 'default model',
+  'orchestration.chat.now': 'now',
+  'orchestration.chat.files': '{count} files',
+  'orchestration.chat.showActivity': 'Show full activity',
+  'orchestration.chat.hideActivity': 'Hide full activity',
   'orchestration.chat.phase.queued': 'queued',
   'orchestration.chat.phase.running': 'working',
   'orchestration.chat.phase.blocked': 'waiting on you',
@@ -4748,7 +4791,7 @@ export const en = {
     'A chat on top of the {agent} CLI you are already signed into. No API key.',
   'chatMode.fresh.greeting': '{greeting}, {name}.',
   'chatMode.fresh.prompt': 'What are we orchestrating today?',
-  'chatMode.placeholder': 'Ask, paste an error, or describe a change…',
+  'chatMode.placeholder': 'Ask, paste an error, describe a change, or ! to run a command…',
   'chatMode.send': 'Send',
   'chatMode.stop': 'Stop (Esc)',
   'chatMode.stopped': 'Stopped',
@@ -4858,6 +4901,14 @@ export const en = {
   'chatMode.slash.permissions': 'Change what it may do without asking',
   'chatMode.slash.plan': 'Plan first, without editing (plan mode)',
   'chatMode.slash.tools': 'Show MCP servers and subagents in the chat',
+  'chatMode.slash.reloadPlugins': 'Reload plugins in this chat',
+  'chatMode.slash.pluginsReloaded': 'Plugins reloaded',
+  'chatMode.slash.pluginsActive': '{count} plugins active',
+  'chatMode.slash.pluginsWithErrors': '{count} plugins active, {errors} failed to load',
+  'chatMode.slash.pluginsNextMessage':
+    'The list is up to date. This chat loads them with its next message.',
+  'chatMode.slash.pluginsFailed': 'Could not reload plugins',
+  'chatMode.slash.pluginsBusy': 'Claude is still working. Try again when it finishes.',
   'chatMode.slash.resume': 'Open an earlier conversation in this pane',
   'chatMode.slash.rename': 'Rename this conversation',
   'chatMode.slash.renameHint': '<name>',
@@ -4866,6 +4917,9 @@ export const en = {
   'chatMode.slash.compact': 'Summarize the conversation to free context',
   'chatMode.slash.login': 'Sign in to {agent} in a terminal',
   'chatMode.slash.noOption': 'Nothing matches',
+  'chatMode.slash.copied': 'Last reply copied',
+  'chatMode.slash.exit': 'Stop this chat session',
+  'chatMode.slash.inTerminal': '{description} (opens in a terminal)',
   'chatMode.slash.noMatch': 'Nothing matches "{value}" for /{command}',
   'chatMode.approval.title': 'Permission request',
   'chatMode.approval.asks': '{agent} wants to use {tool}',
@@ -4878,6 +4932,8 @@ export const en = {
   'chatMode.context.compact': 'click to compact the conversation',
   'chatMode.queue.add': 'Queue this message, it goes when the reply ends',
   'chatMode.queue.title': 'Queued ({count})',
+  'chatMode.outline': 'Messages in this conversation',
+  'chatMode.queue.sendNow': 'Send now',
   'chatMode.queue.remove': 'Remove from the queue',
   'chatMode.mention.loading': 'Reading the project files…',
   'chatMode.mention.empty': 'No matching file',
@@ -4955,6 +5011,12 @@ export const en = {
   'chatMode.tools.mcpFailed': 'failed',
   'chatMode.tools.mcpNeedsAuth': 'needs sign-in',
   'chatMode.tools.mcpPending': 'connecting',
+  'chatMode.tools.mcpDisabled': 'disabled',
+  'chatMode.mcp.reconnect': 'Reconnect {name}',
+  'chatMode.mcp.enable': 'Enable {name}',
+  'chatMode.mcp.disable': 'Disable {name}',
+  'chatMode.mcp.liveHint':
+    'Send a message to start the chat, then you can reconnect or turn servers on and off here.',
   'chatMode.mcp.codexNote':
     'Codex reads its MCP servers from ~/.codex/config.toml and does not report their status to the chat.',
   'chatMode.tools.subagents': 'Subagents',
@@ -4965,12 +5027,34 @@ export const en = {
   'chatMode.slash.empty': 'No matching command',
   'chatMode.slash.new': 'Start a new conversation',
   'chatMode.slash.code': 'Open the folder in VS Code',
+  'chatMode.slash.shell': 'Open a shell in this folder',
+  'chatMode.quickShell': 'Quick shell',
+  'chatMode.quickShellTitle': 'Open a shell in this folder (Ctrl+Shift+`)',
+  'chatMode.quickShellNoProject': 'Open a project first; the shell opens in one of its panes.',
+  'chatMode.shell.label': 'Shell command',
+  'chatMode.shell.running': 'Running…',
+  'chatMode.shell.exit': 'Exit {code}',
+  'chatMode.shell.stopped': 'Stopped',
+  'chatMode.shell.timedOut': 'Stopped after 2 minutes',
+  'chatMode.shell.notRun': 'Not run',
+  'chatMode.shell.noOutput': 'No output',
+  'chatMode.shell.truncated': 'Only the end of the output is kept.',
+  'chatMode.shell.copyCommand': 'Copy command',
+  'chatMode.shell.copyOutput': 'Copy output',
+  'chatMode.shell.edit': 'Edit and run again',
+  'chatMode.shell.failedToStart': "Couldn't run the command: {error}",
+  'chatMode.shell.error.directory_not_found': "This chat's folder no longer exists.",
+  'chatMode.shell.error.command_too_long': 'The command is too long.',
+  'chatMode.shell.error.empty_command': 'Type a command after the !.',
   'chatMode.slash.folder': 'Open the folder in the file explorer',
   'chatMode.openInTerminalNoProject': 'Open in terminal (needs a project)',
   'chatMode.width.wide': 'Use full width',
   'chatMode.width.narrow': 'Use reading width',
   'chatMode.split': 'Split chat',
   'chatMode.closePane': 'Close this side',
+  'chatMode.pane.close': 'Close chat pane',
+  'chatMode.pane.confirmClose':
+    'Close the chat pane "{name}"? The conversation stays in your chat history.',
   'chatMode.recent.heading': 'Continue a terminal session',
   'chatMode.inTerminal':
     'This conversation continued in a terminal. Close it there before continuing here, or both would write to the same session.',

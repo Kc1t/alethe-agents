@@ -1,5 +1,5 @@
+import { isLightTheme } from '../../lib/appearance/themes'
 import { themeContributions } from '../../lib/plugins/registry'
-import { isLightTheme } from '../../lib/themes'
 import type { BuiltinTheme, Theme } from '../../lib/types'
 import type { FileLinkKind } from './terminalLinks'
 

@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
+import { DEFAULT_GRID_ID } from '../../lib/layout/projectGrids'
 import { EMPTY_PROJECTS_FILE } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ProjectGridTabs } from './ProjectGridTabs'
 
-vi.mock('../../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 

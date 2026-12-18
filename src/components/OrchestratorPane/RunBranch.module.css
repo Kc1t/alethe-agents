@@ -1,0 +1,232 @@
+/* ---------- vendor identity ---------- */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.glyph img {
+  display: block;
+  border-radius: 2px;
+}
+
+/* ---------- shared status dot ---------- */
+.dot {
+  box-sizing: border-box;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-idle);
+}
+
+/* Blocked is the only dot that breathes: it is the one state costing a worker right now. Not the
+   planner tab's own dot, which reads liveness rather than job state - see .tab[data-live] above. */
+.railRow[data-status='blocked'] .dot,
+.railRow[data-lane='blocked'] .dot,
+.branchRow[data-lane='blocked'] .dot {
+  background: var(--status-waiting);
+  animation: block-pulse 1.8s ease-in-out infinite;
+}
+
+/* The dot itself breathes through transform and opacity, which the compositor animates without a
+   repaint; the old growing box-shadow repainted every blocked dot on every frame. */
+@keyframes block-pulse {
+  55% {
+    opacity: 0.7;
+    transform: scale(1.5);
+  }
+}
+
+.railRow {
+  display: grid;
+  grid-template-columns: 9px 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 24px;
+  padding: 0 10px 0 0;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  color: var(--fg-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.railRow:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.railRow[data-selected='true'] {
+  color: var(--fg);
+  background: var(--accent-bg-soft);
+}
+
+.railRow[data-status='running'] .dot {
+  background: var(--status-working);
+}
+
+.railRow[data-status='queued'] .dot {
+  background: var(--status-waiting);
+}
+
+.railRow[data-status='interrupted'] .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--status-waiting);
+}
+
+.railRow[data-status='done'] .dot {
+  background: var(--status-stopped);
+}
+
+.railRow[data-status='failed'] .dot {
+  background: var(--status-offline);
+}
+
+.railRow[data-lane='running'] .dot {
+  background: var(--status-working);
+}
+
+.railRow[data-lane='queued'] .dot {
+  background: var(--status-waiting);
+}
+
+.railRow[data-lane='interrupted'] .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--status-waiting);
+}
+
+.railRow[data-lane='failed'] .dot {
+  background: var(--status-offline);
+}
+
+.railRow[data-lane='finished'] .dot {
+  background: var(--status-stopped);
+}
+
+.railName {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.railValue {
+  font-size: 10px;
+  text-align: right;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.railRow[data-selected='true'] .railValue {
+  color: var(--fg);
+}
+
+.railRow[data-status='blocked'] .railValue {
+  font-weight: 600;
+  color: var(--status-waiting);
+}
+
+.branch + .branch {
+  margin-top: 1px;
+}
+
+.branchRow {
+  display: grid;
+  grid-template-columns: 12px 9px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--fg-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.branchRow:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.branchRow[data-open='true'] {
+  color: var(--fg);
+}
+
+.branchRow[data-lane='running'] .dot {
+  background: var(--status-working);
+}
+
+.branchRow[data-lane='queued'] .dot {
+  background: var(--status-waiting);
+}
+
+.branchRow[data-lane='interrupted'] .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--status-waiting);
+}
+
+.branchRow[data-lane='failed'] .dot {
+  background: var(--status-offline);
+}
+
+.branchRow[data-lane='finished'] .dot {
+  background: var(--status-stopped);
+}
+
+.branchName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.branchCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 15px;
+  padding: 0 5px;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--fg-faint);
+  background: var(--panel);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.branchRow .railValue {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.branchRow[data-lane='failed'] .railValue {
+  color: var(--status-offline);
+}
+
+.branchRow[data-lane='interrupted'] .railValue {
+  color: var(--status-waiting);
+}
+
+.branchRow[data-lane='blocked'] .railValue {
+  font-weight: 700;
+  color: var(--status-waiting);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railRow[data-status='blocked'] .dot,
+  .railRow[data-lane='blocked'] .dot,
+  .branchRow[data-lane='blocked'] .dot {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--status-waiting-soft);
+  }
+}

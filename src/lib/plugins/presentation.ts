@@ -1,4 +1,4 @@
-import { agentAccentVar, agentLabel } from '../agentProviders'
+import { agentAccentVar, agentLabel } from '../agents/agentProviders'
 import { PluginAgentIcon, PluginDropdown } from './presentationComponents'
 import type { PluginAgents, PluginComponents } from './types'
 

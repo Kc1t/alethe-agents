@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { basename } from '../lib/paths'
+import { basename } from '../lib/platform/paths'
 import { onPtyForgotten } from '../lib/pty/ptyForgetters'
 import { installCanvasNodePruning } from './agentCanvasStore.prune'
 import { withoutNodes } from './agentCanvasStore.retention'

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { pickDirectory } from '../../../lib/platform/dialog'
+import { wslDistroRootUnc } from '../../../lib/platform/wsl'
 import { listWslDistros, wslDistroHome } from '../../../lib/tauri'
-import { wslDistroRootUnc } from '../../../lib/wsl'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import styles from './WslPathPicker.module.css'

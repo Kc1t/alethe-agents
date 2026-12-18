@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
+import { isLightTheme } from '../../lib/appearance/themes'
 import { useT } from '../../lib/i18n'
 import {
   listenFileChanged,
@@ -27,7 +28,6 @@ import {
   writeClipboardText,
   writeTextFile,
 } from '../../lib/tauri'
-import { isLightTheme } from '../../lib/themes'
 import type { Terminal as TerminalEntry } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'

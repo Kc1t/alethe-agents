@@ -8,7 +8,7 @@ import {
   projectPath,
   settleProjects,
   type SyncedProject,
-} from '../../projectSync'
+} from '../../projects/projectSync'
 import type { Project } from '../../types'
 import { isRecord, type ProjectsPayload, SYNC_FORMAT } from '../contract'
 import { checkFormat, type ScopeAdapter, type SyncHost } from '../host'

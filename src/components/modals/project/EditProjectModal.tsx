@@ -1,8 +1,8 @@
 import { Bot, FolderSearch, GitBranch, GitMerge, Palette, Plug } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { pickDirectory } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { pickDirectory } from '../../../lib/platform/dialog'
 import {
   cloneGithubRepo,
   detectProjectStack,
@@ -22,20 +22,15 @@ import { OfficialSkillsForProject } from '../../OfficialSkills'
 import { ToolingManifestPanel } from '../../ToolingManifestPanel'
 import { Banner, BannerButton } from '../../ui/Banner'
 import { Button } from '../../ui/Button'
-import { Dropdown } from '../../ui/Dropdown'
-import { Field, FieldHint, FieldLabel } from '../../ui/Field'
-import { Input } from '../../ui/Input'
-import { inputClassName } from '../../ui/Input/inputClassName'
+import { FieldHint } from '../../ui/Field'
 import { Modal } from '../../ui/Modal'
-import { ImageInput } from '../shared/ImageInput'
 import { ColorPalettePopover } from './ColorPalettePopover'
 import { EditProjectAgentSettings } from './EditProjectAgentSettings'
+import { EditProjectFocusTab } from './EditProjectFocusTab'
+import { EditProjectMergeTab } from './EditProjectMergeTab'
 import styles from './EditProjectModal.module.css'
+import { EditProjectWorktreesTab } from './EditProjectWorktreesTab'
 import { LocalOverrideToggle } from './LocalOverrideToggle'
-
-function isGroupColor(value: string): value is (typeof GROUP_COLORS)[number] {
-  return (GROUP_COLORS as readonly string[]).includes(value)
-}
 
 export function EditProjectModal() {
   const t = useT()
@@ -388,143 +383,18 @@ export function EditProjectModal() {
             </Banner>
           ) : null}
           {activeTab === 'focus' ? (
-            <div>
-              <Field>
-                <FieldLabel>{t('crud.nameLabel')}</FieldLabel>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && submit()}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel>{t('crud.projectColorLabel')}</FieldLabel>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  {GROUP_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setColor(c)}
-                      aria-label={t('crud.colorSwatch', { color: c })}
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: '50%',
-                        background: c,
-                        border: color === c ? '2px solid var(--fg)' : '2px solid transparent',
-                        cursor: 'pointer',
-                      }}
-                    />
-                  ))}
-
-                  {/* Active custom color (if not in the GROUP_COLORS presets and not rainbow) */}
-                  {color && !isGroupColor(color) && color !== 'rgb-rainbow' && (
-                    <button
-                      type="button"
-                      onClick={() => setIsColorPopoverOpen(true)}
-                      title={color}
-                      aria-label={t('crud.colorSwatch', { color })}
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: '50%',
-                        background: color,
-                        border: '2px solid var(--fg)',
-                        boxShadow: '0 0 0 1px var(--bg)',
-                        cursor: 'pointer',
-                      }}
-                    />
-                  )}
-
-                  {/* Full Palette / More Colors button */}
-                  <button
-                    type="button"
-                    onClick={() => setIsColorPopoverOpen(true)}
-                    title={t('crud.moreColors')}
-                    aria-label={t('crud.moreColors')}
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: '50%',
-                      background: 'var(--panel-hover)',
-                      border: '1px solid var(--border-strong)',
-                      display: 'grid',
-                      placeItems: 'center',
-                      color: 'var(--fg-muted)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Palette size={14} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setColor('rgb-rainbow')}
-                    title={t('crud.colorRainbow')}
-                    aria-label={t('crud.colorRainbow')}
-                    className="swatch-rgb-rainbow"
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: '50%',
-                      border:
-                        color === 'rgb-rainbow' ? '2px solid var(--fg)' : '2px solid transparent',
-                      cursor: 'pointer',
-                    }}
-                  />
-                </div>
-              </Field>
-
-              <ImageInput
-                label={t('crud.iconLabel')}
-                value={iconUrl}
-                onChange={setIconUrl}
-                onEnter={submit}
-                previewColor={color}
-                hint={t('crud.projectIconEditHint')}
-              />
-
-              <div
-                style={{
-                  marginTop: 6,
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  border: `2px solid color-mix(in srgb, ${color} 50%, transparent)`,
-                  fontSize: 11,
-                  color: 'var(--fg-muted)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                {previewIcon ? (
-                  <img
-                    src={previewIcon}
-                    alt=""
-                    style={{
-                      width: 16,
-                      height: 16,
-                      borderRadius: 4,
-                      objectFit: 'cover',
-                      flexShrink: 0,
-                    }}
-                  />
-                ) : (
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      width: 9,
-                      height: 9,
-                      borderRadius: 2,
-                      background: color,
-                      flexShrink: 0,
-                    }}
-                  />
-                )}
-                {t('crud.projectColorPreview')}
-              </div>
-            </div>
+            <EditProjectFocusTab
+              t={t}
+              name={name}
+              setName={setName}
+              submit={submit}
+              color={color}
+              setColor={setColor}
+              setIsColorPopoverOpen={setIsColorPopoverOpen}
+              iconUrl={iconUrl}
+              setIconUrl={setIconUrl}
+              previewIcon={previewIcon}
+            />
           ) : null}
 
           {activeTab === 'agents' ? (
@@ -588,445 +458,34 @@ export function EditProjectModal() {
           ) : null}
 
           {activeTab === 'worktrees' ? (
-            <div>
-              {/* --- RFC-003 Worktrees Ativos --- */}
-              <hr
-                style={{
-                  margin: '20px 0 16px',
-                  border: 'none',
-                  borderTop: '1px solid var(--border)',
-                }}
-              />
-              <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-                Ambientes de Agentes Ativos (Worktrees)
-              </h3>
-
-              {loadingWorktrees ? (
-                <div style={{ fontSize: 11, color: 'var(--fg-muted)' }}>
-                  Carregando worktrees...
-                </div>
-              ) : worktrees.length === 0 ? (
-                <div style={{ fontSize: 11, color: 'var(--fg-muted)', fontStyle: 'italic' }}>
-                  No active worktrees or copies for this project.
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                    maxHeight: 150,
-                    overflowY: 'auto',
-                  }}
-                >
-                  {worktrees.map((wt) => (
-                    <div
-                      key={wt.agentId}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '6px 10px',
-                        borderRadius: 'var(--radius-sm)',
-                        background: 'var(--bg-active)',
-                        border: '1px solid var(--border)',
-                        fontSize: 11,
-                      }}
-                    >
-                      <div style={{ overflow: 'hidden', marginRight: 12 }}>
-                        <div style={{ fontWeight: 600 }}>
-                          Agent: {wt.agentId} ({wt.mode === 'gitWorktree' ? 'Worktree' : 'Copy'})
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 10,
-                            color: 'var(--fg-muted)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                          title={wt.path}
-                        >
-                          Ramo: <span style={{ fontFamily: 'monospace' }}>{wt.branch}</span> | Path:{' '}
-                          {wt.path}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveWorktree(wt.agentId)}
-                        style={{
-                          padding: '4px 8px',
-                          fontSize: 10,
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--status-failed-bg, #4c1d1d)',
-                          color: '#ff8888',
-                          border: 'none',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                        }}
-                      >
-                        Excluir
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {(project.orphanWorktrees?.length ?? 0) > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
-                  {(project.orphanWorktrees ?? []).map((orphan) => (
-                    <div
-                      key={orphan.path}
-                      style={{
-                        padding: '6px 10px',
-                        borderRadius: 'var(--radius-sm)',
-                        background: 'var(--bg-active)',
-                        border: '1px solid var(--border)',
-                        fontSize: 10,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontFamily: 'monospace',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          color: 'var(--fg-muted)',
-                        }}
-                        title={orphan.path}
-                      >
-                        {orphan.path}
-                      </div>
-                      {orphan.adminLockReason ? (
-                        <div style={{ marginTop: 2, color: 'var(--status-stopped)' }}>
-                          {t('multiAgent.orphanAdminLocked', { reason: orphan.adminLockReason })}
-                        </div>
-                      ) : (orphan.cleanAttempts ?? 0) >= 3 ? (
-                        <div style={{ marginTop: 2, color: 'var(--status-stopped)' }}>
-                          {t('multiAgent.orphanManualRemoval')}
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {(project.orphanWorktrees?.length ?? 0) > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void handleCleanupOrphans()}
-                  disabled={isCleaningOrphans}
-                  style={{
-                    marginTop: 8,
-                    padding: '4px 10px',
-                    fontSize: 11,
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--bg-active)',
-                    border: '1px solid var(--border)',
-                    cursor: isCleaningOrphans ? 'default' : 'pointer',
-                    opacity: isCleaningOrphans ? 0.6 : 1,
-                  }}
-                >
-                  {isCleaningOrphans
-                    ? t('multiAgent.cleaningOrphans')
-                    : t('multiAgent.cleanOrphans', { count: project.orphanWorktrees?.length ?? 0 })}
-                </button>
-              )}
-
-              {/* 2.7 — gatilho manual de worktree */}
-              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <Input
-                  style={{ flex: 1 }}
-                  placeholder={t('multiAgent.newEnvPlaceholder')}
-                  value={newAgentName}
-                  onChange={(e) => setNewAgentName(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && void handleCreateAgentEnv()}
-                />
-                <Button
-                  variant="primary"
-                  type="button"
-                  disabled={!newAgentName.trim() || creatingAgent || !project.terminals[0]?.cwd}
-                  onClick={() => void handleCreateAgentEnv()}
-                >
-                  {creatingAgent ? t('multiAgent.creatingEnv') : t('multiAgent.createEnv')}
-                </Button>
-              </div>
-
-              {/* --- RFC-006/007/008 — Ciclo de merge seguro --- */}
-            </div>
+            <EditProjectWorktreesTab
+              t={t}
+              project={project}
+              loadingWorktrees={loadingWorktrees}
+              worktrees={worktrees}
+              handleRemoveWorktree={handleRemoveWorktree}
+              handleCleanupOrphans={handleCleanupOrphans}
+              isCleaningOrphans={isCleaningOrphans}
+              newAgentName={newAgentName}
+              setNewAgentName={setNewAgentName}
+              creatingAgent={creatingAgent}
+              handleCreateAgentEnv={handleCreateAgentEnv}
+            />
           ) : null}
 
           {activeTab === 'merge' ? (
-            <div>
-              <hr
-                style={{
-                  margin: '20px 0 16px',
-                  border: 'none',
-                  borderTop: '1px solid var(--border)',
-                }}
-              />
-              <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-                {t('merge.sectionTitle')}
-              </h3>
-
-              {branches.length < 2 ? (
-                <div style={{ fontSize: 11, color: 'var(--fg-muted)', fontStyle: 'italic' }}>
-                  {t('merge.needBranches')}
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-                    <Field style={{ flex: 1 }}>
-                      <FieldLabel>{t('merge.sourceLabel')}</FieldLabel>
-                      <Dropdown
-                        className={inputClassName}
-                        value={mergeSource}
-                        onChange={setMergeSource}
-                        ariaLabel={t('merge.sourceLabel')}
-                        options={branches.map((b) => ({ value: b, label: b }))}
-                      />
-                    </Field>
-                    <Field style={{ flex: 1 }}>
-                      <FieldLabel>{t('merge.targetLabel')}</FieldLabel>
-                      <Dropdown
-                        className={inputClassName}
-                        value={mergeTarget}
-                        onChange={setMergeTarget}
-                        ariaLabel={t('merge.targetLabel')}
-                        options={branches.map((b) => ({ value: b, label: b }))}
-                      />
-                    </Field>
-                  </div>
-
-                  <Field style={{ marginTop: 8 }}>
-                    <FieldLabel>{t('merge.postActionLabel')}</FieldLabel>
-                    <div style={{ display: 'flex', gap: 16, marginTop: 4, flexWrap: 'wrap' }}>
-                      <label
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          fontSize: 12,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="mergePostAction"
-                          value="relocateToNewBranch"
-                          checked={mergePostAction === 'relocateToNewBranch'}
-                          onChange={() => setMergePostActionState('relocateToNewBranch')}
-                        />
-                        {t('merge.postActionRelocateChat')}
-                      </label>
-                      <label
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          fontSize: 12,
-                          cursor: 'not-allowed',
-                          opacity: 0.6,
-                        }}
-                        title={t('merge.postActionRelocateSessionDisabledHint')}
-                      >
-                        <input
-                          type="radio"
-                          name="mergePostAction"
-                          value="relocateKeepSession"
-                          checked={mergePostAction === 'relocateKeepSession'}
-                          disabled
-                          onChange={() => {}}
-                        />
-                        {t('merge.postActionRelocateSession')}
-                      </label>
-                      <label
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          fontSize: 12,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="mergePostAction"
-                          value="closeTerminal"
-                          checked={mergePostAction === 'closeTerminal'}
-                          onChange={() => setMergePostActionState('closeTerminal')}
-                        />
-                        {t('merge.postActionClose')}
-                      </label>
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--fg-muted)', marginTop: 6 }}>
-                      {t('merge.postActionHint')}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--status-waiting)', marginTop: 4 }}>
-                      {t('merge.postActionRelocateSessionDisabledHint')}
-                    </div>
-                  </Field>
-
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                    <Button
-                      type="button"
-                      disabled={
-                        !mergeSource ||
-                        !mergeTarget ||
-                        mergeSource === mergeTarget ||
-                        merge.phase === 'analyzing'
-                      }
-                      onClick={() => {
-                        const repoPath = getProjectRepoRoot(project)
-                        if (repoPath)
-                          void merge.analyze(project, repoPath, mergeSource, mergeTarget)
-                      }}
-                    >
-                      {merge.phase === 'analyzing' ? t('merge.analyzing') : t('merge.analyze')}
-                    </Button>
-                    <Button
-                      variant="primary"
-                      type="button"
-                      disabled={
-                        !mergeSource ||
-                        !mergeTarget ||
-                        mergeSource === mergeTarget ||
-                        merge.phase === 'preparing' ||
-                        merge.phase === 'resolving' ||
-                        merge.phase === 'finalizing_commit' ||
-                        merge.phase === 'branch_diverged' ||
-                        merge.phase === 'rebase_attempt'
-                      }
-                      onClick={() => {
-                        const repoPath = getProjectRepoRoot(project)
-                        if (repoPath) void merge.start(project, repoPath, mergeSource, mergeTarget)
-                      }}
-                    >
-                      {t('merge.start')}
-                    </Button>
-                    {merge.phase === 'resolving' && (
-                      <>
-                        <Button
-                          type="button"
-                          disabled={merge.isFinalizing}
-                          onClick={() => void merge.finalize()}
-                        >
-                          {merge.isFinalizing ? t('merge.finalizing') : t('merge.finalize')}
-                        </Button>
-                        <Button
-                          type="button"
-                          disabled={merge.isFinalizing}
-                          onClick={() => void merge.abort()}
-                        >
-                          {t('merge.abort')}
-                        </Button>
-                      </>
-                    )}
-                    {merge.phase === 'failed' && (
-                      <>
-                        <Button
-                          type="button"
-                          disabled={merge.isFinalizing}
-                          onClick={() => void merge.retry()}
-                        >
-                          {merge.isFinalizing
-                            ? t('merge.finalizing')
-                            : t('merge.retry', { count: merge.retryCount })}
-                        </Button>
-                        <Button
-                          type="button"
-                          disabled={merge.isFinalizing}
-                          onClick={() => void merge.abort()}
-                        >
-                          {t('merge.abort')}
-                        </Button>
-                      </>
-                    )}
-                    {(merge.phase === 'finalizing_commit' ||
-                      merge.phase === 'branch_diverged' ||
-                      merge.phase === 'rebase_attempt') && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          fontSize: 11,
-                          color: 'var(--fg-muted)',
-                        }}
-                      >
-                        {t('merge.finalizing')}
-                      </div>
-                    )}
-                    {merge.phase === 'terminal_error' && (
-                      <Button
-                        type="button"
-                        disabled={merge.isFinalizing}
-                        onClick={() => void merge.abort()}
-                      >
-                        {merge.isFinalizing ? t('merge.cleaningUp') : t('merge.forceCleanup')}
-                      </Button>
-                    )}
-                  </div>
-
-                  {merge.analysis && (
-                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--fg-muted)' }}>
-                      {merge.analysis.clean
-                        ? t('merge.analysisClean')
-                        : t('merge.analysisConflicts', { count: merge.analysis.conflicts.length })}
-                      {!merge.analysis.clean && (
-                        <div style={{ marginTop: 4, fontFamily: 'monospace', fontSize: 10 }}>
-                          {merge.analysis.conflicts.slice(0, 8).map((c) => (
-                            <div key={c.path}>
-                              {c.path} · {c.class}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {merge.phase === 'resolving' && (
-                    <div
-                      style={{
-                        marginTop: 8,
-                        fontSize: 11,
-                        color: 'var(--status-working, var(--fg-muted))',
-                      }}
-                    >
-                      {t('merge.resolvingHint')}
-                    </div>
-                  )}
-                  {merge.outcome && !merge.outcome.merged && (
-                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--status-stopped)' }}>
-                      {t('merge.blockedTitle', { stage: merge.outcome.stage })}
-                    </div>
-                  )}
-                  {merge.phase === 'merged' && (
-                    <div
-                      style={{
-                        marginTop: 8,
-                        fontSize: 11,
-                        color: 'var(--status-active, var(--fg))',
-                      }}
-                    >
-                      {t('merge.mergedTitle')}
-                    </div>
-                  )}
-                  {merge.phase === 'terminal_error' && (
-                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--status-stopped)' }}>
-                      {t('merge.terminalErrorHint')}
-                    </div>
-                  )}
-                  {merge.phase === 'failed' && merge.adminLockReason && (
-                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--status-stopped)' }}>
-                      {t('merge.adminLockedReason', { reason: merge.adminLockReason })}
-                    </div>
-                  )}
-                  {merge.error && (
-                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--status-stopped)' }}>
-                      {merge.error}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+            <EditProjectMergeTab
+              t={t}
+              project={project}
+              merge={merge}
+              branches={branches}
+              mergeSource={mergeSource}
+              setMergeSource={setMergeSource}
+              mergeTarget={mergeTarget}
+              setMergeTarget={setMergeTarget}
+              mergePostAction={mergePostAction}
+              setMergePostActionState={setMergePostActionState}
+            />
           ) : null}
         </div>
       </div>

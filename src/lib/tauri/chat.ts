@@ -85,6 +85,29 @@ export async function chatWrite(id: string, message: Record<string, unknown>): P
   await invoke('chat_write', { id, message })
 }
 
+export type ChatShellResult = {
+  exitCode: number | null
+  output: string
+  truncated: boolean
+  timedOut: boolean
+  cancelled: boolean
+  durationMs: number
+}
+
+/** Runs a `!` command from the chat composer once, in `cwd`, with the user's shell. */
+export async function chatShellRun(
+  runId: string,
+  cwd: string,
+  command: string,
+): Promise<ChatShellResult> {
+  return invoke<ChatShellResult>('chat_shell_run', { runId, cwd, command })
+}
+
+/** Stops a running `!` command and what it started; a finished run is ignored. */
+export async function chatShellCancel(runId: string): Promise<void> {
+  await invoke('chat_shell_cancel', { runId })
+}
+
 export async function chatInterrupt(id: string): Promise<void> {
   await invoke('chat_interrupt', { id })
 }

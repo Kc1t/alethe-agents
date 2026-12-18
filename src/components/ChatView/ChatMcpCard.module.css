@@ -124,6 +124,24 @@
   background: var(--status-idle);
 }
 
+.disabled {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--fg-faint);
+}
+
+.rowActions {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.actionError {
+  margin: 0 0 6px;
+  color: var(--status-offline);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
 .name,
 .desc {
   min-width: 0;

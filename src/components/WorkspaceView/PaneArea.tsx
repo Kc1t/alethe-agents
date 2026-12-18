@@ -4,23 +4,23 @@ import { type RefObject, Suspense, useLayoutEffect, useRef, useState } from 'rea
 import { Panel, Separator } from 'react-resizable-panels'
 
 import { useEmphasisMotion, useEmphasizedPaneId } from '../../hooks/useFocusEmphasis'
-import { emphasizedTracks } from '../../lib/focusEmphasis'
+import { useT } from '../../lib/i18n'
+import { emphasizedTracks } from '../../lib/layout/focusEmphasis'
 import {
   autoGridLayout,
   cellStyle,
   freeCells,
   gridContainerStyle,
   reconcileGridLayout,
-} from '../../lib/gridLayout'
-import { useT } from '../../lib/i18n'
-import { paneContributions, useContributions } from '../../lib/plugins'
-import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/types'
+} from '../../lib/layout/gridLayout'
 import {
   type FrameSize,
   paneCellId,
   workerColumns,
   workersOnScreenLayout,
-} from '../../lib/workersOnScreen'
+} from '../../lib/orchestrator/workersOnScreen'
+import { paneContributions, useContributions } from '../../lib/plugins'
+import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'

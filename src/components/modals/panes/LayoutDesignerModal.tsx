@@ -14,16 +14,16 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Clock3, LayoutGrid, Minus, Plus, X } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 
+import { useT } from '../../../lib/i18n'
 import {
   autoGridLayout,
   freeCells,
   gridTrackStyle,
   moveCellTo,
   reconcileGridLayout,
-} from '../../../lib/gridLayout'
-import { useT } from '../../../lib/i18n'
-import { createLayoutPresets } from '../../../lib/layoutPresets'
-import { gridTerminals } from '../../../lib/projectGrids'
+} from '../../../lib/layout/gridLayout'
+import { createLayoutPresets } from '../../../lib/layout/layoutPresets'
+import { gridTerminals } from '../../../lib/layout/projectGrids'
 import type { GridCell, GridLayout, GridLayoutHistoryEntry } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'

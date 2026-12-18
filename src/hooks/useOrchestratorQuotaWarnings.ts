@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 
-import { USAGE_FALLBACK_THRESHOLD, USAGE_POLL_MS } from '../lib/agentCanvasConfig'
-import { type AgentFitness, claudeFitness, codexFitness } from '../lib/agentFitness'
-import { loadClaudeUsage } from '../lib/claudeUsageCache'
-import { getCachedCodexUsage } from '../lib/codexUsageCache'
+import { USAGE_FALLBACK_THRESHOLD, USAGE_POLL_MS } from '../lib/agents/agentCanvasConfig'
+import { type AgentFitness, claudeFitness, codexFitness } from '../lib/agents/agentFitness'
 import { setAgentFitness } from '../lib/tauri'
+import { loadClaudeUsage } from '../lib/usage/claudeUsageCache'
+import { getCachedCodexUsage } from '../lib/usage/codexUsageCache'
 import { useProjectsStore } from '../stores/projectsStore'
 import { startVisibleInterval } from './usePolling'
 

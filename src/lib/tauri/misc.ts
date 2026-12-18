@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import type { InstallToolchain } from '../agentInstall'
+import type { InstallToolchain } from '../agents/agentInstall'
 import type { WorktreeMode } from './git'
 
 export type RemoteControlInfo = {

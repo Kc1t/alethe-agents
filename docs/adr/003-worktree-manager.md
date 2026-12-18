@@ -1,6 +1,6 @@
 # 003 — Per-agent isolation with two worktree modes
 
-**Status:** Accepted · **Code:** `src-tauri/src/worktrees.rs`
+**Status:** Accepted · **Code:** `src-tauri/src/git/worktrees.rs`
 
 ## Context
 

@@ -9,7 +9,7 @@ import {
   panesLeftWorkspace,
 } from './paneFocus'
 
-vi.mock('../terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 

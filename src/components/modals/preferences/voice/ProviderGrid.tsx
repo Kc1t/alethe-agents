@@ -3,7 +3,7 @@ import { Fragment, useState } from 'react'
 import { useT } from '../../../../lib/i18n'
 import { CLOUD_VOICE_PROVIDERS } from '../../../../lib/voice/providers'
 import { useProjectsStore } from '../../../../stores/projectsStore'
-import controls from '../../controls.module.css'
+import { Button } from '../../../ui/Button'
 import { ProviderCard, type ProviderStatus } from './ProviderCard'
 import styles from './ProviderGrid.module.css'
 import { ProviderGroup } from './ProviderGroup'
@@ -80,9 +80,9 @@ export function ProviderGrid({
       {failed ? (
         <div role="alert" className={styles.failure}>
           <p>{t('prefs.voiceLoadFailed')}</p>
-          <button type="button" className={`${controls.btn} ${controls.btnSm}`} onClick={retry}>
+          <Button type="button" size="sm" onClick={retry}>
             {t('prefs.voiceRetry')}
-          </button>
+          </Button>
         </div>
       ) : null}
       {groups

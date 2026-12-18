@@ -23,7 +23,7 @@ import {
 } from 'react'
 
 import type { TFunction } from '../../lib/i18n'
-import { basename } from '../../lib/paths'
+import { basename } from '../../lib/platform/paths'
 import type { OrchestratorActivityItem } from '../../lib/tauri'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
 import styles from './WorkerActivity.module.css'

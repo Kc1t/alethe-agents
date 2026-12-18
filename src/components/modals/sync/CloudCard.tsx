@@ -1,10 +1,10 @@
 import { Cloud, Github, Loader2, LogOut, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { saveFile } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { saveFile } from '../../../lib/platform/dialog'
 import { checkRemoteChanges, type RemoteChanges, summarizeResult, syncNow } from '../../../lib/sync'
-import { IMPLEMENTED_SCOPES, type ImplementedScope } from '../../../lib/sync/contract'
+import { type ImplementedScope } from '../../../lib/sync/contract'
 import { parseState } from '../../../lib/sync/engine'
 import { notifyCloudStatusChanged } from '../../../lib/sync/events'
 import {
@@ -35,29 +35,13 @@ import {
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import styles from './CloudCard.module.css'
+import type { Busy } from './cloudCard.types'
 import { MachinesSection } from './MachinesSection'
+import { RevisionHistory } from './RevisionHistory'
 import syncModalStyles from './SyncModal.module.css'
 import { formatWhen, summaryText, syncErrorText } from './syncText'
 
-type Busy =
-  | null
-  | 'signin'
-  | 'sync'
-  | 'logout'
-  | 'checkout'
-  | 'portal'
-  | 'refresh'
-  | 'delete'
-  | 'export'
-  | 'restore'
-
 type Feedback = { kind: 'error' | 'notice'; text: string } | null
-
-const HISTORY_SCOPE_LABEL = {
-  settings: 'sync.history.scope.settings',
-  projects: 'sync.history.scope.projects',
-  tooling: 'sync.history.scope.tooling',
-} as const
 
 export function CloudCard({ open }: { open: boolean }) {
   const t = useT()
@@ -501,75 +485,17 @@ export function CloudCard({ open }: { open: boolean }) {
             ) : null}
           </div>
 
-          <div className={syncModalStyles.section}>
-            <div className={syncModalStyles.sectionRow}>
-              <span className={syncModalStyles.sectionLabel}>{t('sync.history.title')}</span>
-              {IMPLEMENTED_SCOPES.map((scope) => (
-                <button
-                  key={scope}
-                  type="button"
-                  className={
-                    historyScope === scope ? syncModalStyles.chipActive : syncModalStyles.chip
-                  }
-                  onClick={() => void showHistory(scope)}
-                >
-                  {t(HISTORY_SCOPE_LABEL[scope])}
-                </button>
-              ))}
-            </div>
-            {historyScope && revisions ? (
-              revisions.length === 0 ? (
-                <p className={syncModalStyles.hint}>{t('sync.history.empty')}</p>
-              ) : (
-                <ul className={syncModalStyles.list}>
-                  {revisions.map((revision) => (
-                    <li key={revision.version} className={syncModalStyles.listRow}>
-                      <span className={syncModalStyles.listMain}>
-                        {t('sync.history.entry', {
-                          version: revision.version,
-                          when: formatWhen(t, language, revision.createdAt),
-                          device: revision.device?.name ?? '—',
-                        })}
-                      </span>
-                      {confirmRestore === revision.version ? (
-                        <span className={syncModalStyles.inlineConfirm}>
-                          <button
-                            type="button"
-                            className={syncModalStyles.link}
-                            onClick={() => setConfirmRestore(null)}
-                          >
-                            {t('common.cancel')}
-                          </button>
-                          <button
-                            type="button"
-                            className={syncModalStyles.linkDanger}
-                            disabled={busy !== null}
-                            onClick={() => void restore(revision.version)}
-                          >
-                            {t('sync.history.restore')}
-                          </button>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className={syncModalStyles.link}
-                          disabled={busy !== null}
-                          onClick={() => setConfirmRestore(revision.version)}
-                        >
-                          {t('sync.history.restore')}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )
-            ) : null}
-            {confirmRestore !== null ? (
-              <p className={syncModalStyles.hint}>
-                {t('sync.history.confirmRestore', { version: confirmRestore })}
-              </p>
-            ) : null}
-          </div>
+          <RevisionHistory
+            t={t}
+            language={language}
+            historyScope={historyScope}
+            revisions={revisions}
+            confirmRestore={confirmRestore}
+            setConfirmRestore={setConfirmRestore}
+            busy={busy}
+            showHistory={showHistory}
+            restore={restore}
+          />
 
           {confirmDelete ? (
             <div className={syncModalStyles.confirm}>

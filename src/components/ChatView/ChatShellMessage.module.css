@@ -1,0 +1,126 @@
+.shell {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card {
+  align-self: stretch;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  color: var(--fg-muted);
+}
+
+.head > svg {
+  flex: none;
+}
+
+.command {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  font: 12px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.outcome {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 10.5px/1 var(--font-mono);
+}
+
+.ok {
+  color: var(--status-active);
+}
+
+.bad {
+  color: var(--status-offline);
+}
+
+.busy {
+  color: var(--status-working);
+}
+
+.output,
+.error,
+.empty,
+.note {
+  margin: 0;
+  border-top: 1px solid var(--border-soft);
+  padding: 8px 10px;
+  font: 11.5px/1.55 var(--font-mono);
+}
+
+.output {
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: min(320px, 50cqh);
+  overflow: auto;
+  user-select: text;
+}
+
+.error {
+  color: var(--status-offline);
+}
+
+.empty,
+.note {
+  color: var(--fg-faint);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.shell:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+}
+
+.actions button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.when {
+  font: 10.5px/1 var(--font-mono);
+  color: var(--text-quaternary);
+}

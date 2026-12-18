@@ -12,7 +12,8 @@ import {
 import type { CloudVoiceProviderId } from '../../../../lib/types'
 import { forgetProviderKey } from '../../../../lib/voice/cloudErrors'
 import { useProjectsStore } from '../../../../stores/projectsStore'
-import controls from '../../controls.module.css'
+import { Button } from '../../../ui/Button'
+import { Input } from '../../../ui/Input'
 import styles from './CloudKeyForm.module.css'
 import { PROVIDER_META } from './providerMeta'
 
@@ -104,9 +105,9 @@ export function CloudKeyForm({
         {t('prefs.voiceKeyLabel')}
       </label>
       <div className={styles.row}>
-        <input
+        <Input
           id={inputId}
-          className={controls.input}
+
           type="password"
           autoComplete="off"
           spellCheck={false}
@@ -118,9 +119,9 @@ export function CloudKeyForm({
           }
           onChange={(event) => setDraft(event.target.value)}
         />
-        <button
+        <Button
           type="button"
-          className={`${controls.btn} ${styles.iconButton}`}
+          className={styles.iconButton}
           onClick={() =>
             void openInBrowser(keyUrl).catch(() =>
               setFeedback({ tone: 'error', text: t('prefs.voiceLinkFailed') }),
@@ -129,36 +130,37 @@ export function CloudKeyForm({
         >
           <ExternalLink size={14} aria-hidden="true" />
           {t('prefs.voiceKeyGet')}
-        </button>
+        </Button>
       </div>
       <p className={styles.hint}>{t('prefs.voiceKeyHint')}</p>
       <div className={styles.actions}>
-        <button
+        <Button
           type="button"
-          className={`${controls.btn} ${controls.btnPrimary}`}
+          variant="primary"
           disabled={busy || !draft.trim()}
           onClick={() => void save()}
         >
           {t('prefs.voiceKeySave')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={`${controls.btn} ${styles.iconButton}`}
+          className={styles.iconButton}
           disabled={busy || !flag?.configured}
           onClick={() => void test()}
         >
           <PlugZap size={14} aria-hidden="true" />
           {t('prefs.voiceKeyTest')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={`${controls.btn} ${controls.btnSmDanger} ${styles.iconButton} ${styles.remove}`}
+          variant="danger-quiet"
+          className={`${styles.iconButton} ${styles.remove}`}
           disabled={busy || !flag?.configured}
           onClick={() => void remove()}
         >
           <Trash2 size={14} aria-hidden="true" />
           {t('prefs.voiceKeyRemove')}
-        </button>
+        </Button>
       </div>
       {feedback ? (
         <p role="status" className={styles.feedback} data-tone={feedback.tone}>

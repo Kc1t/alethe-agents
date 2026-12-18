@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { plannerIdsOf, usePlannerJobs } from '../../hooks/usePlannerJobs'
 import { useSidebarChatTitle } from '../../hooks/useSidebarChatTitle'
 import { useT } from '../../lib/i18n'
-import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
+import { sidebarTerminalDisplayName } from '../../lib/terminals/terminalFactory'
 import { type AgentType, type Project, type Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
@@ -15,7 +15,7 @@ import { AgentIcon } from '../icons/AgentIcons'
 import { OrchestrationBadge } from '../OrchestrationBadge'
 import { DotmCircular2 } from '../ui/DotmCircular2'
 import { ChatSessionIcon } from './ChatSessionIcon'
-import projectSidebarStyles from './ProjectSidebar.module.css'
+import projectRowsStyles from './ProjectRows.module.css'
 import { useSessionsLayout } from './sessionLine'
 import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import styles from './TerminalNode.module.css'
@@ -72,9 +72,9 @@ export function TerminalNode({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      className={`${projectSidebarStyles.terminalRow} ${focused ? projectSidebarStyles.terminalFocused : ''} ${
-        !selected ? projectSidebarStyles.terminalHidden : ''
-      } ${terminal.disabled ? projectSidebarStyles.terminalDisabled : ''} ${isWorking ? projectSidebarStyles.terminalWorking : ''} ${isDragging ? projectSidebarStyles.dragging : ''}`}
+      className={`${projectRowsStyles.terminalRow} ${focused ? projectRowsStyles.terminalFocused : ''} ${
+        !selected ? projectRowsStyles.terminalHidden : ''
+      } ${terminal.disabled ? projectRowsStyles.terminalDisabled : ''} ${isWorking ? projectRowsStyles.terminalWorking : ''} ${isDragging ? projectRowsStyles.dragging : ''}`}
       onClick={() => onClick()}
       onKeyDown={activateOnEnterOrSpace(onClick)}
       onDoubleClick={(event) => {
@@ -89,25 +89,25 @@ export function TerminalNode({
       title={terminal.url || terminal.filePath || displayName}
     >
       <span
-        className={`${projectSidebarStyles.agentStack} ${rich ? projectSidebarStyles.agentStackLarge : ''}`}
+        className={`${projectRowsStyles.agentStack} ${rich ? projectRowsStyles.agentStackLarge : ''}`}
       >
         {terminal.kind === 'web' ? (
-          <span className={projectSidebarStyles.agentIcon}>
+          <span className={projectRowsStyles.agentIcon}>
             <Favicon url={terminal.url ?? ''} size={iconSize} />
           </span>
         ) : terminal.kind === 'chat' ? (
-          <span className={projectSidebarStyles.agentIcon}>
+          <span className={projectRowsStyles.agentIcon}>
             <ChatSessionIcon agent={chatPane.agent ?? 'claude'} size={iconSize - 2} />
           </span>
         ) : terminal.kind && terminal.kind !== 'terminal' ? (
-          <span className={projectSidebarStyles.agentIcon}>
+          <span className={projectRowsStyles.agentIcon}>
             <FileText size={iconSize} />
           </span>
         ) : (
           orderedTypes.map((type, i) => (
             <span
               key={type}
-              className={projectSidebarStyles.agentIcon}
+              className={projectRowsStyles.agentIcon}
               style={{ marginLeft: i === 0 ? 0 : 2, zIndex: orderedTypes.length - i }}
             >
               <AgentIcon type={type} size={iconSize} theme={terminalTheme} />
@@ -115,7 +115,7 @@ export function TerminalNode({
           ))
         )}
       </span>
-      <span className={projectSidebarStyles.terminalName}>{displayName}</span>
+      <span className={projectRowsStyles.terminalName}>{displayName}</span>
       <OrchestrationBadge
         activity={plannerActivity}
         plannerIds={plannerIds}
@@ -126,7 +126,7 @@ export function TerminalNode({
         <span className={styles.tabCount}>{terminal.tabs.length}</span>
       ) : null}
       <span
-        className={`${projectSidebarStyles.rowEndSlot} ${showsLoader || hasUnreadCompletion || chatPane.waiting ? projectSidebarStyles.rowEndSlotActive : ''}`}
+        className={`${projectRowsStyles.rowEndSlot} ${showsLoader || hasUnreadCompletion || chatPane.waiting ? projectRowsStyles.rowEndSlotActive : ''}`}
       >
         {showsLoader ? (
           <DotmCircular2
@@ -136,17 +136,17 @@ export function TerminalNode({
             speed={1.2}
             bloom
             ariaLabel={t('ui.terminal.working')}
-            className={`${projectSidebarStyles.terminalLoading} ${projectSidebarStyles.rowStatusIndicator}`}
+            className={`${projectRowsStyles.terminalLoading} ${projectRowsStyles.rowStatusIndicator}`}
           />
         ) : chatPane.waiting ? (
           <span
-            className={`${projectSidebarStyles.chatWaiting} ${projectSidebarStyles.rowStatusIndicator}`}
+            className={`${projectRowsStyles.chatWaiting} ${projectRowsStyles.rowStatusIndicator}`}
             title={t('chatMode.waitingApproval')}
             aria-label={t('chatMode.waitingApproval')}
           />
         ) : hasUnreadCompletion ? (
           <span
-            className={`${projectSidebarStyles.doneGlyph} ${projectSidebarStyles.rowStatusIndicator}`}
+            className={`${projectRowsStyles.doneGlyph} ${projectRowsStyles.rowStatusIndicator}`}
             title={t('ui.terminal.responseReady')}
             aria-label={t('ui.terminal.responseReady')}
           >
@@ -155,7 +155,7 @@ export function TerminalNode({
         ) : null}
         <button
           type="button"
-          className={`${projectSidebarStyles.terminalMenuBtn} ${projectSidebarStyles.rowEndAction}`}
+          className={`${projectRowsStyles.terminalMenuBtn} ${projectRowsStyles.rowEndAction}`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.preventDefault()

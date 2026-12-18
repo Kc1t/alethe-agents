@@ -1,22 +1,11 @@
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Circle,
-  CircleX,
-  Eye,
-  FileDiff,
-  GitBranch,
-  LoaderCircle,
-  Square,
-  X,
-} from 'lucide-react'
+import { Eye, FileDiff, GitBranch, Square, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
 
 import { useLiveSeconds } from '../../hooks/useLiveSeconds'
-import { fmtUsd } from '../../lib/costFormat'
+import { isLightTheme, useAppliedTheme } from '../../lib/appearance/themes'
 import { type TFunction, useT } from '../../lib/i18n'
-import { workerSettingDisplay } from '../../lib/orchestratorWorkerDisplay'
+import { workerSettingDisplay } from '../../lib/orchestrator/orchestratorWorkerDisplay'
+import { lastLines, planProgress } from '../../lib/orchestrator/workersOnScreen'
 import type { PaneProps } from '../../lib/plugins'
 import {
   orchestratorAnswer,
@@ -25,13 +14,7 @@ import {
   type OrchestratorJob,
   orchestratorJobDiff,
 } from '../../lib/tauri'
-import { isLightTheme, useAppliedTheme } from '../../lib/themes'
-import {
-  lastLines,
-  planProgress,
-  type PlanStep,
-  type PlanStepState,
-} from '../../lib/workersOnScreen'
+import { fmtUsd } from '../../lib/usage/costFormat'
 import {
   retainOrchestratorFeed,
   useOrchestratorFeedStore,
@@ -43,14 +26,13 @@ import { ApprovalAsk } from '../OrchestratorPane'
 import { AgentGlyph } from '../OrchestratorPane/AgentGlyph'
 import {
   contextShare,
-  diffLineClass,
   formatElapsed,
   formatTokens,
   playbookChip,
   statusTitle,
 } from '../OrchestratorPane/nodeFormat'
 import { useWorkerActivity } from './useWorkerActivity'
-import { ActivityFeed } from './WorkerActivity'
+import { WorkerBody } from './WorkerBody'
 import styles from './WorkerPane.module.css'
 
 const FALLBACK_LINES = 12
@@ -79,48 +61,6 @@ function LiveElapsed({
   const value = useLiveSeconds(seconds, live, receivedAt)
   if (value === null) return null
   return <span className={styles.elapsed}>{formatElapsed(value)}</span>
-}
-
-function stepIcon(state: PlanStepState) {
-  if (state === 'done') return <Check size={11} />
-  if (state === 'running') return <LoaderCircle size={11} className={styles.spin} />
-  if (state === 'failed') return <CircleX size={11} />
-  return <Circle size={9} />
-}
-
-function PlanSection({ steps, known, t }: { steps: PlanStep[]; known: boolean; t: TFunction }) {
-  const [open, setOpen] = useState(true)
-  const done = steps.filter((step) => step.state === 'done').length
-  return (
-    <section className={styles.plan} data-open={open ? 'true' : undefined}>
-      <button
-        type="button"
-        className={styles.planHead}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {open ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
-        <span>{t('orchestrator.planLabel')}</span>
-        <span className={styles.planCount}>
-          {known
-            ? t('workerPane.planDone', { done, total: steps.length })
-            : t('workerPane.planSteps', { count: steps.length })}
-        </span>
-      </button>
-      {open ? (
-        <ol className={styles.planList}>
-          {steps.map((step, index) => (
-            <li key={`${index}-${step.text}`} className={styles.planStep} data-state={step.state}>
-              <span className={styles.stepIcon} aria-hidden>
-                {stepIcon(step.state)}
-              </span>
-              <span className={styles.stepText}>{step.text}</span>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-    </section>
-  )
 }
 
 type WorkerViewProps = {
@@ -318,34 +258,18 @@ function WorkerView({ job, receivedAt, onClose }: WorkerViewProps) {
         </span>
       ) : null}
 
-      <div
-        className={styles.body}
-        data-compact={view === 'activity' && !showFeed ? 'true' : undefined}
-      >
-        {view === 'diff' ? (
-          diffLoading ? (
-            <p className={styles.placeholder}>{t('orchestrator.diffLoading')}</p>
-          ) : (
-            <pre className={styles.diff}>
-              {(diff || t('diff.empty')).split('\n').map((line, index) => (
-                <span key={index} className={diffLineClass(line, styles)}>
-                  {line}
-                  {'\n'}
-                </span>
-              ))}
-            </pre>
-          )
-        ) : (
-          <>
-            {plan.steps.length > 0 ? (
-              <PlanSection steps={plan.steps} known={plan.known} t={t} />
-            ) : null}
-            {showFeed ? (
-              <ActivityFeed items={feedItems} dark={dark} t={t} lead={briefBlock} empty={empty} />
-            ) : null}
-          </>
-        )}
-      </div>
+      <WorkerBody
+        view={view}
+        showFeed={showFeed}
+        diffLoading={diffLoading}
+        diff={diff}
+        plan={plan}
+        feedItems={feedItems}
+        dark={dark}
+        briefBlock={briefBlock}
+        empty={empty}
+        t={t}
+      />
 
       <footer
         className={styles.foot}

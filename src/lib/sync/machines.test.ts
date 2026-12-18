@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SyncedProject } from '../projectSync'
+import type { SyncedProject } from '../projects/projectSync'
 import { buildMachinesView } from './machines'
 import { makeProject } from './testing'
 

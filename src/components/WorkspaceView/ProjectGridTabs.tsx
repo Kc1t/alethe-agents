@@ -18,7 +18,7 @@ import {
   DEFAULT_GRID_ID,
   gridTerminals,
   openProjectGrids,
-} from '../../lib/projectGrids'
+} from '../../lib/layout/projectGrids'
 import type { Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'

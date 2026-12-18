@@ -8,13 +8,13 @@ import {
   NODE_DOWNLOAD_URL,
   nodeInstallMethods,
   stripInstallLogAnsi,
-} from '../../lib/agentInstall'
+} from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
 import { ROUTER9_ADVISORIES_URL } from '../../lib/router9'
 import { openInBrowser, probeInstallToolchain } from '../../lib/tauri'
-import styles from '../AgentInstall/agentActions.module.css'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import styles from './Router9InstallModal.module.css'
 
 const NODE_LOCK = 'node-toolchain'
 

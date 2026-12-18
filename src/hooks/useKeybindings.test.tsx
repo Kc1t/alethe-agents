@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { suspendKeybindings } from '../lib/keybindingSuspension'
+import { suspendKeybindings } from '../lib/keyboard/keybindingSuspension'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 import { useKeybindings } from './useKeybindings'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const RESTART_EVENT = 'alethe:terminal-restart-request'
 

@@ -69,7 +69,7 @@ describe('production renderer security policy', () => {
     expect(directives.get('form-action')).toEqual(["'none'"])
     expect(directives.get('frame-ancestors')).toEqual(["'none'"])
     // Local plugins are served from a per-plugin, traversal-checked scheme
-    // (src-tauri/src/plugin_assets.rs). No remote origin, no eval.
+    // (src-tauri/src/plugins/assets.rs). No remote origin, no eval.
     expect(directives.get('script-src')).toEqual([
       "'self'",
       'alethe-plugin:',

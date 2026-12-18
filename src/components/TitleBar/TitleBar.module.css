@@ -97,175 +97,6 @@
   display: none;
 }
 
-.historyControls {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
-}
-
-.historyBtn {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms ease,
-    color 140ms ease;
-}
-.historyBtn:hover:not(:disabled) {
-  color: var(--fg);
-  background: var(--panel-hover);
-  transform: scale(1.08);
-}
-.historyBtn:disabled {
-  opacity: 0.28;
-  cursor: default;
-}
-
-.groupTab {
-  height: 26px;
-  min-width: 96px;
-  max-width: 190px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 4px 0 8px;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-  background: transparent;
-  flex: 0 0 auto;
-  transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
-}
-.groupTab:hover {
-  background: var(--panel-hover);
-  color: var(--fg);
-}
-.groupTabActive {
-  background: var(--bg-elevated);
-  color: var(--fg);
-}
-
-.groupTabMain {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  flex: 1;
-  height: 100%;
-  cursor: pointer;
-}
-
-.groupTabClose {
-  display: grid;
-  place-items: center;
-
-  width: 0;
-  height: 18px;
-  margin-left: 0;
-  border-radius: 999px;
-  color: var(--fg-faint);
-  opacity: 0;
-  overflow: hidden;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition:
-    width 0.12s ease,
-    margin-left 0.12s ease,
-    opacity 0.12s ease;
-}
-.groupTab:hover .groupTabClose,
-.groupTab:focus-within .groupTabClose,
-.groupTabActive .groupTabClose {
-  width: 18px;
-  margin-left: 2px;
-  opacity: 1;
-}
-.groupTabGrid {
-  display: grid;
-  place-items: center;
-  width: 0;
-  height: 16px;
-  margin-left: 0;
-  border-radius: var(--radius-sm);
-  color: var(--fg-faint);
-  opacity: 0;
-  overflow: hidden;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition:
-    width 0.12s ease,
-    margin-left 0.12s ease,
-    opacity 0.12s ease;
-}
-.groupTab:hover .groupTabGrid,
-.groupTabGrid:focus-visible {
-  width: 16px;
-  margin-left: 6px;
-  opacity: 1;
-}
-.groupTabGridOn {
-  color: var(--fg);
-}
-.groupTabGrid:hover {
-  background: var(--bg-sunken);
-  color: var(--fg);
-}
-
-.groupTabClose:hover {
-  background: var(--bg-sunken);
-  color: var(--fg);
-}
-
-.groupTabDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.groupTabIcon {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.groupTabIconSvg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: var(--accent);
-}
-
-.groupTabPinned {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
-.groupTabPinIcon {
-  flex-shrink: 0;
-  color: var(--accent);
-  transform: rotate(45deg);
-}
-
-.groupTabName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-}
-
 .spacer {
   flex: 1 1 0;
   height: 100%;
@@ -300,125 +131,6 @@
 
 .statusGroup {
   padding-left: 8px;
-}
-
-.remoteDevicePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 22px;
-  padding: 2px 8px;
-  border: 1px solid var(--status-working);
-  border-radius: 8px;
-  color: var(--status-working);
-  background: var(--status-working-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-
-.remoteDevicePill:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.remoteDevicePillIdle {
-  border-color: var(--status-idle);
-  color: var(--status-idle);
-  background: var(--status-stopped-soft);
-}
-
-.remoteDevicePill svg {
-  flex-shrink: 0;
-}
-
-.pomodoroPill {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 2px;
-  border: 1px solid var(--border-soft);
-  border-radius: 999px;
-  background: var(--bg-sunken);
-  pointer-events: auto;
-}
-
-.pomodoroPillMain {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 8px 0 2px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.pomodoroPillMain:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.pomodoroRing {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-
-.pomodoroRingSvg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-  transition: stroke-dashoffset 900ms linear;
-}
-
-.pomodoroRingIcon {
-  display: grid;
-  place-items: center;
-}
-
-.pomodoroCountdown {
-  min-width: 30px;
-}
-
-.pomodoroDivider {
-  width: 1px;
-  height: 12px;
-  background: var(--border-strong);
-}
-
-.pomodoroToggle {
-  width: 18px;
-  height: 18px;
-  margin: 0 2px 0 4px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--fg-muted);
-}
-
-.pomodoroToggle:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-
-.pomodoroPill[data-status='paused'] .pomodoroCountdown,
-.pomodoroPill[data-status='finished'] .pomodoroCountdown {
-  color: var(--status-waiting);
 }
 
 .rightSidebarBtn {
@@ -778,42 +490,7 @@
   width: 28px;
 }
 
-/* Clean tabs share the sidebar's flat, single-focus selection language. */
-:global([data-visual-style='clean']) .groupTab {
-  border-radius: 4px;
-  color: var(--fg-muted);
-  box-shadow: none;
-  transform: none;
-}
-
-:global([data-visual-style='clean']) .groupTab:hover,
-:global([data-visual-style='clean']) .groupTabActive {
-  color: var(--fg);
-  background: var(--panel-hover);
-  box-shadow: none;
-  transform: none;
-}
-
-:global([data-visual-style='clean']) .groupTabIcon,
-:global([data-visual-style='clean']) .groupTabIconSvg,
-:global([data-visual-style='clean']) .groupTabDot {
-  opacity: 0.72;
-  filter: saturate(0.82);
-}
-
-:global([data-visual-style='clean']) .groupTabActive .groupTabIcon,
-:global([data-visual-style='clean']) .groupTabActive .groupTabIconSvg,
-:global([data-visual-style='clean']) .groupTabActive .groupTabDot {
-  opacity: 1;
-  filter: none;
-}
-
-:global([data-visual-style='clean']) .groupTabPinned {
-  box-shadow: none;
-}
-
 :global([data-visual-style='clean']) .iconBtn,
-:global([data-visual-style='clean']) .historyBtn,
 :global([data-visual-style='clean']) .rightSidebarBtn,
 :global([data-visual-style='clean']) .windowBtn {
   border-radius: 4px;
@@ -821,7 +498,6 @@
 }
 
 :global([data-visual-style='clean']) .iconBtn:hover,
-:global([data-visual-style='clean']) .historyBtn:hover:not(:disabled),
 :global([data-visual-style='clean']) .rightSidebarBtn:hover {
   color: var(--fg);
   background: var(--panel-hover);
@@ -837,9 +513,7 @@
 :global([data-visual-style='clean']) .usagePill,
 :global([data-visual-style='clean']) .profilePill,
 :global([data-visual-style='clean']) .syncPill,
-:global([data-visual-style='clean']) .ramPill,
-:global([data-visual-style='clean']) .remoteDevicePill,
-:global([data-visual-style='clean']) .pomodoroPill {
+:global([data-visual-style='clean']) .ramPill {
   border-radius: 4px;
   border-color: transparent;
   background: transparent;
@@ -850,16 +524,10 @@
 :global([data-visual-style='clean']) .usagePill:hover,
 :global([data-visual-style='clean']) .profilePill:hover,
 :global([data-visual-style='clean']) .syncPill:hover,
-:global([data-visual-style='clean']) .ramPill:hover,
-:global([data-visual-style='clean']) .remoteDevicePill:hover {
+:global([data-visual-style='clean']) .ramPill:hover {
   color: var(--fg);
   background: var(--panel-hover);
   border-color: transparent;
-}
-
-:global([data-visual-style='clean']) .pomodoroPillMain,
-:global([data-visual-style='clean']) .pomodoroToggle {
-  border-radius: 4px;
 }
 
 :global([data-visual-style='clean']) .ramPressureLow,

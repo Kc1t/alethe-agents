@@ -17,6 +17,7 @@ import { initPluginHost } from './lib/plugins'
 import { chooseStartViewOnHydration } from './lib/startup/startView'
 import { recordFrontendError } from './lib/tauri'
 import { watchPluginThemeStyles } from './lib/themeTokens'
+import { watchVoiceEngineInstall } from './lib/voice/engineInstall'
 import { isVoiceHudWindow } from './lib/voice/hudWindow'
 import { setProjectsReadOnly } from './stores/projectsStore'
 import { OrchestrationWindowRoot } from './windowRoots'
@@ -77,6 +78,7 @@ if (voiceHud || boardPane) {
   // Fetch the terminal font while the workspace hydrates, so the first terminal does not wait on it.
   void loadTerminalFonts()
   chooseStartViewOnHydration()
+  watchVoiceEngineInstall()
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

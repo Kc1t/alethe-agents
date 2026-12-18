@@ -6,21 +6,6 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-// Files that still import another folder's stylesheet (see docs/rules/structure.md §4). This list
-// only shrinks: move the shared look into a ui/ component instead of adding a file here.
-const LEGACY_CROSS_FOLDER_CSS = [
-  'src/components/OrchestratorPane/index.tsx',
-  'src/components/Router9/Router9InstallModal.tsx',
-  'src/components/modals/preferences/RoutingSection.tsx',
-  'src/components/modals/preferences/voice/CloudKeyForm.tsx',
-  'src/components/modals/preferences/voice/LocalModelsView.tsx',
-  'src/components/modals/preferences/voice/ModelTable.tsx',
-  'src/components/modals/preferences/voice/ProviderDetail.tsx',
-  'src/components/modals/preferences/voice/ProviderGrid.tsx',
-  'src/components/modals/preferences/voice/ServerDetail.tsx',
-  'src/components/modals/preferences/voice/ServerGroup.tsx',
-]
-
 const INVOKE_RESTRICTION = {
   name: '@tauri-apps/api/core',
   importNames: ['invoke'],
@@ -99,10 +84,6 @@ export default tseslint.config(
         },
       ],
     },
-  },
-  {
-    files: LEGACY_CROSS_FOLDER_CSS,
-    rules: { 'no-restricted-imports': ['error', { paths: [INVOKE_RESTRICTION] }] },
   },
   {
     // IPC wrappers: the only files allowed to call invoke() directly.

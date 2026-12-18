@@ -1,0 +1,22 @@
+# Copy of crates/common from https://github.com/Kc1t/alethe-voice-engine, kept here until that
+# repo is published. Then delete this folder and depend on the engine repo's tag instead.
+[package]
+name = "alethe-voice-common"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Types shared by the Alethe app and its voice engine"
+publish = false
+
+[lib]
+name = "alethe_voice_common"
+
+[features]
+test-support = []
+
+[dependencies]
+nanoid = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "net", "time", "macros"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "multipart"] }

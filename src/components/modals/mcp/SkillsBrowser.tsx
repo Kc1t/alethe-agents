@@ -11,9 +11,9 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { agentLabel as agentTypeLabel } from '../../../lib/agentProviders'
+import { agentLabel as agentTypeLabel } from '../../../lib/agents/agentProviders'
 import { useT } from '../../../lib/i18n'
-import { skillErrorText } from '../../../lib/mcp'
+import { skillErrorText } from '../../../lib/mcp/mcp'
 import {
   groupSkillsByName,
   hasBundledUpdate,
@@ -21,8 +21,8 @@ import {
   SHARED_SKILL_AGENT,
   type SkillGroup,
   splitBundledReport,
-} from '../../../lib/skills'
-import { scanSkills } from '../../../lib/skillsScan'
+} from '../../../lib/skills/skills'
+import { scanSkills } from '../../../lib/skills/skillsScan'
 import {
   type BundledSkill,
   type BundledSkillState,

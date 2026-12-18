@@ -1,12 +1,12 @@
 import { Activity, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { cliPathMatchesAgent } from '../../../lib/agentCliPath'
-import { agentLabel, resolveAgentCliCommand } from '../../../lib/agentProviders'
-import { pickFile } from '../../../lib/dialog'
+import { cliPathMatchesAgent } from '../../../lib/agents/agentCliPath'
+import { agentLabel, resolveAgentCliCommand } from '../../../lib/agents/agentProviders'
 import { useT, useTDynamic } from '../../../lib/i18n'
-import { isWindows } from '../../../lib/platform'
-import { countLiveResumablePanes, resetLastSession } from '../../../lib/resetLastSession'
+import { pickFile } from '../../../lib/platform/dialog'
+import { isWindows } from '../../../lib/platform/platform'
+import { countLiveResumablePanes, resetLastSession } from '../../../lib/sessions/resetLastSession'
 import {
   AGENT_TYPE_LABELS,
   agentCliCommand,

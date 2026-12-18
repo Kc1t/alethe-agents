@@ -272,26 +272,6 @@
   background: var(--bg);
 }
 
-.scenarioItem {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 2px 0 8px;
-  color: var(--text-tertiary);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.divider {
-  width: 1px;
-  height: 14px;
-  background: var(--border);
-}
-
 .drawer {
   position: absolute;
   right: 0;

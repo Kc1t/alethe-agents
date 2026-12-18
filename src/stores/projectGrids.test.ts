@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { autoGridLayout } from '../lib/gridLayout'
+import { autoGridLayout } from '../lib/layout/gridLayout'
 import {
   DEFAULT_GRID_ID,
   gridTerminals,
   namedProjectGrids,
   terminalsHiddenInSidebar,
-} from '../lib/projectGrids'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+} from '../lib/layout/projectGrids'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 import { migrate } from './projectsStore.migrations'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 const project = (id: string) => store().projects.find((item) => item.id === id)!

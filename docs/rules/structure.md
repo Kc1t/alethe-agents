@@ -31,6 +31,37 @@ src/
   plugins/<plugin>/       bundled first-party plugins
 ```
 
+### 1.1 `lib/` map
+
+Pure logic lives in a domain folder under `src/lib/`; a test sits next to its module. Put new code
+in the folder whose domain it serves, and start a new folder only once a domain has more than one
+module.
+
+| Folder | What goes there |
+| --- | --- |
+| `agents/` | agent providers, CLI path and install, versions, canvas, prompt delivery, relaunch, custom agents |
+| `chat/` | chat stream, diff, media, orchestration cards |
+| `orchestrator/` | orchestrator runs, shells, graph, subagents, worker rules and display, routing presets |
+| `usage/` | per-provider usage caches, usage access, cost formatting, limit resets, activity stats |
+| `sessions/` | session discovery and polling, launch, resume, per-provider session tracking |
+| `terminals/` | terminal factory and lifecycle, spawn and mount queues, terminal usage |
+| `pty/` | PTY clocks, launch target, visibility, replay, forgetters |
+| `layout/` | grid layout, layout presets, panel persistence, project grids, focus emphasis |
+| `workspace/` | pane actions, pane focus, workspace navigation |
+| `sidebar/` | sidebar order, drag, panel state, view placement, group move targets |
+| `browser/` | browser URLs, resource policy, native surface geometry and overlay presence |
+| `appearance/` | built-in themes, theme switch and sync, theme icons, boot appearance |
+| `keyboard/` | app shortcuts, focus targets, keybinding suspension |
+| `platform/` | OS paths, WSL, dialogs, CLI open, file drag, notifications, window close, updater, releases, changelog |
+| `mcp/`, `skills/`, `remote/`, `projects/` | MCP configs; skills and tooling manifest; Remote Control; profiles, backup, project sync |
+| `plugins/`, `playbooks/`, `sync/`, `events/`, `startup/`, `i18n/` | their subsystem |
+| `tauri/` | the typed IPC wrappers (every `invoke` goes through here) |
+| `voice/`, `speech/` | voice plugin glue: engine install watcher, error keys, model download stats |
+
+The `lib/` root keeps shared types (`types.ts` and its `<domain>.types.ts` siblings), small generic
+helpers (`errors.ts`, `ttlCache.ts`, `storageNamespace.ts`, `featureFlags.ts`, `auditLogger.ts`),
+and single-module features that have no domain folder yet.
+
 ## 2. A feature folder
 
 ```
@@ -125,34 +156,38 @@ places at it.
 - **New built-in theme:** add `styles/themes/<id>.css` and import it from `styles/theme.css`.
 - **600 lines at most** per `.module.css` (same rule as code).
 
-The lint allowlist of files that still import another folder's stylesheet lives in
-`eslint.config.js` (`LEGACY_CROSS_FOLDER_CSS`). It only shrinks: never add a file to it.
+The lint has no exceptions to this rule: every component imports only its own stylesheet.
 
 ## 5. Backend map (`src-tauri/src/`)
 
-Every multi-file concern is a module folder with `mod.rs`; `lib.rs` only declares modules,
-builds the app, and registers commands. Target domains:
+Every multi-file concern is a module folder with `mod.rs`; `lib.rs` only declares the domains,
+builds the app, and registers commands. A new module goes inside its domain, never loose at the
+crate root.
 
 | Folder | Holds |
 |---|---|
-| `pty/` | PTY spawn, output, scrollback, gates, wait |
-| `orchestrator/` | orchestrator core, activity, playbooks, rules, shells, retention, scheduler |
+| `pty/` | PTY sessions: spawn, output decoding, scrollback, visibility gate, wait |
+| `orchestrator/` | the orchestrator as the app runs it: setup, shell host, playbooks bundle |
+| `orchestrator_core/` | the delegation core shared with the `alethe-orchestrator-mcp` binary and `tests/orchestrator.rs`; it must not use anything else from the crate |
 | `chat/` | chat runtime, history, store, lifecycle, cleanup |
-| `sessions/` | per-provider session discovery (Claude, Codex, OpenCode, Cursor, Antigravity) |
-| `usage/` | provider usage, cost, activity stats |
-| `agents/` | agent library, CLI resolve/launch/shim, events, hand-off, custom icons |
+| `sessions/` | session discovery per provider (`claude/`, `codex`, `opencode`, `cursor`, `antigravity`) and the watcher |
+| `usage/` | provider usage readers, `agent_cost/`, `activity_stats/` |
+| `agents/` | agent library, CLI resolve/launch/shim, `events/`, hand-off, custom icons, ai-memory, provider helpers |
 | `mcp/` | MCP agents, catalog, store, health, model |
-| `git/` | git control, GitHub, worktrees, merge analysis, conflict resolution |
-| `process/` | process tree, resources, health probe, crash watch, leftovers |
-| `browser/` | browser pane, sessions, CDP, webview media |
+| `git/` | git control, GitHub PRs and sync, worktrees, merge analysis, conflict resolution |
+| `process/` | process tree, resources, resource manager, health probe, crash watch, leftovers, child env, supervisor, scheduler |
+| `browser/` | browser pane, session, CDP, webview media |
 | `plugins/` | plugins, catalog, packages, assets, skills |
-| `projects/` | projects, profiles, backup, cloud sync, planning |
-| `system/` | paths, logging, diagnostics, windows, updates, secure store, WSL, event bus |
-| `integrations/` | Spotify, Discord, Router9, and other third-party services |
-| `remote/`, `voice*/`, `speech*/` | already grouped; voice moves out of the core separately |
+| `projects/` | projects, profiles, backup, cloud sync, planning, project detection, graphify, contract check |
+| `system/` | paths, logging, diagnostics, windows, release install, secure store, WSL, telemetry, event bus, app exit |
+| `integrations/` | Spotify, Discord presence, Router9 |
+| `remote/` | remote control server |
+| `voice_engine/`, `voice_providers/`, `voice_servers/`, `jev`, `agent_voice`, `voice_hud` | voice: the speech engine is a separate binary (`alethe-voice-engine`) downloaded when a voice plugin needs it; `voice_engine/` installs and talks to it, the rest forward commands or own the HUD. The types it shares with the app live in `src-tauri/crates/alethe-voice-common` until the engine repo is published |
 
 Inside a module folder, `mod.rs` holds the public surface and the commands; each concern gets its
-own file (`pty/scrollback.rs`). Keep items `pub(crate)` unless another crate needs them.
+own file (`pty/scrollback.rs`). Child modules are declared `pub(crate) mod x;` and reached as
+`crate::<domain>::x`; never use `#[path]` to pull a sibling file in. Keep items `pub(crate)`
+unless another crate needs them.
 
 ## 6. Moving code
 

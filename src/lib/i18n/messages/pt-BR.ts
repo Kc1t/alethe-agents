@@ -472,6 +472,9 @@ export const ptBR: Record<MessageKey, string> = {
     'Verifique a instalação do CLI ou configure o caminho nas Preferências.',
   'xterm.cliNotFound':
     '{agent} não foi encontrado. Verifique se está instalado e no PATH (ou configure o caminho nas Preferências) e reinicie este terminal.',
+  'xterm.cwdUnavailableTitle': 'Pasta do projeto indisponível',
+  'xterm.cwdUnavailableBody':
+    'A sessão não foi iniciada porque o Alethe não consegue usar {path}. Confira se a pasta existe, é um diretório e está acessível.',
   'recentChats.title': 'Chats recentes',
   'recentChats.unrestricted': 'Modo irrestrito',
   'recentChats.openInNewPane': 'Novo pane',
@@ -1555,6 +1558,20 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1710.note1':
+    'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
+  'whatsNew.v1710.note2':
+    'Todos os comandos do Claude aparecem no menu / do chat. Os que só existem no terminal (/doctor, /hooks, /plugin...) abrem um terminal que roda o comando.',
+  'whatsNew.v1710.note3':
+    'Reconecte ou ligue e desligue servidores MCP pelo chat, e use o Claude in Chrome nos chats do Claude.',
+  'whatsNew.v1710.note4':
+    'Rode !comandos direto no campo do chat e recarregue plugins com /reload-plugins.',
+  'whatsNew.v1710.note5':
+    'As conversas do chat agora aparecem no /resume do terminal do Claude, e o cabeçalho do chat ganhou um menu ⋯ como o dos terminais.',
+  'whatsNew.v1710.note6':
+    'A voz virou um download separado, usado só pelos plugins de voz, então o Alethe ficou menor e mais leve.',
+  'whatsNew.v1710.note7':
+    'Correções: o seletor de effort não some mais do chat, e uma ferramenta de clipboard travada não congela mais a janela no Linux.',
   'whatsNew.v179.note1':
     'As atualizações no Windows voltaram a instalar. Depois de instalar esta versão manualmente uma vez, as próximas se instalam sozinhas.',
   'whatsNew.v179.note2':
@@ -3031,6 +3048,14 @@ export const ptBR: Record<MessageKey, string> = {
   'crash.uncleanBody': 'Última leitura antes de cair: {total} MB · {procs} processos · {time}',
   'crash.uncleanBodyWithOrphans':
     'Última leitura antes de cair: {total} MB · {procs} processos · {time}. Limpamos {orphans} processo(s) órfão(s) que ficaram rodando.',
+  /* ---- voice engine ---- */
+  'voiceEngine.downloadingTitle': 'Baixando o motor de voz',
+  'voiceEngine.downloadingBody':
+    'Os plugins de voz precisam dele. Isso acontece uma vez e leva cerca de um minuto.',
+  'voiceEngine.readyTitle': 'Motor de voz pronto',
+  'voiceEngine.readyBody': 'Os plugins de voz já podem ouvir e falar.',
+  'voiceEngine.failedTitle': 'Não deu para instalar o motor de voz',
+  'voiceEngine.failedBody': 'A voz fica desligada até ele instalar. Motivo: {error}',
 
   /* ---- app update ---- */
   'update.chipLabel': 'Atualização disponível',
@@ -4761,6 +4786,18 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestration.badge.running': '{count} rodando',
   'orchestration.badge.waiting': '{count} esperando você',
   'orchestration.badge.settled': 'tudo pronto',
+  'orchestration.history.earlier': 'Tentativas anteriores neste chat',
+  'orchestration.history.earlierShort': 'tentativas anteriores · {count}',
+  'orchestration.history.reason.limit': 'limite de uso',
+  'orchestration.history.reason.error': 'falhou',
+  'orchestration.history.reason.stopped': 'parado',
+  'orchestration.history.notRetried': 'não refeito',
+  'orchestration.history.laterRun': 'refeito com {model}',
+  'orchestration.history.redelegated': 'redelegado',
+  'orchestration.history.retryAsk': '{count} workers não terminaram ({reason}). Delegar de novo?',
+  'orchestration.history.retryTo': 'Para o {agent}',
+  'orchestration.pinned.show': 'Mostrar os workers e o diagrama',
+  'orchestration.pinned.hide': 'Esconder os workers',
   'orchestration.badge.open': 'Ver atividade',
   'orchestration.badge.title':
     'Orquestração: {done}/{total} prontos, {status}. Clique para ver o que cada worker está fazendo.',
@@ -4772,6 +4809,11 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestration.chat.failedToStart': 'Não foi possível iniciar os workers',
   'orchestration.chat.progress': '{done}/{total} prontos',
   'orchestration.chat.checks': 'verificou {count}×',
+  'orchestration.chat.defaultModel': 'modelo padrão',
+  'orchestration.chat.now': 'agora',
+  'orchestration.chat.files': '{count} arquivos',
+  'orchestration.chat.showActivity': 'Ver atividade completa',
+  'orchestration.chat.hideActivity': 'Esconder atividade completa',
   'orchestration.chat.worktree': 'worktree',
   'orchestration.chat.phase.queued': 'na fila',
   'orchestration.chat.phase.running': 'trabalhando',
@@ -4805,7 +4847,8 @@ export const ptBR: Record<MessageKey, string> = {
     'Conversa em bolhas usando o CLI do {agent} que já está logado. Sem chave de API.',
   'chatMode.fresh.greeting': '{greeting}, {name}.',
   'chatMode.fresh.prompt': 'O que vamos orquestrar hoje?',
-  'chatMode.placeholder': 'Pergunte, cole um erro ou descreva uma mudança…',
+  'chatMode.placeholder':
+    'Pergunte, cole um erro, descreva uma mudança ou use ! para rodar um comando…',
   'chatMode.send': 'Enviar',
   'chatMode.stop': 'Parar (Esc)',
   'chatMode.stopped': 'Interrompida',
@@ -4916,6 +4959,15 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.permissions': 'Mudar o que ele pode fazer sem perguntar',
   'chatMode.slash.plan': 'Planejar antes, sem editar (modo plano)',
   'chatMode.slash.tools': 'Mostrar servidores MCP e subagentes no chat',
+  'chatMode.slash.reloadPlugins': 'Recarregar os plugins neste chat',
+  'chatMode.slash.pluginsReloaded': 'Plugins recarregados',
+  'chatMode.slash.pluginsActive': '{count} plugins ativos',
+  'chatMode.slash.pluginsWithErrors': '{count} plugins ativos, {errors} falharam ao carregar',
+  'chatMode.slash.pluginsNextMessage':
+    'A lista está atualizada. Este chat carrega os plugins na próxima mensagem.',
+  'chatMode.slash.pluginsFailed': 'Não foi possível recarregar os plugins',
+  'chatMode.slash.pluginsBusy':
+    'O Claude ainda está trabalhando. Tente de novo quando ele terminar.',
   'chatMode.slash.resume': 'Abrir uma conversa anterior neste painel',
   'chatMode.slash.rename': 'Renomear esta conversa',
   'chatMode.slash.renameHint': '<nome>',
@@ -4923,6 +4975,9 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.rewind': 'Desfazer sua última mensagem e voltar ela pro campo',
   'chatMode.slash.compact': 'Resumir a conversa para liberar contexto',
   'chatMode.slash.login': 'Entrar no {agent} por um terminal',
+  'chatMode.slash.copied': 'Última resposta copiada',
+  'chatMode.slash.exit': 'Encerrar a sessão deste chat',
+  'chatMode.slash.inTerminal': '{description} (abre em um terminal)',
   'chatMode.slash.noOption': 'Nada encontrado',
   'chatMode.slash.noMatch': 'Nada corresponde a "{value}" em /{command}',
   'chatMode.approval.title': 'Pedido de permissão',
@@ -4936,6 +4991,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.context.compact': 'clique para compactar a conversa',
   'chatMode.queue.add': 'Enfileirar, vai quando a resposta terminar',
   'chatMode.queue.title': 'Na fila ({count})',
+  'chatMode.outline': 'Mensagens desta conversa',
+  'chatMode.queue.sendNow': 'Enviar agora',
   'chatMode.queue.remove': 'Tirar da fila',
   'chatMode.mention.loading': 'Lendo os arquivos do projeto…',
   'chatMode.mention.empty': 'Nenhum arquivo encontrado',
@@ -5013,6 +5070,12 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.tools.mcpFailed': 'falhou',
   'chatMode.tools.mcpNeedsAuth': 'precisa login',
   'chatMode.tools.mcpPending': 'conectando',
+  'chatMode.tools.mcpDisabled': 'desativado',
+  'chatMode.mcp.reconnect': 'Reconectar {name}',
+  'chatMode.mcp.enable': 'Ativar {name}',
+  'chatMode.mcp.disable': 'Desativar {name}',
+  'chatMode.mcp.liveHint':
+    'Mande uma mensagem para iniciar o chat; aí dá para reconectar ou ligar e desligar servidores aqui.',
   'chatMode.mcp.codexNote':
     'O Codex lê os servidores MCP de ~/.codex/config.toml e não informa o status deles ao chat.',
   'chatMode.tools.subagents': 'Subagentes',
@@ -5023,12 +5086,34 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.empty': 'Nenhum comando encontrado',
   'chatMode.slash.new': 'Começar uma conversa nova',
   'chatMode.slash.code': 'Abrir a pasta no VS Code',
+  'chatMode.slash.shell': 'Abrir um shell nesta pasta',
+  'chatMode.quickShell': 'Shell rápido',
+  'chatMode.quickShellTitle': 'Abrir um shell nesta pasta (Ctrl+Shift+`)',
+  'chatMode.quickShellNoProject': 'Abra um projeto primeiro; o shell abre em um dos painéis dele.',
+  'chatMode.shell.label': 'Comando de shell',
+  'chatMode.shell.running': 'Rodando…',
+  'chatMode.shell.exit': 'Saída {code}',
+  'chatMode.shell.stopped': 'Parado',
+  'chatMode.shell.timedOut': 'Parado após 2 minutos',
+  'chatMode.shell.notRun': 'Não rodou',
+  'chatMode.shell.noOutput': 'Sem saída',
+  'chatMode.shell.truncated': 'Só o final da saída foi guardado.',
+  'chatMode.shell.copyCommand': 'Copiar comando',
+  'chatMode.shell.copyOutput': 'Copiar saída',
+  'chatMode.shell.edit': 'Editar e rodar de novo',
+  'chatMode.shell.failedToStart': 'Não foi possível rodar o comando: {error}',
+  'chatMode.shell.error.directory_not_found': 'A pasta deste chat não existe mais.',
+  'chatMode.shell.error.command_too_long': 'O comando é longo demais.',
+  'chatMode.shell.error.empty_command': 'Digite um comando depois do !.',
   'chatMode.slash.folder': 'Abrir a pasta no explorador de arquivos',
   'chatMode.openInTerminalNoProject': 'Abrir no terminal (precisa de um projeto)',
   'chatMode.width.wide': 'Usar largura toda',
   'chatMode.width.narrow': 'Usar largura de leitura',
   'chatMode.split': 'Dividir chat',
   'chatMode.closePane': 'Fechar este lado',
+  'chatMode.pane.close': 'Fechar painel de chat',
+  'chatMode.pane.confirmClose':
+    'Fechar o painel de chat "{name}"? A conversa continua no seu histórico de chats.',
   'chatMode.recent.heading': 'Continuar uma sessão do terminal',
   'chatMode.inTerminal':
     'Esta conversa foi pro terminal. Feche lá antes de continuar aqui, senão os dois escrevem na mesma sessão.',

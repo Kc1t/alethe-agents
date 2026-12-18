@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useChatStore } from './chatStore'
 import { canSwitchTerminalToChat, switchTerminalToChat } from './chatStore.terminalSwitch'
 import { useProjectsStore } from './projectsStore'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const CWD = 'C:\\repo'
 const store = () => useProjectsStore.getState()

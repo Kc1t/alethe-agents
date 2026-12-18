@@ -6,9 +6,9 @@ Status: Accepted
 
 The conversation UI is moving to the external `alethe.voice` plugin. The host owns terminal sessions
 in `terminalSessions` (`src/lib/plugins/terminals.ts:82`), Claude launch settings in
-`claudeLaunchExtras` (`src/lib/claudeMcpConfigs.ts:54`), permission decisions in
+`claudeLaunchExtras` (`src/lib/mcp/claudeMcpConfigs.ts:54`), permission decisions in
 `agent_permission_decide` (`src-tauri/src/agent_events.rs:416`), and transcript snapshots in
-`agent_transcript_snapshot` (`src-tauri/src/handoff.rs:711`). Plugins need these behaviors without
+`agent_transcript_snapshot` (`src-tauri/src/agents/handoff.rs:711`). Plugins need these behaviors without
 reimplementing terminal internals or receiving PTY identifiers.
 
 ## Decision
@@ -21,7 +21,7 @@ Use opaque session ids for terminal operations and agent hooks.
 
 Keep safe submission inside the mounted terminal, where rendered choice prompts, bracketed-paste
 mode, and completion monitoring are available. Share the existing pane restart/resume behavior
-through `restartAgentTab` (`src/lib/agentTabRestart.ts:13`).
+through `restartAgentTab` (`src/lib/agents/agentTabRestart.ts:13`).
 
 Separate observation (`agent.observe`), permission decisions (`agent.approve`), restarts
 (`terminal.restart`), and conversation hooks (`voice.converse`). Target selection also requires

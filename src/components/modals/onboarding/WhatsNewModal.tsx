@@ -1,7 +1,11 @@
 import { Newspaper } from 'lucide-react'
 
-import { CHANGELOG_RELEASES, CURRENT_VERSION, formatReleaseDate } from '../../../lib/changelogData'
 import { intlLocale, useT } from '../../../lib/i18n'
+import {
+  CHANGELOG_RELEASES,
+  CURRENT_VERSION,
+  formatReleaseDate,
+} from '../../../lib/platform/changelogData'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'

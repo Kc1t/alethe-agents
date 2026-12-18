@@ -1,55 +1,22 @@
-import {
-  AlertTriangle,
-  ChevronsDown,
-  Coins,
-  Compass,
-  Flame,
-  Gauge,
-  GitBranch,
-  LifeBuoy,
-  ListChecks,
-  ListOrdered,
-  type LucideIcon,
-  Network,
-  PiggyBank,
-  Plus,
-  Route,
-  Scale,
-  ShieldCheck,
-  Trophy,
-  User,
-} from 'lucide-react'
-import { type MutableRefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AlertTriangle, Plus, Route } from 'lucide-react'
+import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 
-import { getCachedCodexUsage } from '../../../../lib/codexUsageCache'
-import { type MessageKey, useT } from '../../../../lib/i18n'
-import {
-  BUDGETS,
-  CHECKS,
-  ON_BOTH_CRITICAL,
-  ROUTES,
-  SPENT_STEPS,
-  type TaskId,
-  TASKS,
-} from '../../../../lib/playbooks/catalog'
-import { notifyPlaybooksChanged } from '../../../../lib/playbooks/changes'
+import { isLightTheme, useAppliedTheme } from '../../../../lib/appearance/themes'
+import { useT } from '../../../../lib/i18n'
+import { ROUTES } from '../../../../lib/playbooks/catalog'
 import { type DocPort, removeEdge, removeNode } from '../../../../lib/playbooks/flowDoc'
 import {
   addPlaybook,
   applyDoc,
   buildDocView,
   problemPlaybooks,
-  saveLayout,
 } from '../../../../lib/playbooks/flowView'
 import { buildGraph } from '../../../../lib/playbooks/graph'
 import { readLiveUsage } from '../../../../lib/playbooks/liveUsage'
-import { formatUsd } from '../../../../lib/playbooks/prices'
 import {
   activeOrder,
   applyLiveUsage,
-  bothCriticalNow,
   exportData,
-  isContentEdited,
   isEdited,
   lowProviders,
   type PlaybooksState,
@@ -60,80 +27,31 @@ import {
   type Workflow,
   workflowNow,
 } from '../../../../lib/playbooks/state'
-import { type Invalid, playbooksProblems } from '../../../../lib/playbooks/validate'
-import { readScopedStorage, writeScopedStorage } from '../../../../lib/storageNamespace'
-import {
-  getClaudeUsage,
-  orchestratorSavePlaybooks,
-  type SkillPlaybooks,
-} from '../../../../lib/tauri'
-import { isLightTheme, useAppliedTheme } from '../../../../lib/themes'
+import { playbooksProblems } from '../../../../lib/playbooks/validate'
+import { writeScopedStorage } from '../../../../lib/storageNamespace'
+import { getClaudeUsage, type SkillPlaybooks } from '../../../../lib/tauri'
+import { getCachedCodexUsage } from '../../../../lib/usage/codexUsageCache'
 import { useProjectsStore } from '../../../../stores/projectsStore'
-import { useUiStore } from '../../../../stores/uiStore'
 import { PlaybooksContext, type PlaybooksGuard } from './context'
-import { Select } from './fields'
+import { EditorScenarioBar } from './EditorScenarioBar'
 import { FlowCanvas } from './FlowCanvas'
 import { Inspector } from './Inspector'
-import { CHECK_KEYS, routingName, taskLabel } from './inspectorLabels'
+import { routingName } from './inspectorLabels'
 import { NodeCanvas } from './NodeCanvas'
 import playbooksStyles from './Playbooks.module.css'
+import {
+  invalidBook,
+  invalidText,
+  MODE_KEY,
+  PROFILE_ICONS,
+  savedSimple,
+  WORKFLOW_ICONS,
+} from './playbooksEditor.helpers'
 import styles from './PlaybooksEditor.module.css'
 import { ProviderMark } from './ProviderMark'
 import { SimplePhasePanel, SimpleSettings } from './SimplePanels'
 import { UsageBar } from './UsageBar'
-
-const WORKFLOW_ICONS: Record<string, LucideIcon> = {
-  complete: Route,
-  direct: User,
-  cascade: ChevronsDown,
-  'scout-then-build': Compass,
-  'plan-big-execute-small': Network,
-  'audit-at-scale': ListChecks,
-  'parallel-worktrees': GitBranch,
-  'plan-execute': ListOrdered,
-  'advisor-escalation': LifeBuoy,
-  'best-of-n': Trophy,
-  'review-gate': ShieldCheck,
-  economy: Coins,
-  balanced: Scale,
-  performance: Gauge,
-}
-
-const PROFILE_ICONS: Record<string, LucideIcon> = {
-  base: Scale,
-  savings: PiggyBank,
-  aggressive: Flame,
-}
-
-const BUDGET_KEYS: Record<string, MessageKey> = {
-  ok: 'playbooks.budget.ok',
-  low: 'playbooks.budget.low',
-}
-const BOTH_KEYS: Record<string, MessageKey> = {
-  ask: 'playbooks.both.ask',
-  'run-cheapest': 'playbooks.both.runCheapest',
-  block: 'playbooks.both.block',
-}
-
-const MODE_KEY = 'playbooks.mode'
-
-function savedSimple(): boolean {
-  try {
-    return readScopedStorage(MODE_KEY) !== 'advanced'
-  } catch {
-    return true
-  }
-}
-
-const invalidBook = (invalid: Invalid) => /^playbooks\.([^.]+)/.exec(invalid.path)?.[1] ?? null
-
-function invalidText(t: ReturnType<typeof useT>, invalid: Invalid) {
-  return t(`playbooks.invalid.${invalid.code}` as MessageKey, {
-    path: invalid.path,
-    choices: invalid.choices ?? '',
-    max: invalid.max ?? 0,
-  })
-}
+import { usePlaybooksSave } from './usePlaybooksSave'
 
 export function PlaybooksEditor({
   file,
@@ -156,7 +74,6 @@ export function PlaybooksEditor({
   const claudeAccess = useProjectsStore((state) => state.preferences.usageAccess.claude)
   const codexAccess = useProjectsStore((state) => state.preferences.usageAccess.codex)
   const orchestration = useProjectsStore((state) => state.preferences.orchestration)
-  const pushToast = useUiStore((state) => state.pushToast)
   const [s] = useState(initial)
   const synced = useRef<typeof orchestration | null>(null)
   if (synced.current !== orchestration) {
@@ -172,7 +89,6 @@ export function PlaybooksEditor({
   const [info, setInfo] = useState(false)
   const [yamlOpen, setYamlOpen] = useState(false)
   const [pulse, setPulse] = useState(0)
-  const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
   const [simple, setSimpleState] = useState(savedSimple)
 
@@ -280,58 +196,12 @@ export function PlaybooksEditor({
     touch()
   }
 
-  const canSave = () => !problemPlaybooks(s).length && !playbooksProblems(exportData(s)).length
-
-  const save = async (): Promise<boolean> => {
-    if (!canSave()) return false
-    const keepLayout = () =>
-      Object.values(s.workflows).forEach((w) => {
-        if (w.kind === 'playbook') saveLayout(w)
-      })
-    if (!isContentEdited(s)) {
-      keepLayout()
-      s.layoutEdited = false
-      bump()
-      return true
-    }
-    setSaving(true)
-    try {
-      const saved = await orchestratorSavePlaybooks(toYaml(s))
-      notifyPlaybooksChanged()
-      Object.values(s.workflows).forEach((w) => {
-        w.edited = false
-      })
-      keepLayout()
-      s.globalEdited = false
-      s.layoutEdited = false
-      onSaved(saved)
-      bump()
-      pushToast({ title: t('playbooks.saved'), body: saved.path })
-      return true
-    } catch (error) {
-      pushToast({ title: t('playbooks.saveFailed'), body: String(error) })
-      return false
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const escape = () => {
     setSelectedId(null)
     setInfo(false)
   }
 
-  useLayoutEffect(() => {
-    if (!guard) return
-    guard.current = { dirty: () => isEdited(s), canSave, save, escape }
-  })
-
-  useEffect(() => {
-    if (!guard) return
-    return () => {
-      guard.current = null
-    }
-  }, [guard])
+  const { saving, save } = usePlaybooksSave({ s, t, onSaved, bump, guard, escape })
 
   const workflowButton = (w: Workflow) => {
     const Icon = WORKFLOW_ICONS[w.key] ?? Route
@@ -664,100 +534,7 @@ export function PlaybooksEditor({
               {t('playbooks.problemBanner', { count: problems.length })}
             </button>
           ) : null}
-          {simple ? null : (
-            <div className={playbooksStyles.scenarioBar}>
-              <label className={styles.scenarioItem}>
-                <span>{t('playbooks.scenarioTask')}</span>
-                <Select
-                  className={playbooksStyles.scenarioSelect}
-                  value={s.task}
-                  ariaLabel={t('playbooks.scenarioTask')}
-                  options={(Object.keys(TASKS) as TaskId[]).map((task) => ({
-                    value: task,
-                    label: taskLabel(t, task),
-                  }))}
-                  onChange={(value) =>
-                    scenario(() => {
-                      s.task = value as TaskId
-                    })
-                  }
-                />
-              </label>
-              <span className={styles.divider} />
-              <label className={styles.scenarioItem}>
-                <span>{t('playbooks.scenarioChecks')}</span>
-                <Select
-                  className={playbooksStyles.scenarioSelect}
-                  value={s.checks}
-                  ariaLabel={t('playbooks.scenarioChecks')}
-                  options={CHECKS.map((check) => ({ value: check, label: t(CHECK_KEYS[check]) }))}
-                  onChange={(value) =>
-                    scenario(() => {
-                      s.checks = value as PlaybooksState['checks']
-                    })
-                  }
-                />
-              </label>
-              <span className={styles.divider} />
-              <label className={styles.scenarioItem}>
-                <span>{t('playbooks.scenarioBudget')}</span>
-                <Select
-                  className={playbooksStyles.scenarioSelect}
-                  value={s.budget}
-                  ariaLabel={t('playbooks.scenarioBudget')}
-                  options={BUDGETS.map((budget) => ({
-                    value: budget,
-                    label: t(BUDGET_KEYS[budget]),
-                  }))}
-                  onChange={(value) =>
-                    scenario(() => {
-                      s.budget = value as PlaybooksState['budget']
-                    })
-                  }
-                />
-              </label>
-              <span className={styles.divider} />
-              <label className={styles.scenarioItem}>
-                <span>{t('playbooks.scenarioSpent')}</span>
-                <Select
-                  className={playbooksStyles.scenarioSelect}
-                  value={String(s.spent)}
-                  ariaLabel={t('playbooks.scenarioSpent')}
-                  options={SPENT_STEPS.map((amount) => ({
-                    value: String(amount),
-                    label: formatUsd(amount),
-                  }))}
-                  onChange={(value) =>
-                    scenario(() => {
-                      s.spent = Number(value)
-                    })
-                  }
-                />
-              </label>
-              {allLow ? (
-                <>
-                  <span className={styles.divider} />
-                  <label className={styles.scenarioItem}>
-                    <span>{t('playbooks.scenarioAllLow')}</span>
-                    <Select
-                      className={playbooksStyles.scenarioSelect}
-                      value={bothCriticalNow(s)}
-                      ariaLabel={t('playbooks.scenarioAllLow')}
-                      options={ON_BOTH_CRITICAL.map((value) => ({
-                        value,
-                        label: t(BOTH_KEYS[value]),
-                      }))}
-                      onChange={(value) =>
-                        scenario(() => {
-                          s.simBothCritical = value
-                        })
-                      }
-                    />
-                  </label>
-                </>
-              ) : null}
-            </div>
-          )}
+          {simple ? null : <EditorScenarioBar s={s} t={t} scenario={scenario} allLow={allLow} />}
           {yamlOpen ? (
             <div className={styles.drawer}>
               <header>

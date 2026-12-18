@@ -16,7 +16,7 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
     return () => {}
   }),
 }))
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useOrchestratorFeedStore } from '../stores/orchestratorFeedStore'

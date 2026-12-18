@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { CODEX_EFFORTS } from '../../../../lib/orchestrationSettings'
+import { CODEX_EFFORTS } from '../../../../lib/orchestrator/orchestrationSettings'
 import { type CodexModelOption, orchestratorCodexModels } from '../../../../lib/tauri/orchestrator'
 
 type CodexModels = {

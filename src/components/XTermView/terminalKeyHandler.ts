@@ -8,6 +8,8 @@ import { type CtrlCStreak, nextCtrlCStreak } from './ctrlCEscalation'
 
 /** Delay between Claude Code's Ctrl+X and Ctrl+S when Ctrl+Enter sends right away. */
 const CLAUDE_SEND_NOW_GAP_MS = 60
+/** A killed TUI leaves the cursor inside its frame; the notice must land below it. */
+const CURSOR_TO_LAST_ROW = '\x1b[999;1H'
 
 export type TerminalKeyHandlerDeps = {
   terminal: Pick<Terminal, 'hasSelection' | 'getSelection' | 'clearSelection' | 'write'>
@@ -100,7 +102,9 @@ export function createTerminalKeyHandler(deps: TerminalKeyHandlerDeps) {
       ctrlCStreakRef.current = streak
       const locale = getLocale()
       if (action === 'kill') {
-        terminal.write(`\r\n\x1b[33m${translate(locale, 'term.ctrlCForceStopped')}\x1b[0m\r\n`)
+        terminal.write(
+          `${CURSOR_TO_LAST_ROW}\r\n\x1b[33m${translate(locale, 'term.ctrlCForceStopped')}\x1b[0m\r\n`,
+        )
         deps.killPty(id)
         return false
       }

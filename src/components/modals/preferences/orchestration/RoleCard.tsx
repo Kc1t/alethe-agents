@@ -1,14 +1,14 @@
 import { ChevronDown, CornerDownRight, Trash2 } from 'lucide-react'
 import { useId } from 'react'
 
-import { agentLabel } from '../../../../lib/agentProviders'
+import { agentLabel } from '../../../../lib/agents/agentProviders'
 import { useT } from '../../../../lib/i18n'
 import {
   canFallBackToName,
   CLAUDE_EFFORTS,
   isOrchestrationName,
   MAX_TIMEOUT_SECONDS,
-} from '../../../../lib/orchestrationSettings'
+} from '../../../../lib/orchestrator/orchestrationSettings'
 import type { OrchestrationRole, Theme } from '../../../../lib/types'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { Dropdown } from '../../../ui/Dropdown'

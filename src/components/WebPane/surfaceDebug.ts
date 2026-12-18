@@ -1,4 +1,4 @@
-import type { SurfaceRect } from '../../lib/surfaceGeometry'
+import type { SurfaceRect } from '../../lib/browser/surfaceGeometry'
 
 export type SurfaceDebugInfo = {
   css: SurfaceRect | null

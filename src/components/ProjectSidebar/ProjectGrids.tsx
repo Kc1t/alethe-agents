@@ -10,7 +10,7 @@ import {
   gridTerminals,
   hasCustomProjectGrids,
   sidebarGridSections,
-} from '../../lib/projectGrids'
+} from '../../lib/layout/projectGrids'
 import type { Project, ProjectGrid, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'

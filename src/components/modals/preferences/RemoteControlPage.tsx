@@ -2,7 +2,7 @@ import { Smartphone, Wifi, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { requestRemoteControlPreference } from '../../../lib/remoteControlConsent'
+import { requestRemoteControlPreference } from '../../../lib/remote/remoteControlConsent'
 import {
   closeRemoteControlPairing,
   openRemoteControlPairing,

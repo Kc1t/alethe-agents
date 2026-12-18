@@ -1,0 +1,163 @@
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recentHead {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  padding: 6px 4px;
+}
+
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 12.5px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.recentRow:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.recentRow > svg {
+  color: var(--fg-faint);
+  flex: none;
+}
+
+.recentTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentWhen {
+  font: 10.5px var(--font-mono);
+  color: var(--fg-faint);
+  flex: none;
+}
+
+.emptyBox {
+  justify-self: center;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: -40px;
+}
+
+.emptyBox h2 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+  margin: 0;
+}
+
+.emptySub {
+  text-align: center;
+  color: var(--fg-faint);
+  font-size: 13px;
+  margin: -10px 0 0;
+}
+
+.starts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  font: 12.5px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.start:hover {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+.startOn {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+.start > svg {
+  color: var(--fg-faint);
+  flex: none;
+}
+
+.start > span {
+  min-width: 0;
+}
+
+.startHint {
+  display: block;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-faint);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container chatpane (max-width: 620px) {
+  .emptyBox {
+    gap: 14px;
+    margin-top: 0;
+  }
+
+  .emptyBox h2 {
+    font-size: 21px;
+  }
+
+  .starts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container chatpane (max-width: 440px) {
+  .recentWhen {
+    display: none;
+  }
+}
+
+@container chatpane (max-height: 520px) {
+  .emptyBox {
+    margin: 16px 0;
+  }
+
+  .emptyBox h2,
+  .emptySub,
+  .recent {
+    display: none;
+  }
+}

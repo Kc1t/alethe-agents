@@ -1,6 +1,6 @@
 import { useT } from '../../lib/i18n'
-import type { McpServerGroup } from '../../lib/mcp'
-import { transportSummary } from '../../lib/mcp'
+import type { McpServerGroup } from '../../lib/mcp/mcp'
+import { transportSummary } from '../../lib/mcp/mcp'
 import { AGENT_TYPE_LABELS, MCP_AGENTS, type Theme } from '../../lib/types'
 import { AgentIcon } from '../icons/AgentIcons'
 import mcpPanelStyles from './McpPanel.module.css'

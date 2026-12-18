@@ -1,7 +1,7 @@
 import { Route } from 'lucide-react'
 
 import type { Theme } from '../../lib/types'
-import type { UsageProviderDef } from '../../lib/usageProviders'
+import type { UsageProviderDef } from '../../lib/usage/usageProviders'
 import { AgentIcon } from './AgentIcons'
 
 /** An agent provider's own icon; OpenRouter, which is no agent, gets the route glyph voice uses. */

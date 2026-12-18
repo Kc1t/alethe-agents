@@ -1,7 +1,7 @@
 import { listen } from '@tauri-apps/api/event'
 import { useEffect } from 'react'
 
-import { type CodexRollout, trackCodexRollout } from '../lib/codexSessionTracking'
+import { type CodexRollout, trackCodexRollout } from '../lib/sessions/codexSessionTracking'
 
 type SessionWatchPayload = { agent?: string; session?: CodexRollout }
 

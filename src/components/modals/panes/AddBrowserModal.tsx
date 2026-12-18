@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { normalizeBrowserUrl } from '../../../lib/browserUrl'
+import { normalizeBrowserUrl } from '../../../lib/browser/browserUrl'
 import { useT } from '../../../lib/i18n'
 import type { BrowserResourceMode } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'

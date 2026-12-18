@@ -2,12 +2,12 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { Bot } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { agentLabel, isAgentEnabled } from '../../../lib/agentProviders'
+import { agentLabel, isAgentEnabled } from '../../../lib/agents/agentProviders'
 import {
   importCustomAgentIconAsset,
   invalidateCustomAgentIconAsset,
   isCustomIconFileAvailable,
-} from '../../../lib/customAgentIconAssets'
+} from '../../../lib/agents/customAgentIconAssets'
 import {
   CUSTOM_AGENT_ACCENT_TOKENS,
   CUSTOM_AGENT_ICON_KEYS,
@@ -17,9 +17,9 @@ import {
   normalizeCustomAgentId,
   toCustomAgentDefinition,
   validateCustomAgent,
-} from '../../../lib/customAgents'
-import { pickFile } from '../../../lib/dialog'
+} from '../../../lib/agents/customAgents'
 import { type MessageKey, useT } from '../../../lib/i18n'
+import { pickFile } from '../../../lib/platform/dialog'
 import type { AgentType, CustomAgentDefinition, CustomAgentIconSpec } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { customAgentIconComponent } from '../../icons/customAgentIcons'

@@ -8,8 +8,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { pickDirectory } from '../../../lib/dialog'
 import { type MessageKey, type TFunction, useT } from '../../../lib/i18n'
+import { pickDirectory } from '../../../lib/platform/dialog'
 import type { PluginRuntimeEntry } from '../../../lib/plugins'
 import {
   refreshLocalPlugins,

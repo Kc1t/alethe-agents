@@ -30,7 +30,7 @@ function realBinaryPath(): string {
  * Fix: uses `ALETHE_APP_DATA_DIR`, the explicit override that BOTH
  * `resolve_tauri_data_root` (desktop) AND `resolve_standalone_data_root`
  * (`alethe-server`) check BEFORE any OS-specific resolution
- * (`src-tauri/src/profiles.rs`) — doesn't depend on guessing which environment
+ * (`src-tauri/src/projects/profiles.rs`) — doesn't depend on guessing which environment
  * variable the OS/Tauri actually consults on each platform. Keeps
  * `HOME`/`APPDATA`/`XDG_DATA_HOME` as reinforcement isolation (they never do
  * harm, they're just no longer the main protection).

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { translate } from '../lib/i18n'
-import { openRemoteAgent } from '../lib/remoteOpenAgent'
+import { openRemoteAgent } from '../lib/remote/remoteOpenAgent'
 import {
   listenRemoteAutoDisabled,
   listenRemoteMessages,

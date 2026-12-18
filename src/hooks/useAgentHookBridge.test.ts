@@ -5,9 +5,9 @@ import {
   isSessionClaimed,
   registerSessionClaim,
   resetSessionClaimsForTests,
-} from '../lib/sessionDiscovery'
-import { buildAgentLaunch } from '../lib/sessionLaunch'
-import { peekSession, savedConversationIdFor } from '../lib/sessionResume'
+} from '../lib/sessions/sessionDiscovery'
+import { buildAgentLaunch } from '../lib/sessions/sessionLaunch'
+import { peekSession, savedConversationIdFor } from '../lib/sessions/sessionResume'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import type { AgentHookPayload } from '../stores/agentCanvasStore'
 import { useProjectsStore } from '../stores/projectsStore'

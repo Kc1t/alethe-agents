@@ -308,6 +308,14 @@ This is an additive **API 3** feature. Declare `apiVersion: 3` and the matching 
 not have it: check `if (!context.voice)` before using it and explain the app requirement in your
 plugin's install instructions. The API number alone does not detect this addition.
 
+These calls run in a separate voice engine, not in the app itself. The first call downloads it from
+[`Kc1t/alethe-voice-engine`](https://github.com/Kc1t/alethe-voice-engine) releases (Windows x64 and
+Linux x64), checks its signature against the app's update key and shows the person a notice. Calls
+made during that download wait for it; if it fails, they reject with the reason. The engine closes
+after 10 idle minutes and starts again on the next call, so the first call after a pause can take a
+moment longer. On Linux the engine needs the `libspeechd` and ALSA (`libasound`) libraries, which
+most desktops already have.
+
 | API | Capability | Result / behavior |
 |---|---|---|
 | `inputDevices()` | `voice.listen` | input devices: `deviceId`, `label`, `isDefault` |

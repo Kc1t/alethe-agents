@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 import { ExpandFocusButton } from '../components/WorkspaceView/ExpandFocusButton'
 import { DEFAULT_PREFERENCES, EMPTY_PROJECTS_FILE, type Project } from '../lib/types'

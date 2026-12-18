@@ -2,7 +2,7 @@ import { AlertTriangle, CircleCheck, GitBranch } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useGsdSyncFeatureEnabled } from '../../../hooks/useGsdSyncSessions'
-import { agentLabel, isAgentEnabled, useAgentTypes } from '../../../lib/agentProviders'
+import { agentLabel, isAgentEnabled, useAgentTypes } from '../../../lib/agents/agentProviders'
 import { readableError } from '../../../lib/errors'
 import { useT } from '../../../lib/i18n'
 import { discoverProviderModels, gitInit, gitStatus } from '../../../lib/tauri'

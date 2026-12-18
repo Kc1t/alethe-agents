@@ -11,16 +11,16 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { backupNotes, exportProfileState } from '../../../lib/backup'
-import { saveFile } from '../../../lib/dialog'
 import { intlLocale, useT } from '../../../lib/i18n'
-import { isOrchestratorShellPty } from '../../../lib/orchestratorShells'
+import { isOrchestratorShellPty } from '../../../lib/orchestrator/orchestratorShells'
+import { saveFile } from '../../../lib/platform/dialog'
+import { backupNotes, exportProfileState } from '../../../lib/projects/backup'
 import {
   DEFAULT_PROFILE_IMAGE_URL,
   getProfileAccountName,
   getProfileImageUrl,
   getProfileInitial,
-} from '../../../lib/profile'
+} from '../../../lib/projects/profile'
 import {
   createProfile,
   deleteProfile,

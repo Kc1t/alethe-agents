@@ -170,8 +170,8 @@ explicação foi aceita como resposta final ou se ele quer outro comportamento.
 
 ## Arquivos tocados hoje (pós-rebase, não conta os 27 do rebase em si)
 
-Backend (Rust): `src-tauri/src/process_tree.rs` (silenciar taskkill),
-`src-tauri/src/planning.rs` (criar `.planning/` em vez de falhar).
+Backend (Rust): `src-tauri/src/process/tree/mod.rs` (silenciar taskkill),
+`src-tauri/src/projects/planning.rs` (criar `.planning/` em vez de falhar).
 
 Frontend: `src/components/modals/EditProjectModal.tsx`,
 `src/components/modals/EditProjectAgentSettings.tsx`,

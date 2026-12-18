@@ -3,9 +3,9 @@ import { Mic, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useReadOnlyProjectsHydration } from '../../hooks/useReadOnlyProjectsHydration'
+import { useAppliedTheme } from '../../lib/appearance/themes'
 import { useT } from '../../lib/i18n'
 import { onVoiceHudState, voiceHudAction, voiceHudMoved, voiceHudSnapshot } from '../../lib/tauri'
-import { useAppliedTheme } from '../../lib/themes'
 import { decodeHudState, type HudViewState } from '../../lib/voice/hudState'
 import { useProjectsStore } from '../../stores/projectsStore'
 import {

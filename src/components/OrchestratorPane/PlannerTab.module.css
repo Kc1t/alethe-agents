@@ -1,0 +1,130 @@
+/* ---------- vendor identity ---------- */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.glyph img {
+  display: block;
+  border-radius: 2px;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 148px;
+  max-width: 248px;
+  padding: 0 14px 5px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--fg-faint);
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border-soft);
+  cursor: pointer;
+  transition:
+    color var(--anim-fast) ease,
+    opacity var(--anim-fast) ease;
+}
+
+.tab:hover {
+  color: var(--fg-muted);
+}
+
+/* Selection is weight, contrast and a lit bottom edge — never a tinted fill. */
+.tab[data-selected='true'] {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.tab[data-state='blocked'] {
+  color: var(--fg-muted);
+}
+
+/* The tab's dot is liveness, not job state: whether this planner's own terminal is still running,
+   never whether its workers happen to be idle right now. */
+.tab[data-live='true'] .dot {
+  background: var(--status-active);
+}
+
+.tab[data-live='false'] .dot {
+  background: var(--status-stopped);
+}
+
+.tabName {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tabCount {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 18px;
+  height: 15px;
+  padding: 0 5px;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--fg-faint);
+  background: var(--panel);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabAlert {
+  flex: none;
+  padding: 1px 5px;
+  font-size: 9px;
+  color: var(--status-offline);
+  background: var(--status-offline-soft);
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabAlert[data-lane='interrupted'] {
+  color: var(--status-waiting);
+  background: var(--status-waiting-soft);
+}
+
+/* Blocked reverses the chip so it outweighs every other alert on the strip. */
+.tabAlert[data-lane='blocked'] {
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--status-waiting);
+}
+
+/* ---------- shared status dot ---------- */
+.dot {
+  box-sizing: border-box;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-idle);
+}
+
+@container orchestration-pane (max-width: 600px) {
+  .tab {
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+  .tab[data-state='blocked'] .dot {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--status-waiting-soft);
+  }
+}

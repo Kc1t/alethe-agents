@@ -37,7 +37,7 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 ## Unreleased
 
 - `pending` · `contract` · feat(backup): carry agent transcripts in profile backups
-  - Files: `src-tauri/src/backup.rs`, `src-tauri/src/backup_sessions.rs`
+  - Files: `src-tauri/src/projects/backup/mod.rs`, `src-tauri/src/projects/backup/sessions.rs`
   - Contract: with `extras.includeAgentSessions` (default false) the backup zip gains
     `agent-sessions/claude/<project-dir>/<id>.jsonl` and
     `agent-sessions/codex/<yyyy>/<mm>/<dd>/<file>.jsonl` for every `sessionId` and
@@ -47,6 +47,55 @@ Mac synced through: `v1.7.0` (`80e44a3`)
     `agentSessionsSkipped` instead of aborting. Reports gain `agentSessions`,
     `agentSessionsRestored` and `agentSessionsSkipped`.
 
+- `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
+  - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
+  - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.
+- `pending` · `contract` · fix(chat): keep queued messages across restarts and crashes
+  - Files: `src/stores/chatStore.persistence.ts`, `src/stores/chatStore.ts`, `src/components/ChatView/ChatQueue.tsx`
+  - Contract: the local chat store list gains an optional top-level `queued` map (conversation id → `{ id, text, attachments }[]`), written immediately whenever the queue changes; entries for unknown conversations are dropped on load. Chats are not synced.
+  - Mac port: restore the queue on launch; when the chat is idle (e.g. the last turn was interrupted) show "Send now" to deliver it; a message sent while a queue is waiting is appended and the queue flushed in order.
+- `pending` · `ui` · feat(chat): show earlier orchestration attempts and offer to re-delegate failed tasks
+  - Files: `src/lib/chat/orchestrationHistory.ts`, `src/components/ChatView/ChatOrchestrationHistory.tsx`, `src/components/ChatView/OrchestrationDiagram.tsx`
+  - Mac port: classify failed workers as usage limit (rejected quota or limit wording in the outcome), error or stopped; list failed workers of earlier runs (by run number, plus ones superseded in this run) with who took over (`supersededBy`, else the current run's model) in the card and in a dashed "earlier attempts" box in the diagram; when the latest run settles with failures nobody took over, offer buttons that send the planner a message to re-delegate those briefs to Claude or Codex. The diagram's result card drops its stacked back sheet.
+- `pending` · `ui` · feat(chat): open the latest run's workers and diagram from the pinned orchestration bar
+  - Files: `src/components/ChatView/ChatPinnedOrchestration.tsx`, `src/components/ChatView/ChatPane.tsx`
+  - Mac port: the orchestration bar pinned above the chat composer toggles a scrollable panel (max ~55% height) with the latest successful delegate call's card (worker rows and diagram); a separate button still opens the agents sidebar.
+- `pending` · `ui` · fix(chat): keep the effort picker while the model list reloads or does not match
+  - Files: `src/components/ChatView/chatOptions.ts`, `src/stores/chatStore.ts`
+  - Mac port: keep the last model catalog while a forced reload runs or fails; match the chat model against the catalog ignoring a `[1m]`-style suffix; when the catalog is missing or has no match, offer the default effort levels instead of hiding the picker.
+- `pending` · `ui` · feat(chat): richer orchestration card, header menu, live MCP controls, terminal commands and /resume listing
+  - Files: `src/components/ChatView/ChatOrchestrationWorker.tsx`, `src/components/ChatView/ChatPaneMoreMenu.tsx`, `src/lib/chat/chatMcp.ts`, `src/components/ChatView/chatTerminalActions.ts`, `src-tauri/src/chat/resume_listing.rs`
+  - Mac port: the chat's orchestration card shows each worker's logo and model (with effort); clicking a worker or diagram node opens an inline summary (model, time, tokens, cost, current step, touched files, report) with the full activity feed behind a toggle, no sidebar needed; chat loaders use the dot-matrix ring.
+  - Mac port: a "⋯" button in the chat header lists continue in the other agent, open in terminal, find, export, rename, open folder in the editor or file manager and, for grid chat panes, move to grid and close pane (with a confirm; the conversation is kept).
+  - Mac port: start Claude chats with `--chrome`; the MCP card reads `mcp_status` from the live process and sends `mcp_reconnect` / `mcp_toggle` control requests per server, falling back to the probe catalog when the chat is not running.
+  - Mac port: keep Claude's terminal-only commands in the chat menu; running one opens a Claude terminal with `/<command>` as its first input (status/diff/branch/btw/tasks/bashes resume the conversation there instead); `/copy` copies the last reply and `/exit` releases the chat process.
+  - Mac port: after each `result` line and on exit, rewrite `"entrypoint":"sdk-cli"` to `"entrypoint":"cli"` padded with four spaces in the session JSONL, in place and same length, scanning only bytes written since the last pass; Claude's /resume filters out `sdk-*` entrypoints.
+- `skip` (Linux clipboard tools; the Mac app uses NSPasteboard) · `backend` · fix(clipboard): stop a stuck clipboard tool from freezing the window on Linux
+  - Files: `src-tauri/src/system/diagnostics/unix_clipboard.rs`, `src-tauri/src/system/diagnostics/mod.rs`
+- `pending` · `backend` · fix(chat): leave image data and tool output out of the resumed chat history
+  - Files: `src-tauri/src/chat/history.rs`
+  - Behavior: when loading a Claude transcript for the chat view, drop each entry's `toolUseResult` and the `source` of every `image` content block (nested in `tool_result` too); the view renders images as `[image]`.
+- `pending` · `ui` · `d484878d` feat(chat): run !commands from the composer and open a quick shell
+  - Files: `src/stores/chatStore.shell.ts`, `src/lib/chat/chatShell.ts`, `src-tauri/src/chat/shell/mod.rs`, `src/lib/sessions/quickSessions.ts`
+  - Contract: chat user messages gain an optional `shell` field (`status`, `exitCode`, `output`, `truncated`, `durationMs`, `error`); chats are not synced, so only the local chat store reads it.
+  - Mac port: `!command` runs once in the chat's folder with the user's shell (2 minute limit, last 64 KB of output, colors stripped), shows as a shell card, and its output is prepended to the next prompt. Also: a quick shell button, `/shell` and Ctrl+Shift+` open a plain shell pane in the chat's folder, and the Open in VS Code buttons use the VS Code icon.
+- `pending` · `backend` · `9ad1aaba` fix(profiles): delete a profile's credentials only after the profile is gone
+  - Files: `src-tauri/src/projects/profiles/mod.rs`, `src-tauri/src/projects/profiles/deletion.rs`
+  - Mac port: move the profile folder aside and update the index first; delete the keychain secrets and the moved folder only after that succeeds, so a failed deletion keeps the profile signed in.
+- `skip` (the Mac app has its own native voice; the engine and its download are Tauri side only) · `backend` · feat(voice): move the voice engine out of the core into a separate download
+  - Files: `src-tauri/src/voice_engine/mod.rs`, `src-tauri/src/voice_engine/install.rs`, `src/components/ChatView/DictationButton.tsx`
+- `pending` · `ui` · feat(chat): reload Claude plugins from the chat with /reload-plugins
+  - Files: `src/lib/chat/reloadPlugins.ts`, `src/components/ChatView/reloadPluginsCommand.ts`
+- `skip` (web view DOM order; SwiftUI keeps its own scroll state) · `ui` · fix(workspace): keep the chat scroll position when switching tabs
+  - Files: `src/components/WorkspaceView/workspaceSurface.ts`
+- `pending` · `ui` · fix(terminals): restart a Claude terminal that never saved its conversation
+  - Files: `src/lib/agents/agentRelaunch.ts`, `src/components/XTermView/terminalKeyHandler.ts`
+- `pending` · `backend` · fix(pty): reject an unusable requested working directory
+  - Files: `src-tauri/src/pty/cwd/mod.rs`, `src-tauri/src/system/wsl/path_dir.rs`, `src/components/XTermView/launchFailure.ts`, `TerminalRegistry.swift`
+  - Mac port: validate the requested CWD before ending the existing session or clearing its scrollback, so a failed restart preserves the current session.
+- `pending` · `backend` · fix(router9): start 9router without its interactive menu and bind it to loopback
+  - Files: `src-tauri/src/integrations/router9.rs`
+  - Behavior: `router9_start` passes `--tray --no-browser --skip-update --host 127.0.0.1 --port <port>` for both the managed and the external install, so the CLI skips its "Choose Interface" menu (which exits on the null stdin) and the server listens on loopback at the chosen port.
 - `pending` · `ui` · feat(chat): open chat links through the link actions menu
   - Files: `src/components/ChatView/ChatLink.tsx`, `src/components/ui/LinkMenu/index.tsx`
 - `skip` (repository metadata and README links; nothing changes in the app) · `ui` · `d1320e38` Add CITATION.cff and video/author links to README (#415)
@@ -670,6 +719,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/app_exit.rs`, `src-tauri/src/release_install.rs`, `src/lib/updater.ts`
 - `pending` · `ui` · fix(chat): follow the reply as it streams and float jump-to-latest on the right
   - Files: `src/components/ChatView/useStickToBottom.ts`, `src/components/ChatView/ChatThread.tsx`
+- `pending` · `contract` · fix(ai-memory): start the Codex bridge with --no-session-id
+  - Files: `src-tauri/src/agents/ai_memory/mcp.rs`
+  - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
+    include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
+    before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
 
 ## Since 1.7.0
 

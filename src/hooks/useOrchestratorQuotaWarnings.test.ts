@@ -1,10 +1,10 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadClaudeUsage } from '../lib/claudeUsageCache'
 import type { ClaudeUsage } from '../lib/tauri'
 import { clearAllTtlCaches } from '../lib/ttlCache'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
+import { loadClaudeUsage } from '../lib/usage/claudeUsageCache'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 import {
@@ -17,7 +17,7 @@ const { getClaudeUsage, setAgentFitness } = vi.hoisted(() => ({
   setAgentFitness: vi.fn(async () => undefined),
 }))
 vi.mock('../lib/tauri', () => ({ getClaudeUsage, setAgentFitness }))
-vi.mock('../lib/codexUsageCache', () => ({ getCachedCodexUsage: vi.fn() }))
+vi.mock('../lib/usage/codexUsageCache', () => ({ getCachedCodexUsage: vi.fn() }))
 
 const reading: ClaudeUsage = {
   five_hour: { utilization: 34, resets_at: '2026-09-29T20:00:00Z' },

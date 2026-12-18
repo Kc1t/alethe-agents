@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { intlLocale, type Locale, type TFunction, useT } from '../../../lib/i18n'
-import { resumeSessionInPane } from '../../../lib/paneResume'
+import { resumeSessionInPane } from '../../../lib/sessions/paneResume'
 import {
   type ClaudeSessionMeta,
   listClaudeSessions,

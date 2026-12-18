@@ -1,4 +1,4 @@
-import { deliverOpenCodePrompt } from '../../src/lib/agentPromptDelivery'
+import { deliverOpenCodePrompt } from '../../src/lib/agents/agentPromptDelivery'
 import { DEFAULT_PROFILE_ID, readPtyScrollback, writePtyData } from './ptyAgent'
 
 /**
@@ -27,7 +27,7 @@ function stripAnsi(text: string): string {
 /**
  * Sends a work prompt to OpenCode reusing EXACTLY the same
  * typing/confirmation logic as the real app (`deliverOpenCodePrompt`,
- * `src/lib/agentPromptDelivery.ts`) — it only swaps "reading the screen" (the
+ * `src/lib/agents/agentPromptDelivery.ts`) — it only swaps "reading the screen" (the
  * xterm.js buffer in the app; the backend scrollback, stripped of ANSI, here) and "writing"
  * (the app's writePty; `write_pty` via Tauri here). Explicit request: don't
  * reinvent a new heuristic for something that has already been tested and approved
