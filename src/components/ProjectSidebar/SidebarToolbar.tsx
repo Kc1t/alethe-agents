@@ -65,11 +65,8 @@ export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | 
               type="button"
               aria-label={label}
               title={label}
-              className={`${styles.toolbarButton} ${activeView !== 'home' && sidebarTab === tab.id ? styles.toolbarButtonActive : ''}`}
-              onClick={() => {
-                setSidebarTab(tab.id)
-                setActiveView('workspace')
-              }}
+              className={`${styles.toolbarButton} ${sidebarTab === tab.id ? styles.toolbarButtonActive : ''}`}
+              onClick={() => setSidebarTab(tab.id)}
             >
               <TabIcon size={14} />
             </button>

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(git): VS Code-style source control with nested repositories and on-demand commit messages
+  - Files: `src/plugins/git-control/GitControl.tsx`, `src/plugins/git-control/GitChangeGroups.tsx`, `src/plugins/git-control/GitCommitPanel.tsx`, `src/plugins/git-control/SuggestEngineMenu.tsx`, `src-tauri/src/git/control/discover.rs`, `src-tauri/src/git/control/commit_suggest.rs`, `src-tauri/src/git/control/branch_switch.rs`
+  - Mac port: discover the enclosing repository plus nested ones up to 3 levels (skipping hidden and dependency folders, max 40) with per-repo change counts every 30 s; compact bar with repository and branch pickers (`git switch`) and sync; message box with Commit (stages everything when nothing is staged); collapsible Merge/Staged/Changes groups, untracked under Changes, click opens the diff, per-file and per-group open/discard/stage/unstage; ✨ runs only on click with the saved engine: Claude (`claude -p --no-session-persistence [--model] [--effort]`) or Codex (`codex exec --ephemeral --sandbox read-only -o <file> [-m] [-c model_reasoning_effort]`), fed the staged (else working-tree) diff, new files and the last 12 subjects; graph collapsed by default and capped at 500 commits; status updates skipped when unchanged and forced after actions. Sidebar plugin tabs no longer switch the main view.
 - `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
   - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
   - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.

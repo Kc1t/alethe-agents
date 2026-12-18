@@ -91,10 +91,7 @@ export function NormalSidebarNav({
               aria-label={label}
               title={label}
               className={`${styles.sidebarTab} ${sidebarTab === tab.id ? styles.sidebarTabActive : ''}`}
-              onClick={() => {
-                setSidebarTab(tab.id)
-                if (!keepHome) setActiveView('workspace')
-              }}
+              onClick={() => setSidebarTab(tab.id)}
             >
               <TabIcon size={14} />
               <span>{label}</span>
