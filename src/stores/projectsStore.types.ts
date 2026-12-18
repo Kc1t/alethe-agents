@@ -151,6 +151,7 @@ export type ProjectsState = ProjectsFile & {
   focusWorkspaceTerminal: (projectId: string, terminalId: string) => void
   activateWorkspaceTab: (tabId: string) => void
   toggleWorkspaceTabPinned: (tabId: string) => void
+  moveWorkspaceTab: (tabId: string, toIndex: number) => void
   closeSavedWorkspaceTab: (tabId: string) => void
   reopenClosedWorkspaceTab: () => void
   navigateWorkspaceHistory: (direction: -1 | 1) => void
