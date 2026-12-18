@@ -1476,6 +1476,10 @@ export const en = {
   'pluginPane.bundledHint':
     'This plugin is built into Alethe. You can disable it, but it cannot be uninstalled.',
   'pluginsTab.title': 'Plugins',
+  'pluginsTab.searchShort': 'Search plugins',
+  'pluginsTab.explore': 'Explore',
+  'pluginsTab.exploreEmpty': 'Every plugin in the catalogue is already installed.',
+  'pluginsTab.installedEmpty': 'No plugins installed yet. Find some under Explore.',
   'pluginsTab.searchPlaceholder': 'Search name, author, description or permissions',
   'pluginsTab.refresh': 'Refresh the plugin list',
   'pluginsTab.loading': 'Loading plugins…',

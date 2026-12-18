@@ -1507,6 +1507,10 @@ export const ptBR: Record<MessageKey, string> = {
   'pluginPane.removing': 'Desinstalando…',
   'pluginPane.bundledHint':
     'Este plugin faz parte da Alethe. Você pode desativá-lo, mas não desinstalá-lo.',
+  'pluginsTab.searchShort': 'Buscar plugins',
+  'pluginsTab.explore': 'Explorar',
+  'pluginsTab.exploreEmpty': 'Todos os plugins do catálogo já estão instalados.',
+  'pluginsTab.installedEmpty': 'Nenhum plugin instalado ainda. Encontre alguns em Explorar.',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchPlaceholder': 'Pesquisar nome, autor, descrição ou permissões',
   'pluginsTab.refresh': 'Atualizar a lista de plugins',
