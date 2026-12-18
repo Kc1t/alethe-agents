@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm'
 
 import { useT } from '../../lib/i18n'
 import { openInBrowser } from '../../lib/tauri'
-import styles from './MarkdownPane.module.css'
+import styles from './MarkdownRenderer.module.css'
 
 let mermaidTheme: 'dark' | 'default' | null = null
 

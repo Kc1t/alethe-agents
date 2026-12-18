@@ -65,7 +65,7 @@
 
 .arrowActive .line {
   stroke-dasharray: 6 6;
-  animation: flow 0.9s linear infinite;
+  animation: flow 0.9s steps(6) infinite;
 }
 
 .head {

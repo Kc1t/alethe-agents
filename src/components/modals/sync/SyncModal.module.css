@@ -1,0 +1,364 @@
+.subtitle {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 540px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cardWide {
+  grid-column: 1 / -1;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.cardHead {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.cardIcon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  color: var(--fg);
+}
+
+.cardTitleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.cardDesc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  line-height: 1.4;
+}
+
+.hint {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--fg-faint);
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn,
+.btnPrimary,
+.btnGhost,
+.btnDanger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--border-soft);
+  cursor: pointer;
+  transition:
+    background 100ms,
+    border-color 100ms,
+    opacity 100ms;
+}
+.btn {
+  background: var(--panel);
+  color: var(--fg);
+}
+.btn:hover:not(:disabled) {
+  background: var(--panel-hover);
+  border-color: var(--border-strong);
+}
+.btnPrimary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+}
+.btnPrimary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+.btnGhost {
+  background: transparent;
+  color: var(--fg-muted);
+}
+.btnGhost:hover:not(:disabled) {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+.btnDanger {
+  background: var(--status-offline);
+  border-color: var(--status-offline);
+  color: var(--accent-on);
+}
+.btnDanger:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.btn:disabled,
+.btnPrimary:disabled,
+.btnGhost:disabled,
+.btnDanger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--status-waiting);
+  background: var(--status-waiting-soft);
+  border-radius: var(--radius-md);
+}
+.confirm p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--fg);
+  line-height: 1.4;
+}
+.confirmActions {
+  display: flex;
+  gap: 8px;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link,
+.linkDanger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--fg);
+}
+.linkDanger {
+  margin-left: auto;
+  color: var(--status-offline);
+  text-decoration: none;
+}
+.linkDanger:hover:not(:disabled) {
+  opacity: 0.8;
+}
+.linkDanger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.sectionRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sectionLabel,
+.sectionToggle {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.sectionLabel {
+  margin-right: 4px;
+}
+.sectionToggle {
+  align-self: flex-start;
+  cursor: pointer;
+}
+.sectionToggle:hover {
+  color: var(--fg);
+}
+
+.chip,
+.chipActive {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--border-soft);
+  background: var(--panel);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.chip:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+.chipActive {
+  color: var(--fg);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+}
+.listMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.listMeta {
+  margin-left: auto;
+  color: var(--fg-faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.listRow .link,
+.listRow .linkDanger {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.listMeta + .link,
+.listMeta + .linkDanger {
+  margin-left: 0;
+}
+.machineList {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.machinePath {
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+}
+
+.inlineConfirm {
+  display: inline-flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.inlineConfirm .linkDanger {
+  margin-left: 0;
+}
+
+.error {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--status-offline);
+}
+.notice {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--status-working);
+}
+
+.sponsorRow {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+.sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--accent-faint);
+  border: 1px solid var(--accent-border);
+  color: var(--fg);
+  cursor: pointer;
+  transition:
+    background 100ms,
+    border-color 100ms;
+}
+.sponsor:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.sponsor svg {
+  color: var(--status-offline);
+}
+
+.spin {
+  animation: sync-spin 0.8s linear infinite;
+}
+@keyframes sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

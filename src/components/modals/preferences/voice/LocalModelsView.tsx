@@ -18,7 +18,7 @@ import {
   modelInfoFor,
   type ModelUse,
 } from '../../../../lib/voice/modelInfo'
-import controls from '../../controls.module.css'
+import { Button } from '../../../ui/Button'
 import { ModelDownloadProgress } from '../ModelDownloadProgress'
 import { HubDetails } from './HubDetails'
 import { HubSearchControls } from './HubSearchControls'
@@ -133,15 +133,16 @@ export function LocalModelsView({
     onClick: () => void,
     options: { disabled?: boolean; title?: string; danger?: boolean } = {},
   ) => (
-    <button
+    <Button
       type="button"
-      className={`${controls.btn} ${controls.btnSm} ${options.danger ? controls.btnSmDanger : ''}`}
+      variant={options.danger ? 'danger-quiet' : 'secondary'}
+      size="sm"
       disabled={options.disabled}
       title={options.title}
       onClick={onClick}
     >
       {t(label)}
-    </button>
+    </Button>
   )
 
   const onDisk = new Set(
@@ -289,17 +290,17 @@ export function LocalModelsView({
       {loadFailed ? (
         <div role="alert" className={styles.failure}>
           <p className={styles.intro}>{t('prefs.voiceLoadFailed')}</p>
-          <button type="button" className={`${controls.btn} ${controls.btnSm}`} onClick={retry}>
+          <Button type="button" size="sm" onClick={retry}>
             {t('prefs.voiceRetry')}
-          </button>
+          </Button>
         </div>
       ) : null}
       <div className={styles.modes} role="group" aria-label={t('prefs.voiceLocalModeSearch')}>
         {(['installed', 'search'] as const).map((value) => (
-          <button
+          <Button
             key={value}
             type="button"
-            className={`${controls.btn} ${controls.btnSm}`}
+            size="sm"
             aria-pressed={mode === value}
             onClick={() => setMode(value)}
           >
@@ -308,7 +309,7 @@ export function LocalModelsView({
                 ? 'prefs.voiceLocalModeInstalled'
                 : 'prefs.voiceLocalModeSearch',
             )}
-          </button>
+          </Button>
         ))}
       </div>
       {mode === 'search' ? (
@@ -323,13 +324,9 @@ export function LocalModelsView({
           {search.status === 'error' && search.error ? (
             <div role="alert" className={styles.failure}>
               <p className={styles.intro}>{t(search.error)}</p>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
-                onClick={search.retry}
-              >
+              <Button type="button" size="sm" onClick={search.retry}>
                 {t('prefs.voiceRetry')}
-              </button>
+              </Button>
             </div>
           ) : null}
         </>
@@ -371,14 +368,14 @@ export function LocalModelsView({
         }}
       />
       {mode === 'search' && search.hasMore ? (
-        <button
+        <Button
           type="button"
-          className={controls.btn}
+
           disabled={search.status === 'loading'}
           onClick={search.loadMore}
         >
           {t('prefs.voiceHubLoadMore')}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

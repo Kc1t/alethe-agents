@@ -53,10 +53,13 @@
   min-height: 0;
 }
 
-/* Inactive workspace tabs keep their layout box so xterm never resizes to zero on switch. */
+/* Inactive workspace tabs keep their layout box so xterm never resizes to zero on switch.
+   content-visibility skips style, layout and paint for the subtree, so terminals still streaming
+   in a background tab stop costing the renderer a relayout on every write. */
 .surfaceHidden {
   visibility: hidden;
   pointer-events: none;
+  content-visibility: hidden;
 }
 
 .singlePane,
@@ -82,6 +85,19 @@
   transition: none !important;
 }
 
+.emphasisMotion {
+  transition:
+    grid-template-columns 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emphasisMotion,
+  .fullSize :global([data-panel]) {
+    transition: none;
+  }
+}
+
 .gridCell {
   position: relative;
   min-width: 0;
@@ -103,85 +119,6 @@
 .emptySlotOver {
   border-color: var(--border-accent);
   background: var(--accent-soft);
-}
-
-.paneGroup {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 92%, var(--accent) 8%);
-}
-
-.paneGroupHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: 0 0 28px;
-  padding: 0 8px 0 10px;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.paneGroupAction {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--text-muted);
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.paneGroupAction:hover {
-  color: var(--text);
-  background: var(--bg-hover);
-}
-
-.paneGroupBody {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 6px;
-}
-
-.paneGroupBodyVertical {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-}
-
-.paneGroupFlat {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.paneGroupItem {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-:global([data-visual-style='clean']) .paneGroup {
-  border-radius: 0;
 }
 
 /* Normal mode keeps the production separator spacing and visible center line. */
@@ -288,164 +225,6 @@
 :global([data-visual-style='clean']) .sepH:hover,
 :global([data-visual-style='clean']) .sepV:hover {
   background: transparent;
-}
-
-.emptyShell {
-  height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  min-height: 0;
-}
-
-.emptyProjectCard {
-  width: min(520px, 100%);
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  padding: 22px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-}
-
-.emptyProjectIntro {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 8px 12px 12px;
-  text-align: center;
-}
-
-.emptyProjectIcon {
-  width: 50px;
-  height: 50px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 4px;
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-  border-radius: 15px;
-  background: var(--accent-soft);
-}
-
-.emptyProjectIntro strong {
-  color: var(--fg);
-  font-size: 17px;
-}
-
-.emptyProjectIntro span {
-  max-width: 38ch;
-  color: var(--fg-muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.emptyAgentGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-  width: min(430px, 100%);
-  gap: 6px;
-}
-
-.emptyAgentButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  color: var(--fg-muted);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.emptyAgentButton:hover,
-.emptyAgentButtonActive {
-  color: var(--fg);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.emptyFolderRow {
-  display: flex;
-  width: min(430px, 100%);
-  gap: 8px;
-}
-
-.emptyFolderLabel {
-  width: min(430px, 100%);
-  color: var(--fg-muted);
-  font-size: 11px;
-  font-weight: 650;
-  text-align: left;
-}
-
-.emptyFolderButton,
-.emptyFolderAction,
-.emptySecondaryAction {
-  min-height: 34px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  color: var(--fg);
-  background: var(--bg-elevated);
-  cursor: pointer;
-}
-
-.emptyFolderButton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
-  padding: 0 10px;
-  text-align: left;
-  overflow: hidden;
-}
-
-.emptyFolderButton span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-muted);
-}
-
-.emptyFolderAction {
-  flex: 0 0 auto;
-  padding: 0 12px;
-  background: var(--accent);
-  color: var(--accent-on);
-  border-color: var(--accent);
-}
-
-.emptyFolderAction:disabled {
-  color: var(--fg-muted);
-  background: var(--panel-hover);
-  border-color: var(--border);
-  opacity: 1;
-  cursor: not-allowed;
-}
-
-.emptyGraphifyToggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(430px, 100%);
-  color: var(--fg-muted);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.emptyGraphifyToggle input {
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.emptySecondaryAction {
-  padding: 0 12px;
-  color: var(--fg-muted);
 }
 
 .paneLoading {

@@ -1,0 +1,74 @@
+.media {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+}
+
+.media:hover {
+  border-color: var(--border-strong);
+}
+
+.mediaCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  cursor: zoom-in;
+}
+
+.mediaCardImage {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-sunken);
+  transition:
+    border-color 0.15s,
+    opacity 0.15s;
+}
+
+.mediaCard:hover .mediaCardImage {
+  border-color: var(--accent);
+  opacity: 0.9;
+}
+
+.mediaCaption {
+  overflow: hidden;
+  font-size: 9px;
+  color: var(--fg-faint);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mediaPreviewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mediaPreviewImage {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  object-fit: contain;
+  background: var(--bg-sunken);
+}
+
+.mediaPreviewPath {
+  overflow: hidden;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fg-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

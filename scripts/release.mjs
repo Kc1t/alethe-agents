@@ -32,7 +32,7 @@ const PKG = 'package.json'
 const TAURI = 'src-tauri/tauri.conf.json'
 const CARGO = 'src-tauri/Cargo.toml'
 const LOCK = 'src-tauri/Cargo.lock'
-const WHATS_NEW = 'src/lib/changelogData.ts'
+const WHATS_NEW = 'src/lib/platform/changelogData.ts'
 
 function sh(cmd) {
   return execSync(cmd, { stdio: 'pipe', encoding: 'utf8' }).trim()

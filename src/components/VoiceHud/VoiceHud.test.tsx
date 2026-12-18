@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../lib/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: mocks.listen }))
-vi.mock('../../lib/themes', () => ({ useAppliedTheme: () => 'dark' }))
+vi.mock('../../lib/appearance/themes', () => ({ useAppliedTheme: () => 'dark' }))
 vi.mock('../../stores/projectsStore', () => {
   const state = () => ({ ...mocks.store, hydrate: mocks.hydrate })
   const useProjectsStore = (selector: (s: unknown) => unknown) => selector(state())

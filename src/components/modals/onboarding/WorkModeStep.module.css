@@ -29,16 +29,16 @@
 }
 
 .card:hover {
-  border-color: var(--accent-border-soft);
+  border-color: var(--border-strong);
 }
 
 .card[data-active='true'] {
-  border-color: var(--accent-border);
-  background: var(--accent-bg-soft);
+  border-color: var(--fg-faint);
+  background: var(--panel-hover);
 }
 
 .card:focus-visible {
-  outline: 2px solid var(--accent-ring);
+  outline: 2px solid var(--fg-faint);
   outline-offset: 2px;
 }
 
@@ -54,7 +54,7 @@
 }
 
 .card[data-active='true'] .icon {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .title {

@@ -1,6 +1,6 @@
 import { Cpu } from 'lucide-react'
 
-import { parseAgentType } from '../../lib/agentProviders'
+import { parseAgentType } from '../../lib/agents/agentProviders'
 import type { Theme } from '../../lib/types'
 import { AgentIcon } from '../icons/AgentIcons'
 

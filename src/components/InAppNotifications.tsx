@@ -1,7 +1,7 @@
 import { Bell, X } from 'lucide-react'
 import { type CSSProperties, useEffect } from 'react'
 
-import { agentAccentVar } from '../lib/agentProviders'
+import { agentAccentVar } from '../lib/agents/agentProviders'
 import { useT } from '../lib/i18n'
 import { useProjectsStore } from '../stores/projectsStore'
 import { type InAppToast, useUiStore } from '../stores/uiStore'

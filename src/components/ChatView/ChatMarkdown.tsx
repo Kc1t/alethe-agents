@@ -3,10 +3,12 @@ import { memo, type ReactNode, useState } from 'react'
 import ReactMarkdown, { type Components, defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
+import { useThrottledValue } from '../../hooks/useThrottledValue'
 import { useT } from '../../lib/i18n'
-import { openInBrowser } from '../../lib/tauri'
+import { ChatLink } from './ChatLink'
+import styles from './ChatMarkdown.module.css'
 import { ChatImage, ChatVideoEmbeds } from './ChatMedia'
-import styles from './ChatView.module.css'
+import chatViewStyles from './ChatView.module.css'
 
 function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
@@ -24,7 +26,7 @@ function CodeBlock({ lang, code }: { lang: string | null; code: string }) {
     <div className={styles.code}>
       <div className={styles.codeHead}>
         <span>{lang ?? t('chatMode.code.plain')}</span>
-        <span className={styles.spacer} />
+        <span className={chatViewStyles.spacer} />
         <button
           type="button"
           onClick={() => {
@@ -52,20 +54,8 @@ const components: Components = {
   img({ src, alt }) {
     return typeof src === 'string' && src ? <ChatImage src={src} alt={alt ?? ''} /> : null
   },
-  a({ href, children, ...props }) {
-    const external = Boolean(href && /^https?:\/\//i.test(href))
-    return (
-      <a
-        {...props}
-        href={href}
-        onClick={(event) => {
-          event.preventDefault()
-          if (external && href) void openInBrowser(href)
-        }}
-      >
-        {children}
-      </a>
-    )
+  a({ href, children }) {
+    return <ChatLink href={href}>{children}</ChatLink>
   },
   pre({ children }) {
     const child = Array.isArray(children) ? children[0] : children
@@ -78,6 +68,22 @@ const components: Components = {
   },
 }
 
+/** About ten markdown renders a second while a reply streams in. */
+const STREAMING_RENDER_MS = 100
+const remarkPlugins = [remarkGfm]
+
+const MarkdownBody = memo(function MarkdownBody({ content }: { content: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={remarkPlugins}
+      components={components}
+      urlTransform={urlTransform}
+    >
+      {content}
+    </ReactMarkdown>
+  )
+})
+
 export const ChatMarkdown = memo(function ChatMarkdown({
   content,
   streaming = false,
@@ -85,15 +91,10 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   content: string
   streaming?: boolean
 }) {
+  const shown = useThrottledValue(content, STREAMING_RENDER_MS, streaming)
   return (
-    <div className={`${styles.prose} ${streaming ? styles.streaming : ''}`}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={components}
-        urlTransform={urlTransform}
-      >
-        {content}
-      </ReactMarkdown>
+    <div className={`${styles.prose} ${streaming ? chatViewStyles.streaming : ''}`}>
+      <MarkdownBody content={shown} />
       {streaming ? null : <ChatVideoEmbeds text={content} />}
     </div>
   )

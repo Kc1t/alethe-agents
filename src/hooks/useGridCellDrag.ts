@@ -1,7 +1,7 @@
 import type React from 'react'
 import { useEffect, useRef } from 'react'
 
-import { expandCell, fillFreeSpace, freeSpanFor, type GridEdge } from '../lib/gridLayout'
+import { expandCell, fillFreeSpace, freeSpanFor, type GridEdge } from '../lib/layout/gridLayout'
 import type { GridLayout } from '../lib/types'
 
 export type GridCellDragOptions = {

@@ -2,13 +2,13 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useT } from '../../lib/i18n'
-import { inspectToolingManifest } from '../../lib/toolingManifest'
+import { inspectToolingManifest } from '../../lib/skills/toolingManifest'
 import { EMPTY_PROJECTS_FILE, type ToolingManifest } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { ToolingManifestPanel } from '.'
 
-vi.mock('../../lib/toolingManifest', async (original) => ({
-  ...(await original<typeof import('../../lib/toolingManifest')>()),
+vi.mock('../../lib/skills/toolingManifest', async (original) => ({
+  ...(await original<typeof import('../../lib/skills/toolingManifest')>()),
   inspectToolingManifest: vi.fn(),
 }))
 

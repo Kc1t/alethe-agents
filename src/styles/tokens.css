@@ -1,0 +1,3 @@
+:root {
+  --border-soft: color-mix(in srgb, var(--border) 60%, transparent);
+}

@@ -4,7 +4,11 @@ import { resolve } from 'node:path'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readScopedStorage, removeScopedStorage, writeScopedStorage } from '../../../../lib/storageNamespace'
+import {
+  readScopedStorage,
+  removeScopedStorage,
+  writeScopedStorage,
+} from '../../../../lib/storageNamespace'
 import {
   orchestratorPlaybooks,
   orchestratorResetPlaybooks,

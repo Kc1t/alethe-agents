@@ -13,17 +13,21 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useOnEscape } from '../../hooks/useOnEscape'
 import type { MessageKey, TFunction } from '../../lib/i18n'
-import { extractMediaItems, type MediaItem, splitPromotedMedia } from '../../lib/orchestratorMedia'
-import { type ShellControl, shellControls } from '../../lib/orchestratorShells'
-import { shortcutsForJob } from '../../lib/orchestratorShortcuts'
-import { basename } from '../../lib/paths'
+import {
+  extractMediaItems,
+  type MediaItem,
+  splitPromotedMedia,
+} from '../../lib/orchestrator/orchestratorMedia'
+import { type ShellControl, shellControls } from '../../lib/orchestrator/orchestratorShells'
+import { shortcutsForJob } from '../../lib/orchestrator/orchestratorShortcuts'
+import { basename } from '../../lib/platform/paths'
 import { openInBrowser } from '../../lib/tauri'
 import type { OrchestratorJob, OrchestratorShell } from '../../lib/tauri/orchestrator'
 import type { OrchestratorShortcut, Theme } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
-import { Modal } from '../modals/Modal'
+import { Modal } from '../ui/Modal'
 import { XTermView } from '../XTermView'
 import { AgentGlyph } from './AgentGlyph'
 import {

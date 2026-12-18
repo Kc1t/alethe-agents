@@ -1,0 +1,182 @@
+.timeAnalyticsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--bg) 42%, transparent);
+}
+.timeAnalyticsTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.timeAnalyticsSub {
+  margin-top: 3px;
+  font-size: 9px;
+  color: var(--text-tertiary);
+}
+.timeRange {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+}
+.timeRange button {
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font: 9px var(--font-mono);
+  cursor: pointer;
+}
+.timeRange .timeRangeOption:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+.timeRange .timeRangeActive {
+  color: var(--fg);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.timeRange .timeRefresh {
+  width: 28px;
+  padding: 0;
+  margin-left: 3px;
+  border-left-color: var(--border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.timeRange .timeRefresh:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+.timeSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  padding: 12px 14px 0;
+}
+.timeMetric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+.timeMetric > span {
+  color: var(--text-tertiary);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.timeMetric strong {
+  color: var(--fg);
+  font: 600 20px var(--font-mono);
+}
+.timeMetric small,
+.timeRow small {
+  color: var(--text-quaternary);
+  font-size: 9px;
+}
+.timeBreakdowns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 0 14px;
+}
+.timeBreakdownTitle {
+  margin-bottom: 7px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.timeRows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.timeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 7px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 66%, transparent);
+  font: 10px var(--font-mono);
+  color: var(--fg-muted);
+}
+.timeRowName {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timeRow small {
+  grid-column: 1 / -1;
+}
+.timeEmpty {
+  padding: 13px;
+  color: var(--text-quaternary);
+  font-size: 10px;
+  text-align: center;
+}
+.timeFoot {
+  margin-top: 11px;
+  padding: 0 14px 12px;
+  color: var(--text-quaternary);
+  font-size: 9px;
+  text-align: right;
+}
+@container home (max-width: 900px) {
+  .timeSummaryGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .timeBreakdowns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container home (max-width: 900px) {
+  .timeSummaryGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .timeBreakdowns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container home (max-width: 620px) {
+  .timeSummaryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+:global([data-visual-style='clean']) :is(.timeAnalytics) {
+  border-radius: var(--clean-surface-radius);
+  box-shadow: var(--clean-shadow);
+}
+
+/* ---------- time analytics ---------- */
+.timeAnalytics {
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-sunken) 82%, transparent);
+}

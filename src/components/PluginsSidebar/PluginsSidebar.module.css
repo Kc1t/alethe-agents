@@ -62,59 +62,11 @@
   }
 }
 
-.searchRow {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  color: var(--fg-muted);
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.search {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--fg);
-  font-size: 12px;
-}
-
-.search:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
 .content {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 10px;
-}
-
-.filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.filterLabel {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-
-.filterLabel:last-child {
-  grid-column: 1 / -1;
 }
 
 .filterSelect {
@@ -133,21 +85,6 @@
 .card:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.results {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px 0;
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-
-.results button {
-  color: var(--accent);
-  font-size: inherit;
 }
 
 .empty {

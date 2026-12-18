@@ -1,5 +1,5 @@
-import { Modal } from '../modals/Modal'
 import { PluginDetails } from '../PluginDetailPane'
+import { Modal } from '../ui/Modal'
 import styles from './PluginDetailsModal.module.css'
 
 export function PluginDetailsModal({

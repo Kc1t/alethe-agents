@@ -3,7 +3,7 @@ import { useContext, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useOnEscape } from '../../hooks/useOnEscape'
-import { isRemoteUrl, splitLinks, type VideoEmbed, videoEmbedsIn } from '../../lib/chatMedia'
+import { isRemoteUrl, splitLinks, type VideoEmbed, videoEmbedsIn } from '../../lib/chat/chatMedia'
 import { useT } from '../../lib/i18n'
 import { openInBrowser } from '../../lib/tauri'
 import { useImagePreview } from './attachments'

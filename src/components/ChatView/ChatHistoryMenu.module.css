@@ -1,17 +1,16 @@
 .root {
-  position: relative;
   display: inline-flex;
 }
 
 .menu {
   position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  top: 44px;
+  right: 8px;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  width: 280px;
-  max-height: 360px;
+  width: min(280px, calc(100cqw - 16px));
+  max-height: min(360px, calc(100cqh - 56px));
   padding: 4px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);

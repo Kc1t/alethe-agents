@@ -12,7 +12,7 @@ Universal across the 3 agent providers Alethe spawns (Claude Code, Codex, OpenCo
 project has Graphify enabled: each gets the Graphify MCP server wired into its session
 automatically (Claude via `--mcp-config`; Codex/OpenCode via `.codex/config.toml`/`opencode.json`
 in the project root — see `graphify_codex_config_write`/`graphify_opencode_config_write` in
-`src-tauri/src/graphify.rs`).
+`src-tauri/src/projects/graphify.rs`).
 
 Rules:
 - If a Graphify MCP tool (e.g. `graphify_query`/similar) is available in this session, prefer

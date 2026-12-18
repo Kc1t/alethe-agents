@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 
+import { releaseHiddenPanesNow } from '../components/XTermView/hiddenPaneRelease'
 import { getLocale, translate } from '../lib/i18n'
-import { ptyLastIoAt } from '../lib/ptyIoClock'
-import { computeVisibleFocusedPtyIds } from '../lib/ptyVisibility'
+import { isArchivedGridTerminal } from '../lib/layout/projectGrids'
+import { ptyLastIoAt } from '../lib/pty/ptyIoClock'
+import { computeVisibleFocusedPtyIds } from '../lib/pty/ptyVisibility'
 import {
   getMemoryStats,
   getRuntimeSnapshot,
@@ -15,6 +17,7 @@ import {
   updatePtyRuntimeMeta,
 } from '../lib/tauri'
 import { clearAllTtlCaches } from '../lib/ttlCache'
+import type { Project, Terminal } from '../lib/types'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { useUiStore } from '../stores/uiStore'
@@ -36,13 +39,13 @@ function currentPolicy(): ResourcePolicyInput {
   }
 }
 
-function terminalNameForPty(ptyId: string): string {
+function findPtyOwner(ptyId: string): { project: Project; terminal: Terminal } | null {
   for (const project of useProjectsStore.getState().projects) {
     for (const terminal of project.terminals) {
-      if (terminal.tabs.some((tab) => tab.ptyId === ptyId)) return terminal.name
+      if (terminal.tabs.some((tab) => tab.ptyId === ptyId)) return { project, terminal }
     }
   }
-  return ptyId
+  return null
 }
 
 function collectRuntimeMetas(): PtyRuntimeMeta[] {
@@ -117,10 +120,14 @@ export function useResourceSupervisor(hydrated: boolean): void {
     // is a restart the reader has no reason to try.
     const onSuspended = (id: string) => {
       useTerminalsStore.getState().markSuspended(id)
-      const name = terminalNameForPty(id)
+      const owner = findPtyOwner(id)
+      // Archiving a grid parks its terminals on purpose
+      if (owner && isArchivedGridTerminal(owner.project, owner.terminal)) return
       useUiStore.getState().pushToast({
         title: translate(getLocale(), 'resources.parkedTitle'),
-        body: translate(getLocale(), 'resources.parkedBody', { name }),
+        body: translate(getLocale(), 'resources.parkedBody', {
+          name: owner?.terminal.name ?? id,
+        }),
       })
     }
 
@@ -169,6 +176,7 @@ export function useResourceSupervisor(hydrated: boolean): void {
     const onRelief = (level: MemoryReliefLevel) => {
       if (cancelled || level === 'low') return
       clearAllTtlCaches()
+      releaseHiddenPanesNow()
       if (level !== 'critical') return
       // A freeze with no warning is the part that costs the user work; rate-limit but do tell them.
       const now = Date.now()

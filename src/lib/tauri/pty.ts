@@ -1,7 +1,11 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
+import { isOrchestratorShellPty, shellIdOfPty } from '../orchestrator/orchestratorShells'
+import { onPtyForgotten } from '../pty/ptyForgetters'
+import { dropCutReplayStart } from '../pty/replayStart'
+import { listenPtyOutput } from './ptyOutput'
+import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
 export type SpawnPtyArgs = {
   cols: number
@@ -25,8 +29,17 @@ export type SpawnPtyArgs = {
   router9KeyEnv?: string[]
 }
 
-export async function spawnPty(args: SpawnPtyArgs): Promise<{ id: string }> {
-  return invoke<{ id: string }>('spawn_pty', {
+export type SpawnPtyResponse = {
+  id: string
+  /**
+   * False when the command's CLI could not be found, so the PTY runs a launch that fails at once.
+   * Missing from a backend that predates it.
+   */
+  launcherResolved?: boolean
+}
+
+export async function spawnPty(args: SpawnPtyArgs): Promise<SpawnPtyResponse> {
+  return invoke<SpawnPtyResponse>('spawn_pty', {
     cols: args.cols,
     rows: args.rows,
     id: args.id,
@@ -46,7 +59,7 @@ export async function ptyExists(id: string): Promise<boolean> {
 }
 
 export async function attachPty(id: string, maxBytes = 512 * 1024): Promise<string> {
-  return invoke<string>('attach_pty', { id, maxBytes })
+  return dropCutReplayStart(await invoke<string>('attach_pty', { id, maxBytes }), maxBytes)
 }
 
 export async function clearPtyScrollback(id: string): Promise<void> {
@@ -58,6 +71,7 @@ export async function writePty(id: string, data: string): Promise<void> {
 }
 
 const ptySizes = new Map<string, { cols: number; rows: number }>()
+onPtyForgotten((ptyId) => ptySizes.delete(ptyId))
 
 export function lastPtySize(id: string): { cols: number; rows: number } | null {
   return ptySizes.get(id) ?? null
@@ -70,10 +84,13 @@ export async function resizePty(id: string, cols: number, rows: number): Promise
 
 export async function killPty(id: string): Promise<void> {
   await invoke('kill_pty', { id })
+  ptySizes.delete(id)
 }
 
 export async function killPtys(ids: string[]): Promise<string[]> {
-  return invoke<string[]>('kill_ptys', { ids })
+  const killed = await invoke<string[]>('kill_ptys', { ids })
+  for (const id of ids) ptySizes.delete(id)
+  return killed
 }
 
 export async function setPtyReadState(id: string, active: boolean): Promise<void> {
@@ -82,11 +99,11 @@ export async function setPtyReadState(id: string, active: boolean): Promise<void
 
 /** Resolves false when the PTY was not registered yet, so the output gate kept its old value. */
 export async function setPtyVisible(id: string, visible: boolean): Promise<boolean> {
-  return invoke<boolean>('set_pty_visible', { id, visible })
+  return invoke<boolean>('set_pty_visible', { id, visible, stamp: nextPtyVisibilityStamp() })
 }
 
 export async function resumePtyOutput(id: string): Promise<string | null> {
-  return invoke<string | null>('resume_pty_output', { id })
+  return invoke<string | null>('resume_pty_output', { id, stamp: nextPtyVisibilityStamp() })
 }
 
 export async function setPtyPriority(id: string, active: boolean): Promise<void> {
@@ -166,7 +183,7 @@ export async function listPtyProcesses(): Promise<PtyProcessSnapshot[]> {
 }
 
 export function listenPtyData(id: string, handler: (chunk: string) => void): Promise<UnlistenFn> {
-  return listen<string>(`pty://data/${id}`, (event) => handler(event.payload))
+  return listenPtyOutput(id, handler)
 }
 
 export function listenPtyActivity(

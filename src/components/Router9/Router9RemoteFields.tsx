@@ -5,8 +5,10 @@ import { type MessageKey, useT } from '../../lib/i18n'
 import { normalizeRemoteUrl, router9RemoteChecks } from '../../lib/router9'
 import { router9SetRemoteKey } from '../../lib/tauri'
 import type { Router9Models, Router9Preferences } from '../../lib/types'
-import controls from '../modals/controls.module.css'
-import styles from './Router9Settings.module.css'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
+import styles from './Router9RemoteFields.module.css'
+import router9SettingsStyles from './Router9Settings.module.css'
 
 type Props = {
   config: Router9Preferences
@@ -87,11 +89,10 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
   ]
 
   return (
-    <div className={styles.connection}>
-      <label className={styles.field}>
+    <div className={router9SettingsStyles.connection}>
+      <label className={router9SettingsStyles.field}>
         <span>{t('router9.remoteUrl')}</span>
-        <input
-          className={controls.input}
+        <Input
           type="url"
           value={config.remoteUrl}
           placeholder="https://gateway.example.com"
@@ -103,12 +104,11 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
         />
       </label>
 
-      <div className={styles.field}>
+      <div className={router9SettingsStyles.field}>
         <label htmlFor={keyInputId}>{t('router9.remoteKey')}</label>
         <div className={styles.keyRow}>
-          <input
+          <Input
             id={keyInputId}
-            className={controls.input}
             type="password"
             value={draftKey}
             autoComplete="off"
@@ -122,7 +122,7 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
           />
           <button
             type="button"
-            className={styles.quietBtn}
+            className={router9SettingsStyles.quietBtn}
             disabled={keyBusy || !draftKey.trim()}
             onClick={() => void writeKey(draftKey.trim())}
           >
@@ -132,7 +132,7 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
           {keySaved ? (
             <button
               type="button"
-              className={`${styles.quietBtn} ${styles.dangerBtn}`}
+              className={`${router9SettingsStyles.quietBtn} ${router9SettingsStyles.dangerBtn}`}
               disabled={keyBusy}
               onClick={() => void writeKey('')}
             >
@@ -143,18 +143,17 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
         </div>
       </div>
       {keyError ? (
-        <p className={styles.notice} data-tone="warn">
+        <p className={router9SettingsStyles.notice} data-tone="warn">
           {keyError}
         </p>
       ) : null}
-      <p className={styles.hint}>{t('router9.remoteKeyHint')}</p>
+      <p className={router9SettingsStyles.hint}>{t('router9.remoteKeyHint')}</p>
 
-      <div className={styles.connectionGrid}>
+      <div className={router9SettingsStyles.connectionGrid}>
         {MODEL_FIELDS.map((field) => (
-          <label key={field.key} className={styles.field}>
+          <label key={field.key} className={router9SettingsStyles.field}>
             <span>{t(field.label)}</span>
-            <input
-              className={controls.input}
+            <Input
               value={config.models[field.key]}
               placeholder={field.placeholder}
               spellCheck={false}
@@ -165,7 +164,7 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
           </label>
         ))}
       </div>
-      <p className={styles.hint}>
+      <p className={router9SettingsStyles.hint}>
         {t('router9.models')} · {t('router9.modelsHint')}
       </p>
 
@@ -176,15 +175,10 @@ export function Router9RemoteFields({ config, patch, keySaved, onKeyChanged }: P
       </ul>
 
       <div className={styles.doneRow}>
-        <button
-          type="button"
-          className={`${controls.btn} ${controls.btnPrimary}`}
-          disabled={keyBusy}
-          onClick={handleDone}
-        >
+        <Button variant="primary" type="button" disabled={keyBusy} onClick={handleDone}>
           <Check size={13} aria-hidden />
           {t('router9.done')}
-        </button>
+        </Button>
         {outcome ? (
           <p
             role="status"

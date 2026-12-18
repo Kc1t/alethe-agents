@@ -3,7 +3,8 @@ import { useMemo } from 'react'
 
 import { useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
-import styles from '../PreferencesModal.module.css'
+import styles from './OrganizationPage.module.css'
+import preferencesModalStyles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 
 export function OrganizationPage() {
@@ -27,7 +28,7 @@ export function OrganizationPage() {
         description={t('prefs.archivedGroupsDesc')}
       >
         {groups.length === 0 ? (
-          <div className={styles.emptyState}>{t('prefs.archivedGroupsEmpty')}</div>
+          <div className={preferencesModalStyles.emptyState}>{t('prefs.archivedGroupsEmpty')}</div>
         ) : (
           <div className={styles.optionList}>
             {groups.map((group) => (
@@ -41,7 +42,7 @@ export function OrganizationPage() {
                 <div className={styles.rowActions}>
                   <button
                     type="button"
-                    className={styles.secondaryButton}
+                    className={preferencesModalStyles.secondaryButton}
                     onClick={() => unarchiveGroup(group.id)}
                   >
                     <ArchiveRestore size={14} />
@@ -74,7 +75,9 @@ export function OrganizationPage() {
         description={t('prefs.archivedProjectsDesc')}
       >
         {archivedProjects.length === 0 ? (
-          <div className={styles.emptyState}>{t('prefs.archivedProjectsEmpty')}</div>
+          <div className={preferencesModalStyles.emptyState}>
+            {t('prefs.archivedProjectsEmpty')}
+          </div>
         ) : (
           <div className={styles.optionList}>
             {archivedProjects.map((project) => (
@@ -87,7 +90,7 @@ export function OrganizationPage() {
                 </div>
                 <button
                   type="button"
-                  className={styles.secondaryButton}
+                  className={preferencesModalStyles.secondaryButton}
                   onClick={() => unarchiveProject(project.id)}
                 >
                   <FolderArchive size={14} />

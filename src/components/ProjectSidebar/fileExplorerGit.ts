@@ -1,4 +1,4 @@
-import { normalizeCwd } from '../../lib/paths'
+import { normalizeCwd } from '../../lib/platform/paths'
 import type { GitRepositoryStatus } from '../../lib/tauri'
 
 export type GitItemKind =

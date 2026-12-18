@@ -29,6 +29,6 @@ configuration; user-facing preferences and synced workspace schemas do not chang
 
 ## Source references
 
-- Version probe and deadline: [src-tauri/src/ai_memory.rs:169](../../src-tauri/src/ai_memory.rs#L169).
-- Process completion and cleanup: [src-tauri/src/ai_memory.rs:180](../../src-tauri/src/ai_memory.rs#L180).
-- Preferences detection: [src-tauri/src/ai_memory.rs:329](../../src-tauri/src/ai_memory.rs#L329).
+- Version probe and deadline: [src-tauri/src/agents/ai_memory.rs:169](../../src-tauri/src/agents/ai_memory.rs#L169).
+- Process completion and cleanup: [src-tauri/src/agents/ai_memory.rs:180](../../src-tauri/src/agents/ai_memory.rs#L180).
+- Preferences detection: [src-tauri/src/agents/ai_memory.rs:329](../../src-tauri/src/agents/ai_memory.rs#L329).

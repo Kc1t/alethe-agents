@@ -31,7 +31,7 @@ vi.mock('./useCatalog', () => ({
 }))
 vi.mock('../modals/preferences/pluginCapabilities', () => ({ CapabilityList: () => null }))
 
-import { PluginsSidebar } from './index'
+import { PluginsSidebar } from '.'
 
 describe('plugin market profiles', () => {
   beforeEach(() => {

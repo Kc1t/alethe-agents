@@ -1,4 +1,4 @@
-import { diffStats } from '../../lib/chatDiff'
+import { diffStats } from '../../lib/chat/chatDiff'
 import { useT } from '../../lib/i18n'
 import type { ChatFileDiff } from '../../lib/types'
 import styles from './ChatDiff.module.css'

@@ -8,8 +8,8 @@ import {
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
-import controls from '../modals/controls.module.css'
-import { Modal } from '../modals/Modal'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 import styles from './CrashResumeModal.module.css'
 
 const MODAL_WIDTH = 520
@@ -77,28 +77,23 @@ export function CrashResumeModal() {
   const footer =
     phase === 'review' ? (
       <>
-        <button type="button" className={controls.btn} onClick={closeModal}>
+        <Button type="button" onClick={closeModal}>
           {t('crash.resumeAgentsDismiss')}
-        </button>
-        <button
-          type="button"
-          className={`${controls.btn} ${controls.btnPrimary}`}
-          onClick={() => void start()}
-          data-autofocus=""
-        >
+        </Button>
+        <Button type="button" variant="primary" onClick={() => void start()} data-autofocus="">
           {t(total === 1 ? 'crash.resumeAgentsActionOne' : 'crash.resumeAgentsActionOther', {
             count: total,
           })}
-        </button>
+        </Button>
       </>
     ) : (
-      <button
+      <Button
         type="button"
-        className={phase === 'done' ? `${controls.btn} ${controls.btnPrimary}` : controls.btn}
+        variant={phase === 'done' ? 'primary' : 'secondary'}
         onClick={closeModal}
       >
         {t('common.close')}
-      </button>
+      </Button>
     )
 
   return (

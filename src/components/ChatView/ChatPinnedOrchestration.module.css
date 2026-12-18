@@ -1,0 +1,101 @@
+.pinned {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  min-width: 0;
+}
+
+.blocked {
+  border-color: var(--status-waiting);
+}
+
+.panel {
+  max-height: min(55vh, 520px);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border-soft);
+  scrollbar-width: thin;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 12px var(--font-sans);
+  text-align: left;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.toggle:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  flex: none;
+}
+
+.label {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.sep {
+  color: var(--fg-faint);
+}
+
+.status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.chev,
+.chevOpen {
+  flex: none;
+  margin-left: auto;
+  color: var(--fg-faint);
+}
+
+.chevOpen {
+  transform: rotate(180deg);
+}
+
+.side {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-left: 1px solid var(--border-soft);
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.side:hover {
+  color: var(--fg);
+}

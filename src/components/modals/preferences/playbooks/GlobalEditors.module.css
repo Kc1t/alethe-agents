@@ -1,0 +1,66 @@
+.tiers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.tiers th {
+  padding: 4px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tiers td {
+  padding: 5px 4px;
+  color: var(--fg-muted);
+  vertical-align: top;
+}
+
+.tierProvider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tierProvider:hover {
+  color: var(--fg);
+}
+
+.tierModel {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
+  font: 10.5px var(--font-mono);
+}
+
+.tierEffort {
+  display: block;
+  color: var(--text-quaternary);
+  font: 10px var(--font-mono);
+}
+
+.provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.planRow {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--fg-muted);
+  font-size: 11.5px;
+}

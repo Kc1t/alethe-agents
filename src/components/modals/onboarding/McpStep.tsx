@@ -2,12 +2,12 @@ import { Check, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp'
+import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp/mcp'
 import { mcpScan, mcpSync } from '../../../lib/tauri'
 import type { McpAgentSnapshot } from '../../../lib/types'
 import { AGENT_TYPE_LABELS } from '../../../lib/types'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import styles from './McpStep.module.css'
 
 export function McpStep() {
@@ -128,15 +128,15 @@ export function McpStep() {
         <p className={styles.note}>{t('onboarding.mcpNothingYet')}</p>
       ) : gaps.length > 0 ? (
         <div className={styles.action}>
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             onClick={() => void syncEverything()}
             disabled={busy}
           >
             {busy ? <RefreshCw size={13} className={styles.spinning} /> : null}
             {t('onboarding.mcpSyncAll', { count: gaps.length })}
-          </button>
+          </Button>
           <span>{t('onboarding.mcpSyncHint')}</span>
         </div>
       ) : (

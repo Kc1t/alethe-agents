@@ -1,0 +1,3 @@
+.emphasized > :global([data-separator]) {
+  pointer-events: none;
+}

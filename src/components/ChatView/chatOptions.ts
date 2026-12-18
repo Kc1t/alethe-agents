@@ -1,7 +1,7 @@
-import { modelLabel } from '../../lib/chatStream'
+import { modelLabel } from '../../lib/chat/chatStream'
 import type { MessageKey, useT } from '../../lib/i18n'
 import type { ChatModelInfo, ClaudeCatalog, CodexModelOption } from '../../lib/tauri'
-import type { ChatAgent } from '../../lib/types'
+import type { ChatAgent, ChatPermissionMode } from '../../lib/types'
 import type { MenuOption } from './ChatComposer'
 
 type T = ReturnType<typeof useT>
@@ -82,6 +82,16 @@ export function effortLabel(t: T, level: string): string {
   return key ? t(key) : level
 }
 
+// Used until the CLI lists its models, or when it lists none matching the chat's model
+const FALLBACK_EFFORTS: Record<ChatAgent, string[]> = {
+  claude: ['low', 'medium', 'high', 'xhigh', 'max'],
+  codex: ['low', 'medium', 'high'],
+}
+
+function bareModel(model: string | undefined): string {
+  return (model ?? '').replace(/\[.*\]$/, '').toLowerCase()
+}
+
 export function effortLevels(
   agent: ChatAgent,
   model: string,
@@ -89,12 +99,14 @@ export function effortLevels(
   codexModels: CodexModelOption[] | null,
 ): string[] {
   if (agent === 'codex') {
-    return codexModels?.find((option) => option.model === model)?.efforts ?? []
+    const match = codexModels?.find((option) => option.model === model)
+    return match ? match.efforts : FALLBACK_EFFORTS.codex
   }
+  const wanted = bareModel(model)
   const match = catalog?.models.find(
-    (option) => option.value === model || option.resolvedModel?.replace(/\[.*\]$/, '') === model,
+    (option) => bareModel(option.value) === wanted || bareModel(option.resolvedModel) === wanted,
   )
-  return match?.supportedEffortLevels ?? []
+  return match ? (match.supportedEffortLevels ?? []) : FALLBACK_EFFORTS.claude
 }
 
 export function effortOptions(t: T, levels: string[]): MenuOption[] {
@@ -106,6 +118,14 @@ export function effortOptions(t: T, levels: string[]): MenuOption[] {
     },
     ...levels.map((level) => ({ value: level, label: effortLabel(t, level), description: '' })),
   ]
+}
+
+export function startPermissionMode(
+  fullAccess: boolean,
+  draft: ChatPermissionMode,
+): ChatPermissionMode {
+  if (fullAccess) return 'bypassPermissions'
+  return draft === 'bypassPermissions' ? 'default' : draft
 }
 
 export function modeOptions(t: T, agent: ChatAgent): MenuOption[] {

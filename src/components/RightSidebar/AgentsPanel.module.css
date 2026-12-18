@@ -306,10 +306,6 @@
   background: var(--panel-hover);
 }
 
-.job[data-status='blocked'] {
-  background: var(--status-waiting-soft);
-}
-
 .avatar {
   position: relative;
   width: 22px;

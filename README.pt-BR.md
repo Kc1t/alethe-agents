@@ -17,6 +17,12 @@
   </p>
 
   <p align="center">
+    <b>Vídeo:</b> <a href="https://www.youtube.com/watch?v=8jvrucR7QCU">Pare de Usar 1 Agente de IA Por Vez: Orquestre Agentes de IA</a>
+    <br />
+    <b>Autor:</b> <a href="https://kc1t.com">Kauã Miguel</a> · <a href="https://www.youtube.com/@kc_1t">YouTube @kc_1t</a>
+  </p>
+
+  <p align="center">
     <a href="https://github.com/Kc1t/alethe-agents/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kc1t/alethe-agents/ci.yml?branch=main&label=ci&style=flat-square"></a>
     <a href="https://github.com/Kc1t/alethe-agents/releases"><img alt="Última versão" src="https://img.shields.io/github/v/release/Kc1t/alethe-agents?style=flat-square"></a>
     <a href="https://github.com/Kc1t/alethe-agents/blob/main/LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/Kc1t/alethe-agents?style=flat-square"></a>

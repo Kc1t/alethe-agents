@@ -1,0 +1,4 @@
+.projectPauseIcon {
+  color: var(--fg-faint);
+  flex-shrink: 0;
+}

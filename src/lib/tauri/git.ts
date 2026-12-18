@@ -1,4 +1,16 @@
-import { invoke } from '@tauri-apps/api/core'
+import { invoke as tauriInvoke } from '@tauri-apps/api/core'
+
+import { createKeyedCoalescer } from './coalesceByKey'
+
+const statusRequests = createKeyedCoalescer<GitRepositoryStatus>()
+
+/**
+ * Every git command other than `git status` goes through here. Once it settles, a later status
+ * read starts fresh instead of joining a request that began before the command changed the repo.
+ */
+function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return tauriInvoke<T>(command, args).finally(statusRequests.invalidate)
+}
 
 export type GitFileChange = {
   path: string
@@ -18,8 +30,12 @@ export type GitRepositoryStatus = {
   conflicts: GitFileChange[]
 }
 
+/**
+ * Callers asking for the same path while a read is running share it, so the panels that poll
+ * every few seconds never queue `git status` processes behind each other on a busy machine.
+ */
 export async function gitStatus(path: string): Promise<GitRepositoryStatus> {
-  return invoke<GitRepositoryStatus>('git_status', { path })
+  return statusRequests.run(path, () => tauriInvoke<GitRepositoryStatus>('git_status', { path }))
 }
 
 export async function gitInit(path: string): Promise<string> {

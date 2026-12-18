@@ -3,7 +3,7 @@ import { Fragment, type ReactNode, useId, useState } from 'react'
 
 import { useT } from '../../../../lib/i18n'
 import type { MessageKey } from '../../../../lib/i18n/messages/en'
-import controls from '../../controls.module.css'
+import { Input } from '../../../ui/Input'
 import styles from './ModelTable.module.css'
 
 export type TableColumn =
@@ -103,8 +103,8 @@ export function ModelTable({
             </div>
           ) : null}
           {search ? (
-            <input
-              className={`${controls.input} ${styles.search}`}
+            <Input
+              className={styles.search}
               type="search"
               value={search.value}
               placeholder={search.placeholder}

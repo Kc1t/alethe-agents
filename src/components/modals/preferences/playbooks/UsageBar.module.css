@@ -1,0 +1,215 @@
+.usage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.usagePill {
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  font: 11px var(--font-mono);
+  cursor: pointer;
+}
+
+.usagePill[data-tone='warn'] {
+  color: var(--status-waiting);
+}
+
+.usagePill[data-tone='danger'] {
+  color: var(--status-offline);
+}
+
+.usagePill:hover,
+.usagePill[aria-pressed='true'] {
+  background: var(--panel-hover);
+  border-color: var(--border-strong);
+}
+
+.unread {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.routePill {
+  color: var(--text-tertiary);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.dot[data-tone='on'] {
+  background: var(--status-working);
+}
+
+.dot[data-tone='danger'] {
+  background: var(--status-offline);
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 20;
+  width: 300px;
+  padding: 10px 12px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.popoverTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.tabs button {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  opacity: 0.85;
+  background: var(--panel-hover);
+}
+
+.tabs button[aria-pressed='true'] {
+  opacity: 1;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.presets button {
+  height: 20px;
+  padding: 0 6px;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font: 10px var(--font-mono);
+  cursor: pointer;
+}
+
+.presets button:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.presets button[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.popoverProvider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.state {
+  margin-left: auto;
+  font: 10px var(--font-mono);
+}
+
+.state[data-tone='danger'] {
+  color: var(--status-offline);
+}
+
+.state[data-tone='on'] {
+  color: var(--status-working);
+}
+
+.unreadNote {
+  margin: 0 0 6px;
+  color: var(--status-waiting);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.usageLine {
+  display: grid;
+  grid-template-columns: 56px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  color: var(--fg-muted);
+  font: 11px var(--font-mono);
+}
+
+.usageLine input {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--fg);
+}
+
+.usageValue {
+  color: var(--fg);
+  text-align: right;
+}
+
+.usageValue.hot {
+  color: var(--status-offline);
+}
+
+.usageMeta {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--fg-muted);
+  font: 11px var(--font-mono);
+}
+
+.why {
+  margin: 6px 0 0 64px;
+  color: var(--status-working);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.foot {
+  margin: 10px 0 0;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 1.4;
+}

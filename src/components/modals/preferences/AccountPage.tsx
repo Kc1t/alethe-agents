@@ -3,9 +3,9 @@ import { Check, ChevronRight, Cloud, UserRound } from 'lucide-react'
 import { LOCALES, useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
-import { ImageInput } from '../ImageInput'
-import styles from '../PreferencesModal.module.css'
+import { Input } from '../../ui/Input'
+import { ImageInput } from '../shared/ImageInput'
+import styles from './PreferencesModal.module.css'
 import { Avatar, SettingsSection } from './primitives'
 
 export function AccountPage({
@@ -33,8 +33,7 @@ export function AccountPage({
           <div className={styles.profileFields}>
             <label>
               <span>{t('prefs.displayName')}</span>
-              <input
-                className={controls.input}
+              <Input
                 value={displayName}
                 onChange={(event) => setPreferences({ displayName: event.target.value })}
                 placeholder={t('prefs.namePlaceholder')}

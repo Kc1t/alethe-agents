@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { githubPrListForProject, type MyPullRequestSummary, openInBrowser } from '../../lib/tauri'
-import { getProjectRepoRoot } from '../../lib/terminalFactory'
+import { getProjectRepoRoot } from '../../lib/terminals/terminalFactory'
 import { useTodosStore } from '../../plugins/todos/store'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './PullRequestsSidebar.module.css'

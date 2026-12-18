@@ -1,14 +1,10 @@
 //! Text-to-speech servers the person runs themselves (OpenAI-compatible or Fish Speech), reached
 //! over HTTP on this computer or the local network. The list and keys stay on the Rust side; the
-//! webview only passes a server id.
+//! webview only passes a server id, and the voice engine asks the app for the server it needs.
 
-pub mod adapter;
-pub mod client;
+pub use alethe_voice_common::servers::{error, id, netpolicy, store};
+
 pub mod commands;
-pub mod error;
-pub mod id;
-pub mod netpolicy;
-pub mod store;
 
 use std::path::{Path, PathBuf};
 
@@ -16,12 +12,12 @@ use tauri::AppHandle;
 
 use self::error::ServerErrorKind;
 use self::store::VoiceServer;
-use crate::secure_store::SecretKind;
+use crate::system::secure_store::SecretKind;
 
 /// The active profile id and its data folder, where `voice-servers.json` lives.
 pub fn active_dir(app: &AppHandle) -> Result<(String, PathBuf), String> {
-    let profile = crate::profiles::ensure_profiles_index(app)?.active_profile_id;
-    let dir = crate::profiles::profile_data_dir_for_id(app, &profile)?;
+    let profile = crate::projects::profiles::ensure_profiles_index(app)?.active_profile_id;
+    let dir = crate::projects::profiles::profile_data_dir_for_id(app, &profile)?;
     Ok((profile, dir))
 }
 
@@ -42,19 +38,6 @@ pub async fn server_key(
     crate::voice_providers::keys::read_secret_async(app, SecretKind::VoiceServerKey(server.id))
         .await
         .map_err(|_| ServerErrorKind::Other)
-}
-
-/// The voices of a saved server; empty when it is unknown, unreachable or lists none.
-pub async fn voices_for(app: &AppHandle, id: &str) -> Vec<String> {
-    let Some(server) = find_active(app, id) else {
-        return Vec::new();
-    };
-    let Ok(key) = server_key(app, &server).await else {
-        return Vec::new();
-    };
-    client::voices(&server, key.as_deref())
-        .await
-        .unwrap_or_default()
 }
 
 /// Runs `delete` for the key of every server saved in `dir`; every key is tried, the first error is
@@ -95,7 +78,7 @@ mod tests {
             let input = store::ServerInput {
                 id: None,
                 name: name.into(),
-                kind: adapter::ServerKind::Openai,
+                kind: alethe_voice_common::servers::adapter::ServerKind::Openai,
                 base_url: "http://localhost".into(),
                 model: None,
             };
@@ -112,7 +95,7 @@ mod tests {
             deleted,
             servers
                 .iter()
-                .map(|s| crate::secure_store::SecretKind::VoiceServerKey(s.id))
+                .map(|s| crate::system::secure_store::SecretKind::VoiceServerKey(s.id))
                 .collect::<Vec<_>>()
         );
     }

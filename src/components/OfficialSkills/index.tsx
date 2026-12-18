@@ -1,14 +1,14 @@
 import { Download, ExternalLink, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { agentLabel } from '../../lib/agentProviders'
+import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
 import {
   hasBundledUpdate,
   installedBundledAgents,
   pendingBundledAgents,
   splitBundledReport,
-} from '../../lib/skills'
+} from '../../lib/skills/skills'
 import {
   type BundledSkill,
   type BundledSkillAgent,
@@ -19,7 +19,7 @@ import {
   skillsRemoveBundled,
 } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
-import controls from '../modals/controls.module.css'
+import { Button } from '../ui/Button'
 import styles from './OfficialSkills.module.css'
 
 const STATE_LABEL = {
@@ -112,37 +112,38 @@ export function OfficialSkillsForProject({ projectPath }: { projectPath: string 
                 </span>
                 <span className={styles.spacer} />
                 {skill.repository ? (
-                  <button
+                  <Button
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm}`}
                     onClick={() => void openInBrowser(skill.repository)}
                     title={skill.repository}
                   >
                     <ExternalLink size={11} />
                     {t('skills.sourceAction')}
-                  </button>
+                  </Button>
                 ) : null}
                 {pending.length > 0 ? (
-                  <button
+                  <Button
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm}`}
                     disabled={busy}
                     onClick={() => void run(skill, false)}
                   >
                     <Download size={11} />
                     {hasBundledUpdate(skill) ? t('skills.updateAction') : t('skills.installAction')}
-                  </button>
+                  </Button>
                 ) : null}
                 {installed.length > 0 ? (
-                  <button
+                  <Button
+                    variant="danger-quiet"
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                     disabled={busy}
                     onClick={() => void run(skill, true)}
                   >
                     <Trash2 size={11} />
                     {t('skills.removeAction')}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               {skill.description ? <p className={styles.description}>{skill.description}</p> : null}

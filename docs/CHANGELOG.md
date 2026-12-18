@@ -17,6 +17,295 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   their project and folder, and the message they will get. Resume sends it to each one in turn,
   showing whether each agent was notified or failed, and ends with a summary. Idle agents are left
   alone, and nothing is sent until you choose Resume.
+- **Message outline in chat.** A long chat shows one short line per message you sent along its right
+  edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
+  scrolls straight to it. It hides in narrow panes.
+- **Shell commands in the chat with `!`.** In a chat, a message that starts with `!` (such as
+  `!git status`) runs as a terminal command in the chat's folder instead of going to the agent,
+  with the same shell a new terminal would start. The thread shows the command, how it ended and
+  what it printed (the last 64 KB, without colors), and the agent gets that output with your next
+  message, so you can ask about it. A command stops after 2 minutes, and Stop ends it earlier;
+  messages sent while it runs wait for it. The composer turns into shell mode as soon as you
+  type `!`.
+- **Quick shell.** A shell button in the chat header, `/shell` and Ctrl+Shift+` (the key left of
+  1) open a plain shell in a new pane of the project, in the chat's folder. Outside the chat view
+  the shortcut opens it in the active project's folder.
+- **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
+  plugins of the running conversation and refreshes its commands, subagents and MCP servers,
+  without restarting the chat.
+
+### Changed
+
+- **VS Code icon in the chat.** The chat header and the chat tools panel show the VS Code icon on
+  their Open in VS Code buttons instead of a generic code icon.
+- **Voice is now a separate download, used only by voice plugins.** Speech recognition, text to
+  speech and model downloads moved out of Alethe into a separate voice engine
+  ([`Kc1t/alethe-voice-engine`](https://github.com/Kc1t/alethe-voice-engine)). Alethe downloads it
+  the first time a voice plugin needs it, checks its signature, and shows a notice while it does.
+  The engine runs only while voice is in use and closes after 10 idle minutes, so Alethe is about
+  29 MB smaller and uses about 20 MB less memory when nobody speaks. The microphone button in the
+  chat composer shows only when a voice plugin is enabled.
+- **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
+  highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
+  (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
+- **Orchestration card in chat.** Every worker shows its agent's logo and model (with effort), in
+  the list and in the diagram, and the header stacks the logos of the agents taking part. Clicking a
+  worker opens a short summary right in the chat: model, time, tokens and cost, what it is doing now,
+  the files it touched and its report, with the full activity one click away. The orchestration bar
+  pinned above the composer opens the latest run's workers and diagram in place, so a long wait no
+  longer buries them. Following a run no longer needs the right sidebar (a sidebar button is still
+  there). The card and the diagram keep the history of the chat's earlier attempts: workers that
+  hit a usage limit or failed, and the agent and model that took their tasks over. When a run ends
+  with tasks nobody took over, the card asks whether to delegate them again to Claude or Codex.
+- **More actions in the chat header.** Chat panes now have a "⋯" menu like terminal panes: continue
+  in the other agent, open in terminal, find, export, rename, open the folder in VS Code or
+  Explorer, and, for chats in the workspace grid, move to another grid or close the pane. Actions
+  hidden from the header in narrow panes stay reachable there.
+- **MCP servers in chat.** The chat's MCP card now shows the live state of the running conversation
+  and can reconnect a server or turn it on and off, like `/mcp` in the terminal. Claude chats start
+  with Claude in Chrome enabled, so its tools are available when the extension is connected.
+- **Every Claude command in chat.** The chat's `/` menu now lists all of Claude's commands. Commands
+  that only work in a terminal (such as `/doctor`, `/hooks`, `/plugin` or `/memory`) open a Claude
+  terminal that runs them, and the ones about the conversation itself (`/status`, `/diff`, `/btw`...)
+  move the conversation to a terminal first. `/copy` copies the last reply and `/exit` stops the chat
+  session.
+- **Chat conversations in `/resume`.** Claude chats now show up in the terminal's `/resume` list.
+  Claude hides sessions it ran headless, so after each turn Alethe marks the chat's session as a
+  regular one; older chats appear after their next message.
+- **Chat loaders.** Thinking, running tools, retries and in-progress todos in the chat use the same
+  dot-matrix loader as the sidebar instead of a spinning ring.
+
+### Fixed
+
+- **Queued chat messages survive a restart.** Messages waiting in a chat's queue are saved right
+  away and come back after Alethe closes or crashes. A queue left from an interrupted turn shows a
+  **Send now** button, and a new message sent while a queue waits goes after it instead of jumping
+  ahead.
+- **Effort picker in chat.** The effort picker no longer disappears from the chat composer while
+  Claude's model list reloads, after it fails to load, or when the model carries a context suffix
+  such as `[1m]`.
+- Copying a terminal selection on Linux (right-click or Ctrl+C) no longer freezes the window when
+  the clipboard tool (`wl-copy`, `xclip`) hangs. Copying runs in the background and every clipboard
+  tool gives up after 3 seconds, falling back to the web view's clipboard.
+- Resuming a Claude conversation full of screenshots in a chat no longer makes Alethe use several
+  GB of memory, which could close it on a machine short of RAM. The chat history now skips the
+  image data and duplicated tool output it never shows.
+- Orchestrator shells in a project inside WSL (`\\wsl.localhost\...`) now run their command, for
+  example `npm run dev`, in the distro. Before, they opened an idle shell prompt while the board
+  showed them as running.
+- A profile deletion that fails (for example on Windows, while a file in the profile's folder is
+  still open) now leaves the profile as it was. Before, it signed the profile out of GitHub sync,
+  Cloud sync, Spotify and the voice providers but kept it in the list.
+- Restarting a Claude terminal that was stopped before its first message no longer fails with
+  "No conversation found with session ID"; it opens again as an empty conversation.
+- Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,
+  or where you were reading.
+- The notice shown when Ctrl+C force-stops a terminal now appears below the program's last screen
+  instead of on top of it.
+- PTY sessions now report an error when a requested project folder is unavailable instead of
+  starting in the user's home directory.
+
+## [1.7.9] — 2026-12-13
+
+### Added
+
+- **Switch a terminal to chat.** The ⋯ menu of a Claude or Codex terminal with a single tab now
+  has Switch to chat: the terminal stops and a chat with the same conversation takes its place in
+  the sidebar and the grid. Continue in chat still opens the chat next to the terminal.
+- **Greeting in empty chats.** A new chat with no messages yet shows the agent's logo, a
+  time-of-day greeting with your name, and "What are we orchestrating today?" instead of a blank
+  area above the composer.
+- **Full access when creating a chat.** The new-terminal window in Chat mode now has the Advanced
+  section with a Full access toggle, so the chat starts accepting every tool without asking. It
+  follows the "always start unrestricted" preference like the terminal toggle.
+
+### Changed
+
+- **Chat input bar on narrow panes.** The bar under the chat input no longer drops to a second
+  line. As the pane narrows it hides the menu arrows, then the folder path, the effort and mode
+  labels and the mic, keeping each control's icon with its name on hover.
+- **Simpler Agent settings.** The Agent settings window is split into Workers, Strategy, Roles
+  and Routing tabs, and each setting is one row with a one-line hint instead of a paragraph. The
+  strategy is picked from chips above a left-to-right preview of the flow, each role is a one-line
+  summary (agent, model, effort, limits) that expands to edit, and rarely used options sit under
+  Advanced. Preferences ▸ Orchestration uses the same sections.
+- **One loader per running terminal in the sidebar.** An expanded project no longer spins next to
+  the terminal that is working: the project row spins only for work hidden behind a collapsed
+  project, grid or archived grid. A planner's worker badge keeps its count without a second
+  spinner, and the planner row's loader also stays on while its workers run.
+- **No item counts in the sidebar.** Collapsed groups and projects no longer show how many items
+  they hold at the end of the row, where the row's buttons appear on hover.
+- Alethe reopens where you left it: unsent chat messages are kept per conversation across restarts
+  (and dropped once sent or when the chat is deleted), the right sidebar and left sidebar keep the
+  tab you had open, and the window reopens on the view you were last in unless the always-start-on-Home
+  setting is on.
+- Quick open (Ctrl+P) also finds projects and chat conversations, matches every word you type
+  across names and projects regardless of case and accents, lists exact and prefix matches first,
+  then terminals by most recent use, projects, chats and commands, and keeps the selected entry in
+  view while you move with the arrow keys. Opening a chat shows its pane in the workspace, adding
+  one to its project when it has none.
+- Opening a new agent terminal waits less: Claude's MCP and hook settings are prepared at the same
+  time instead of one after another, the agent's launcher is looked up once per session instead of
+  on every terminal, and Codex and OpenCode check for AI memory while their first config file is
+  written.
+- After a crash, the next start no longer scans every process on the system before the window
+  appears: the check and the orphan cleanup run in the background, and the crash notice shows once
+  they finish. A clean exit with no terminal left also removes its process registry, so the next
+  start skips that scan.
+- The window paints sooner after launch: the saved workspace is read and parsed once, off the main
+  thread, instead of two or three times on it, and the orchestration history, 9router and
+  ai-memory autostart and a few other startup reads no longer hold up the first frame.
+- The two most recent hidden workspace tabs keep their terminals live for 5 minutes after you leave
+  them, instead of for as long as they stay among the two most recent. After that they work like any
+  older hidden tab: their output waits, their terminal memory is freed 5 minutes later, and coming
+  back redraws them from the saved output.
+- A terminal printing faster than Alethe can show holds at most about 2 MB of unread output before
+  the program waits, instead of up to 32 MB.
+- A detached orchestration board's live copy of the subagent canvas stops being sent, and is freed,
+  once the last board window is closed. Detaching a board again starts it over.
+- The chat reads a conversation's messages only when you open it, and frees them from memory once
+  it is saved and no pane shows it. Saved chats move to one file per conversation on the first
+  launch; the previous `chats.json` is kept as `chats.v1.json`.
+- A streaming chat reply updates the window at most once per frame instead of once per token, and
+  other chat panes no longer redraw while one of them streams.
+- Panning and zooming the orchestration board follows the pointer at once instead of easing behind it.
+- The terminal font starts loading as soon as the window opens, so the first terminal no longer waits
+  for it after the workspace appears.
+- The app starts with less code to read: the orchestration board, worker, web, video and chat panes,
+  and the detached board window, load the first time they are used (about 175 KB less at startup).
+- Home, Chat, Settings and the heavier panes are fetched in idle moments after startup, so opening
+  them the first time no longer waits for their code. Switching to a view that is still loading leaves
+  the main area blank for that moment instead of showing the full-screen startup animation, and a
+  window set to start on Home no longer shows the workspace for a frame first.
+- The window opens black instead of white while the interface loads, and after loading it takes your
+  theme's background, so resizing no longer flashes white at the edges.
+- The built-in terminal font ships as WOFF2 instead of TTF, so the app is about 6 MB smaller and the
+  font loads faster. The glyphs are the same.
+- Each terminal no longer opens its own native listeners for file drops and Claude hooks; all panes
+  share one, so opening many terminals adds less work per drag and per hook.
+- Saving telemetry events no longer re-checks the log folder and file size and reopens the file for
+  every event; the log stays open and is checked again once a minute.
+- Hover and state changes across the interface respond at once instead of easing in over 0.18 s.
+  Colours still fade when you change the theme. Elements with their own animation keep it.
+- The main window now opens with the size, position and maximized state it had when you closed it,
+  instead of 1280×800 every time. A position on a monitor that is no longer connected is
+  ignored.
+- Dragging a divider next to a terminal no longer reflows the terminal each time the drag pauses; it
+  fits once, when you let go.
+- A streaming chat reply re-renders its markdown about ten times a second instead of on every token,
+  and always ends on the full text.
+
+### Fixed
+
+- **Terminals after the PC sleeps.** Terminals no longer come back with broken or missing letters
+  after the computer suspends, and restarting them is no longer needed: the glyphs are redrawn
+  for every terminal at once when the GPU gives its contexts back or the app is back in use after
+  a while.
+- **Stray characters at the top of a restored terminal.** A terminal rebuilt from its saved
+  output no longer starts with leftovers such as `;117m` when the saved tail began in the middle
+  of a color or cursor sequence.
+- **`/mcp` in the chat.** `/mcp` (and `/agents`) now opens a card above the chat input that lists
+  the MCP servers with their status and errors, plus the subagents, instead of a side panel that
+  did not open for a chat inside the workspace.
+- **Full access in a running Claude chat.** Switching a Claude chat to Full access now takes
+  effect at once in the same conversation: tool calls stop asking, the ones already waiting go
+  through, and the next message continues the session as `--dangerously-skip-permissions`.
+  Before, Claude refused the switch and kept asking until a new chat was started.
+- **Updates on Windows install again.** Accepting an update downloaded it and closed the app, but
+  the installer was closed with it, so nothing changed. The app now closes its terminals and agents
+  first and lets the installer outlive it. Versions up to 1.7.8 still need this release installed
+  by hand once.
+- **The chat keeps up with the reply.** While the agent writes, the chat follows the newest line,
+  also when images or long blocks finish loading. Scrolling up stops it at once (even mid-reply and
+  while selecting text), scrolling back to the end resumes it, and sending a message brings you to
+  the end. The jump-to-latest button now floats on the right.
+- The folder browser and the pull request review dialog take their colours from your theme instead
+  of fixed dark ones (and an indigo accent), so they read correctly in the light theme.
+- Errors that used to fail silently now say so: a failed "Open in VS Code" shows a notice with the
+  reason; when your projects cannot be saved, one notice says why and that Alethe keeps retrying
+  (with a Retry now button), and another confirms once a save works again; the New terminal dialog
+  disables its button while opening and shows an error inside the dialog if it fails; and a terminal
+  that cannot start prints a translated message with a hint to use Restart from the terminal's menu.
+- Sidebar rows for terminals, projects and groups can be opened from the keyboard: Tab to a row and
+  press Enter or Space, the same as clicking it. Keyboard focus now shows a clear outline in the
+  theme's accent colour on buttons, rows and other controls (clicking looks the same as before).
+  With the system's reduce-motion setting on, transitions and animations finish at once; loading
+  spinners keep turning, more slowly.
+- Ctrl+1 to Ctrl+9 open the projects in the order the sidebar lists them (groups and your
+  drag-and-drop order included) instead of the order they were stored in.
+- While a dialog is open, app shortcuts such as Ctrl+T and Ctrl+P no longer replace it and lose what
+  you had entered; only Esc and zoom work. Shift+Tab moves focus backwards again in dialogs, menus
+  and the sidebar instead of jumping to the next terminal; cycling terminals is Ctrl+PageUp and
+  Ctrl+PageDown.
+- A double Ctrl+C in a shell or in Claude Code no longer force-kills the terminal and wipes its
+  session. The second press shows a dim hint, "Press Ctrl+C again to force-stop this terminal", and
+  only a third press within 2 seconds of the first kills the process.
+- Programs in a terminal get their own keys back: while you type in a terminal, Ctrl+B, Ctrl+N,
+  Ctrl+T, Ctrl+P and Ctrl+W go to the program (readline, Claude Code's background task and todo
+  list) instead of the app, and a shortcut the app handles is never also typed into the terminal.
+  The app actions also work with Ctrl+Shift and the same letter everywhere, and the plain Ctrl
+  version still works outside terminals. To make room, Find is also Ctrl+Shift+P, New project moves
+  to Ctrl+Alt+P, and Reopen closed tab moves to Ctrl+Alt+Shift+T. Ctrl+Shift+C in a terminal only
+  copies and no longer interrupts the program.
+- Esc typed into a terminal in fullscreen goes only to the program (Claude Code's interrupt key)
+  instead of also leaving fullscreen. With a dropdown menu open inside a dialog, Esc closes the menu
+  instead of the whole dialog.
+- Ctrl+W closes the pane you are working in instead of the first pane of the project, and focus
+  moves to the terminal next to it. Closing a pane any other way (its button, a menu) also moves
+  focus to a neighbouring terminal instead of leaving it nowhere.
+- Restarting the selected agent from the keyboard is now Ctrl+Shift+R, and works from inside the
+  terminal too. A bare R no longer restarts it (it did so with no confirmation whenever focus was
+  outside a text field), and Ctrl+Shift+R no longer reloads the whole app.
+- Deleting a chat now also deletes its scratch folder and the attachments no other chat uses, and
+  attachments no chat has used for 30 days are cleared at startup, so they no longer pile up on disk.
+- A terminal whose agent CLI is missing no longer forgets the conversation it was resuming. It now
+  says "<CLI> was not found. Check that it is installed and on PATH (or set its path in Preferences),
+  then restart this terminal." and keeps the conversation, so restarting the terminal once the CLI is
+  installed picks it up again, instead of starting a fresh session.
+- Saved terminal output is no longer deleted at startup for terminals whose id contains a colon,
+  and terminals deleted while another profile was active now have their saved output cleaned up
+  too. Activity statistics keep the last 400 days instead of every day forever.
+- A release build no longer loads a `.env` file from the folder Alethe was started in, so its values
+  no longer reach every terminal and agent. Development builds still read it.
+- Alethe's own logs no longer grow without limit: `app-events.log`, `resource.log`, `spawn.log` and
+  `9router.log` move to `<name>.1` at about 5 MB, keeping one older copy, and only the 20 newest
+  unclean-exit reports are kept, like crash and frontend error reports.
+
+## [1.7.8] — 2026-12-12
+
+### Added
+
+- **See when the interface froze and why.** If the window stops answering for more than a moment
+  (a scroll or a tab switch that did not happen), the top bar shows how long it froze for about 15
+  seconds. Hover it to see whether a terminal was flooding the interface with output, and which one,
+  or whether no terminal was busy and the PC was likely loaded by something else; click it for CPU
+  and memory per process. Each freeze is also written to the app log, at most once a minute.
+- **Theme follows the system.** Settings › Appearance › Theme can follow the system: pick one theme
+  for light mode and one for dark mode, and Alethe switches when the system does. A device that
+  follows its system keeps its own theme when settings sync.
+- **Grid tabs.** Off by default, per project. The grid button that shows when you hover a project's
+  tab in the top bar (or its right-click menu) turns on a tab bar with Default and each named grid,
+  with their terminal counts; the same button, lit at the end of the bar, turns it off again without
+  touching any grid. Click a tab to switch, + to create a grid, double-click to rename, drag to
+  reorder, and right-click for a new terminal in that grid, hide the tab, archive or delete. With
+  several projects on screen the tabs sit in the project's own header. Archiving a grid puts its
+  terminals to sleep and keeps their layout and sessions; restore it from the sidebar's Archived list,
+  Manage grids or by opening it. Default now keeps its own layout next to the named grids, the
+  sidebar shows Default under its own header while the tabs are on, a new empty grid offers its
+  new-terminal actions, and New terminal › Advanced can create the grid together with the terminal.
+- **Expand the focused terminal.** Off by default. Turn it on with the button next to Organization in
+  the sidebar or with Ctrl+Alt+F: with five or more panes on screen, the pane you are working in gets
+  a larger column and row while the others shrink but stay visible, and clicking another pane moves
+  the extra room to it. Resizing is paused and your own sizes come back when the mode is off; the
+  expanded pane's lit header button also turns it off. Focus mode is unchanged.
+- **Chat commands that work in the chat.** /model, /effort and /permissions (also /mode, and
+  /approvals on Codex) list their choices as soon as you type the command and switch the chat's own
+  menus, so a restart no longer undoes them. /plan turns on plan mode, /rename names the conversation,
+  /export saves it as Markdown, /rewind undoes your last message, /resume opens earlier conversations
+  in a grid pane, /mcp (also /agents, /skills, /help) opens the chat tools panel, /login signs in
+  from a terminal, /reset clears, and /compact also works on Codex (as does the context ring). Claude
+  Code commands that only work in its terminal, such as /status, /memory or /hooks, are no longer
+  listed.
 - **Side topics move to a new chat.** When a chat that orchestrates drifts into a separate topic that
   needs its own long back-and-forth, the agent can offer to continue it elsewhere: a card in the chat
   shows why and what it would send, and Open new chat starts a chat in the same folder next to this
@@ -149,6 +438,102 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+Blocked-agent dots now breathe by scaling and fading the dot itself instead of growing a box-shadow halo, and focus-mode panes drop their backdrop blur for a more opaque background, so neither repaints the window on every frame on Windows.
+- A chat's orchestration cards and its tools panel re-render only when one of their own workers changes, not on every orchestrator board push.
+- On Windows, minimizing Alethe asks the web view to use as little memory as it can, and restoring
+  the window sets it back to normal. Nothing changes on screen. Deleting a chat now also drops its
+  pending approvals and queued messages, and a closed terminal no longer leaves its size behind.
+- The overlay watcher that hides native surfaces under dialogs and menus scans the document only for DOM changes that can add or remove an overlay, not for every terminal row a DOM-rendered terminal rewrites.
+- Saving projects skips rewriting projects.json and the external todo file when their content is unchanged, the active profile's directory is resolved once per profile change instead of on every call, and the title bar's 2-second remote control check no longer runs on the window thread.
+- The resource sampler measures only Alethe's own process tree every 5 seconds instead of reading memory and CPU for every process on the machine; on Windows the tree comes from one Toolhelp snapshot, and closing a terminal finds its child processes the same way.
+- Terminal and chat panes and sidebar rows no longer re-render on every orchestrator board push; each reads only its own planner's worker counts.
+- On Windows, the programs Alethe starts in the background (git, gh, where, wsl, node and others) no longer flash a console window on screen. The git calls behind agent handoffs were the ones still missing the hidden-window flag.
+- Busy-agent spinners, orchestrator edges and the Home background cost less to animate: spinner glows no longer redraw each step, dashed edges move in small steps instead of every frame, and the Home effect holds still while another app has focus.
+- Reading git status spawns one git process instead of four, and the git panel and file explorer poll every 15 s instead of every 3 s while another app has focus.
+- Hidden terminals report their output to the window once a second instead of every 450 ms, with a 4 KB tail instead of 8 KB, so many busy background agents queue fewer scripts on the Windows UI thread.
+- Claude agents no longer wait on the window after each tool call: Alethe now answers a tool hook
+  before passing it to the window, so a window busy drawing other terminals no longer holds every
+  agent's next step.
+- Terminals in background workspace tabs that keep streaming no longer make the window restyle and
+  relayout their hidden screens on every write, and terminal text no longer runs the app's color
+  fade on each repaint. Several agents printing in other tabs now cost far less on the tab you are
+  using.
+- Terminals get their fast renderer back after the PC sleeps, the screen locks or the graphics driver
+  resets. Windows drops every terminal's GPU context at once in those moments; a terminal used to
+  retry once and then stay on the much slower fallback renderer for the rest of the session. It now
+  retries after 1, 5 and 30 seconds, starts over when a context had lived a while, and tries again
+  whenever the window gets focus.
+- The window no longer freezes while a new Claude, Codex or OpenCode terminal sets up its hooks,
+  MCP and AI memory configuration, while a paste reads the clipboard (images included), or while
+  sync, Tailscale, plan and memory status checks read the disk or start a helper program. These
+  ran on the thread that handles scrolling, clicks and tab switches, so opening a project with
+  several agents on Windows could stall the window for seconds.
+- When the computer runs low on memory (under 1 GB free), terminals that are out of sight drop their
+  output buffer right away instead of 5 minutes after they were hidden. Showing one rebuilds it from
+  the saved output, as it already did after 5 minutes.
+- Opening a long Claude session in the chat no longer loads the whole transcript into memory first:
+  only the newest 4000 messages, the ones the chat shows, are kept while reading. Saving and loading
+  the chat history checks the file without building a second full copy of it in memory, and a
+  hidden terminal that printed more than 1 MB gives that buffer back instead of holding it.
+- Each terminal keeps less of its output in memory: 1 MB of recent output instead of up to 8 MB
+  (the 4 MB ring grew to twice its size once full), so 20 open terminals hold about 140 MB less.
+  Panes and remote viewers still replay the same last 512 KB, and the full history stays on disk.
+  If the disk stalls, the output waiting to be written is capped at 1 MB per terminal instead of
+  growing until the disk catches up.
+- Watching for new Codex sessions no longer lists and remembers every rollout Codex ever wrote at
+  startup: only the last few days of rollout folders are listed, and writes to older ones (a
+  resumed session) are ignored as before.
+- Usage time tracking reads its file once and writes it at most once a minute (and on exit), instead
+  of reading and rewriting the whole history every 30 seconds. A Cloud sync pull or backup import
+  that replaces the file is picked up, with the last minute of tracked time kept on top of it.
+- The activity heatmap opens faster after a long working day: a Claude conversation that grew since
+  the last look is read from where that look stopped instead of from its first line.
+- The token cost shown for Claude and Codex sessions takes less work to keep current: transcript
+  lines that cannot hold token counts are skipped without being parsed, opening many old transcripts
+  no longer makes the live sessions' costs be recounted from the start, and the OpenCode database
+  location is looked up once instead of starting the `opencode` command on every refresh.
+- Busy agents weigh less on the window: when a hook reports a tool result, a result larger than
+  16 KB (a whole file read or long command output) is cut down before it reaches the window instead
+  of being passed on whole, and the app's event log keeps its file open instead of reopening it for
+  every line.
+- Smoother terminals while an agent works: the pulsing "working" dot in a terminal's header no
+  longer repaints the header on every animation frame, so many busy panes cost less to draw.
+- Faster startup: the Portuguese and Chinese translations load only when one of them is the app
+  language, instead of both shipping with every launch (about 510 KB less script to parse at
+  startup). Picking a language in Preferences switches as soon as its translation has loaded.
+- Faster startup: dialogs (new project, edit project, MCP manager, onboarding and the rest) load the
+  first time you open them instead of with the app, which cuts the code the app parses at launch by
+  about 190 KB of script and 110 KB of styles. Opening or closing a dialog no longer re-renders the
+  whole window.
+- **Terminals stay responsive when the PC is busy.** Output from every terminal now shares one
+  per-frame budget that shrinks while frames run late, serves the pane you are typing in first and
+  steps aside for a moment whenever you scroll, click or type. Scrolling and switching tabs no longer
+  wait behind several agents printing at once, on Windows and on Linux.
+- The window no longer freezes while the merge gate runs a project's validation commands, while a
+  merge is analyzed, or while git is asked about a worktree's planning state and audit history. The
+  9router status check moved off the window's thread too. These used to run on the same thread that
+  handles scrolling, clicks and tab switches, so a slow `npm test` or a slow `git` on a busy PC
+  froze the whole app until it finished.
+- The file explorer and the Git panel no longer queue `git status` behind each other when a repository
+  is slow to answer. Both refresh every few seconds; while one read is still running, the next one
+  now waits for it and uses its result instead of starting more git processes on a PC that is
+  already busy.
+- A terminal tab left out of sight for five minutes now gives back the memory of its scrollback, often 8 to 15 MB for a long agent session, and rebuilds its screen from the saved history when you open it again.
+- A resumed Codex terminal stops checking its output for a busy-session error once Codex has been running for 15 seconds, instead of re-reading the last 8 KB of output on every update for the rest of the session.
+- Typing and busy output in a terminal no longer make the window recompute its layout on every keystroke and every frame just to keep the pane from scrolling sideways.
+- Terminal output now reaches the window as raw bytes on a channel per terminal instead of as JSON text, so busy agent screens with many color codes send up to three times less data and the window spends less time unpacking it.
+- Switching tabs and showing or hiding terminals no longer queues on the window's main thread: the
+  small terminal commands behind them run in the background, and a late visibility report can no
+  longer undo a newer show or hide.
+- Linux: a terminal that runs one command and ends, such as an agent install, now waits for that
+  command to exit instead of checking on it four times a second, and reports the end right away.
+- **Appearance settings, redone.** One live preview at the top, drawn with the chosen theme, terminal
+  palette, style and sidebar layout over your own projects, groups and sessions, replaces the
+  per-option mockups. Themes and terminal palettes are picked from miniatures in their real
+  colors, layout and window options are compact rows, and the page header in Settings is
+  centered.
+- Markdown and file panes use the same top bar as terminals: icon and name on the left, then
+  focus, a ⋯ menu (refresh, copy source, edit, open folder), minimize, and close.
 - Linux: closing a terminal or an agent that started many child processes is quicker, since each
   process is now ended directly instead of through a separate `kill` command per process.
 - Restoring a workspace with many terminals is lighter on Windows and Linux: the list of running
@@ -189,6 +574,19 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   hold one of the eight WebGL slots, a pane that found them all taken gets one as soon as one frees,
   a lost WebGL context is tried again once, and switching away and back within three seconds keeps
   the renderer instead of rebuilding it.
+- **Lighter project sidebar.** Groups are rows with a stack icon, like projects, without the rule
+  line, box or guide line; what is inside a group is just indented. Groups and ungrouped projects can
+  be dragged into any order, so a group can sit between projects. The column of chevrons is gone: a
+  row's icon turns into its expand toggle on hover, and a collapsed group or project shows how many
+  items it holds. In the Sessions layout each chat or terminal takes one line with its title and a
+  slightly larger agent logo; running, waiting for you and reply ready show only as the icon on the
+  right. Codex terminals now show their first prompt as the title, as Claude terminals show
+  their summary, instead of the project's AGENTS.md instructions.
+- Chat, new session dialog, onboarding and the agents panel use neutral colors: hover and selected
+  rows, the send button, links and focus borders no longer take the theme's accent (which is purple,
+  blue or gold in several themes), banners sit on a plain surface, the Router9 toggle no longer looks
+  like a warning, and amber stays for what needs you (unrestricted or admin sessions, blocked
+  workers, find matches).
 - Chat: the offer to continue in a new chat no longer asks for permission first and shows below the
   reply once it ends as a suggested fork: the agent's note on why, how much context it saves (this
   chat's tokens against the brief's), and "Start a frontend agent in another chat" with the agent's
@@ -213,6 +611,21 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   is remembered instead of searched for again, lowering CPU and disk use in long sessions.
 - Installing ai-memory or a catalog plugin, and starting the browser session, no longer stall other
   app requests while they run.
+- Clicking inside a pane you are already working in no longer rewrites the project list and
+  schedules a save each time: a pane is marked as used again only after 30 seconds, or when another
+  pane was used in between.
+- Lower CPU use with many terminals open: panes share one watch on which terminals are on screen,
+  and it only re-checks when the workspace view, the panes shown or the focused pane change, instead
+  of on any change to app state.
+- Dragging files over the window and agent hook events cost less with many panes open: chat panes,
+  the side panel and the agents board share one listener for each, and the element under the
+  pointer is looked up once per drag event instead of once per pane.
+- The orchestration board and the agents panel keep the 200 most recently finished subagents and
+  background shells; older finished ones are dropped so long sessions no longer grow memory without
+  limit. Running agents, teammates and the selected node always stay.
+- Lower CPU and disk use on the orchestration board and the agents panel: a finished subagent's
+  cost is read for a few more seconds and then no longer every 4 seconds for as long as the board
+  is open.
 
 ### Removed
 
@@ -220,13 +633,31 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - The projects sidebar no longer lists earlier chats under each project; reopen them from a chat
   pane's history button.
 - The leftover "Agent Planning" title-bar tab from the retired agent canvas.
+- The pane count next to each workspace tab in the title bar.
 
 ### Fixed
 
+- Starting the app no longer checks every agent CLI on the machine before your workspace loads.
+  The first-launch setup ran its agent detection (finding each CLI, asking its version and looking
+  up the latest release) on every launch, even after setup was done.
+- Settings no longer freezes the app while a page checks its integrations: the Tailscale, git,
+  9router, ai-memory, keyring and plugin-folder checks behind Integrations, AI Memory, Remote
+  Control, Multi-Agent and Plugins now run off the window thread. Opening Settings on the Voice
+  page without a voice plugin shows Account instead of a blank page, a search result that cannot
+  be found stops waiting after two seconds, and dragging the window opacity slider no longer
+  redraws the whole app.
 - Agent terminals are watched by one completion monitor instead of two, and text that plugins type
   into an agent now reaches the monitor that sends the "agent finished" notification.
 - The post-merge health check no longer crashes when the server's output has an accented or other
   multi-byte character where the kept output is trimmed.
+- Chat in narrow or short panes: approval and plan buttons wrap instead of spilling out, the input
+  toolbar wraps instead of squeezing its menus, menus and the history list stay inside the pane, the
+  find bar no longer shifts the conversation, secondary header buttons step aside below 440px (their
+  commands remain), tall pieces such as diffs, plans and the input cap themselves to the pane height
+  so the input and buttons stay reachable, and menus on the new-chat screen open downward. A question
+  from the agent no longer takes keyboard focus from another pane, and Enter on its buttons presses
+  the button. In the projects sidebar, a row's second line starts with "waiting for you" or "reply
+  ready" so a narrow sidebar does not cut it off.
 - Chat: the / and @ suggestion lists fit inside short panes instead of running off the top (which hid
   the best matches), and long entries are cut with an ellipsis instead of adding a sideways scroll.
 - Claude terminal and chat titles no longer show Claude Code's internal wrappers such as
@@ -255,6 +686,36 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   from Office apps pastes the text instead of a picture; pasted files over 25 MB are refused with a
   message; dictation no longer leaves the microphone on when the input moves; long replies are saved
   while they stream.
+- Memory no longer creeps up over long sessions with many delegated workers: the orchestration
+  board keeps the last 200 finished workers (older ones drop off, as with "Clear finished"), a
+  worker's diff is capped at 512 KB, and only the 32 most recent finished workers keep theirs.
+- Remote control: a paired phone that stops reading no longer makes Alethe buffer terminal output
+  without limit. Past a bounded queue the connection closes and the phone reconnects with the
+  scrollback.
+- Terminals hand their GPU memory back as soon as they leave the screen instead of waiting for the
+  browser to collect it, so switching tabs for hours no longer piles up WebGL contexts.
+- Closing a terminal frees everything Alethe kept for it: its subagents and their costs on the
+  agents board, plugin sessions, process-tree entries and job handles, its temporary hook settings
+  files and its voice targeting.
+- Terminals that exit on their own or fail to start no longer leave their process IDs in the crash
+  recovery list, so a later launch can no longer end an unrelated process that reused one of them.
+- Closing a browser pane, changing its URL while it loads, or opening it again no longer leaves a
+  hidden browser tab running; a pane closes the tab it opened even when it was showing an agent's
+  tab, disconnects from tabs it stops showing, and keeps updating after a burst of activity.
+- Chat keeps the file list of the 4 most recently used folders instead of every folder opened, and
+  a chat whose process ends is removed from memory.
+- The Codex session index holds at most 4096 sessions and forgets deleted ones.
+- A terminal pane closed while it is still starting no longer leaves a completion monitor behind,
+  the title bar no longer subscribes to window focus again on every update, and toggling remote
+  control quickly no longer leaves its listeners registered.
+- Stopping the Agent Sandbox and removing an orchestrator shell release their terminal records, and
+  shells started by agents no longer leave leftovers when they fail to start or are stopped.
+- Finished tasks are no longer kept after they leave `task.md`, and a completed task is no longer
+  marked as failed about 40 minutes later.
+- Linux: opening a folder, link, log file or VS Code from Alethe no longer leaves dead processes
+  behind.
+- The voice model search drops expired searches and keeps at most 64, and Spotify sign-in stops
+  waiting after 5 minutes when the browser never returns instead of blocking later attempts.
 
 ## [1.7.7] — 2026-12-08
 
@@ -3026,7 +3487,11 @@ the sidebar, and adds Antigravity support.
 - Removed the **Loose/Ungrouped** section label above ungrouped sidebar projects.
 - Removed the parked-terminal text notice from the overlay; the resume action remains available.
 
-[Unreleased]: https://github.com/Kc1t/alethe-agents/compare/v1.7.5...HEAD
+[Unreleased]: https://github.com/Kc1t/alethe-agents/compare/v1.7.9...HEAD
+[1.7.9]: https://github.com/Kc1t/alethe-agents/compare/v1.7.8...v1.7.9
+[1.7.8]: https://github.com/Kc1t/alethe-agents/compare/v1.7.7...v1.7.8
+[1.7.7]: https://github.com/Kc1t/alethe-agents/compare/v1.7.6...v1.7.7
+[1.7.6]: https://github.com/Kc1t/alethe-agents/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/Kc1t/alethe-agents/compare/v1.7.0...v1.7.5
 [1.5.0]: https://github.com/Kc1t/alethe-agents/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Kc1t/alethe-agents/compare/v1.4.0...v1.4.1

@@ -1,6 +1,6 @@
 import { useT } from '../../lib/i18n'
 import type { McpScope } from '../../lib/types'
-import styles from './McpPanel.module.css'
+import styles from './ScopeSwitch.module.css'
 
 type Props = {
   value: McpScope

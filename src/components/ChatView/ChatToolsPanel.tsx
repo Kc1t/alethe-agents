@@ -1,16 +1,16 @@
-import { Bot, Code2, FolderOpen, Network, Plug, RefreshCw, Search, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Bot, FolderOpen, Network, Plug, RefreshCw, Search, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { type MessageKey, useT } from '../../lib/i18n'
-import { openInFileExplorer, openInVscode } from '../../lib/tauri'
+import { openInFileExplorer, openInVscode, type OrchestratorJob } from '../../lib/tauri'
 import { chatPlannerId, paneConversation, useChatStore } from '../../stores/chatStore'
-import {
-  retainOrchestratorFeed,
-  useOrchestratorFeedStore,
-} from '../../stores/orchestratorFeedStore'
+import { conversationById } from '../../stores/chatStore.records'
+import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { VSCodeIcon } from '../icons/AgentIcons'
 import { agentName } from './chatOptions'
 import styles from './ChatToolsPanel.module.css'
 import { shortPath } from './format'
@@ -37,7 +37,7 @@ function useFocusedChat() {
   return useChatStore(
     useShallow((s) => {
       const id = paneConversation(s, s.focusedPane)
-      const conv = id ? (s.conversations.find((item) => item.id === id) ?? null) : null
+      const conv = conversationById(s.conversations, id)
       const draftCwd = s.draftTarget && !('scratch' in s.draftTarget) ? s.draftTarget.cwd : ''
       const cwd = conv?.cwd ?? draftCwd
       return {
@@ -66,11 +66,11 @@ export function ChatToolsPanel() {
   const orchestratorEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.orchestrator)
   const openModal = useUiStore((s) => s.openModal_)
   const plannerId = chat.id ? chatPlannerId(chat.id) : null
-  const workers = useOrchestratorFeedStore(
-    useShallow((s) =>
-      plannerId ? (s.snapshot?.jobs ?? []).filter((job) => job.plannerId === plannerId) : [],
-    ),
+  const workerFilter = useMemo(
+    () => (plannerId ? (job: OrchestratorJob) => job.plannerId === plannerId : null),
+    [plannerId],
   )
+  const workers = useFeedJobs(workerFilter)
   const { agent, cwd, loadCatalog, loadCodexSkills } = chat
 
   useEffect(() => retainOrchestratorFeed(), [])
@@ -157,7 +157,7 @@ export function ChatToolsPanel() {
               title={t('chatMode.slash.code')}
               aria-label={t('chatMode.slash.code')}
             >
-              <Code2 size={14} />
+              <VSCodeIcon size={14} />
             </button>
             <button
               type="button"

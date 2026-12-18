@@ -8,7 +8,7 @@ Read this before you touch the official `alethe` skill or anything under
   there and push.
 - Then run `npm run skill:sync` (or `npm run skill:sync -- --from <checkout>`). It vendors
   `skills/alethe/` into `src-tauri/assets/skills/alethe/` and rewrites the version and file list in
-  `src-tauri/src/skills.rs`.
+  `src-tauri/src/plugins/skills.rs`.
 - **Never edit the vendored folder here.**
 - Official skills are listed in `BUNDLED_SKILLS` and install globally or into a project
   (`.claude/skills`, `.agents/skills`).

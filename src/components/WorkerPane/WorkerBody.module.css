@@ -1,0 +1,190 @@
+.body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.body[data-compact='true'] {
+  flex: 0 1 auto;
+  max-height: 36%;
+}
+
+.body[data-compact='true'] .plan {
+  flex: 1 1 auto;
+  max-height: none;
+}
+
+.body:has(.plan) {
+  min-height: 27px;
+}
+
+.body:has(.plan[data-open='true']) {
+  min-height: 42px;
+}
+
+.plan {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  max-height: 36%;
+  min-height: 27px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.planHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 26px;
+  min-width: 0;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.plan[data-open='true'] {
+  min-height: 42px;
+}
+
+.planHead:hover {
+  color: var(--fg-muted);
+}
+
+.planCount {
+  margin-left: auto;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.planList {
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0 10px 8px;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.planStep {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 2px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+
+.stepIcon {
+  display: inline-grid;
+  place-items: center;
+  height: 16px;
+  color: var(--fg-faint);
+}
+
+.stepText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.planStep[data-state='done'] {
+  color: var(--fg-faint);
+}
+
+.planStep[data-state='done'] .stepIcon,
+.planStep[data-state='running'] .stepIcon {
+  color: var(--status-working);
+}
+
+.planStep[data-state='running'] {
+  color: var(--fg);
+}
+
+.planStep[data-state='failed'] .stepIcon {
+  color: var(--status-offline);
+}
+
+.spin {
+  animation: worker-step-spin 1.1s linear infinite;
+}
+
+@keyframes worker-step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.placeholder {
+  margin: 0;
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.diff {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  padding: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre;
+  tab-size: 4;
+}
+
+.diffAdded,
+.diffRemoved,
+.diffHunk,
+.diffHeaderLine {
+  display: block;
+  min-width: fit-content;
+  padding: 0 12px;
+}
+
+.diffAdded {
+  color: var(--status-working);
+  background: var(--status-working-soft);
+}
+
+.diffRemoved {
+  color: var(--status-offline);
+  background: var(--status-offline-soft);
+}
+
+.diffHunk {
+  color: var(--fg-faint);
+  background: var(--bg-sunken);
+}
+
+.diffHeaderLine {
+  color: var(--fg-faint);
+}
+
+@container (max-height: 200px) {
+  .body:has(.plan[data-open='true']) {
+    min-height: 27px;
+    overflow: auto;
+  }
+}

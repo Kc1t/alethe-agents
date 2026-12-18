@@ -37,7 +37,8 @@ import {
   TextField,
 } from './fields'
 import { move } from './move'
-import styles from './Playbooks.module.css'
+import styles from './PhaseEditors.module.css'
+import playbooksStyles from './Playbooks.module.css'
 
 const runnerLabel = (t: ReturnType<typeof usePlaybooks>['t'], runner: string) =>
   RUNNERS.includes(runner) ? t(`prefs.orchestrationSkillStrategy.${runner}` as MessageKey) : runner
@@ -94,7 +95,7 @@ export function CondEditor({
             {list.length > 1 ? (
               <button
                 type="button"
-                className={styles.iconButton}
+                className={playbooksStyles.iconButton}
                 aria-label={t('playbooks.removeCondition')}
                 onClick={() => write(list.filter((_, k) => k !== i))}
               >
@@ -104,7 +105,11 @@ export function CondEditor({
           </span>
         )
       })}
-      <button type="button" className={styles.button} onClick={() => write([...list, 'deep'])}>
+      <button
+        type="button"
+        className={playbooksStyles.button}
+        onClick={() => write([...list, 'deep'])}
+      >
         <Plus size={12} />
         {list.length ? t('playbooks.addAnd') : t('playbooks.addCondition')}
       </button>
@@ -397,7 +402,7 @@ export function PhaseEditor({
           {t('playbooks.rulesHint')}
           {lead ? '' : ` ${t('playbooks.rulesHintLow')}`}
         </Hint>
-        <div className={styles.cards}>
+        <div className={playbooksStyles.cards}>
           {rules.map((rule, i) => {
             const use = rule.use ?? {}
             const preview = finalize(s, applyUse(base, use))
@@ -406,7 +411,7 @@ export function PhaseEditor({
               effort: preview.effort ?? t('playbooks.default'),
             })
             return (
-              <div key={i} className={styles.card}>
+              <div key={i} className={playbooksStyles.card}>
                 <header>
                   <b>{heading}</b>
                   <MoveButtons
@@ -438,10 +443,10 @@ export function PhaseEditor({
             )
           })}
         </div>
-        <div className={styles.actions}>
+        <div className={playbooksStyles.actions}>
           <button
             type="button"
-            className={styles.button}
+            className={playbooksStyles.button}
             onClick={() => {
               p.rules = [
                 ...rules,

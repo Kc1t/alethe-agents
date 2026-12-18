@@ -2,9 +2,9 @@ import { Files, Folder, Home, Plus, Search, Settings, SquareTerminal } from 'luc
 
 import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
+import { useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import { useUiStore } from '../../stores/uiStore'
-import styles from './ProjectSidebar.module.css'
+import styles from './SidebarToolbar.module.css'
 
 export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | null }) {
   const t = useT()
@@ -89,7 +89,7 @@ export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | 
           type="button"
           className={`${styles.toolbarButton} ${styles.toolbarCreateButton}`}
           onClick={() => openModal('newProject')}
-          title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Shift+P' })}
+          title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Alt+P' })}
           aria-label={t('ui.sidebar.newProject')}
         >
           <Plus size={15} />

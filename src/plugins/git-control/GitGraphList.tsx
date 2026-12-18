@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import type { GitCommitEntry } from '../../lib/tauri'
-import styles from './GitGraph.module.css'
+import gitGraphStyles from './GitGraph.module.css'
+import styles from './GitGraphList.module.css'
 import { relativeTime } from './relativeTime'
 
 // More spaced out (GitLens/GitKraken style) than the original value — more
@@ -538,7 +539,7 @@ export function GitGraphList({
 
   return (
     <>
-      {noMatches ? <p className={styles.empty}>{t('git.graph.noSearchResults')}</p> : null}
+      {noMatches ? <p className={gitGraphStyles.empty}>{t('git.graph.noSearchResults')}</p> : null}
       <div className={styles.body} ref={scrollRef} onScroll={onScroll}>
         <div style={{ height: rows.length * ROW_HEIGHT, position: 'relative' }}>
           <div style={{ position: 'absolute', top: startIndex * ROW_HEIGHT, left: 0, right: 0 }}>

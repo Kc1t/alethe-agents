@@ -126,7 +126,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: 340px;
+  max-height: min(340px, 35cqh);
   overflow-y: auto;
 }
 
@@ -146,12 +146,12 @@
 }
 
 .option:hover {
-  background: var(--panel-hover);
+  background: var(--panel);
 }
 
 .optionOn,
 .optionOn:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .check,
@@ -340,8 +340,8 @@
   }
 
   .since,
-  .hint {
-    visibility: hidden;
+  .hint > span {
+    display: none;
   }
 
   .option {

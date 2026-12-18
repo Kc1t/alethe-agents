@@ -1,0 +1,15 @@
+.groupEmpty {
+  padding: 7px 8px;
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.groupSuspendedIcon {
+  color: var(--fg-faint);
+  flex-shrink: 0;
+}
+
+.groupEmpty {
+  padding: 4px 10px;
+  font-size: 11px;
+}

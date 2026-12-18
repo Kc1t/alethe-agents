@@ -3,12 +3,13 @@ import { create } from 'zustand'
 /** The Todo plugin's view. The sidebar falls back when it is not installed. */
 const TODOS_VIEW_ID = 'todos'
 
+import { basename } from '../lib/platform/paths'
+import type { UpdateInfo } from '../lib/platform/updater'
 import {
   addMarkdownSidebarHistoryEntry,
   readMarkdownSidebarHistory,
   writeMarkdownSidebarHistory,
-} from '../lib/markdownSidebarHistory'
-import { basename } from '../lib/paths'
+} from '../lib/sidebar/markdownSidebarHistory'
 import type {
   AntigravityUsage,
   ClaudeUsage,
@@ -19,13 +20,13 @@ import type {
   RuntimeSnapshot,
 } from '../lib/tauri'
 import type { AgentType } from '../lib/types'
-import type { UpdateInfo } from '../lib/updater'
 
 /** Ephemeral UI state. Persisted state belongs in `projectsStore`. */
 
 type ModalKind =
   | 'resetCredit'
   | 'projectGrid'
+  | 'projectGridManager'
   | 'newProject'
   | 'newGroup'
   | 'editGroup'

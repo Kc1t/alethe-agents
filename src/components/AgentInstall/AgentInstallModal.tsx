@@ -12,14 +12,14 @@ import {
   nodeInstallMethods,
   stripInstallLogAnsi,
   wslInstallMethodsFor,
-} from '../../lib/agentInstall'
+} from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
+import { wslTargetFor } from '../../lib/platform/wsl'
 import { openInBrowser, probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
-import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
-import controls from '../modals/controls.module.css'
-import { Modal } from '../modals/Modal'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 import styles from './agentActions.module.css'
 
 type Props = {
@@ -121,19 +121,19 @@ export function AgentInstallModal({
       nested={nested}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={cancel}>
+          <Button type="button" onClick={cancel}>
             {t('agentInstall.cancel')}
-          </button>
+          </Button>
           {chosen ? (
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
               disabled={running || blocked}
               onClick={() => void install(chosen)}
             >
               <Download size={13} />
               {running ? t('agentInstall.installing') : t('agentInstall.install')}
-            </button>
+            </Button>
           ) : null}
         </>
       }

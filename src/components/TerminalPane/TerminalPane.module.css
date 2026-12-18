@@ -56,10 +56,10 @@
   z-index: 91;
   width: auto;
   height: auto;
-  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent) !important;
+  /* Opaque enough to read without a backdrop blur, which re-blurs the whole window behind it
+     on every frame the panes underneath repaint. */
+  background: color-mix(in srgb, var(--bg-sunken) 94%, transparent) !important;
   border-color: color-mix(in srgb, var(--border) 70%, transparent) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow:
     0 32px 72px rgba(0, 0, 0, 0.45),
     0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -82,33 +82,6 @@
 
 .disabled {
   opacity: 0.85;
-}
-
-.gridResize {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  z-index: 5;
-  background: linear-gradient(
-    135deg,
-    transparent 0,
-    transparent 5px,
-    var(--fg-faint) 5px,
-    var(--fg-faint) 6px,
-    transparent 6px,
-    transparent 8px,
-    var(--fg-faint) 8px,
-    var(--fg-faint) 9px,
-    transparent 9px
-  );
-  opacity: 0.42;
-  transition: opacity 0.12s ease;
-}
-.gridResize:hover {
-  opacity: 1;
 }
 
 .dragging {
@@ -293,70 +266,25 @@
   outline: none;
 }
 
-.cwdPill {
-  font: 500 10px var(--font-mono);
-  color: var(--fg-faint);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-  padding: 1px 7px;
-  border-radius: 999px;
-  line-height: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 240px;
-}
-
-.statusPill {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--status-stopped);
-  flex-shrink: 0;
-}
-
-.hibernationBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--fg-faint);
-  color: var(--bg);
-  flex-shrink: 0;
-  cursor: help;
-}
-.status_working {
-  background: var(--status-working);
-  animation: glowPulse 2s infinite ease-in-out;
-}
-.status_waiting {
-  background: var(--status-waiting);
-}
-.status_stopped {
-  background: var(--status-stopped);
-}
-.status_disabled {
-  background: var(--status-disabled);
-}
-.status_offline {
-  background: var(--status-offline);
-}
-
-@keyframes glowPulse {
+@keyframes workingDotPulse {
   0%,
   100% {
-    box-shadow:
-      0 0 0 0px var(--status-working-soft),
-      0 0 4px var(--status-working);
     opacity: 1;
   }
   50% {
-    box-shadow:
-      0 0 0 5px rgba(16, 185, 129, 0),
-      0 0 8px var(--status-working);
     opacity: 0.8;
+  }
+}
+
+@keyframes workingRingPulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: scale(2.25);
+    opacity: 0;
   }
 }
 
@@ -369,14 +297,6 @@
 .actionActive {
   background: var(--accent-soft);
   color: var(--fg);
-}
-
-.actionsDivider {
-  width: 1px;
-  height: 14px;
-  background: var(--border-strong);
-  margin: 0 4px;
-  flex-shrink: 0;
 }
 
 .action {
@@ -410,8 +330,6 @@
   color: var(--status-offline);
   background: var(--status-offline-soft);
 }
-.vscode {
-}
 
 .body {
   flex: 1;
@@ -439,117 +357,6 @@
   gap: 8px;
 }
 
-.disabledOverlay {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--fg-muted);
-  background: var(--bg-sunken);
-  padding: 24px;
-}
-
-.disabledIcon {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 4px;
-  opacity: 0.85;
-}
-.disabledIcon img {
-  width: 56px;
-  height: 56px;
-}
-
-.disabledName {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--fg);
-  text-align: center;
-}
-
-.disabledCwd {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-faint);
-  margin-bottom: 12px;
-  text-align: center;
-  max-width: 80%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.reactivateBtn {
-  padding: 7px 18px;
-  background: var(--bg-elevated);
-  color: var(--fg);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background 0.1s ease,
-    border-color 0.1s ease;
-}
-.reactivateBtn:hover {
-  background: var(--panel-hover);
-  border-color: var(--accent);
-}
-
-.exitedOverlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: color-mix(in srgb, var(--bg-sunken) 86%, transparent);
-  z-index: 5;
-  color: var(--fg-muted);
-  font-size: 12px;
-}
-
-.exitedLabel {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.exitedCode {
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
-.restartBtn {
-  padding: 7px 18px;
-  background: var(--bg-elevated);
-  color: var(--fg);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background 0.1s ease,
-    border-color 0.1s ease;
-  margin-top: 4px;
-}
-.restartBtn:hover {
-  background: var(--panel-hover);
-  border-color: var(--accent);
-}
-
-.restartBtn:disabled {
-  cursor: wait;
-  opacity: 0.68;
-}
-
 :global([data-visual-style='clean']) .pane:focus-within:not(.paneFocus) {
   border-color: var(--clean-focus-border);
   box-shadow: inset 0 0 0 1px var(--clean-focus-border);
@@ -562,9 +369,5 @@
 }
 
 :global([data-visual-style='clean']) :is(.headLeft, .headRight) {
-  border-radius: var(--clean-control-radius);
-}
-
-:global([data-visual-style='clean']) :is(.reactivateBtn, .restartBtn) {
   border-radius: var(--clean-control-radius);
 }

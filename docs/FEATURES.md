@@ -105,25 +105,34 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
 
   `Ctrl` is also accepted as `Cmd` (`e.ctrlKey || e.metaKey`). Most shortcuts are ignored while focus
   is in an editable field; `Esc`, zoom, and the `Ctrl`-prefixed shortcuts are
-  the exceptions.
+  the exceptions. While you type in a terminal, plain `Ctrl+B`, `Ctrl+N`, `Ctrl+T`, `Ctrl+P` and
+  `Ctrl+W` go to the program running in it (readline, Claude Code); add `Shift` to run the app
+  action from anywhere. A key the app handles is never also sent to the terminal.
+  While a dialog is open, only `Esc` and zoom work globally, so a shortcut never replaces it and
+  `Tab` / `Shift+Tab` move through its controls.
 
   | Shortcut | Action |
   | --- | --- |
-  | `Ctrl+T` | Open the new-terminal modal |
-  | `Ctrl+Shift+T` | Reopen the last closed tab |
+  | `Ctrl+T` / `Ctrl+Shift+T` | Open the new-terminal modal |
+  | `Ctrl+B` / `Ctrl+Shift+B` | Show or hide the left sidebar |
+  | `Ctrl+N` / `Ctrl+Shift+N` | Open a chat pane in the active project (outside the chat view) |
+  | `Ctrl+Alt+Shift+T` | Reopen the last closed tab |
   | `Ctrl+Shift+A` | Add a Markdown or browser pane |
-  | `Ctrl+W` | Close/hide the first pane in the active container |
-  | `Ctrl+P` | Find/jump |
-  | `Ctrl+Shift+P` | New project |
+  | `Ctrl+W` / `Ctrl+Shift+W` | Close the focused pane; focus moves to the terminal next to it |
+  | `Ctrl+P` / `Ctrl+Shift+P` | Find/jump |
+  | `Ctrl+Alt+P` | New project |
   | `Ctrl+Shift+G` | New group |
   | `Ctrl+Shift+H` | Toggle between Home and the workspace |
   | `Ctrl+1` … `Ctrl+9` | Jump to the Nth project in sidebar order |
   | `Alt+Left` / `Alt+Right` | Navigate persistent workspace history |
-  | `Shift+Tab` | Focus the next terminal in the current group/project |
+  | `Ctrl+PageUp` / `Ctrl+PageDown` | Focus the previous / next terminal in the current group/project |
   | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Cycle project tabs without reordering them |
   | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | UI zoom in, out, reset (numpad variants included) |
-  | `R` | Restart the selected terminal when focus is on the UI, not inside the terminal |
-  | `Esc` | Close the open modal, or leave fullscreen |
+  | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy the selection / paste, in a terminal (`Ctrl+Shift+C` never interrupts) |
+  | `Ctrl+C` ×3 | Force-stop a terminal: the second `Ctrl+C` within 2 s shows a hint, the third kills its process |
+  | `Ctrl+Shift+R` | Restart the selected terminal, from the UI or from inside the terminal |
+  | `Enter` / `Space` | On a focused sidebar row, act like a click (open the terminal or project, fold the group) |
+  | `Esc` | Close the open menu, then the open modal, or leave fullscreen (not while typing in a terminal, where `Esc` goes to the program) |
 
 ## System Integration
 

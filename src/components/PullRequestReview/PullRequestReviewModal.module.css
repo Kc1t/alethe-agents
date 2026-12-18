@@ -5,23 +5,23 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.62);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
 .modal {
   width: min(680px, 100%);
   max-height: min(760px, 90vh);
   overflow: auto;
-  background: var(--bg-elevated, #202126);
-  border: 1px solid var(--border, #3a3b42);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
-  color: var(--fg, #fff);
+  box-shadow: var(--shadow-lg);
+  color: var(--fg);
 }
 .header {
   display: flex;
   justify-content: space-between;
   padding: 20px;
-  border-bottom: 1px solid var(--border, #3a3b42);
+  border-bottom: 1px solid var(--border);
 }
 .header > div {
   display: flex;
@@ -34,7 +34,7 @@
 }
 .header p {
   margin: 4px 0 0;
-  color: var(--fg-muted, #a2a3ad);
+  color: var(--fg-muted);
   font-size: 12px;
 }
 .close {
@@ -49,11 +49,11 @@
   margin: 16px;
   padding: 18px;
   border-radius: 8px;
-  background: var(--bg-surface, #292a30);
-  color: var(--fg-muted, #a2a3ad);
+  background: var(--panel);
+  color: var(--fg-muted);
 }
 .error {
-  color: var(--status-error, #ff8585);
+  color: var(--status-offline);
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -65,21 +65,21 @@
 }
 .card {
   padding: 16px;
-  border: 1px solid var(--border, #3a3b42);
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: var(--bg-surface, #292a30);
+  background: var(--panel);
 }
 .cardTop {
   display: flex;
   justify-content: space-between;
-  color: var(--fg-muted, #a2a3ad);
+  color: var(--fg-muted);
   font-size: 12px;
 }
 .good {
-  color: var(--status-success, #85d99b);
+  color: var(--status-working);
 }
 .warn {
-  color: var(--status-warning, #e5bd76);
+  color: var(--status-waiting);
 }
 .card h3 {
   margin: 8px 0;
@@ -88,7 +88,7 @@
 .meta,
 .body {
   margin: 0;
-  color: var(--fg-muted, #a2a3ad);
+  color: var(--fg-muted);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -107,7 +107,7 @@
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  border: 1px solid var(--border, #484951);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   background: transparent;
   color: inherit;
@@ -117,12 +117,12 @@
 }
 .actions button:hover,
 .actions a:hover {
-  background: var(--bg-hover, #35363e);
+  background: var(--panel-hover);
 }
 .actions .merge {
-  border-color: var(--accent, #8fb7ff);
-  background: var(--accent, #8fb7ff);
-  color: #101116;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-on);
 }
 .actions .merge:disabled {
   opacity: 0.45;

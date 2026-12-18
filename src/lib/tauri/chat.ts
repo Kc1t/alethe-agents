@@ -85,6 +85,29 @@ export async function chatWrite(id: string, message: Record<string, unknown>): P
   await invoke('chat_write', { id, message })
 }
 
+export type ChatShellResult = {
+  exitCode: number | null
+  output: string
+  truncated: boolean
+  timedOut: boolean
+  cancelled: boolean
+  durationMs: number
+}
+
+/** Runs a `!` command from the chat composer once, in `cwd`, with the user's shell. */
+export async function chatShellRun(
+  runId: string,
+  cwd: string,
+  command: string,
+): Promise<ChatShellResult> {
+  return invoke<ChatShellResult>('chat_shell_run', { runId, cwd, command })
+}
+
+/** Stops a running `!` command and what it started; a finished run is ignored. */
+export async function chatShellCancel(runId: string): Promise<void> {
+  await invoke('chat_shell_cancel', { runId })
+}
+
 export async function chatInterrupt(id: string): Promise<void> {
   await invoke('chat_interrupt', { id })
 }
@@ -97,12 +120,23 @@ export async function chatScratchDir(id: string): Promise<string> {
   return invoke<string>('chat_scratch_dir', { id })
 }
 
+/** The saved conversation list; each conversation's messages are read with `chatMessagesLoad`. */
 export async function chatStoreLoad(): Promise<string | null> {
   return invoke<string | null>('chat_store_load')
 }
 
 export async function chatStoreSave(contents: string): Promise<void> {
   await invoke('chat_store_save', { contents })
+}
+
+/** One conversation's saved messages, as a JSON array, or null when it has none on disk. */
+export async function chatMessagesLoad(id: string): Promise<string | null> {
+  return invoke<string | null>('chat_store_load', { id })
+}
+
+/** Saves one conversation's messages, or deletes them when given null. */
+export async function chatMessagesSave(id: string, contents: string | null): Promise<void> {
+  await invoke('chat_store_save', { id, contents })
 }
 
 export function listenChatEvents(

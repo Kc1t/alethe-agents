@@ -1,5 +1,5 @@
-import { type AgentInput, agentInputFor } from '../agentInputRegistry'
-import { ptyLastIoAt } from '../ptyIoClock'
+import { type AgentInput, agentInputFor } from '../agents/agentInputRegistry'
+import { ptyLastIoAt } from '../pty/ptyIoClock'
 import { focusAgentTab } from '../workspace/focusAgentTab'
 import { findWorkingAgentTab, type WorkingAgentRef } from './workingAgents'
 

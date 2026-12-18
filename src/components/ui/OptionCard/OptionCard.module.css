@@ -1,0 +1,70 @@
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    background-color 120ms,
+    color 120ms;
+}
+.card:hover {
+  border-color: var(--border-strong);
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.selected {
+  border-color: var(--accent);
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent-soft) 60%, var(--bg-sunken));
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.text strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.text small {
+  color: var(--fg-muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.indicator {
+  width: 10px;
+  height: 10px;
+  margin-top: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  flex: none;
+}
+
+.selected .indicator {
+  border: 3px solid var(--accent);
+}
+
+:global([data-visual-style='clean']) .selected {
+  border-color: var(--border-strong);
+  background: var(--clean-active-bg);
+  box-shadow: none;
+}
+
+:global([data-visual-style='clean']) .card {
+  border-radius: var(--clean-control-radius);
+}
