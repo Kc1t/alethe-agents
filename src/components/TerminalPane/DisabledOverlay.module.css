@@ -1,0 +1,65 @@
+.disabledOverlay {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  padding: 24px;
+}
+
+.disabledIcon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  opacity: 0.85;
+}
+.disabledIcon img {
+  width: 56px;
+  height: 56px;
+}
+
+.disabledName {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fg);
+  text-align: center;
+}
+
+.disabledCwd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  margin-bottom: 12px;
+  text-align: center;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reactivateBtn {
+  padding: 7px 18px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    border-color 0.1s ease;
+}
+.reactivateBtn:hover {
+  background: var(--panel-hover);
+  border-color: var(--accent);
+}
+
+:global([data-visual-style='clean']) :is(.reactivateBtn) {
+  border-radius: var(--clean-control-radius);
+}

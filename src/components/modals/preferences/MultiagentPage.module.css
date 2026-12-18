@@ -367,3 +367,7 @@
 .auditRow > div {
   min-width: 0;
 }
+
+.select {
+  width: min(320px, 100%);
+}

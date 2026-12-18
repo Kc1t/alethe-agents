@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 
-import { withUsageAccess } from '../usageAccess'
+import { withUsageAccess } from '../usage/usageAccess'
 import type { ModelCost } from './sessions'
 
 export type KimiUsage = {

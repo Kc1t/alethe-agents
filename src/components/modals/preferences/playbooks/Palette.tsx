@@ -22,7 +22,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { MessageKey } from '../../../../lib/i18n'
 import { usePlaybooks } from './context'
-import styles from './Playbooks.module.css'
+import styles from './Palette.module.css'
 
 export type Block = {
   id: string

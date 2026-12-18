@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 
 import { useT } from '../../../../lib/i18n'
 import { useVoiceServersStore } from '../../../../stores/voiceServersStore'
-import controls from '../../controls.module.css'
+import { Button } from '../../../ui/Button'
 import { ProviderCard } from './ProviderCard'
 import { ProviderGroup } from './ProviderGroup'
 import { PROVIDER_META } from './providerMeta'
@@ -34,9 +34,9 @@ export function ServerGroup({ onOpen }: { onOpen: (id: string | null) => void })
       {failed ? (
         <div role="alert">
           <p>{t('prefs.voiceLoadFailed')}</p>
-          <button type="button" className={controls.btn} onClick={() => void refresh()}>
+          <Button type="button" onClick={() => void refresh()}>
             {t('prefs.voiceRetry')}
-          </button>
+          </Button>
         </div>
       ) : null}
       {servers.map((server) => (
@@ -52,10 +52,10 @@ export function ServerGroup({ onOpen }: { onOpen: (id: string | null) => void })
           onAction={() => onOpen(server.id)}
         />
       ))}
-      <button type="button" className={controls.btn} onClick={() => onOpen(null)}>
+      <Button type="button" onClick={() => onOpen(null)}>
         <Plus size={14} aria-hidden="true" />
         {t('prefs.voiceServerAdd')}
-      </button>
+      </Button>
     </ProviderGroup>
   )
 }

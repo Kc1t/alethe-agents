@@ -1,0 +1,17 @@
+.cliUsage {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.cliActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

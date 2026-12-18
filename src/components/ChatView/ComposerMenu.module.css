@@ -1,0 +1,72 @@
+.menuAnchor {
+  position: relative;
+  min-width: 36px;
+}
+
+.chev {
+  color: var(--fg-faint);
+  flex: none;
+}
+
+.popRule {
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  margin: 6px 2px;
+}
+
+.popHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  padding: 8px 8px 6px;
+}
+
+.opt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 10px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: var(--fg);
+}
+
+.opt:hover {
+  background: var(--panel-hover);
+}
+
+.optName {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.optDesc {
+  grid-column: 1;
+  font-size: 11px;
+  color: var(--fg-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optCheck {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  color: var(--fg);
+}
+
+@container chatpane (max-width: 440px) {
+  .menuAnchor {
+    position: static;
+  }
+}

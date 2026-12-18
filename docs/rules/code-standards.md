@@ -76,7 +76,7 @@ TypeScript runs with `strict`, `noUnusedLocals`, and `noUnusedParameters`. On to
   a feature or store in a sibling `<name>.constants.ts` (see `stores/projectsStore.constants.ts`,
   `lib/plugins/constants.ts`).
 - **Not covered by this rule:** `0`, `1`, `-1`, and similar obvious values; colors and spacing,
-  which always come from tokens in `src/styles/theme.css`; user-facing text, which always goes
+  which always come from tokens in `src/styles/` (`themes/`); user-facing text, which always goes
   through `t()`.
 - **Rust:** `const` items at module level, named `UPPER_SNAKE_CASE`.
 

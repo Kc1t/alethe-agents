@@ -18,12 +18,12 @@
 .thumb img {
   display: block;
   max-width: 100%;
-  max-height: 320px;
+  max-height: min(320px, 45cqh);
   object-fit: contain;
 }
 
 .thumb:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--fg-muted);
   outline-offset: 2px;
 }
 
@@ -57,7 +57,7 @@
 
 .remoteAction {
   flex: none;
-  color: var(--accent);
+  color: var(--fg-muted);
 }
 
 .missing {
@@ -115,7 +115,7 @@
 }
 
 .poster:hover .play {
-  background: var(--accent);
+  background: var(--fg);
   color: var(--bg);
 }
 
@@ -163,7 +163,7 @@
 }
 
 .link {
-  color: var(--accent);
+  color: var(--fg-muted);
   text-decoration: underline;
   text-underline-offset: 2px;
   word-break: break-all;

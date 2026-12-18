@@ -72,7 +72,7 @@ vi.mock('../../lib/tauri', () => ({
   orchestratorRestart: vi.fn(),
   openOrchestrationWindow: vi.fn(),
 }))
-vi.mock('../../lib/agentCanvasMirror', () => ({ startAgentCanvasMirror: vi.fn() }))
+vi.mock('../../lib/agents/agentCanvasMirror', () => ({ startAgentCanvasMirror: vi.fn() }))
 vi.mock('../../stores/agentCanvasStore', () => ({
   useAgentCanvasStore: (select: (state: unknown) => unknown) => select({ nodes: [] }),
 }))
@@ -123,13 +123,13 @@ vi.mock('../../stores/uiStore', () => {
   }
   return { useUiStore: (select: (state: unknown) => unknown) => select(state) }
 })
-vi.mock('../modals/Modal', () => ({ Modal: () => null }))
+vi.mock('../ui/Modal', () => ({ Modal: () => null }))
 vi.mock('./OrchestratorInspector', () => ({ OrchestratorInspector: () => null }))
 vi.mock('./ShellNode', () => ({ ShellNode: () => null }))
 vi.mock('./WorkerContextMenu', () => ({ WorkerContextMenu: () => null }))
 vi.mock('../XTermView/terminalWrite', () => ({ writePtyChunked: vi.fn() }))
 
-import { OrchestratorPane } from './index'
+import { OrchestratorPane } from '.'
 
 let resizeCallback: ResizeObserverCallback | undefined
 

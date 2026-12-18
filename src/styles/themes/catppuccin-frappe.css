@@ -1,0 +1,54 @@
+/* Catppuccin Frappé. Pink accent (#f4b8e4) instead of the palette's own
+   blue (#8caaee): the blue reads too close to nord/tokyo-night/vscode in the
+   picker, and the pink clears AAA (7.52:1) on this background. The blue is
+   kept as --agent-codex so the palette still shows up in agent badges. */
+[data-theme='catppuccin-frappe'] {
+  --bg: #303446;
+  --bg-elevated: #414559;
+  --bg-sunken: #292c3c;
+  --panel: #414559;
+  --panel-hover: #51576d;
+  --border: #51576d;
+  --border-strong: rgba(198, 208, 245, 0.24);
+  --fg: #c6d0f5;
+  --fg-muted: #b5bfe2;
+  --fg-faint: #a5adce;
+  --text-primary: #c6d0f5;
+  --text-secondary: #b5bfe2;
+  --text-tertiary: #a5adce;
+  --text-quaternary: #838ba7;
+  --accent: #f4b8e4;
+  --accent-strong: #eebebe;
+  --accent-on: #303446;
+  --accent-soft: rgba(244, 184, 228, 0.14);
+  --accent-faint: rgba(244, 184, 228, 0.14);
+  --accent-border: rgba(244, 184, 228, 0.42);
+  --accent-ring: rgba(244, 184, 228, 0.18);
+  --accent-bg-soft: rgba(244, 184, 228, 0.14);
+  --accent-border-soft: rgba(244, 184, 228, 0.36);
+  --surface-modal: #414559;
+  --surface-card-default: #414559;
+  --surface-card-default-strong: #51576d;
+  --surface-card-selected: rgba(244, 184, 228, 0.14);
+  --border-subtle: #51576d;
+  --border-accent: rgba(244, 184, 228, 0.42);
+  --status-working: #a6d189;
+  --status-working-soft: rgba(166, 209, 137, 0.16);
+  --status-waiting: #e5c890;
+  --status-waiting-soft: rgba(229, 200, 144, 0.16);
+  --status-stopped: #a5adce;
+  --status-stopped-soft: rgba(165, 173, 206, 0.14);
+  --status-disabled: #51576d;
+  --status-offline: #e78284;
+  --status-offline-soft: rgba(231, 130, 132, 0.16);
+  --agent-shell: #a6d189;
+  --agent-claude: #ef9f76;
+  --agent-codex: #8caaee;
+  --agent-opencode: #ca9ee6;
+  --focus-ring: #f4b8e4;
+  --shape-tabs-lane-bg: #292c3c;
+  --shape-tabs-lane-border: rgba(198, 208, 245, 0.08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.54);
+}

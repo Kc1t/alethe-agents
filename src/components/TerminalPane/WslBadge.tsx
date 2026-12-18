@@ -1,5 +1,5 @@
 import { useT } from '../../lib/i18n'
-import { wslTargetFor } from '../../lib/wsl'
+import { wslTargetFor } from '../../lib/platform/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './WslBadge.module.css'
 

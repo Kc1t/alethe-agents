@@ -1,0 +1,16 @@
+.input {
+  width: 100%;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: var(--fg);
+  outline: none;
+  transition: border-color 100ms;
+}
+.input:focus {
+  border-color: var(--accent);
+}

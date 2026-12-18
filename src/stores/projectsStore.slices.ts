@@ -4,11 +4,12 @@ import { nanoid } from 'nanoid'
 import type { StoreApi } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
-import { syncCustomAgentProviders } from '../lib/agentProviders'
-import { removeCustomAgentIconAsset } from '../lib/customAgentIconAssets'
-import { sanitizeCustomAgents } from '../lib/customAgents'
-import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminalFactory'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { syncCustomAgentProviders } from '../lib/agents/agentProviders'
+import { removeCustomAgentIconAsset } from '../lib/agents/customAgentIconAssets'
+import { sanitizeCustomAgents } from '../lib/agents/customAgents'
+import { ensureLocale } from '../lib/i18n'
+import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminals/terminalFactory'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type {
   CustomAgentDefinition,
   Project,
@@ -151,6 +152,9 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
   }
 }
 
+/** Bumped by every `setLanguage`, so a slower catalogue load never overrides a later pick. */
+let languageRequest = 0
+
 type PreferencesSlice = Pick<
   ProjectsState,
   | 'setLanguage'
@@ -174,8 +178,15 @@ export function syncCustomAgentsFromState(customAgents: readonly CustomAgentDefi
 
 export function createPreferencesSlice({ update }: SliceCtx): PreferencesSlice {
   return {
-    setLanguage: (language) =>
-      update((state) => ({ preferences: { ...state.preferences, language } })),
+    setLanguage: (language) => {
+      // Switch once the catalogue is in, so nothing renders the new language with English text.
+      // Only the latest pick applies when an earlier catalogue arrives after it.
+      const request = ++languageRequest
+      void ensureLocale(language).then(() => {
+        if (request !== languageRequest) return
+        update((state) => ({ preferences: { ...state.preferences, language } }))
+      })
+    },
 
     setUiTheme: (theme) =>
       update((state) => ({ preferences: { ...state.preferences, uiTheme: theme } })),

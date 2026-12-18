@@ -16,6 +16,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { PaneArea } from './PaneArea'
 import styles from './ProjectContainer.module.css'
+import { ProjectGridTabs } from './ProjectGridTabs'
 import { WorkspaceEmptyState } from './WorkspaceEmptyState'
 
 export type ProjectContainerProps = {
@@ -75,6 +76,37 @@ export const ProjectContainer = memo(function ProjectContainer({
   const accent =
     storedAccent && CSS.supports('color', storedAccent) ? storedAccent : 'var(--accent)'
   const isRainbow = accent === 'rgb-rainbow'
+  const gridTabs = Boolean(project.gridTabs) && project.mode !== 'agentSandbox'
+  const emptyActions = container.gridId
+    ? [
+        {
+          label: t('projectGrid.newTerminalHere'),
+          shortcut: 'Ctrl+T',
+          onClick: () =>
+            openModal('newTerminal', { projectId: project.id, gridId: container.gridId }),
+        },
+        {
+          label: t('ws.emptyAddContent'),
+          shortcut: 'Ctrl+Shift+A',
+          onClick: () => openModal('addContent', { projectId: project.id }),
+        },
+      ]
+    : [
+        {
+          label: t('ws.emptyOpenPanes'),
+          onClick: () => openContainerWithAllPanes(project.id),
+        },
+        {
+          label: t('ws.emptyNewTerminal'),
+          shortcut: 'Ctrl+T',
+          onClick: () => openModal('newTerminal', { projectId: project.id }),
+        },
+        {
+          label: t('ws.emptyAddContent'),
+          shortcut: 'Ctrl+Shift+A',
+          onClick: () => openModal('addContent', { projectId: project.id }),
+        },
+      ]
 
   if (container.collapsed) {
     return (
@@ -126,10 +158,20 @@ export const ProjectContainer = memo(function ProjectContainer({
           ) : (
             <span className={styles.bullet} style={{ background: accent }} />
           )}
-          <span className={styles.tagName} title={project.name}>
+          <span
+            className={`${styles.tagName} ${gridTabs ? styles.tagNameCompact : ''}`}
+            title={project.name}
+          >
             {project.name}
           </span>
-          <span className={styles.tagCount}>{terminals.length}</span>
+          {gridTabs ? (
+            <>
+              <span className={styles.tagDivider} />
+              <ProjectGridTabs project={project} inline />
+            </>
+          ) : (
+            <span className={styles.tagCount}>{terminals.length}</span>
+          )}
           <div className={styles.tagActions}>
             <button
               type="button"
@@ -202,27 +244,11 @@ export const ProjectContainer = memo(function ProjectContainer({
           </div>
         </div>
       ) : null}
+      {gridTabs && !showHeader ? <ProjectGridTabs project={project} /> : null}
       <div className={styles.body}>
         {terminals.length === 0 ? (
           <div className={styles.emptyShell}>
-            <WorkspaceEmptyState
-              actions={[
-                {
-                  label: t('ws.emptyOpenPanes'),
-                  onClick: () => openContainerWithAllPanes(project.id),
-                },
-                {
-                  label: t('ws.emptyNewTerminal'),
-                  shortcut: 'Ctrl+T',
-                  onClick: () => openModal('newTerminal', { projectId: project.id }),
-                },
-                {
-                  label: t('ws.emptyAddContent'),
-                  shortcut: 'Ctrl+Shift+A',
-                  onClick: () => openModal('addContent', { projectId: project.id }),
-                },
-              ]}
-            />
+            <WorkspaceEmptyState actions={emptyActions} />
           </div>
         ) : (
           <PaneArea

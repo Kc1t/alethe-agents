@@ -5,7 +5,8 @@ import {
   materializeProject,
   sharedValuesFor,
   type SyncedProject,
-} from '../projectSync'
+} from '../projects/projectSync'
+import { notifyMissingProfileTooling } from '../skills/toolingNotice'
 import {
   cloudSyncGet,
   cloudSyncMachine,
@@ -20,7 +21,6 @@ import {
   pluginSetEnabled,
   pluginsList,
 } from '../tauri'
-import { notifyMissingProfileTooling } from '../toolingNotice'
 import type { ProjectOverrideGroup } from '../types'
 import { type ImplementedScope, scopesForPlan } from './contract'
 import {

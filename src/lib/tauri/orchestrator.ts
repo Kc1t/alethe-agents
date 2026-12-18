@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import type { AgentFitness } from '../agentFitness'
+import type { AgentFitness } from '../agents/agentFitness'
 import type { OrchestrationRole, OrchestrationSettings, RuleSet } from '../types'
 
 export type OrchestratorJobStatus =
@@ -228,9 +228,16 @@ export async function orchestratorSetConcurrency(limit: number): Promise<void> {
   return invoke<void>('orchestrator_set_concurrency', { limit })
 }
 
-/** Hands the roles and limits from Preferences to the orchestrator. */
+/** The stamp of the last settings sent; it rises across reloads because it starts at the clock. */
+let lastApplySequence = 0
+
+/**
+ * Hands the roles and limits from Preferences to the orchestrator. The backend applies them off
+ * the main thread, so each call carries a rising stamp and a late older one is dropped.
+ */
 export async function orchestratorApplySettings(settings: OrchestrationSettings): Promise<void> {
-  return invoke<void>('orchestrator_apply_settings', { settings })
+  lastApplySequence = Math.max(Date.now(), lastApplySequence + 1)
+  return invoke<void>('orchestrator_apply_settings', { settings, sequence: lastApplySequence })
 }
 
 /** A model the installed Codex offers, with the efforts it accepts. */

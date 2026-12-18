@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react'
 
-import { findPlannerTerminal } from '../lib/orchestratorRuns'
-import { DEFAULT_GRID_ID } from '../lib/projectGrids'
+import { DEFAULT_GRID_ID } from '../lib/layout/projectGrids'
+import { findPlannerTerminal } from '../lib/orchestrator/orchestratorRuns'
+import {
+  MAX_WORKER_PANES,
+  paneCellId,
+  WORKER_CLOSE_DELAY_MS,
+} from '../lib/orchestrator/workersOnScreen'
 import type { OrchestratorJob, OrchestratorSnapshot } from '../lib/tauri'
 import type { Project, Terminal } from '../lib/types'
-import { MAX_WORKER_PANES, paneCellId, WORKER_CLOSE_DELAY_MS } from '../lib/workersOnScreen'
 import { retainOrchestratorFeed, useOrchestratorFeedStore } from '../stores/orchestratorFeedStore'
 import { type ProjectsState, useProjectsStore } from '../stores/projectsStore'
 import { collectGroupProjectIds } from '../stores/projectsStore.migrations'

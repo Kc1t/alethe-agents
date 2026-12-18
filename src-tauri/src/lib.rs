@@ -1,107 +1,25 @@
-mod activity_stats;
-mod agent_cost;
-mod agent_events;
-mod agent_library;
 mod agent_voice;
-mod ai_memory;
-mod ai_memory_hooks;
-mod antigravity_sessions;
-mod antigravity_usage;
-mod audio_out;
-mod backup;
-mod browser_pane;
-mod browser_session;
-mod cdp;
+mod agents;
+mod browser;
 mod chat;
-mod child_env;
-mod claude_sessions;
-mod claude_usage;
-mod cli_launch;
-mod cli_resolver;
-mod cli_shim;
-mod cloud_sync;
-mod codex_app_server;
-mod codex_sessions;
-mod codex_usage;
-mod conflict_resolution;
-mod contract_check;
-mod crash_watch;
-mod cursor_sessions;
-mod custom_agent_icons;
-mod diagnostics;
-mod discord_presence;
-mod economy_agents;
-mod event_bus;
-mod filesystem;
-mod git_control;
-mod github_pr;
-mod github_sync;
-mod graphify;
-mod handoff;
-mod health_probe;
+mod git;
+mod integrations;
 mod jev;
-mod kimi_usage;
-mod leftover_processes;
-mod logging;
-mod mcp_agents;
-mod mcp_catalog;
-mod mcp_health;
-mod mcp_model;
-mod mcp_store;
-mod merge_analyzer;
-mod opencode_bridge;
-mod opencode_gsd_plugin;
-mod opencode_sessions;
-mod openrouter_usage;
+mod mcp;
 pub mod orchestrator;
 pub mod orchestrator_core;
-mod orchestrator_shell_host;
-mod paths;
-mod planning;
-mod planning_gate;
-mod plugin_assets;
-mod plugin_catalog;
-mod plugin_package;
 mod plugins;
-mod process_tree;
-mod profiles;
-mod project_detector;
+mod process;
 mod projects;
-mod provider_common;
 mod pty;
-mod release_install;
 mod remote;
-mod resource_manager;
-mod resources;
-mod router9;
-mod router9_remote;
-mod scheduler;
-mod secure_store;
-mod session_watcher;
-// The handoff it reports goes over D-Bus, which only the Linux build links (zbus).
-#[cfg(target_os = "linux")]
-mod single_instance_probe;
-mod skills;
-mod speech;
-mod speech_capture;
-mod speech_cloud;
-mod speech_download;
-mod speech_hub;
-mod speech_layout;
-mod speech_vad;
-mod spotify;
-mod stats;
-mod supervisor;
-mod telemetry;
-mod tts;
-mod tts_local;
-mod validation;
+mod sessions;
+mod system;
+mod usage;
+mod voice_engine;
 mod voice_hud;
 mod voice_providers;
 mod voice_servers;
-mod webview_media;
-mod worktrees;
-mod wsl;
 
 use crate::pty::{PtySession, PtySessions};
 use std::collections::HashMap;
@@ -192,10 +110,10 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
-    let action = cli_launch::parse_cli_action(&args);
-    if let Some(exit) = cli_launch::cli_immediate_exit(action) {
-        cli_launch::attach_parent_console();
-        cli_launch::write_cli_exit(&exit);
+    let action = agents::cli_launch::parse_cli_action(&args);
+    if let Some(exit) = agents::cli_launch::cli_immediate_exit(action) {
+        agents::cli_launch::attach_parent_console();
+        agents::cli_launch::write_cli_exit(&exit);
         std::process::exit(exit.code);
     }
 
@@ -204,28 +122,17 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
 
-    let _ = dotenvy::dotenv();
-    // `npm run app` injects EDITOR=vi and GIT_EDITOR=true into the environment; strip those
-    // exact npm defaults so child shells do not inherit unintended vi-mode settings.
-    if std::env::var_os("npm_lifecycle_event").is_some() {
-        if std::env::var("EDITOR").as_deref() == Ok("vi") {
-            std::env::remove_var("EDITOR");
-        }
-        if std::env::var("GIT_EDITOR").as_deref() == Ok("true") {
-            std::env::remove_var("GIT_EDITOR");
-        }
-    }
-
-    logging::install_panic_hook();
+    process::child_env::prepare_process_environment();
+    system::logging::install_panic_hook();
 
     // Built once and handed to `build()` below: `generate_context!` embeds the
     // whole frontend bundle, so expanding it twice would duplicate it.
     let context: tauri::Context<tauri::Wry> = tauri::generate_context!();
 
-    if action == cli_launch::CliAction::Update {
-        cli_launch::attach_parent_console();
-        let exit = cli_launch::run_cli_update(context);
-        cli_launch::write_cli_exit(&exit);
+    if action == agents::cli_launch::CliAction::Update {
+        agents::cli_launch::attach_parent_console();
+        let exit = agents::cli_launch::run_cli_update(context);
+        agents::cli_launch::write_cli_exit(&exit);
         std::process::exit(exit.code);
     }
 
@@ -235,12 +142,12 @@ pub fn run() {
     // terminal that started it. See single_instance_probe.rs.
     #[cfg(target_os = "linux")]
     {
-        use single_instance_probe::ProbeOutcome;
+        use system::single_instance_probe::ProbeOutcome;
 
         // The identifier comes from the same context the plugin reads, so
         // `--config tauri.dev.json` and release builds probe the name that is
         // actually registered.
-        match single_instance_probe::probe(&context.config().identifier) {
+        match system::single_instance_probe::probe(&context.config().identifier) {
             ProbeOutcome::HandoffAccepted { pid } => {
                 let owner = match pid {
                     Some(pid) => format!("pid {pid}"),
@@ -268,12 +175,11 @@ pub fn run() {
 
     pty::install_kill_on_close_guard();
     let sessions: PtySessions = Arc::new(Mutex::new(HashMap::<String, PtySession>::new()));
-    let browser_session_state = browser_session::BrowserSessionState::default();
-    let browser_pane_state = browser_pane::BrowserPaneState::default();
-    let codex_app_server_state = codex_app_server::CodexAppServerState::default();
-    let sessions_for_exit = Arc::clone(&sessions);
+    let browser_session_state = browser::session::BrowserSessionState::default();
+    let browser_pane_state = browser::pane::BrowserPaneState::default();
+    let codex_app_server_state = agents::codex_app_server::CodexAppServerState::default();
     let sessions_for_resources = Arc::clone(&sessions);
-    let resource_supervisor = Arc::new(resources::ResourceSupervisor::default());
+    let resource_supervisor = Arc::new(process::resources::ResourceSupervisor::default());
     let resource_supervisor_for_setup = Arc::clone(&resource_supervisor);
 
     let mut builder = tauri::Builder::default()
@@ -284,16 +190,15 @@ pub fn run() {
         .manage(chat::ChatState::default())
         .manage(remote::hub())
         .manage(resource_supervisor)
-        .manage(filesystem::FileWatchers::default())
-        .manage(discord_presence::DiscordPresence::new())
-        .manage(planning::PlanningWatchers::default())
-        .manage(cli_launch::PendingOpen::default())
+        .manage(system::filesystem::FileWatchers::default())
+        .manage(integrations::discord::DiscordPresence::new())
+        .manage(projects::planning::PlanningWatchers::default())
+        .manage(agents::cli_launch::PendingOpen::default())
         .manage(orchestrator::OrchestratorState::default())
-        .manage(router9::Router9Process::default())
-        .manage(ai_memory::AiMemoryProcess::default())
-        .manage(speech::SpeechState::default())
-        .manage(release_install::PendingRelease::default())
-        .manage(speech_hub::HubState::default())
+        .manage(integrations::router9::Router9Process::default())
+        .manage(agents::ai_memory::AiMemoryProcess::default())
+        .manage(voice_engine::VoiceEngine::default())
+        .manage(system::release_install::PendingRelease::default())
         .manage(voice_hud::StateStore::default())
         .manage(voice_hud::ShortcutState::default())
         .manage(voice_hud::HudWindowState::default())
@@ -307,14 +212,12 @@ pub fn run() {
                 .build(),
         )
         .register_uri_scheme_protocol("alethe-plugin", |ctx, request| {
-            plugin_assets::serve(ctx.app_handle(), &request)
+            plugins::assets::serve(ctx.app_handle(), &request)
         });
 
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            cli_launch::handle_second_instance(app, argv, cwd);
-        }));
+        builder = system::desktop_window::with_desktop_plugins(builder);
     }
 
     builder
@@ -338,63 +241,64 @@ pub fn run() {
                     Err(error) => eprintln!("[icon] could not decode the embedded icon: {error}"),
                 }
                 // Required for getUserMedia / voice dictation on WebKitGTK.
-                webview_media::grant_media_permissions(&window);
+                browser::webview_media::prepare_main_window(&window);
             }
 
             #[cfg(not(target_os = "linux"))]
             if let Some(window) = app.get_webview_window("main") {
-                webview_media::grant_media_permissions(&window);
+                browser::webview_media::prepare_main_window(&window);
             }
-            logging::set_logs_dir(app.handle());
-            if let Ok(dir) = paths::profile_data_dir(app.handle()) {
-                process_tree::set_roots_file_dir(dir);
+            system::logging::set_logs_dir(app.handle());
+            if let Ok(dir) = system::paths::profile_data_dir(app.handle()) {
+                process::tree::set_roots_file_dir(dir);
             }
+            process::crash_watch::start(app.handle().clone());
             let startup_app = app.handle().clone();
             let _ = std::thread::Builder::new()
                 .name("alethe-startup-housekeeping".to_string())
                 .spawn(move || {
+                    process::crash_watch::check_previous_session();
                     pty::cleanup_orphan_scrollback(&startup_app);
-                    let _ = process_tree::sweep_orphans_from_previous_session();
-                    process_tree::start_orphan_sweeper();
+                    chat::store::sweep_old_attachments(&startup_app);
+                    process::tree::start_orphan_sweeper();
                     // Keep the terminal launcher available after installation.
                     #[cfg(not(debug_assertions))]
-                    let _ = cli_shim::cli_shim_install();
-                    opencode_bridge::ensure_installed();
+                    let _ = agents::cli_shim::cli_shim_install();
+                    agents::opencode_bridge::ensure_installed();
                 });
             // `alethe <path>` launched while the app was closed: capture the target now.
-            cli_launch::capture_cold_start(app.handle());
-            event_bus::set_app_handle(app.handle().clone());
+            agents::cli_launch::capture_cold_start(app.handle());
+            system::event_bus::set_app_handle(app.handle().clone());
 
-            crash_watch::start(app.handle().clone());
-            resources::start(
+            process::resources::start(
                 app.handle().clone(),
                 Arc::clone(&sessions_for_resources),
                 Arc::clone(&resource_supervisor_for_setup),
             );
 
-            agent_events::start_listener(app.handle().clone());
+            agents::events::start_listener(app.handle().clone());
 
-            session_watcher::start_watcher(app.handle().clone());
+            sessions::watcher::start_watcher(app.handle().clone());
 
             // Multi-Agent & Telemetry Event Loops
-            telemetry::start_telemetry_watcher(app.handle().clone());
-            planning::start_planning_autocommit_loop();
-            scheduler::start_scheduler_event_loop();
-            supervisor::start_supervisor_event_loop();
+            system::telemetry::start_telemetry_watcher(app.handle().clone());
+            projects::planning::start_planning_autocommit_loop();
+            process::scheduler::start_scheduler_event_loop();
+            process::supervisor::start_supervisor_event_loop();
 
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            agent_events::agent_hooks_settings_path,
-            agent_events::codex_hooks_config_write,
-            agent_events::codex_mcp_config_write,
-            agent_events::agent_hooks_endpoint,
-            agent_events::agent_hooks_token,
-            agent_events::set_agent_canvas_mirror,
-            agent_events::agent_canvas_mirror,
-            agent_events::agent_permission_decide,
-            agent_events::voice_set_targets,
-            agent_events::agent_voice_hooked_ptys,
+            agents::events::agent_hooks_settings_path,
+            agents::events::codex_hooks_config_write,
+            agents::events::codex_mcp_config_write,
+            agents::events::agent_hooks_endpoint,
+            agents::events::agent_hooks_token,
+            agents::events::canvas_mirror::set_agent_canvas_mirror,
+            agents::events::canvas_mirror::agent_canvas_mirror,
+            agents::events::agent_permission_decide,
+            agents::events::voice_set_targets,
+            agents::events::agent_voice_hooked_ptys,
             voice_hud::voice_hud_show,
             voice_hud::voice_hud_hide,
             voice_hud::voice_hud_publish,
@@ -426,26 +330,26 @@ pub fn run() {
             orchestrator::orchestrator_shell_stop,
             orchestrator::orchestrator_shell_restart,
             orchestrator::orchestrator_shell_remove,
-            browser_session::browser_session_start,
-            browser_session::browser_session_stop,
-            browser_session::browser_session_status,
-            browser_session::playwright_mcp_config_path,
-            browser_pane::browser_pane_open,
-            browser_pane::browser_pane_close,
-            browser_pane::browser_pane_navigate,
-            browser_pane::browser_pane_reload,
-            browser_pane::browser_pane_history,
-            browser_pane::browser_pane_resize,
-            browser_pane::browser_pane_set_streaming,
-            browser_pane::browser_pane_mouse,
-            browser_pane::browser_pane_key,
-            browser_pane::browser_pane_observe,
-            browser_pane::browser_pane_targets,
-            browser_pane::browser_pane_watch,
-            browser_pane::browser_pane_close_target,
-            codex_app_server::codex_app_server_start,
-            codex_app_server::codex_app_server_send,
-            codex_app_server::codex_app_server_stop,
+            browser::session::browser_session_start,
+            browser::session::browser_session_stop,
+            browser::session::browser_session_status,
+            browser::session::playwright_mcp_config_path,
+            browser::pane::browser_pane_open,
+            browser::pane::browser_pane_close,
+            browser::pane::browser_pane_navigate,
+            browser::pane::browser_pane_reload,
+            browser::pane::browser_pane_history,
+            browser::pane::browser_pane_resize,
+            browser::pane::browser_pane_set_streaming,
+            browser::pane::browser_pane_mouse,
+            browser::pane::browser_pane_key,
+            browser::pane::browser_pane_observe,
+            browser::pane::browser_pane_targets,
+            browser::pane::browser_pane_watch,
+            browser::pane::browser_pane_close_target,
+            agents::codex_app_server::codex_app_server_start,
+            agents::codex_app_server::codex_app_server_send,
+            agents::codex_app_server::codex_app_server_stop,
             chat::chat_start,
             chat::chat_send,
             chat::chat_write,
@@ -458,34 +362,36 @@ pub fn run() {
             chat::chat_interrupt,
             chat::chat_stop,
             chat::chat_scratch_dir,
-            chat::chat_store_load,
-            chat::chat_store_save,
+            chat::store::chat_store_load,
+            chat::store::chat_store_save,
             chat::chat_session_history,
-            activity_stats::record_activity_samples,
-            activity_stats::get_activity_summary,
-            activity_stats::clear_activity_stats,
-            agent_library::list_installed_agents,
-            agent_library::install_agent,
-            agent_library::uninstall_agent,
-            economy_agents::set_economy_agents,
-            economy_agents::economy_agents_enabled,
-            custom_agent_icons::import_custom_agent_icon,
-            custom_agent_icons::custom_agent_icon_data_url,
-            custom_agent_icons::remove_custom_agent_icon,
-            filesystem::list_directory,
-            filesystem::browse_directory,
-            filesystem::home_directory,
-            filesystem::read_text_file,
-            filesystem::write_text_file,
-            filesystem::find_relative_path,
-            filesystem::write_project_marker,
-            filesystem::read_project_marker,
-            filesystem::rename_filesystem_entry,
-            filesystem::delete_filesystem_entry,
-            filesystem::ensure_todo_template,
-            filesystem::watch_file,
-            filesystem::unwatch_file,
-            pty::pty_exists,
+            chat::chat_shell_run,
+            chat::chat_shell_cancel,
+            usage::activity_stats::record_activity_samples,
+            usage::activity_stats::get_activity_summary,
+            usage::activity_stats::clear_activity_stats,
+            agents::library::list_installed_agents,
+            agents::library::install_agent,
+            agents::library::uninstall_agent,
+            agents::economy::set_economy_agents,
+            agents::economy::economy_agents_enabled,
+            agents::custom_icons::import_custom_agent_icon,
+            agents::custom_icons::custom_agent_icon_data_url,
+            agents::custom_icons::remove_custom_agent_icon,
+            system::filesystem::list_directory,
+            system::filesystem::browse_directory,
+            system::filesystem::home_directory,
+            system::filesystem::read_text_file,
+            system::filesystem::write_text_file,
+            system::filesystem::find_relative_path,
+            system::filesystem::write_project_marker,
+            system::filesystem::read_project_marker,
+            system::filesystem::rename_filesystem_entry,
+            system::filesystem::delete_filesystem_entry,
+            system::filesystem::ensure_todo_template,
+            system::filesystem::watch_file,
+            system::filesystem::unwatch_file,
+            pty::gate::pty_exists,
             pty::spawn_pty,
             pty::attach_pty,
             pty::clear_pty_scrollback,
@@ -509,255 +415,258 @@ pub fn run() {
             pty::kill_ptys,
             pty::suspend_pty,
             pty::get_pty_cwd,
-            pty::set_pty_read_state,
-            pty::set_pty_visible,
-            pty::resume_pty_output,
+            pty::gate::set_pty_read_state,
+            pty::gate::set_pty_visible,
+            pty::gate::resume_pty_output,
+            pty::output::connect_pty_output,
+            pty::output::disconnect_pty_output,
             pty::set_pty_priority,
             pty::list_pty_processes,
-            resource_manager::get_resource_metrics,
-            process_tree::get_pty_tree_info,
-            process_tree::kill_pty_tree_cmd,
-            leftover_processes::list_leftover_processes,
-            leftover_processes::kill_leftover_process,
+            process::resource_manager::get_resource_metrics,
+            process::tree::get_pty_tree_info,
+            process::tree::kill_pty_tree_cmd,
+            process::leftovers::list_leftover_processes,
+            process::leftovers::kill_leftover_process,
             projects::load_projects,
             projects::save_projects,
             projects::backup_corrupt_projects,
             projects::clone_github_repo,
-            cli_resolver::discover_provider_models,
-            profiles::list_profiles,
-            profiles::list_profile_summaries,
-            profiles::get_active_profile,
-            profiles::set_active_profile,
-            profiles::create_profile,
-            profiles::rename_profile,
-            profiles::delete_profile,
-            cli_resolver::find_cli_launcher,
-            cli_resolver::refresh_cli_launcher,
-            wsl::list_wsl_distros,
-            wsl::find_wsl_cli,
-            wsl::wsl_distro_home,
-            wsl::set_wsl_integration_enabled,
-            cli_resolver::probe_install_toolchain,
-            cli_resolver::agent_cli_version,
-            cli_launch::cli_take_pending_open,
-            cli_shim::cli_shim_status,
-            cli_shim::cli_shim_install,
-            cli_shim::cli_shim_uninstall,
-            backup::export_backup,
-            backup::export_profile_backup,
-            backup::import_backup,
-            release_install::download_release,
-            release_install::install_downloaded_release,
-            github_sync::github_sync_status,
-            github_sync::github_sync_set_token,
-            github_sync::github_sync_logout,
-            github_sync::github_sync_push,
-            github_sync::github_sync_pull,
-            cloud_sync::cloud_sync_status,
-            cloud_sync::cloud_sync_device_start,
-            cloud_sync::cloud_sync_device_finish,
-            cloud_sync::cloud_sync_logout,
-            cloud_sync::cloud_sync_me,
-            cloud_sync::cloud_sync_manifest,
-            cloud_sync::cloud_sync_get,
-            cloud_sync::cloud_sync_put,
-            cloud_sync::cloud_sync_revisions,
-            cloud_sync::cloud_sync_revision,
-            cloud_sync::cloud_sync_devices,
-            cloud_sync::cloud_sync_revoke_device,
-            cloud_sync::cloud_sync_delete_account,
-            cloud_sync::cloud_sync_export_account,
-            cloud_sync::cloud_billing_checkout,
-            cloud_sync::cloud_billing_portal,
-            cloud_sync::cloud_billing_refresh,
-            cloud_sync::cloud_sync_state_read,
-            cloud_sync::cloud_sync_machine,
-            cloud_sync::cloud_sync_state_write,
-            github_pr::github_pr_find,
-            github_pr::github_pr_merge,
-            github_pr::github_pr_list_mine,
-            git_control::git_init,
-            git_control::git_status,
-            git_control::git_diff,
-            git_control::git_stage,
-            git_control::git_unstage,
-            git_control::git_discard,
-            git_control::git_commit,
-            git_control::git_push,
-            git_control::git_pull,
-            git_control::git_list_branches,
-            git_control::git_diff_summary,
-            git_control::git_log_graph,
-            git_control::git_show_commit_files,
-            git_control::git_show_commit_message,
-            git_control::git_create_branch_from_commit,
-            git_control::git_cherry_pick_commit,
-            git_control::git_revert_commit,
-            git_control::git_reset_to_commit,
-            git_control::git_incoming_outgoing,
-            git_control::git_remote_origin,
-            diagnostics::open_data_folder,
-            diagnostics::open_spawn_log,
-            diagnostics::open_in_file_explorer,
-            diagnostics::open_in_vscode,
-            diagnostics::open_in_browser,
-            diagnostics::read_clipboard_text,
-            diagnostics::write_clipboard_text,
-            diagnostics::read_clipboard_payload,
-            diagnostics::reset_app_data,
-            diagnostics::wipe_all_app_data,
-            diagnostics::open_logs_folder,
-            diagnostics::export_logs,
-            logging::record_frontend_error,
-            logging::record_app_event,
-            discord_presence::set_discord_presence,
-            discord_presence::clear_discord_presence,
-            stats::get_memory_stats,
-            resources::get_runtime_snapshot,
-            resources::set_resource_policy,
-            resources::update_pty_runtime_meta,
-            spotify::spotify_login,
-            spotify::spotify_logout,
-            spotify::spotify_status,
-            spotify::spotify_get_current,
-            claude_sessions::snapshot_claude_sessions,
-            claude_sessions::claude_session_exists,
-            claude_sessions::list_claude_sessions,
-            claude_sessions::get_claude_session_title,
-            claude_sessions::get_claude_activity,
-            claude_sessions::get_multi_agent_activity,
-            codex_sessions::snapshot_codex_sessions,
-            codex_sessions::get_codex_session_title,
-            handoff::prepare_agent_handoff,
-            handoff::materialize_agent_handoff,
-            handoff::complete_agent_handoff,
-            handoff::prune_agent_handoffs,
-            handoff::agent_transcript_snapshot,
-            antigravity_sessions::snapshot_antigravity_sessions,
-            cursor_sessions::create_cursor_chat,
-            claude_usage::get_claude_usage,
-            codex_usage::get_codex_usage,
-            codex_usage::consume_codex_reset_credit,
-            antigravity_usage::get_antigravity_usage,
-            kimi_usage::get_kimi_usage,
-            openrouter_usage::get_openrouter_usage,
-            openrouter_usage::openrouter_set_management_key,
-            openrouter_usage::openrouter_delete_management_key,
-            agent_cost::get_session_cost,
-            agent_cost::get_transcript_cost,
-            agent_cost::get_model_pricing,
-            agent_cost::get_opencode_usage_summary,
-            crash_watch::get_last_crash_report,
-            crash_watch::get_job_guard_status,
+            agents::cli_resolver::discover_provider_models,
+            projects::profiles::list_profiles,
+            projects::profiles::list_profile_summaries,
+            projects::profiles::get_active_profile,
+            projects::profiles::set_active_profile,
+            projects::profiles::create_profile,
+            projects::profiles::rename_profile,
+            projects::profiles::delete_profile,
+            agents::cli_resolver::find_cli_launcher,
+            agents::cli_resolver::refresh_cli_launcher,
+            system::wsl::list_wsl_distros,
+            system::wsl::find_wsl_cli,
+            system::wsl::wsl_distro_home,
+            system::wsl::set_wsl_integration_enabled,
+            agents::cli_resolver::probe_install_toolchain,
+            agents::cli_resolver::agent_cli_version,
+            agents::cli_launch::cli_take_pending_open,
+            agents::cli_shim::cli_shim_status,
+            agents::cli_shim::cli_shim_install,
+            agents::cli_shim::cli_shim_uninstall,
+            projects::backup::export_backup,
+            projects::backup::export_profile_backup,
+            projects::backup::import_backup,
+            system::release_install::download_update,
+            system::release_install::download_release,
+            system::release_install::install_downloaded_release,
+            git::github_sync::github_sync_status,
+            git::github_sync::github_sync_set_token,
+            git::github_sync::github_sync_logout,
+            git::github_sync::github_sync_push,
+            git::github_sync::github_sync_pull,
+            projects::cloud_sync::cloud_sync_status,
+            projects::cloud_sync::cloud_sync_device_start,
+            projects::cloud_sync::cloud_sync_device_finish,
+            projects::cloud_sync::cloud_sync_logout,
+            projects::cloud_sync::cloud_sync_me,
+            projects::cloud_sync::cloud_sync_manifest,
+            projects::cloud_sync::cloud_sync_get,
+            projects::cloud_sync::cloud_sync_put,
+            projects::cloud_sync::cloud_sync_revisions,
+            projects::cloud_sync::cloud_sync_revision,
+            projects::cloud_sync::cloud_sync_devices,
+            projects::cloud_sync::cloud_sync_revoke_device,
+            projects::cloud_sync::cloud_sync_delete_account,
+            projects::cloud_sync::cloud_sync_export_account,
+            projects::cloud_sync::cloud_billing_checkout,
+            projects::cloud_sync::cloud_billing_portal,
+            projects::cloud_sync::cloud_billing_refresh,
+            projects::cloud_sync::cloud_sync_state_read,
+            projects::cloud_sync::cloud_sync_machine,
+            projects::cloud_sync::cloud_sync_state_write,
+            git::github_pr::github_pr_find,
+            git::github_pr::github_pr_merge,
+            git::github_pr::github_pr_list_mine,
+            git::control::git_init,
+            git::control::git_status,
+            git::control::git_diff,
+            git::control::git_stage,
+            git::control::git_unstage,
+            git::control::git_discard,
+            git::control::git_commit,
+            git::control::git_push,
+            git::control::git_pull,
+            git::control::git_list_branches,
+            git::control::git_diff_summary,
+            git::control::git_log_graph,
+            git::control::git_show_commit_files,
+            git::control::git_show_commit_message,
+            git::control::git_create_branch_from_commit,
+            git::control::git_cherry_pick_commit,
+            git::control::git_revert_commit,
+            git::control::git_reset_to_commit,
+            git::control::git_incoming_outgoing,
+            git::control::git_remote_origin,
+            system::diagnostics::open_data_folder,
+            system::diagnostics::open_spawn_log,
+            system::diagnostics::open_in_file_explorer,
+            system::diagnostics::open_in_vscode,
+            system::diagnostics::open_in_browser,
+            system::diagnostics::read_clipboard_text,
+            system::diagnostics::write_clipboard_text,
+            system::diagnostics::read_clipboard_payload,
+            system::diagnostics::reset_app_data,
+            system::diagnostics::wipe_all_app_data,
+            system::diagnostics::open_logs_folder,
+            system::diagnostics::export_logs,
+            system::logging::record_frontend_error,
+            system::logging::record_app_event,
+            integrations::discord::set_discord_presence,
+            integrations::discord::clear_discord_presence,
+            system::stats::get_memory_stats,
+            process::resources::get_runtime_snapshot,
+            process::resources::set_resource_policy,
+            process::resources::update_pty_runtime_meta,
+            integrations::spotify::spotify_login,
+            integrations::spotify::spotify_logout,
+            integrations::spotify::spotify_status,
+            integrations::spotify::spotify_get_current,
+            sessions::claude::snapshot_claude_sessions,
+            sessions::claude::claude_session_exists,
+            sessions::claude::list_claude_sessions,
+            sessions::claude::get_claude_session_title,
+            sessions::claude::get_claude_activity,
+            sessions::claude::get_multi_agent_activity,
+            sessions::codex::snapshot_codex_sessions,
+            sessions::codex::get_codex_session_title,
+            agents::handoff::prepare_agent_handoff,
+            agents::handoff::materialize_agent_handoff,
+            agents::handoff::complete_agent_handoff,
+            agents::handoff::prune_agent_handoffs,
+            agents::handoff::agent_transcript_snapshot,
+            sessions::antigravity::snapshot_antigravity_sessions,
+            sessions::cursor::create_cursor_chat,
+            usage::claude::get_claude_usage,
+            usage::codex::get_codex_usage,
+            usage::codex::consume_codex_reset_credit,
+            usage::antigravity::get_antigravity_usage,
+            usage::kimi::get_kimi_usage,
+            usage::openrouter::get_openrouter_usage,
+            usage::openrouter::openrouter_set_management_key,
+            usage::openrouter::openrouter_delete_management_key,
+            usage::agent_cost::get_session_cost,
+            usage::agent_cost::get_transcript_cost,
+            usage::agent_cost::get_model_pricing,
+            usage::agent_cost::get_opencode_usage_summary,
+            process::crash_watch::get_last_crash_report,
+            process::crash_watch::get_job_guard_status,
             set_window_opacity,
             jev::jev_decide,
             agent_voice::agent_voice_key_status,
             agent_voice::agent_voice_set_key,
             agent_voice::agent_voice_tts,
-            speech::speech_list_models,
-            speech::speech_list_input_devices,
-            speech::speech_model_states,
-            speech::speech_download_model,
-            speech::speech_pause_download,
-            speech::speech_cancel_download,
-            speech::speech_delete_model,
-            speech::speech_start_capture,
-            speech::speech_capture_level,
-            speech::speech_vad_status,
-            speech::speech_prepare_vad,
-            speech::speech_stop_capture,
-            speech::speech_prepare,
-            speech::speech_stop_and_transcribe,
-            speech::speech_transcribe_partial,
-            speech::speech_transcribe,
-            speech_hub::speech_hub_search,
-            speech_hub::speech_hub_resolve,
-            tts::tts_speak,
-            tts::tts_prefetch,
-            tts::tts_stop,
-            tts::tts_pause,
-            tts::tts_resume,
-            tts::tts_set_muted,
-            tts::tts_voices,
+            voice_engine::commands::speech_list_models,
+            voice_engine::commands::speech_list_input_devices,
+            voice_engine::commands::speech_model_states,
+            voice_engine::commands::speech_download_model,
+            voice_engine::commands::speech_pause_download,
+            voice_engine::commands::speech_cancel_download,
+            voice_engine::commands::speech_delete_model,
+            voice_engine::commands::speech_start_capture,
+            voice_engine::commands::speech_capture_level,
+            voice_engine::commands::speech_vad_status,
+            voice_engine::commands::speech_prepare_vad,
+            voice_engine::commands::speech_stop_capture,
+            voice_engine::commands::speech_prepare,
+            voice_engine::commands::speech_stop_and_transcribe,
+            voice_engine::commands::speech_transcribe_partial,
+            voice_engine::commands::speech_transcribe,
+            voice_engine::commands::speech_hub_search,
+            voice_engine::commands::speech_hub_resolve,
+            voice_engine::commands::tts_speak,
+            voice_engine::commands::tts_prefetch,
+            voice_engine::commands::tts_stop,
+            voice_engine::commands::tts_pause,
+            voice_engine::commands::tts_resume,
+            voice_engine::commands::tts_set_muted,
+            voice_engine::commands::tts_voices,
             voice_providers::keys::voice_provider_key_status,
             voice_providers::keys::voice_provider_set_key,
             voice_providers::keys::voice_provider_delete_key,
             voice_providers::keys::voice_provider_test,
-            voice_providers::catalog::voice_provider_catalog,
-            voice_providers::openrouter::voice_openrouter_models,
+            voice_providers::commands::voice_provider_catalog,
+            voice_providers::commands::voice_openrouter_models,
             voice_servers::commands::voice_servers_list,
             voice_servers::commands::voice_servers_save,
             voice_servers::commands::voice_servers_delete,
-            voice_servers::commands::voice_servers_test,
+            voice_engine::commands::voice_servers_test,
             quit_app,
-            worktrees::worktree_provision,
-            worktrees::worktree_list,
-            worktrees::worktree_remove,
-            worktrees::worktree_cleanup,
-            worktrees::worktree_fetch_branch,
-            worktrees::worktree_lock,
-            worktrees::worktree_unlock,
-            worktrees::worktree_commit_pending,
-            worktrees::worktree_pending_changes,
-            worktrees::worktree_commit_worktree,
-            merge_analyzer::merge_analyze,
-            conflict_resolution::merge_prepare,
-            conflict_resolution::merge_validate,
-            conflict_resolution::merge_finalize,
-            conflict_resolution::merge_abort,
-            conflict_resolution::merge_preflight_abort,
-            conflict_resolution::merge_rebase_onto_target,
-            conflict_resolution::merge_force_cleanup,
-            event_bus::publish_event,
-            telemetry::get_telemetry_metrics,
-            telemetry::get_telemetry_traces,
-            validation::run_validation,
-            planning::start_gsd_watcher,
-            planning::stop_gsd_watcher,
-            planning::planning_audit_record,
-            planning::planning_audit_history,
-            planning::set_planning_autocommit,
-            planning::get_planning_autocommit,
-            planning::list_project_plans,
-            planning_gate::read_planning_status,
-            planning_gate::read_gsd_child_session,
-            planning_gate::read_gsd_child_state,
-            planning_gate::read_gsd_child_busy,
-            planning_gate::read_gsd_child_error,
-            planning_gate::read_gsd_procedure,
-            opencode_gsd_plugin::gsd_opencode_plugin_write,
-            scheduler::get_scheduler_tasks,
-            scheduler::trigger_scheduler_tick,
-            scheduler::cancel_task,
-            project_detector::detect_project_stack,
-            contract_check::contract_check,
-            health_probe::health_probe,
-            graphify::graphify_ensure_graph,
-            graphify::graphify_detect,
-            graphify::graphify_mcp_config_path,
-            graphify::graphify_opencode_config_write,
-            graphify::graphify_codex_config_write,
-            graphify::graphify_read_graph,
-            graphify::graphify_snapshot,
-            graphify::graphify_list_snapshots,
-            graphify::graphify_diff_snapshot,
-            graphify::graphify_rollback,
-            graphify::graphify_prune_snapshots,
-            ai_memory::ai_memory_detect,
-            ai_memory::ai_memory_mcp_config_path,
-            ai_memory::ai_memory_opencode_config_write,
-            ai_memory::ai_memory_codex_config_write,
-            router9_remote::router9_remote_key_status,
-            router9_remote::router9_set_remote_key,
-            ai_memory::ai_memory_install,
-            ai_memory::ai_memory_start,
-            ai_memory::ai_memory_stop,
-            ai_memory::ai_memory_counts,
-            router9::router9_status,
-            router9::router9_install_command,
-            router9::router9_uninstall_command,
-            router9::router9_start,
-            router9::router9_stop,
+            git::worktrees::worktree_provision,
+            git::worktrees::worktree_list,
+            git::worktrees::worktree_remove,
+            git::worktrees::worktree_cleanup,
+            git::worktrees::worktree_fetch_branch,
+            git::worktrees::worktree_lock,
+            git::worktrees::worktree_unlock,
+            git::worktrees::worktree_commit_pending,
+            git::worktrees::worktree_pending_changes,
+            git::worktrees::worktree_commit_worktree,
+            git::merge_analyzer::merge_analyze,
+            git::conflict_resolution::merge_prepare,
+            git::conflict_resolution::merge_validate,
+            git::conflict_resolution::merge_finalize,
+            git::conflict_resolution::merge_abort,
+            git::conflict_resolution::merge_preflight_abort,
+            git::conflict_resolution::merge_rebase_onto_target,
+            git::conflict_resolution::merge_force_cleanup,
+            system::event_bus::publish_event,
+            system::telemetry::get_telemetry_metrics,
+            system::telemetry::get_telemetry_traces,
+            system::validation::run_validation,
+            projects::planning::start_gsd_watcher,
+            projects::planning::stop_gsd_watcher,
+            projects::planning::planning_audit_record,
+            projects::planning::planning_audit_history,
+            projects::planning::set_planning_autocommit,
+            projects::planning::get_planning_autocommit,
+            projects::planning::list_project_plans,
+            projects::planning_gate::read_planning_status,
+            projects::planning_gate::read_gsd_child_session,
+            projects::planning_gate::read_gsd_child_state,
+            projects::planning_gate::read_gsd_child_busy,
+            projects::planning_gate::read_gsd_child_error,
+            projects::planning_gate::read_gsd_procedure,
+            agents::opencode_gsd_plugin::gsd_opencode_plugin_write,
+            process::scheduler::get_scheduler_tasks,
+            process::scheduler::trigger_scheduler_tick,
+            process::scheduler::cancel_task,
+            projects::detector::detect_project_stack,
+            projects::contract_check::contract_check,
+            process::health_probe::health_probe,
+            projects::graphify::graphify_ensure_graph,
+            projects::graphify::graphify_detect,
+            projects::graphify::graphify_mcp_config_path,
+            projects::graphify::graphify_opencode_config_write,
+            projects::graphify::graphify_codex_config_write,
+            projects::graphify::graphify_read_graph,
+            projects::graphify::graphify_snapshot,
+            projects::graphify::graphify_list_snapshots,
+            projects::graphify::graphify_diff_snapshot,
+            projects::graphify::graphify_rollback,
+            projects::graphify::graphify_prune_snapshots,
+            agents::ai_memory::ai_memory_detect,
+            agents::ai_memory::ai_memory_mcp_config_path,
+            agents::ai_memory::ai_memory_opencode_config_write,
+            agents::ai_memory::ai_memory_codex_config_write,
+            integrations::router9_remote::router9_remote_key_status,
+            integrations::router9_remote::router9_set_remote_key,
+            agents::ai_memory::ai_memory_install,
+            agents::ai_memory::ai_memory_start,
+            agents::ai_memory::ai_memory_stop,
+            agents::ai_memory::ai_memory_counts,
+            integrations::router9::router9_status,
+            integrations::router9::router9_install_command,
+            integrations::router9::router9_uninstall_command,
+            integrations::router9::router9_start,
+            integrations::router9::router9_stop,
             plugins::plugins_list,
             plugins::plugins_disabled,
             plugins::plugins_dir,
@@ -765,29 +674,29 @@ pub fn run() {
             plugins::plugin_import_dir,
             plugins::plugin_uninstall,
             plugins::plugin_set_enabled,
-            plugin_catalog::plugin_catalog,
-            plugin_catalog::plugin_catalog_open,
-            plugin_catalog::plugin_install_from_catalog,
+            plugins::catalog::plugin_catalog,
+            plugins::catalog::plugin_catalog_open,
+            plugins::catalog::plugin_install_from_catalog,
             plugins::plugin_storage_read,
             plugins::plugin_storage_write,
-            mcp_store::mcp_scan,
-            mcp_store::mcp_config_paths,
-            mcp_store::mcp_capabilities,
-            mcp_store::mcp_upsert,
-            mcp_store::mcp_remove,
-            mcp_store::mcp_set_enabled,
-            mcp_store::mcp_reveal_env,
-            mcp_store::mcp_sync,
-            mcp_catalog::mcp_registry_search,
-            mcp_health::mcp_health_check,
-            skills::skills_scan,
-            skills::skills_detail,
-            skills::skills_uninstall,
-            skills::skills_catalog,
-            skills::skills_install_bundled,
-            skills::skills_remove_bundled,
-            opencode_sessions::snapshot_opencode_sessions,
-            opencode_sessions::opencode_export_session,
+            mcp::store::mcp_scan,
+            mcp::store::mcp_config_paths,
+            mcp::store::mcp_capabilities,
+            mcp::store::mcp_upsert,
+            mcp::store::mcp_remove,
+            mcp::store::mcp_set_enabled,
+            mcp::store::mcp_reveal_env,
+            mcp::store::mcp_sync,
+            mcp::catalog::mcp_registry_search,
+            mcp::health::mcp_health_check,
+            plugins::skills::skills_scan,
+            plugins::skills::skills_detail,
+            plugins::skills::skills_uninstall,
+            plugins::skills::skills_catalog,
+            plugins::skills::skills_install_bundled,
+            plugins::skills::skills_remove_bundled,
+            sessions::opencode::snapshot_opencode_sessions,
+            sessions::opencode::opencode_export_session,
         ])
         .build(context)
         .expect("error while building alethe")
@@ -809,20 +718,12 @@ pub fn run() {
             // Tear down on ExitRequested: on Windows `Exit` can arrive late and leave shells alive.
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 EXIT_REQUESTED.store(true, std::sync::atomic::Ordering::SeqCst);
-                agent_events::release_all_permissions(_app_handle);
-                agent_events::cleanup_settings_files();
-                pty::kill_all_sessions_background(&sessions_for_exit);
-                chat::stop_all(&_app_handle.state::<chat::ChatState>());
-                browser_session::kill_running_session(
-                    &_app_handle.state::<browser_session::BrowserSessionState>(),
-                );
-                router9::stop_managed(&_app_handle.state::<router9::Router9Process>());
-                ai_memory::stop_managed(&_app_handle.state::<ai_memory::AiMemoryProcess>());
+                system::app_exit::tear_down(_app_handle);
             }
 
             if let tauri::RunEvent::Exit = event {
-                agent_events::cleanup_settings_files();
-                crash_watch::mark_clean_exit();
+                agents::events::cleanup_settings_files();
+                process::crash_watch::mark_clean_exit();
             }
         });
 }
@@ -846,14 +747,14 @@ fn quit_app(app: tauri::AppHandle, sessions: tauri::State<'_, PtySessions>) {
     // best-effort explicit teardown runs in the background so a slow process tree cannot block exit.
     let started = std::time::Instant::now();
     let sessions = pty::kill_all_sessions_background(sessions.inner());
-    let _ = logging::record_app_event(
+    let _ = system::logging::record_app_event(
         "app.quit".to_string(),
         format!(
             "sessions={sessions} teardown_ms={}",
             started.elapsed().as_millis()
         ),
     );
-    crash_watch::mark_clean_exit();
+    process::crash_watch::mark_clean_exit();
     app.exit(0);
 }
 
@@ -901,7 +802,7 @@ mod tests {
         if !cfg!(windows) {
             return;
         }
-        assert!(!cli_resolver::build_rebuilt_path().is_empty());
+        assert!(!agents::cli_resolver::build_rebuilt_path().is_empty());
     }
 
     /// Guards #275: the teardown waits for process trees to die, and a window still on screen

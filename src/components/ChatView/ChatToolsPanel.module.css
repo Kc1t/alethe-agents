@@ -51,7 +51,7 @@
 }
 
 .iconBtn:hover:not(:disabled) {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
@@ -105,7 +105,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--accent);
+  color: var(--fg-muted);
   font-family: inherit;
   font-size: 11px;
   font-weight: 500;
@@ -132,7 +132,7 @@
 }
 
 .search:focus-within {
-  border-color: var(--accent-border);
+  border-color: var(--border-strong);
 }
 
 .search input {
@@ -168,12 +168,16 @@
 }
 
 .command:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .commandName {
+  min-width: 0;
+  overflow: hidden;
   font-family: var(--font-mono);
   font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .commandDesc,
@@ -259,7 +263,7 @@
 }
 
 .worker:hover {
-  background: var(--accent-soft);
+  background: var(--panel-hover);
 }
 
 .workerBusy {

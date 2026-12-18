@@ -1,7 +1,5 @@
 .statusCard,
-.device,
-.setting,
-.securityNote {
+.device {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -39,26 +37,6 @@
   color: var(--fg-muted);
   font-size: 11px;
   line-height: 1.4;
-}
-.settingsGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.setting {
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-}
-.setting > span {
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-.securityNote {
-  margin-top: 10px;
-  color: var(--fg-muted);
-  font-size: 11px;
-  line-height: 1.45;
 }
 .deviceList {
   display: grid;
@@ -106,9 +84,6 @@
   font-size: 11px;
 }
 @media (max-width: 640px) {
-  .settingsGrid {
-    grid-template-columns: 1fr;
-  }
   .device {
     align-items: flex-start;
     flex-wrap: wrap;

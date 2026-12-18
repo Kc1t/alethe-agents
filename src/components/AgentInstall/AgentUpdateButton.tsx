@@ -2,7 +2,7 @@ import { ArrowUpCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useAgentInstall, useAgentOperationBusy } from '../../hooks/useAgentInstall'
-import { installMethodsFor, type InstallToolchain } from '../../lib/agentInstall'
+import { installMethodsFor, type InstallToolchain } from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
 import { probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'

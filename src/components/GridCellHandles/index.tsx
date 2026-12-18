@@ -1,8 +1,8 @@
 import { Expand } from 'lucide-react'
 
 import { useGridCellDrag } from '../../hooks/useGridCellDrag'
-import { fillFreeSpace, type GridEdge } from '../../lib/gridLayout'
 import { useT } from '../../lib/i18n'
+import { fillFreeSpace, type GridEdge } from '../../lib/layout/gridLayout'
 import type { GridLayout } from '../../lib/types'
 import styles from './GridCellHandles.module.css'
 

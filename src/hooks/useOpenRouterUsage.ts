@@ -1,15 +1,15 @@
 import { useEffect } from 'react'
 
 import { getLocale, translate } from '../lib/i18n'
-import { notifyLowBalance } from '../lib/notifications'
+import { notifyLowBalance } from '../lib/platform/notifications'
+import type { OpenRouterUsage } from '../lib/tauri'
 import {
   formatUsd,
   type OpenRouterAlertLevel,
   openRouterAlertLevel,
   shouldWarn,
-} from '../lib/openrouterAlerts'
-import { getCachedOpenRouterUsage } from '../lib/openrouterUsageCache'
-import type { OpenRouterUsage } from '../lib/tauri'
+} from '../lib/usage/openrouterAlerts'
+import { getCachedOpenRouterUsage } from '../lib/usage/openrouterUsageCache'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 

@@ -36,12 +36,12 @@ vi.mock('../tauri', () => ({
     return mocks.unlisten
   },
 }))
-vi.mock('../agentCompletionMonitor', () => ({ recordAgentInput: mocks.recordAgentInput }))
-vi.mock('../agentProviders', () => ({ agentLabel: (agent: string) => `label:${agent}` }))
+vi.mock('../agents/agentCompletionMonitor', () => ({ recordAgentInput: mocks.recordAgentInput }))
+vi.mock('../agents/agentProviders', () => ({ agentLabel: (agent: string) => `label:${agent}` }))
 
-vi.mock('../agentTabRestart', () => ({ restartAgentTab: mocks.restart }))
-vi.mock('../claudeMcpConfigs', () => ({ graphifyRepoOf: () => 'repo' }))
-vi.mock('../ptyVisibility', () => ({
+vi.mock('../agents/agentTabRestart', () => ({ restartAgentTab: mocks.restart }))
+vi.mock('../mcp/claudeMcpConfigs', () => ({ graphifyRepoOf: () => 'repo' }))
+vi.mock('../pty/ptyVisibility', () => ({
   computeVisibleFocusedPtyIds: () => ({ visible: mocks.visible }),
 }))
 
@@ -79,8 +79,8 @@ vi.mock('../../stores/uiStore', () => ({
 }))
 
 const { createPluginTerminals } = await import('./terminals')
-import { registerAgentInput } from '../agentInputRegistry'
-import { PaneHiddenError, TerminalPromptOpenError } from '../agentPromptDelivery'
+import { registerAgentInput } from '../agents/agentInputRegistry'
+import { PaneHiddenError, TerminalPromptOpenError } from '../agents/agentPromptDelivery'
 import type { Disposable } from './types'
 
 function seed() {

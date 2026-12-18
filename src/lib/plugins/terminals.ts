@@ -1,13 +1,14 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { agentInputFor, waitForAgentInput } from '../agentInputRegistry'
-import { PaneHiddenError, TerminalPromptOpenError } from '../agentPromptDelivery'
-import { agentLabel } from '../agentProviders'
-import { restartAgentTab } from '../agentTabRestart'
-import { graphifyRepoOf } from '../claudeMcpConfigs'
-import { computeVisibleFocusedPtyIds } from '../ptyVisibility'
-import { inSidebarOrder } from '../sidebarOrder'
+import { agentInputFor, waitForAgentInput } from '../agents/agentInputRegistry'
+import { PaneHiddenError, TerminalPromptOpenError } from '../agents/agentPromptDelivery'
+import { agentLabel } from '../agents/agentProviders'
+import { restartAgentTab } from '../agents/agentTabRestart'
+import { graphifyRepoOf } from '../mcp/claudeMcpConfigs'
+import { onPtyForgotten } from '../pty/ptyForgetters'
+import { computeVisibleFocusedPtyIds } from '../pty/ptyVisibility'
+import { inSidebarOrder } from '../sidebar/sidebarOrder'
 import { lastPtySize, listenPtyData, listenPtyExit, writePty } from '../tauri'
 import { isShellAgentType, type Project, type SubTab, type Terminal } from '../types'
 import type {
@@ -25,6 +26,12 @@ const ESCAPE = '\x1b'
 const sessionByPty = new Map<string, string>()
 const ptyBySession = new Map<string, string>()
 let sessionCount = 0
+
+onPtyForgotten((ptyId) => {
+  const sessionId = sessionByPty.get(ptyId)
+  if (sessionId) ptyBySession.delete(sessionId)
+  sessionByPty.delete(ptyId)
+})
 
 function sessionIdFor(ptyId: string): string {
   const known = sessionByPty.get(ptyId)
@@ -51,9 +58,9 @@ export function ptyOf(sessionId: string): string {
 type Located = { project: Project; terminal: Terminal; tab: SubTab; ptyId: string }
 
 function orderedLiveProjects(): Project[] {
-  const { groups, ungroupedOrder } = useProjectsStore.getState()
+  const { groups, ungroupedOrder, rootOrder } = useProjectsStore.getState()
   const live = liveProjects()
-  const ordered = inSidebarOrder(live, groups, ungroupedOrder)
+  const ordered = inSidebarOrder(live, groups, ungroupedOrder, rootOrder)
   const listed = new Set(ordered.map((project) => project.id))
   return [...ordered, ...live.filter((project) => !listed.has(project.id))]
 }

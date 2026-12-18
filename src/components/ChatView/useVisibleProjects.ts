@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { projectPath } from '../../lib/projectSync'
+import { projectPath } from '../../lib/projects/projectSync'
 import { useProjectsStore } from '../../stores/projectsStore'
 import type { VisibleProject } from './ChatPane'
 

@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid'
 
 import { useChatStore } from '../stores/chatStore'
 import { useProjectsStore } from '../stores/projectsStore'
-import { makeDefaultTerminal } from './terminalFactory'
+import { makeDefaultTerminal } from './terminals/terminalFactory'
 import type { AgentType, ChatAgent, ChatConversation, Project, Terminal } from './types'
 
 type SeedTerminal =

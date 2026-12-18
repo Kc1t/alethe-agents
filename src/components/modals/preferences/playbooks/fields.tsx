@@ -3,7 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Dropdown, type DropdownOption } from '../../../ui/Dropdown'
 import { usePlaybooks } from './context'
-import styles from './Playbooks.module.css'
+import styles from './fields.module.css'
+import playbooksStyles from './Playbooks.module.css'
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -50,7 +51,7 @@ export function Select({
       }}
       ariaLabel={ariaLabel}
       disabled={disabled}
-      className={`${styles.select} ${className ?? ''}`}
+      className={`${playbooksStyles.select} ${className ?? ''}`}
       searchable={allowCustom}
       allowCustomValue={allowCustom}
       customOptionLabel={customLabel}
@@ -123,7 +124,7 @@ export function NumberField({
   }
   return (
     <input
-      className={styles.input}
+      className={playbooksStyles.input}
       type="number"
       min={min}
       max={max}
@@ -169,7 +170,7 @@ export function TextField({
   }
   return multiline ? (
     <textarea
-      className={`${styles.input} ${styles.textarea}`}
+      className={`${playbooksStyles.input} ${playbooksStyles.textarea}`}
       value={draft}
       aria-label={ariaLabel}
       onChange={(event) => change(event.target.value)}
@@ -177,7 +178,7 @@ export function TextField({
     />
   ) : (
     <input
-      className={styles.input}
+      className={playbooksStyles.input}
       type="text"
       value={draft}
       aria-label={ariaLabel}
@@ -213,7 +214,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 export function Hint({ children }: { children: ReactNode }) {
-  return <p className={styles.hint}>{children}</p>
+  return <p className={playbooksStyles.hint}>{children}</p>
 }
 
 export function PanelHead({
@@ -251,7 +252,7 @@ export function MoveButtons({
 }) {
   const { t } = usePlaybooks()
   return (
-    <span className={styles.mini}>
+    <span className={playbooksStyles.mini}>
       <button
         type="button"
         aria-label={t('playbooks.moveUp', { name })}

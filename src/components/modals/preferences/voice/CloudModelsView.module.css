@@ -49,11 +49,6 @@
   background: var(--status-waiting-soft);
 }
 
-.inUse {
-  color: var(--fg-muted);
-  font-size: 12px;
-}
-
 .privacy {
   margin: 0;
   padding: 8px 10px;
@@ -79,30 +74,11 @@
   max-width: 640px;
 }
 
-.text {
-  margin: 0;
-  color: var(--fg-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .label {
   margin-right: 8px;
   color: var(--fg-faint);
   font-size: 11px;
   font-weight: 600;
-}
-
-.uses {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.uses button[aria-pressed='true'] {
-  border-color: var(--accent);
-  opacity: 1;
 }
 
 .voiceGroup {

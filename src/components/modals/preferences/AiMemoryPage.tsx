@@ -1,7 +1,8 @@
 import { useT } from '../../../lib/i18n'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
+import { FieldHint } from '../../ui/Field'
 import { AiMemoryPanel } from './AiMemoryPanel'
 import { SettingsSection } from './primitives'
 
@@ -17,18 +18,18 @@ export function AiMemoryPage() {
       description={t('prefs.aiMemoryServiceDesc')}
     >
       {!enabled ? (
-        <p className={controls.hint}>
+        <FieldHint as="p">
           {t('prefs.aiMemoryDisabled')}{' '}
-          <button
+          <Button
+            variant="link"
             type="button"
-            className={controls.btnLink}
             onClick={() =>
               openModal('preferences', { category: 'features', target: 'feature-aiMemory' })
             }
           >
             {t('prefs.aiMemoryEnableInFeatures')}
-          </button>
-        </p>
+          </Button>
+        </FieldHint>
       ) : null}
       <AiMemoryPanel />
     </SettingsSection>

@@ -1,13 +1,14 @@
 import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { flushActivityTracker } from '../../lib/activityTracker'
 import { intlLocale, type MessageKey, useT } from '../../lib/i18n'
 import { type ActivitySummary, getActivitySummary } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
+import { flushActivityTracker } from '../../lib/usage/activityTracker'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { AgentIcon } from '../icons/AgentIcons'
-import styles from './HomeView.module.css'
+import styles from './TimeAnalytics.module.css'
+import usageCardStyles from './UsageCard.module.css'
 
 type Range = 'today' | '7d' | '30d' | 'all'
 const RANGE_KEYS: Record<Range, MessageKey> = {
@@ -112,7 +113,7 @@ export function TimeAnalytics() {
             title={t('time.refresh')}
             aria-label={t('time.refresh')}
           >
-            <RefreshCw size={12} className={loading ? styles.iconBtnSpin : undefined} />
+            <RefreshCw size={12} className={loading ? usageCardStyles.iconBtnSpin : undefined} />
           </button>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { DEFAULT_PREFERENCES, EMPTY_PROJECTS_FILE, type ProjectsFile } from '../
 import { useProjectsStore } from './projectsStore'
 import { migrate, normalizePreferences } from './projectsStore.migrations'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 const project = (id: string) => store().projects.find((item) => item.id === id)!

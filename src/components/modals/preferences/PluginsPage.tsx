@@ -8,8 +8,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { pickDirectory } from '../../../lib/dialog'
 import { type MessageKey, type TFunction, useT } from '../../../lib/i18n'
+import { pickDirectory } from '../../../lib/platform/dialog'
 import type { PluginRuntimeEntry } from '../../../lib/plugins'
 import {
   refreshLocalPlugins,
@@ -26,8 +26,9 @@ import {
   pluginUninstall,
 } from '../../../lib/tauri'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
-import { Modal } from '../Modal'
+import { Button } from '../../ui/Button'
+import { FieldLabel } from '../../ui/Field'
+import { Modal } from '../../ui/Modal'
 import { CapabilityList } from './pluginCapabilities'
 import styles from './PluginsPage.module.css'
 import { SettingsSection } from './primitives'
@@ -216,13 +217,14 @@ export function PluginsPage() {
                         />
                       </div>
                       {entry.source === 'local' ? (
-                        <button
+                        <Button
+                          variant="danger-quiet"
+                          size="sm"
                           type="button"
-                          className={`${controls.btn} ${controls.btnSm} ${controls.btnSmDanger}`}
                           onClick={() => setUninstallTarget(entry)}
                         >
                           {t('prefs.pluginsUninstall')}
-                        </button>
+                        </Button>
                       ) : null}
                     </div>
                   </div>
@@ -253,13 +255,9 @@ export function PluginsPage() {
         title={t('market.title')}
         description={t('prefs.pluginsMarketplaceDesc')}
       >
-        <button
-          type="button"
-          className={`${controls.btn} ${controls.btnPrimary}`}
-          onClick={() => openModal('pluginMarketplace')}
-        >
+        <Button variant="primary" type="button" onClick={() => openModal('pluginMarketplace')}>
           {t('prefs.pluginsMarketplaceOpen')}
-        </button>
+        </Button>
       </SettingsSection>
 
       <SettingsSection
@@ -276,45 +274,35 @@ export function PluginsPage() {
               </div>
             </div>
             <div className={styles.folderActions}>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
-                onClick={() => void refreshLocalPlugins()}
-              >
+              <Button size="sm" type="button" onClick={() => void refreshLocalPlugins()}>
                 <RefreshCw size={13} />
                 {t('prefs.pluginsRescan')}
-              </button>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
-                onClick={() => void handleOpenFolder()}
-              >
+              </Button>
+              <Button size="sm" type="button" onClick={() => void handleOpenFolder()}>
                 <FolderOpen size={13} />
                 {t('prefs.pluginsOpenFolder')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
 
         <div className={styles.importRow}>
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             disabled={installing}
             onClick={() => void handleImport()}
           >
             <FolderInput size={14} />
             {t('prefs.pluginsImport')}
-          </button>
+          </Button>
           <span className={styles.importHint}>{t('prefs.pluginsImportHint')}</span>
         </div>
 
         <details className={styles.advanced}>
           <summary className={styles.advancedSummary}>{t('prefs.pluginsManifestAdvanced')}</summary>
           <div className={styles.installForm}>
-            <label className={controls.label} htmlFor="plugin-manifest">
-              {t('prefs.pluginsManifestLabel')}
-            </label>
+            <FieldLabel htmlFor="plugin-manifest">{t('prefs.pluginsManifestLabel')}</FieldLabel>
             <textarea
               id="plugin-manifest"
               className={styles.manifestInput}
@@ -324,14 +312,14 @@ export function PluginsPage() {
               spellCheck={false}
             />
             <div className={styles.installActions}>
-              <button
+              <Button
+                size="sm"
                 type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
                 disabled={installing || !manifestInput.trim()}
                 onClick={() => void handleInstall()}
               >
                 {t('prefs.pluginsInstallButton')}
-              </button>
+              </Button>
             </div>
           </div>
         </details>
@@ -345,16 +333,12 @@ export function PluginsPage() {
         title={t('prefs.pluginsTrustTitle', { name: trustTarget?.manifest.name ?? '' })}
         footer={
           <>
-            <button type="button" className={controls.btn} onClick={() => setTrustTarget(null)}>
+            <Button type="button" onClick={() => setTrustTarget(null)}>
               {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnPrimary}`}
-              onClick={confirmTrust}
-            >
+            </Button>
+            <Button variant="primary" type="button" onClick={confirmTrust}>
               {t('prefs.pluginsTrustConfirm')}
-            </button>
+            </Button>
           </>
         }
       >
@@ -374,16 +358,12 @@ export function PluginsPage() {
         title={t('prefs.pluginsUninstallTitle', { name: uninstallTarget?.manifest.name ?? '' })}
         footer={
           <>
-            <button type="button" className={controls.btn} onClick={() => setUninstallTarget(null)}>
+            <Button type="button" onClick={() => setUninstallTarget(null)}>
               {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              className={`${controls.btn} ${controls.btnDanger}`}
-              onClick={() => void confirmUninstall()}
-            >
+            </Button>
+            <Button variant="danger" type="button" onClick={() => void confirmUninstall()}>
               {t('prefs.pluginsUninstallConfirm')}
-            </button>
+            </Button>
           </>
         }
       >

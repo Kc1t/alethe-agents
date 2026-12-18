@@ -1,0 +1,313 @@
+/* ============== USAGE STRIP ============== */
+
+.usageStrip {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 6px;
+  align-items: stretch;
+  padding: 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent);
+}
+
+.usageStripTwo {
+  /* Auto-fit keeps any provider count balanced: cards stretch to fill the row and
+     wrap to a new row instead of leaving a dangling narrow card. */
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+
+.usageEmpty {
+  grid-column: 1 / -1;
+  padding: 28px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@container home (max-width: 1100px) {
+  .usageStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.badgeClaude {
+  color: var(--agent-claude);
+  background: color-mix(in srgb, var(--agent-claude) 14%, transparent);
+  border-color: color-mix(in srgb, var(--agent-claude) 26%, transparent);
+}
+.badgeCodex {
+  color: var(--agent-codex);
+  background: color-mix(in srgb, var(--agent-codex) 14%, transparent);
+  border-color: color-mix(in srgb, var(--agent-codex) 28%, transparent);
+}
+.badgeAntigravity {
+  color: var(--agent-antigravity);
+  background: var(--agent-antigravity-soft);
+  border-color: color-mix(in srgb, var(--agent-antigravity) 28%, transparent);
+}
+.badgeKimi {
+  color: var(--agent-kimi);
+  background: var(--agent-kimi-soft);
+  border-color: color-mix(in srgb, var(--agent-kimi) 28%, transparent);
+}
+
+.badgeOpenRouter {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* corpo distribui barras (topo) e grade de stats (base) preenchendo a altura */
+.cardBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.meterList {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.statCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.statLabel {
+  font-size: 10px;
+  color: var(--text-quaternary);
+  letter-spacing: 0.02em;
+}
+
+.statValue {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.statValueCrit {
+  color: var(--status-offline);
+}
+
+.resetCreditBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--fg-faint);
+  font: 10px var(--font-sans);
+}
+
+.resetCreditTitle {
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.resetCreditButton {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--fg-muted);
+  font: 11px var(--font-sans);
+  cursor: pointer;
+}
+
+.resetCreditButton:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+.resetCreditButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.usageEmpty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 0;
+}
+.usageEmptyTitle {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+.usageEmptyHint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-quaternary);
+}
+.usageEmptyAction {
+  composes: resetCreditButton;
+  margin-top: 6px;
+}
+
+/* ---- OpenRouter management key ---- */
+
+.orKeyForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.orKeyHint {
+  color: var(--fg-faint);
+  font: 10px var(--font-sans);
+}
+
+.orKeyRow {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.orKeyInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--fg);
+  font: 11px var(--font-mono);
+}
+
+.orKeyInput:focus {
+  outline: none;
+  border-color: var(--border-strong);
+}
+
+.orKeyError {
+  color: var(--status-offline);
+  font: 10px var(--font-sans);
+}
+
+.orKeyToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.orKeyToggle:hover {
+  color: var(--fg);
+}
+
+/* meters */
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.meterRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.meterLabel {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.meterReset {
+  color: var(--text-quaternary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.meterValue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+
+.meterBar {
+  width: 100%;
+  height: 6px;
+  background: var(--track-fill, var(--bg-elevated));
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: 3px;
+  transition:
+    width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    background 0.3s;
+}
+
+.meterFillPulse {
+  animation: pulseFill 1.6s ease-in-out infinite;
+}
+@keyframes pulseFill {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@container home (max-width: 900px) {
+  .usageStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container home (max-width: 720px) {
+  .usageStrip {
+    grid-template-columns: 1fr;
+  }
+}

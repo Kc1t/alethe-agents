@@ -41,7 +41,7 @@ Two things on the orchestration board fight the person:
 
 ### 4.1 Node kinds
 
-`src/lib/orchestratorGraph.ts` gains two `GraphNodeKind` values: `shellGroup` and `shell`.
+`src/lib/orchestrator/orchestratorGraph.ts` gains two `GraphNodeKind` values: `shellGroup` and `shell`.
 
 A `shellGroup` node is laid out exactly like a run root, and its shells exactly like that run's
 workers: same widths (`NODE_WIDTH`), same gaps (`SIBLING_GAP`, `LEVEL_GAP`, `TREE_GAP`), same
@@ -64,7 +64,7 @@ Each shell carries its **owner**: a kind (`planner` or `worker`) and an id.
   group with no incoming edge, placed after the planner's trees. This is what keeps a
   `docker compose up` reachable after its planner is gone, which the rail did before.
 
-`shellsForBoard` (`src/lib/orchestratorShells.ts`) keeps deciding which shells this project shows;
+`shellsForBoard` (`src/lib/orchestrator/orchestratorShells.ts`) keeps deciding which shells this project shows;
 it gains the owner shape and returns each shell tagged `attached` or `detached`, so the layout does
 not repeat the decision.
 
@@ -169,7 +169,7 @@ creates their own and deletes what they do not use. They are stored in `Preferen
 `projects.json` write and apply to every project. The available placeholders are listed beside the
 text field.
 
-Two pure helpers in `src/lib/orchestratorShortcuts.ts`:
+Two pure helpers in `src/lib/orchestrator/orchestratorShortcuts.ts`:
 
 - `shortcutsForJob(shortcuts, job)` — which shortcuts a job shows.
 - `renderShortcut(shortcut, job, projectCwd)` — the text with placeholders substituted.

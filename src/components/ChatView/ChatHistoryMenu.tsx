@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
 import { useChatStore } from '../../stores/chatStore'
+import { hasMessages } from '../../stores/chatStore.persistence'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import styles from './ChatHistoryMenu.module.css'
 import viewStyles from './ChatView.module.css'
@@ -64,7 +65,7 @@ export function ChatHistoryMenu({
     return conversations
       .filter(
         (conv) =>
-          conv.messages.length > 0 &&
+          hasMessages(conv) &&
           !elsewhere.has(conv.id) &&
           (!projectId || conv.projectId === projectId) &&
           (!needle || conv.title.toLowerCase().includes(needle)),

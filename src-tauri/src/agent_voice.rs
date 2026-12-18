@@ -3,7 +3,7 @@ use tauri::{
     AppHandle,
 };
 
-use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
+use crate::system::secure_store::{OsSecretStore, SecretKind, SecretStore};
 
 const TTS_URL: &str = "https://api.fish.audio/v1/tts";
 const MODELS: [&str; 2] = ["s2.1-pro-free", "drama-3"];
@@ -13,7 +13,7 @@ const MAX_AUDIO_BYTES: usize = 8 * 1024 * 1024;
 const SAMPLE_RATE: u32 = 44_100;
 
 fn active_profile_id(app: &AppHandle) -> Result<String, String> {
-    Ok(crate::profiles::ensure_profiles_index(app)?.active_profile_id)
+    Ok(crate::projects::profiles::ensure_profiles_index(app)?.active_profile_id)
 }
 
 fn valid_voice_id(value: &str) -> bool {

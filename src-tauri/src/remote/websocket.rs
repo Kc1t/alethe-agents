@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter};
 use tungstenite::handshake::server::{ErrorResponse, Request, Response};
-use tungstenite::{accept_hdr, Message};
+use tungstenite::protocol::WebSocketConfig;
+use tungstenite::{accept_hdr_with_config, Message};
 
 use crate::pty::PtySessions;
 
@@ -55,6 +56,9 @@ pub(crate) fn run_websocket(
     }
 }
 
+const OUTBOX_MESSAGES: usize = 256;
+const MAX_WRITE_BUFFER: usize = 4 * 1024 * 1024;
+
 fn allowed_origin(hub: &RemoteHub) -> String {
     format!("http://{}:{}", hub.host(), hub.http_port())
 }
@@ -72,7 +76,8 @@ fn handle_websocket(
     let _ = stream.set_read_timeout(Some(SOCKET_TIMEOUT));
     let _ = stream.set_write_timeout(Some(SOCKET_TIMEOUT));
     let expected_origin = allowed_origin(&hub);
-    let handshake = accept_hdr(
+    let config = WebSocketConfig::default().max_write_buffer_size(MAX_WRITE_BUFFER);
+    let handshake = accept_hdr_with_config(
         stream,
         |request: &Request, response: Response| match request
             .headers()
@@ -83,13 +88,15 @@ fn handle_websocket(
             Some(origin) if origin == expected_origin => Ok(response),
             Some(_) => Err(ErrorResponse::new(Some("Origin not allowed".into()))),
         },
+        Some(config),
     );
     let mut socket = match handshake {
         Ok(socket) => socket,
         Err(_) => return,
     };
     let _ = socket.get_mut().set_nonblocking(true);
-    let (tx, rx) = mpsc::channel::<String>();
+    let (tx, rx) = mpsc::sync_channel::<String>(OUTBOX_MESSAGES);
+    let mut unattached_tx = Some(tx);
     let opened_at = Instant::now();
     let mut session_id: Option<usize> = None;
     loop {
@@ -99,16 +106,21 @@ fn handle_websocket(
         if session_id.is_none() && opened_at.elapsed() > WS_AUTH_TIMEOUT {
             break;
         }
-        loop {
+        // The hub drops a device's sender when its outbox fills; closing makes the client resubscribe.
+        let outbox_open = loop {
             match rx.try_recv() {
-                Ok(payload) => {
-                    if socket.send(Message::Text(payload.into())).is_err() {
-                        break;
-                    }
-                }
-                Err(mpsc::TryRecvError::Empty) => break,
-                Err(mpsc::TryRecvError::Disconnected) => break,
+                Ok(payload) => match socket.send(Message::Text(payload.into())) {
+                    Ok(()) => {}
+                    Err(tungstenite::Error::Io(error))
+                        if error.kind() == std::io::ErrorKind::WouldBlock => {}
+                    Err(_) => break false,
+                },
+                Err(mpsc::TryRecvError::Empty) => break true,
+                Err(mpsc::TryRecvError::Disconnected) => break false,
             }
+        };
+        if !outbox_open {
+            break;
         }
         if let Some(id) = session_id {
             if !hub.session_alive(id) {
@@ -150,7 +162,9 @@ fn handle_websocket(
                     if let Some(name) = command.get("deviceName").and_then(Value::as_str) {
                         hub.rename_device(id, name.chars().take(48).collect());
                     }
-                    hub.attach_sender(id, tx.clone());
+                    if let Some(tx) = unattached_tx.take() {
+                        hub.attach_sender(id, tx);
+                    }
                     session_id = Some(id);
                     let _ = socket.send(Message::Text(
                         json!({ "type": "authenticated" }).to_string().into(),

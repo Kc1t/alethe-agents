@@ -1,10 +1,10 @@
 import { Cloud, Github, Loader2, LogOut, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { saveFile } from '../../../lib/dialog'
 import { useT } from '../../../lib/i18n'
+import { saveFile } from '../../../lib/platform/dialog'
 import { checkRemoteChanges, type RemoteChanges, summarizeResult, syncNow } from '../../../lib/sync'
-import { IMPLEMENTED_SCOPES, type ImplementedScope } from '../../../lib/sync/contract'
+import { type ImplementedScope } from '../../../lib/sync/contract'
 import { parseState } from '../../../lib/sync/engine'
 import { notifyCloudStatusChanged } from '../../../lib/sync/events'
 import {
@@ -34,29 +34,14 @@ import {
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import styles from '../SyncModal.module.css'
+import styles from './CloudCard.module.css'
+import type { Busy } from './cloudCard.types'
 import { MachinesSection } from './MachinesSection'
+import { RevisionHistory } from './RevisionHistory'
+import syncModalStyles from './SyncModal.module.css'
 import { formatWhen, summaryText, syncErrorText } from './syncText'
 
-type Busy =
-  | null
-  | 'signin'
-  | 'sync'
-  | 'logout'
-  | 'checkout'
-  | 'portal'
-  | 'refresh'
-  | 'delete'
-  | 'export'
-  | 'restore'
-
 type Feedback = { kind: 'error' | 'notice'; text: string } | null
-
-const HISTORY_SCOPE_LABEL = {
-  settings: 'sync.history.scope.settings',
-  projects: 'sync.history.scope.projects',
-  tooling: 'sync.history.scope.tooling',
-} as const
 
 export function CloudCard({ open }: { open: boolean }) {
   const t = useT()
@@ -319,14 +304,14 @@ export function CloudCard({ open }: { open: boolean }) {
   const canceled = account?.entitlement?.status === 'canceled'
 
   return (
-    <section className={`${styles.card} ${styles.cardWide}`}>
-      <header className={styles.cardHead}>
-        <span className={styles.cardIcon}>
+    <section className={`${syncModalStyles.card} ${syncModalStyles.cardWide}`}>
+      <header className={syncModalStyles.cardHead}>
+        <span className={syncModalStyles.cardIcon}>
           <Cloud size={18} />
         </span>
-        <div className={styles.cardTitleWrap}>
+        <div className={syncModalStyles.cardTitleWrap}>
           <div className={styles.cloudTitleRow}>
-            <h3 className={styles.cardTitle}>{t('sync.cloud.title')}</h3>
+            <h3 className={syncModalStyles.cardTitle}>{t('sync.cloud.title')}</h3>
             {status?.connected ? (
               <span className={supporter ? styles.badgeAccent : styles.badge}>
                 {supporter ? t('sync.cloud.planSupporter') : t('sync.cloud.planFree')}
@@ -339,7 +324,7 @@ export function CloudCard({ open }: { open: boolean }) {
               {t('sync.cloud.connectedAs', { login: status.login ?? '—' })}
             </span>
           ) : (
-            <p className={styles.cardDesc}>{t('sync.cloud.freeDesc')}</p>
+            <p className={syncModalStyles.cardDesc}>{t('sync.cloud.freeDesc')}</p>
           )}
         </div>
       </header>
@@ -347,27 +332,27 @@ export function CloudCard({ open }: { open: boolean }) {
       {!status?.connected ? (
         deviceStart ? (
           <div className={styles.deviceFlow}>
-            <p className={styles.hint}>{t('sync.cloud.codeHint')}</p>
+            <p className={syncModalStyles.hint}>{t('sync.cloud.codeHint')}</p>
             <span className={styles.deviceCode}>{deviceStart.user_code}</span>
             <button
               type="button"
-              className={styles.link}
+              className={syncModalStyles.link}
               onClick={() => void openInBrowser(deviceStart.verification_uri)}
             >
               {t('sync.cloud.openGithub')}
             </button>
-            <p className={styles.hint}>{t('sync.cloud.waiting')}</p>
+            <p className={syncModalStyles.hint}>{t('sync.cloud.waiting')}</p>
           </div>
         ) : (
-          <div className={styles.actions}>
+          <div className={syncModalStyles.actions}>
             <button
               type="button"
-              className={styles.btnPrimary}
+              className={syncModalStyles.btnPrimary}
               disabled={busy !== null}
               onClick={signIn}
             >
               {busy === 'signin' ? (
-                <Loader2 size={14} className={styles.spin} />
+                <Loader2 size={14} className={syncModalStyles.spin} />
               ) : (
                 <Github size={14} />
               )}
@@ -377,15 +362,15 @@ export function CloudCard({ open }: { open: boolean }) {
         )
       ) : (
         <>
-          <div className={styles.actions}>
+          <div className={syncModalStyles.actions}>
             <button
               type="button"
-              className={styles.btnPrimary}
+              className={syncModalStyles.btnPrimary}
               disabled={busy !== null}
               onClick={() => void runSync()}
             >
               {busy === 'sync' ? (
-                <Loader2 size={14} className={styles.spin} />
+                <Loader2 size={14} className={syncModalStyles.spin} />
               ) : (
                 <RefreshCw size={14} />
               )}
@@ -423,7 +408,7 @@ export function CloudCard({ open }: { open: boolean }) {
               {account?.entitlement?.source === 'polar' ? (
                 <button
                   type="button"
-                  className={styles.link}
+                  className={syncModalStyles.link}
                   disabled={busy !== null}
                   onClick={manage}
                 >
@@ -435,10 +420,10 @@ export function CloudCard({ open }: { open: boolean }) {
             <div className={styles.panel}>
               <h4 className={styles.panelTitle}>{t('sync.supporter.title')}</h4>
               <p className={styles.panelText}>{t('sync.supporter.desc')}</p>
-              <div className={styles.actions}>
+              <div className={syncModalStyles.actions}>
                 <button
                   type="button"
-                  className={styles.btnPrimary}
+                  className={syncModalStyles.btnPrimary}
                   disabled={busy !== null}
                   onClick={() => void checkout('year')}
                 >
@@ -446,7 +431,7 @@ export function CloudCard({ open }: { open: boolean }) {
                 </button>
                 <button
                   type="button"
-                  className={styles.btn}
+                  className={syncModalStyles.btn}
                   disabled={busy !== null}
                   onClick={() => void checkout('month')}
                 >
@@ -456,7 +441,7 @@ export function CloudCard({ open }: { open: boolean }) {
               {awaitingCheckout ? (
                 <button
                   type="button"
-                  className={styles.link}
+                  className={syncModalStyles.link}
                   disabled={busy !== null}
                   onClick={() => void refreshPlan()}
                 >
@@ -466,21 +451,21 @@ export function CloudCard({ open }: { open: boolean }) {
             </div>
           )}
 
-          <div className={styles.section}>
-            <button type="button" className={styles.sectionToggle} onClick={toggleDevices}>
+          <div className={syncModalStyles.section}>
+            <button type="button" className={syncModalStyles.sectionToggle} onClick={toggleDevices}>
               {t('sync.devices.title')}
             </button>
             {devices ? (
-              <ul className={styles.list}>
+              <ul className={syncModalStyles.list}>
                 {devices.map((device) => (
-                  <li key={device.id} className={styles.listRow}>
-                    <span className={styles.listMain}>
+                  <li key={device.id} className={syncModalStyles.listRow}>
+                    <span className={syncModalStyles.listMain}>
                       {device.name}
                       {device.current ? (
                         <span className={styles.badge}>{t('sync.devices.thisDevice')}</span>
                       ) : null}
                     </span>
-                    <span className={styles.listMeta}>
+                    <span className={syncModalStyles.listMeta}>
                       {t('sync.devices.lastSeen', {
                         when: formatWhen(t, language, device.lastSeenAt),
                       })}
@@ -488,7 +473,7 @@ export function CloudCard({ open }: { open: boolean }) {
                     {!device.current ? (
                       <button
                         type="button"
-                        className={styles.linkDanger}
+                        className={syncModalStyles.linkDanger}
                         onClick={() => void revoke(device.id)}
                       >
                         {t('sync.devices.revoke')}
@@ -500,96 +485,40 @@ export function CloudCard({ open }: { open: boolean }) {
             ) : null}
           </div>
 
-          <div className={styles.section}>
-            <div className={styles.sectionRow}>
-              <span className={styles.sectionLabel}>{t('sync.history.title')}</span>
-              {IMPLEMENTED_SCOPES.map((scope) => (
-                <button
-                  key={scope}
-                  type="button"
-                  className={historyScope === scope ? styles.chipActive : styles.chip}
-                  onClick={() => void showHistory(scope)}
-                >
-                  {t(HISTORY_SCOPE_LABEL[scope])}
-                </button>
-              ))}
-            </div>
-            {historyScope && revisions ? (
-              revisions.length === 0 ? (
-                <p className={styles.hint}>{t('sync.history.empty')}</p>
-              ) : (
-                <ul className={styles.list}>
-                  {revisions.map((revision) => (
-                    <li key={revision.version} className={styles.listRow}>
-                      <span className={styles.listMain}>
-                        {t('sync.history.entry', {
-                          version: revision.version,
-                          when: formatWhen(t, language, revision.createdAt),
-                          device: revision.device?.name ?? '—',
-                        })}
-                      </span>
-                      {confirmRestore === revision.version ? (
-                        <span className={styles.inlineConfirm}>
-                          <button
-                            type="button"
-                            className={styles.link}
-                            onClick={() => setConfirmRestore(null)}
-                          >
-                            {t('common.cancel')}
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.linkDanger}
-                            disabled={busy !== null}
-                            onClick={() => void restore(revision.version)}
-                          >
-                            {t('sync.history.restore')}
-                          </button>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className={styles.link}
-                          disabled={busy !== null}
-                          onClick={() => setConfirmRestore(revision.version)}
-                        >
-                          {t('sync.history.restore')}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )
-            ) : null}
-            {confirmRestore !== null ? (
-              <p className={styles.hint}>
-                {t('sync.history.confirmRestore', { version: confirmRestore })}
-              </p>
-            ) : null}
-          </div>
+          <RevisionHistory
+            t={t}
+            language={language}
+            historyScope={historyScope}
+            revisions={revisions}
+            confirmRestore={confirmRestore}
+            setConfirmRestore={setConfirmRestore}
+            busy={busy}
+            showHistory={showHistory}
+            restore={restore}
+          />
 
           {confirmDelete ? (
-            <div className={styles.confirm}>
+            <div className={syncModalStyles.confirm}>
               <p>{t('sync.account.confirmDelete')}</p>
-              <div className={styles.confirmActions}>
+              <div className={syncModalStyles.confirmActions}>
                 <button
                   type="button"
-                  className={styles.btnGhost}
+                  className={syncModalStyles.btnGhost}
                   onClick={() => setConfirmDelete(false)}
                 >
                   {t('common.cancel')}
                 </button>
-                <button type="button" className={styles.btnDanger} onClick={deleteAccount}>
+                <button type="button" className={syncModalStyles.btnDanger} onClick={deleteAccount}>
                   {t('sync.account.delete')}
                 </button>
               </div>
             </div>
           ) : null}
 
-          <div className={styles.cardFooter}>
+          <div className={syncModalStyles.cardFooter}>
             <button
               type="button"
-              className={styles.link}
+              className={syncModalStyles.link}
               disabled={busy !== null}
               onClick={exportAccount}
             >
@@ -597,7 +526,7 @@ export function CloudCard({ open }: { open: boolean }) {
             </button>
             <button
               type="button"
-              className={styles.link}
+              className={syncModalStyles.link}
               disabled={busy !== null}
               onClick={() => setConfirmDelete(true)}
             >
@@ -605,7 +534,7 @@ export function CloudCard({ open }: { open: boolean }) {
             </button>
             <button
               type="button"
-              className={styles.linkDanger}
+              className={syncModalStyles.linkDanger}
               disabled={busy !== null}
               onClick={signOut}
             >
@@ -617,7 +546,9 @@ export function CloudCard({ open }: { open: boolean }) {
       )}
 
       {feedback ? (
-        <p className={feedback.kind === 'error' ? styles.error : styles.notice}>{feedback.text}</p>
+        <p className={feedback.kind === 'error' ? syncModalStyles.error : syncModalStyles.notice}>
+          {feedback.text}
+        </p>
       ) : null}
     </section>
   )

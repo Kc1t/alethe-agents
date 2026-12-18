@@ -14,7 +14,7 @@
 }
 .active {
   background: var(--bg-sunken);
-  color: var(--accent);
+  color: var(--fg);
 }
 .name {
   display: flex;
@@ -70,4 +70,48 @@
   border-radius: var(--radius-sm);
   background: var(--panel-hover);
   box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.archived {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.archivedLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 4px;
+  color: var(--fg-faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.archivedRow {
+  gap: 6px;
+  width: 100%;
+  padding: 0 4px 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-faint);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.archivedRow:hover {
+  color: var(--fg-muted);
+}
+
+.archivedName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

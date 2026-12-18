@@ -305,6 +305,6 @@
 }
 
 .jump:hover {
-  border-color: var(--accent-border);
+  border-color: var(--border-strong);
   background: var(--panel-hover);
 }

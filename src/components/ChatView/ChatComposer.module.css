@@ -1,0 +1,96 @@
+.dictationNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 10px 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.dictationNote span {
+  flex: 1;
+  min-width: 0;
+}
+
+.dictationDismiss {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 2px;
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.dictationLink {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dictationLink:hover {
+  text-decoration: underline;
+}
+
+.ctx {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
+button.ctx {
+  cursor: pointer;
+}
+
+button.ctx:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.ctxWarn {
+  color: var(--status-waiting);
+}
+
+.ctxRing {
+  width: 12px;
+  height: 12px;
+  transform: rotate(-90deg);
+}
+
+.ctxTrack,
+.ctxFill {
+  fill: none;
+  stroke-width: 2;
+}
+
+.ctxTrack {
+  stroke: var(--border);
+}
+
+.ctxFill {
+  stroke: currentColor;
+}
+
+/* `!command`: the line runs in a shell, not as a prompt. Doubled to beat .composer:focus-within */
+.shellMode.shellMode {
+  border-color: var(--status-working);
+}
+
+.shellMode textarea {
+  font-family: var(--font-mono);
+}

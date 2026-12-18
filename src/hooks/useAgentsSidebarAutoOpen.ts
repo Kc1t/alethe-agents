@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 
-import { hasOrchestratorTools } from '../lib/claudeMcpConfigs'
+import { hasOrchestratorTools } from '../lib/mcp/claudeMcpConfigs'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 

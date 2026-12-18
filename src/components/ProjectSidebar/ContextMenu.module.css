@@ -47,7 +47,7 @@
   color: var(--status-offline);
 }
 .danger:hover {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--status-offline-soft);
 }
 
 .separator {

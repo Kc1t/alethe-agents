@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { translate } from '../lib/i18n'
-import { openRemoteAgent } from '../lib/remoteOpenAgent'
+import { openRemoteAgent } from '../lib/remote/remoteOpenAgent'
 import {
   listenRemoteAutoDisabled,
   listenRemoteMessages,
@@ -14,12 +14,15 @@ import {
   setRemoteControlSessionExpiry,
   setRemoteControlShellInput,
 } from '../lib/tauri'
+import { listenerCleanup } from '../lib/tauri/listeners'
 import { flushProjectsState, useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 
 // The backend treats the highest id it has seen as the authoritative
 // enable/disable request, so ids must keep growing across remounts and HMR.
 let remoteControlRequestId = Date.now() * 1_000
+
+const ignoreUnlistenError = (): void => undefined
 
 function nextRemoteControlRequestId(): number {
   remoteControlRequestId += 1
@@ -126,68 +129,55 @@ export function useRemoteControlService() {
 
   useEffect(() => {
     if (!hydrated) return
-    let unlistenStartFailed: (() => void) | undefined
-    void listenRemoteStartFailed(() => {
-      const locale = useProjectsStore.getState().preferences.language
-      useProjectsStore.getState().setPreferences({ remoteEnabled: false })
-      useUiStore.getState().pushToast({
-        title: translate(locale, 'remote.startFailedToastTitle'),
-        body: translate(locale, 'remote.startFailedToastBody'),
-      })
-    })
-      .then((stop) => {
-        unlistenStartFailed = stop
-      })
-      .catch(() => undefined)
-    return () => {
-      unlistenStartFailed?.()
-    }
+    return listenerCleanup(
+      listenRemoteStartFailed(() => {
+        const locale = useProjectsStore.getState().preferences.language
+        useProjectsStore.getState().setPreferences({ remoteEnabled: false })
+        useUiStore.getState().pushToast({
+          title: translate(locale, 'remote.startFailedToastTitle'),
+          body: translate(locale, 'remote.startFailedToastBody'),
+        })
+      }),
+      ignoreUnlistenError,
+    )
   }, [hydrated])
 
   useEffect(() => {
     if (!enabled) return
-    let unlistenMessages: (() => void) | undefined
-    let unlistenAutoDisabled: (() => void) | undefined
-    let unlistenOpenAgent: (() => void) | undefined
-    void listenRemoteOpenAgent((event) => {
-      if (!openRemoteAgent(event)) return
-      const locale = useProjectsStore.getState().preferences.language
-      useUiStore.getState().pushToast({
-        title: translate(locale, 'remote.openAgentToastTitle', { device: event.deviceName }),
-        body: event.agent === 'claude' ? 'Claude Code' : 'Codex',
-      })
-    })
-      .then((stop) => {
-        unlistenOpenAgent = stop
-      })
-      .catch(() => undefined)
-    void listenRemoteMessages((event) => {
-      const locale = useProjectsStore.getState().preferences.language
-      useUiStore.getState().pushToast({
-        title: translate(locale, 'remote.toastTitle', { device: event.deviceName }),
-        body: event.preview,
-      })
-    })
-      .then((stop) => {
-        unlistenMessages = stop
-      })
-      .catch(() => undefined)
-    void listenRemoteAutoDisabled(() => {
-      const locale = useProjectsStore.getState().preferences.language
-      useProjectsStore.getState().setPreferences({ remoteEnabled: false })
-      useUiStore.getState().pushToast({
-        title: translate(locale, 'remote.autoDisabledToastTitle'),
-        body: translate(locale, 'remote.autoDisabledToastBody'),
-      })
-    })
-      .then((stop) => {
-        unlistenAutoDisabled = stop
-      })
-      .catch(() => undefined)
-    return () => {
-      unlistenMessages?.()
-      unlistenAutoDisabled?.()
-      unlistenOpenAgent?.()
-    }
+    const stops = [
+      listenerCleanup(
+        listenRemoteOpenAgent((event) => {
+          if (!openRemoteAgent(event)) return
+          const locale = useProjectsStore.getState().preferences.language
+          useUiStore.getState().pushToast({
+            title: translate(locale, 'remote.openAgentToastTitle', { device: event.deviceName }),
+            body: event.agent === 'claude' ? 'Claude Code' : 'Codex',
+          })
+        }),
+        ignoreUnlistenError,
+      ),
+      listenerCleanup(
+        listenRemoteMessages((event) => {
+          const locale = useProjectsStore.getState().preferences.language
+          useUiStore.getState().pushToast({
+            title: translate(locale, 'remote.toastTitle', { device: event.deviceName }),
+            body: event.preview,
+          })
+        }),
+        ignoreUnlistenError,
+      ),
+      listenerCleanup(
+        listenRemoteAutoDisabled(() => {
+          const locale = useProjectsStore.getState().preferences.language
+          useProjectsStore.getState().setPreferences({ remoteEnabled: false })
+          useUiStore.getState().pushToast({
+            title: translate(locale, 'remote.autoDisabledToastTitle'),
+            body: translate(locale, 'remote.autoDisabledToastBody'),
+          })
+        }),
+        ignoreUnlistenError,
+      ),
+    ]
+    return () => stops.forEach((stop) => stop())
   }, [enabled])
 }

@@ -1,4 +1,4 @@
-import type { SyncedProject } from '../projectSync'
+import type { SyncedProject } from '../projects/projectSync'
 import type { CloudPlan } from '../tauri/cloud'
 import type { ToolingMcpServer, ToolingSkill } from '../types'
 

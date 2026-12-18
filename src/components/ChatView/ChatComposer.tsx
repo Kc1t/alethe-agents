@@ -1,36 +1,28 @@
-import {
-  ArrowUp,
-  Check,
-  ChevronDown,
-  FileText,
-  FolderOpen,
-  ListPlus,
-  Loader2,
-  Mic,
-  Paperclip,
-  Square,
-  X,
-} from 'lucide-react'
-import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { ArrowUp, FileText, FolderOpen, ListPlus, Mic, Paperclip, X } from 'lucide-react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import type { ChatAttachment, ChatPermissionMode } from '../../lib/types'
 import type { QueuedMessage } from '../../stores/chatStore'
 import { useUiStore } from '../../stores/uiStore'
 import { formatBytes, useImagePreview } from './attachments'
+import styles from './ChatComposer.module.css'
 import { ChatMediaContext } from './chatLightbox'
 import { ChatImageThumb } from './ChatMedia'
-import styles from './ChatView.module.css'
+import { ChatQueue } from './ChatQueue'
+import chatViewStyles from './ChatView.module.css'
+import { bar, barClass } from './composerBar'
+import { type ComposerMenu, Menu, type MenuOption } from './ComposerMenu'
+import { DictationButton } from './DictationButton'
 import { insertMention, mentionAt, rankFiles } from './fileMentions'
 import { formatTokens } from './format'
-import { findCommand, matchCommands, matchOptions } from './slashCommands'
+import { findCommand, inShellMode, matchCommands, matchOptions } from './slashCommands'
+import { useChatDraft } from './useChatDraft'
 import { useDictation } from './useDictation'
 
 export type ChatFolderOption = { key: string; label: string; hint: string; select: () => void }
 
-export type MenuOption = { value: string; label: string; description: string }
-
-export type MenuSection = { heading: string; icon?: ReactNode; options: MenuOption[] }
+export type { ComposerMenu, MenuOption, MenuSection } from './ComposerMenu'
 
 export type SlashCommand = {
   name: string
@@ -41,102 +33,6 @@ export type SlashCommand = {
   // Choices offered after "/name ", like the model list for /model
   options?: MenuOption[]
   run?: (args: string) => void
-}
-
-export type ComposerMenu = {
-  label: string
-  icon?: ReactNode
-  sections: MenuSection[]
-  value: string
-  onSelect: (value: string) => void
-}
-
-function Menu({
-  label,
-  icon,
-  sections,
-  value,
-  onSelect,
-  mono = false,
-  align = 'left',
-  wide = false,
-}: {
-  label: string
-  icon?: ReactNode
-  sections: MenuSection[]
-  value: string
-  onSelect: (value: string) => void
-  mono?: boolean
-  align?: 'left' | 'right'
-  wide?: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const close = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', close)
-    window.addEventListener('keydown', escape)
-    return () => {
-      window.removeEventListener('mousedown', close)
-      window.removeEventListener('keydown', escape)
-    }
-  }, [open])
-
-  return (
-    <div ref={ref} className={styles.menuAnchor}>
-      <button
-        type="button"
-        className={`${styles.pill} ${mono ? styles.pillMono : ''} ${open ? styles.pillOpen : ''}`}
-        onClick={() => setOpen((current) => !current)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        {icon}
-        <span className={styles.pillLabel}>{label}</span>
-        <ChevronDown size={11} className={styles.chev} />
-      </button>
-      {open ? (
-        <div
-          className={`${styles.pop} ${align === 'right' ? styles.popRight : ''} ${wide ? styles.popWide : ''}`}
-          role="menu"
-        >
-          {sections.map((section, index) => (
-            <div key={section.heading}>
-              {index > 0 ? <hr className={styles.popRule} /> : null}
-              <div className={styles.popHead}>
-                {section.icon}
-                {section.heading}
-              </div>
-              {section.options.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={option.value === value}
-                  className={styles.opt}
-                  onClick={() => {
-                    onSelect(option.value)
-                    setOpen(false)
-                  }}
-                >
-                  <span className={styles.optName}>{option.label}</span>
-                  <span className={styles.optDesc}>{option.description}</span>
-                  {option.value === value ? <Check size={14} className={styles.optCheck} /> : null}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
 }
 
 export function AttachmentChip({
@@ -150,33 +46,36 @@ export function AttachmentChip({
   const { owner } = useContext(ChatMediaContext)
   const preview = useImagePreview(attachment.path, attachment.image)
   return (
-    <div className={attachment.image ? styles.attImg : styles.attFile} title={attachment.path}>
+    <div
+      className={attachment.image ? chatViewStyles.attImg : chatViewStyles.attFile}
+      title={attachment.path}
+    >
       {attachment.image ? (
         preview ? (
           <ChatImageThumb
-            className={styles.attThumb}
+            className={chatViewStyles.attThumb}
             image={{ src: preview, alt: attachment.name, owner, source: attachment.path }}
           />
         ) : (
-          <span className={styles.attIcon}>
+          <span className={chatViewStyles.attIcon}>
             <FileText size={14} />
           </span>
         )
       ) : (
         <>
-          <span className={styles.attIcon}>
+          <span className={chatViewStyles.attIcon}>
             <FileText size={14} />
           </span>
-          <span className={styles.attMeta}>
-            <span className={styles.attName}>{attachment.name}</span>
-            <span className={styles.attSize}>{formatBytes(attachment.size)}</span>
+          <span className={chatViewStyles.attMeta}>
+            <span className={chatViewStyles.attName}>{attachment.name}</span>
+            <span className={chatViewStyles.attSize}>{formatBytes(attachment.size)}</span>
           </span>
         </>
       )}
       {onRemove ? (
         <button
           type="button"
-          className={styles.attRemove}
+          className={chatViewStyles.attRemove}
           onClick={onRemove}
           title={t('chatMode.attach.remove')}
           aria-label={t('chatMode.attach.remove')}
@@ -187,9 +86,6 @@ export function AttachmentChip({
     </div>
   )
 }
-
-// Unsent text stays with its conversation when the pane switches to another one
-const textDrafts = new Map<string, string>()
 
 const CONTEXT_WARN_AT = 0.8
 
@@ -223,7 +119,9 @@ function ContextMeter({
           strokeDasharray={`${(ratio ?? 0) * 100} 100`}
         />
       </svg>
-      <span>{percent === null ? formatTokens(context.used) : `${percent}%`}</span>
+      <span className={bar.ctxText}>
+        {percent === null ? formatTokens(context.used) : `${percent}%`}
+      </span>
     </>
   )
   const warn = ratio !== null && ratio >= CONTEXT_WARN_AT
@@ -254,6 +152,7 @@ export function ChatComposer({
   files,
   queued,
   onUnqueue,
+  onSendQueued,
   context,
   onCompact,
   onNeedFiles,
@@ -286,6 +185,7 @@ export function ChatComposer({
   context: { used: number; window?: number } | null
   onCompact: (() => void) | null
   onUnqueue: (id: string) => void
+  onSendQueued: () => void
   onNeedFiles: () => void
   insertRequest: { text: string; nonce: number } | null
   permissionMode: ChatPermissionMode
@@ -306,9 +206,8 @@ export function ChatComposer({
   autoFocus?: boolean
 }) {
   const t = useT()
-  const [text, setText] = useState(() => textDrafts.get(autoFocusKey) ?? '')
-  const textRef = useRef(text)
-  textRef.current = text
+  // Unsent text stays with its conversation, across pane switches and restarts.
+  const [text, setText] = useChatDraft(autoFocusKey)
   const [slashIndex, setSlashIndex] = useState(0)
   const [slashDismissed, setSlashDismissed] = useState(false)
   const [argDismissed, setArgDismissed] = useState<string | null>(null)
@@ -395,7 +294,7 @@ export function ChatComposer({
     if (!insertRequest) return
     setText(insertRequest.text)
     inputRef.current?.focus()
-  }, [insertRequest])
+  }, [insertRequest, setText])
 
   const pickCommand = (command: SlashCommand) => {
     if (command.run && !command.options?.length && !command.hint) {
@@ -414,11 +313,6 @@ export function ChatComposer({
 
   useEffect(() => {
     setBrowsing(null)
-    setText(textDrafts.get(autoFocusKey) ?? '')
-    return () => {
-      if (textRef.current) textDrafts.set(autoFocusKey, textRef.current)
-      else textDrafts.delete(autoFocusKey)
-    }
   }, [autoFocusKey])
 
   const recall = (step: -1 | 1): boolean => {
@@ -471,11 +365,13 @@ export function ChatComposer({
   }
 
   return (
-    <div className={`${styles.composer} ${dropping ? styles.composerDrop : ''}`}>
+    <div
+      className={`${chatViewStyles.composer} ${bar.bar} ${dropping ? chatViewStyles.composerDrop : ''} ${inShellMode(text) ? styles.shellMode : ''}`}
+    >
       {slashOpen ? (
-        <div ref={slashRef} className={styles.slashPop} role="listbox">
+        <div ref={slashRef} className={chatViewStyles.slashPop} role="listbox">
           {slashMatches.length === 0 ? (
-            <div className={styles.slashEmpty}>{t('chatMode.slash.empty')}</div>
+            <div className={chatViewStyles.slashEmpty}>{t('chatMode.slash.empty')}</div>
           ) : (
             slashMatches.map((command, index) => (
               <button
@@ -485,25 +381,27 @@ export function ChatComposer({
                 aria-selected={index === slashIndex}
                 data-index={index}
                 data-active={index === slashIndex}
-                className={styles.slashOpt}
+                className={chatViewStyles.slashOpt}
                 onMouseEnter={() => setSlashIndex(index)}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => pickCommand(command)}
               >
-                <span className={styles.slashName}>
+                <span className={chatViewStyles.slashName}>
                   {command.insert ? '$' : '/'}
                   {command.name}
-                  {command.hint ? <span className={styles.slashHint}> {command.hint}</span> : null}
+                  {command.hint ? (
+                    <span className={chatViewStyles.slashHint}> {command.hint}</span>
+                  ) : null}
                 </span>
-                <span className={styles.slashDesc}>{command.description}</span>
+                <span className={chatViewStyles.slashDesc}>{command.description}</span>
               </button>
             ))
           )}
         </div>
       ) : argOpen && argCommand ? (
-        <div ref={slashRef} className={styles.slashPop} role="listbox">
+        <div ref={slashRef} className={chatViewStyles.slashPop} role="listbox">
           {argMatches.length === 0 ? (
-            <div className={styles.slashEmpty}>{t('chatMode.slash.noOption')}</div>
+            <div className={chatViewStyles.slashEmpty}>{t('chatMode.slash.noOption')}</div>
           ) : (
             argMatches.map((option, index) => (
               <button
@@ -513,23 +411,23 @@ export function ChatComposer({
                 aria-selected={index === slashIndex}
                 data-index={index}
                 data-active={index === slashIndex}
-                className={styles.slashOpt}
+                className={chatViewStyles.slashOpt}
                 onMouseEnter={() => setSlashIndex(index)}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => pickArg(option)}
               >
-                <span className={styles.slashName}>{option.label}</span>
-                <span className={styles.slashDesc}>{option.description}</span>
+                <span className={chatViewStyles.slashName}>{option.label}</span>
+                <span className={chatViewStyles.slashDesc}>{option.description}</span>
               </button>
             ))
           )}
         </div>
       ) : mentionOpen ? (
-        <div ref={slashRef} className={styles.slashPop} role="listbox">
+        <div ref={slashRef} className={chatViewStyles.slashPop} role="listbox">
           {files === null ? (
-            <div className={styles.slashEmpty}>{t('chatMode.mention.loading')}</div>
+            <div className={chatViewStyles.slashEmpty}>{t('chatMode.mention.loading')}</div>
           ) : mentionMatches.length === 0 ? (
-            <div className={styles.slashEmpty}>{t('chatMode.mention.empty')}</div>
+            <div className={chatViewStyles.slashEmpty}>{t('chatMode.mention.empty')}</div>
           ) : (
             mentionMatches.map((file, index) => {
               const slash = file.lastIndexOf('/')
@@ -541,13 +439,15 @@ export function ChatComposer({
                   aria-selected={index === slashIndex}
                   data-index={index}
                   data-active={index === slashIndex}
-                  className={styles.slashOpt}
+                  className={chatViewStyles.slashOpt}
                   onMouseEnter={() => setSlashIndex(index)}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pickFile(file)}
                 >
-                  <span className={styles.slashName}>{file.slice(slash + 1)}</span>
-                  <span className={styles.slashDesc}>{slash > 0 ? file.slice(0, slash) : ''}</span>
+                  <span className={chatViewStyles.slashName}>{file.slice(slash + 1)}</span>
+                  <span className={chatViewStyles.slashDesc}>
+                    {slash > 0 ? file.slice(0, slash) : ''}
+                  </span>
                 </button>
               )
             })
@@ -555,7 +455,7 @@ export function ChatComposer({
         </div>
       ) : null}
       {dropping ? (
-        <div className={styles.dropStrip}>
+        <div className={chatViewStyles.dropStrip}>
           <Paperclip size={14} />
           {t('chatMode.attach.drop')}
           <span>{t('chatMode.attach.dropHint')}</span>
@@ -591,35 +491,9 @@ export function ChatComposer({
           </button>
         </div>
       ) : null}
-      {queued.length > 0 ? (
-        <div className={styles.queue}>
-          <span className={styles.queueHead}>
-            {t('chatMode.queue.title', { count: queued.length })}
-          </span>
-          {queued.map((item) => (
-            <div key={item.id} className={styles.queueItem} title={item.text}>
-              <span className={styles.queueText}>{item.text}</span>
-              {item.attachments.length > 0 ? (
-                <span className={styles.queueMeta}>
-                  <Paperclip size={11} />
-                  {item.attachments.length}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                className={styles.dictationDismiss}
-                onClick={() => onUnqueue(item.id)}
-                title={t('chatMode.queue.remove')}
-                aria-label={t('chatMode.queue.remove')}
-              >
-                <X size={11} />
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <ChatQueue queued={queued} busy={busy} onUnqueue={onUnqueue} onSendQueued={onSendQueued} />
       {attachments.length > 0 ? (
-        <div className={styles.attachments}>
+        <div className={chatViewStyles.attachments}>
           {attachments.map((attachment) => (
             <AttachmentChip
               key={attachment.path}
@@ -631,7 +505,7 @@ export function ChatComposer({
       ) : null}
       <textarea
         ref={inputRef}
-        className={styles.input}
+        className={chatViewStyles.input}
         rows={1}
         value={text}
         placeholder={
@@ -713,49 +587,33 @@ export function ChatComposer({
           }
         }}
       />
-      <div className={styles.cBar}>
+      <div className={chatViewStyles.cBar}>
         <button
           type="button"
-          className={styles.pill}
+          className={chatViewStyles.pill}
           onClick={onAttach}
           title={t('chatMode.attach.button')}
           aria-label={t('chatMode.attach.button')}
         >
           <Paperclip size={14} />
         </button>
-        <button
-          type="button"
-          className={`${styles.pill} ${listening ? styles.micLive : ''}`}
-          style={listening ? ({ '--mic-level': dictation.level } as CSSProperties) : undefined}
-          disabled={dictation.phase === 'starting' || dictation.phase === 'transcribing'}
-          onClick={() => void (listening ? dictation.stop() : dictation.start())}
-          title={listening ? t('chatMode.voice.stop') : t('chatMode.voice.start')}
-          aria-label={listening ? t('chatMode.voice.stop') : t('chatMode.voice.start')}
-          aria-pressed={listening}
-        >
-          {dictation.phase === 'starting' || dictation.phase === 'transcribing' ? (
-            <Loader2 size={14} className={styles.micSpin} />
-          ) : listening ? (
-            <Square size={11} />
-          ) : (
-            <Mic size={14} />
-          )}
-        </button>
-        {agentMenu ? <Menu {...agentMenu} /> : null}
+        <DictationButton dictation={dictation} />
+        {agentMenu ? <Menu {...agentMenu} fold={4} /> : null}
         <Menu {...modelMenu} wide />
-        {effortMenu ? <Menu {...effortMenu} /> : null}
+        {effortMenu ? <Menu {...effortMenu} fold={2} /> : null}
         <Menu
+          fold={3}
           label={modeLabel}
           icon={
             <span
-              className={`${styles.dot} ${permissionMode === 'bypassPermissions' ? styles.dotWait : styles.dotIdle}`}
+              className={`${chatViewStyles.dot} ${permissionMode === 'bypassPermissions' ? chatViewStyles.dotWait : chatViewStyles.dotIdle}`}
             />
           }
           sections={[{ heading: t('chatMode.mode.heading'), options: modes }]}
           value={permissionMode}
           onSelect={(value) => onPermissionMode(value as ChatPermissionMode)}
         />
-        <span className={styles.spacer} />
+        <span className={chatViewStyles.spacer} />
         {context ? <ContextMeter context={context} onCompact={busy ? null : onCompact} /> : null}
         {folder && folderOptions ? (
           <Menu
@@ -775,17 +633,22 @@ export function ChatComposer({
             onSelect={(key) => folderOptions.find((option) => option.key === key)?.select()}
             mono
             align="right"
+            fold={1}
+            drop={4}
           />
         ) : folder ? (
-          <span className={`${styles.pill} ${styles.pillMono} ${styles.pillStatic}`}>
+          <span
+            className={`${chatViewStyles.pill} ${chatViewStyles.pillMono} ${chatViewStyles.pillStatic} ${barClass(1, 4)}`}
+            title={folder.label}
+          >
             <FolderOpen size={13} />
-            <span className={styles.pillLabel}>{folder.label}</span>
+            <span className={`${chatViewStyles.pillLabel} ${bar.label}`}>{folder.label}</span>
           </span>
         ) : null}
         {busy && ready ? (
           <button
             type="button"
-            className={styles.send}
+            className={chatViewStyles.send}
             onClick={submit}
             title={t('chatMode.queue.add')}
             aria-label={t('chatMode.queue.add')}
@@ -796,7 +659,7 @@ export function ChatComposer({
         {busy ? (
           <button
             type="button"
-            className={`${styles.send} ${styles.sendStop}`}
+            className={`${chatViewStyles.send} ${chatViewStyles.sendStop}`}
             onClick={onStop}
             title={t('chatMode.stop')}
             aria-label={t('chatMode.stop')}
@@ -806,7 +669,7 @@ export function ChatComposer({
         ) : (
           <button
             type="button"
-            className={`${styles.send} ${ready ? '' : styles.sendDim}`}
+            className={`${chatViewStyles.send} ${ready ? '' : chatViewStyles.sendDim}`}
             onClick={submit}
             disabled={!ready}
             title={t('chatMode.send')}

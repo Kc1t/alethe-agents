@@ -15,16 +15,16 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 
-import { relaunchAgentPty } from '../../lib/agentRelaunch'
-import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
+import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
 import { useT } from '../../lib/i18n'
+import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
 import { getPtyCwd, openInBrowser, openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { SubTab, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
-import { ClaudeHistoryModal } from '../modals/ClaudeHistoryModal'
+import { ClaudeHistoryModal } from '../modals/sessions/ClaudeHistoryModal'
 import styles from './TerminalInspector.module.css'
 
 function findSelection(

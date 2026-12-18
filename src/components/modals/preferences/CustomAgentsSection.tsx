@@ -2,12 +2,12 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { Bot } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { agentLabel, isAgentEnabled } from '../../../lib/agentProviders'
+import { agentLabel, isAgentEnabled } from '../../../lib/agents/agentProviders'
 import {
   importCustomAgentIconAsset,
   invalidateCustomAgentIconAsset,
   isCustomIconFileAvailable,
-} from '../../../lib/customAgentIconAssets'
+} from '../../../lib/agents/customAgentIconAssets'
 import {
   CUSTOM_AGENT_ACCENT_TOKENS,
   CUSTOM_AGENT_ICON_KEYS,
@@ -17,14 +17,16 @@ import {
   normalizeCustomAgentId,
   toCustomAgentDefinition,
   validateCustomAgent,
-} from '../../../lib/customAgents'
-import { pickFile } from '../../../lib/dialog'
+} from '../../../lib/agents/customAgents'
 import { type MessageKey, useT } from '../../../lib/i18n'
+import { pickFile } from '../../../lib/platform/dialog'
 import type { AgentType, CustomAgentDefinition, CustomAgentIconSpec } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { customAgentIconComponent } from '../../icons/customAgentIcons'
+import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
-import controls from '../controls.module.css'
+import { IconLabel } from '../../ui/IconLabel'
+import { Input } from '../../ui/Input'
 import styles from './CustomAgentsSection.module.css'
 
 const ERROR_KEY: Record<CustomAgentValidationError, MessageKey> = {
@@ -146,14 +148,14 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
       CUSTOM_AGENT_ACCENT_TOKENS.map((token) => ({
         value: token,
         label: (
-          <span className={controls.iconLabel}>
+          <IconLabel>
             <span
               className={styles.accentSwatch}
               style={{ background: `var(${token})` }}
               aria-hidden
             />
             {agentLabel(token.slice('--agent-'.length) as AgentType)}
-          </span>
+          </IconLabel>
         ),
       })),
     [],
@@ -165,10 +167,10 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
         return {
           value: key,
           label: (
-            <span className={controls.iconLabel}>
+            <IconLabel>
               <Preset size={14} />
               {key === 'bot' ? t('prefs.customAgentIconGeneric') : agentLabel(key as AgentType)}
-            </span>
+            </IconLabel>
           ),
         }
       }),
@@ -325,20 +327,12 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
                 aria-label={definition.label}
                 onChange={(event) => setAgentEnabled(definition.id, event.target.checked)}
               />
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
-                onClick={() => openEdit(definition)}
-              >
+              <Button size="sm" type="button" onClick={() => openEdit(definition)}>
                 {t('prefs.customAgentEdit')}
-              </button>
-              <button
-                type="button"
-                className={`${controls.btn} ${controls.btnSm}`}
-                onClick={() => onRemove(definition)}
-              >
+              </Button>
+              <Button size="sm" type="button" onClick={() => onRemove(definition)}>
                 {t('prefs.customAgentRemove')}
-              </button>
+              </Button>
             </span>
           </div>
         )
@@ -347,8 +341,7 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
         <div className={styles.form}>
           <label className={styles.field}>
             <span>{t('prefs.customAgentId')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={form.id}
               disabled={editingId !== null}
               onChange={(event) => setField('id', event.target.value)}
@@ -360,8 +353,7 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
           </label>
           <label className={styles.field}>
             <span>{t('prefs.customAgentLabel')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={form.label}
               onChange={(event) => setField('label', event.target.value)}
               maxLength={48}
@@ -370,8 +362,7 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
           </label>
           <label className={styles.field}>
             <span>{t('prefs.customAgentCli')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={form.cliCommand}
               onChange={(event) => setField('cliCommand', event.target.value)}
               placeholder="my-agent --chat"
@@ -382,8 +373,7 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
           </label>
           <label className={styles.field}>
             <span>{t('prefs.customAgentFlag')}</span>
-            <input
-              className={controls.input}
+            <Input
               value={form.unrestrictedFlag}
               onChange={(event) => setField('unrestrictedFlag', event.target.value)}
               placeholder="--allow-all"
@@ -460,13 +450,13 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
               <span>{t('prefs.customAgentIcon')}</span>
               {fileIconsAvailable ? (
                 <>
-                  <button
+                  <Button
                     type="button"
                     className={styles.pickButton}
                     onClick={() => void onPickIco()}
                   >
                     {t('prefs.customAgentIconPick')}
-                  </button>
+                  </Button>
                   {form.iconFilePath ? (
                     <p className={styles.hint}>{fileNameOf(form.iconFilePath)}</p>
                   ) : form.hasStoredFileIcon ? (
@@ -482,8 +472,7 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
           {form.iconMode === 'url' ? (
             <label className={styles.field}>
               <span>{t('prefs.customAgentIcon')}</span>
-              <input
-                className={controls.input}
+              <Input
                 value={form.iconUrl}
                 onChange={(event) => setField('iconUrl', event.target.value)}
                 placeholder={t('prefs.customAgentIconUrlPlaceholder')}
@@ -496,23 +485,24 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
           ) : null}
           {errorKey ? <p className={styles.error}>{t(errorKey)}</p> : null}
           <div className={styles.formActions}>
-            <button
+            <Button
+              variant="primary"
               type="button"
               className={styles.primary}
               onClick={() => void onSave()}
               disabled={saving}
             >
               {t('prefs.customAgentSave')}
-            </button>
-            <button type="button" className={styles.ghost} onClick={closeForm}>
+            </Button>
+            <Button type="button" className={styles.ghost} onClick={closeForm}>
               {t('prefs.customAgentCancel')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
-        <button type="button" className={styles.addButton} onClick={openAdd}>
+        <Button type="button" className={styles.addButton} onClick={openAdd}>
           {t('prefs.customAgentAdd')}
-        </button>
+        </Button>
       )}
     </div>
   )

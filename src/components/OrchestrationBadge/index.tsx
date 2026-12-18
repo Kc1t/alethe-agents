@@ -2,7 +2,7 @@ import { Network } from 'lucide-react'
 
 import { openPlannerActivity, type PlannerActivity } from '../../hooks/usePlannerJobs'
 import { useT } from '../../lib/i18n'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { DotmCircular2 } from '../ui/DotmCircular2'
 import styles from './OrchestrationBadge.module.css'
 
 export function OrchestrationBadge({
@@ -30,11 +30,12 @@ export function OrchestrationBadge({
     total: activity.total,
     status,
   })
-  const icon = busy ? (
-    <DotmCircular2 size={12} dotSize={2} cellPadding={1} speed={1.2} bloom ariaLabel={status} />
-  ) : (
-    <Network size={12} />
-  )
+  const icon =
+    busy && variant !== 'mini' ? (
+      <DotmCircular2 size={12} dotSize={2} cellPadding={1} speed={1.2} bloom ariaLabel={status} />
+    ) : (
+      <Network size={12} />
+    )
 
   return (
     <button

@@ -1,11 +1,11 @@
 import { Link2, Lock, Plug, Plus, RefreshCw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { agentLabel } from '../../lib/agentProviders'
+import { agentLabel } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
-import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp'
-import { groupSkillsByName, matchesSkillQuery } from '../../lib/skills'
-import { scanSkills, subscribeSkillScans } from '../../lib/skillsScan'
+import { groupServersByName, matchesQuery, mcpErrorKey } from '../../lib/mcp/mcp'
+import { groupSkillsByName, matchesSkillQuery } from '../../lib/skills/skills'
+import { scanSkills, subscribeSkillScans } from '../../lib/skills/skillsScan'
 import type { SkillAgentSnapshot } from '../../lib/tauri'
 import type { AgentType, McpAgent, McpAgentSnapshot, McpScope } from '../../lib/types'
 import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../lib/types'
@@ -14,7 +14,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
 import { AgentIcon } from '../icons/AgentIcons'
-import controls from '../modals/controls.module.css'
+import { IconButton } from '../ui/IconButton'
 import styles from './McpPanel.module.css'
 import { ScopeSwitch } from './ScopeSwitch'
 import { ServerRow } from './ServerRow'
@@ -142,9 +142,9 @@ export function McpPanel() {
             </button>
           ))}
         </div>
-        <button
+        <IconButton
+          size="sm"
           type="button"
-          className={controls.iconBtnSm}
           onClick={() =>
             showingServers
               ? void refresh()
@@ -157,7 +157,7 @@ export function McpPanel() {
           aria-label={t('mcp.refresh')}
         >
           <RefreshCw size={13} className={loading ? styles.spinning : undefined} />
-        </button>
+        </IconButton>
       </div>
 
       <div className={styles.search}>

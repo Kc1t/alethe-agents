@@ -1,0 +1,26 @@
+.simpleHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.simpleHead > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.simplePlain {
+  margin: 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+
+.simpleCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-muted);
+}

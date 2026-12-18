@@ -1,15 +1,16 @@
 import { ClipboardList, ShieldQuestion } from 'lucide-react'
 import { useState } from 'react'
 
-import { inputDiffs } from '../../lib/chatDiff'
+import { inputDiffs } from '../../lib/chat/chatDiff'
 import { useT } from '../../lib/i18n'
 import type { ChatApproval } from '../../lib/types'
 import type { ApprovalAnswer } from '../../stores/chatStore'
+import styles from './ApprovalCard.module.css'
 import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { agentName } from './chatOptions'
 import { ChatQuestionCard } from './ChatQuestionCard'
-import styles from './ChatView.module.css'
+import chatViewStyles from './ChatView.module.css'
 
 type Props = {
   approval: ChatApproval
@@ -65,7 +66,7 @@ function PlanForm({ approval, waiting, onAnswer }: Omit<Props, 'cwd'>) {
       </div>
       <div className={styles.approvalActions}>
         <DenyNote onDeny={(message) => onAnswer({ decision: 'deny', message })} />
-        <span className={styles.spacer} />
+        <span className={chatViewStyles.spacer} />
         <button
           type="button"
           className={styles.approvalDeny}
@@ -132,7 +133,7 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
           {t('chatMode.approval.deny')}
         </button>
         <DenyNote onDeny={(message) => onAnswer({ decision: 'deny', message })} />
-        <span className={styles.spacer} />
+        <span className={chatViewStyles.spacer} />
         {approval.agent === 'codex' || approval.suggestions?.length ? (
           <button
             type="button"

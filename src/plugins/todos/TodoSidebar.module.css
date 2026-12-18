@@ -113,19 +113,11 @@
   background: var(--panel-hover);
 }
 
-.rowAction,
-.dragHandle,
-.checkButton,
 .addButton {
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
   color: var(--fg-muted);
-}
-
-.rowAction:hover {
-  color: var(--fg);
-  background: var(--panel-hover);
 }
 
 .addForm {
@@ -206,103 +198,6 @@
   padding-top: 6px;
 }
 
-.projectInputWrap {
-  min-width: 0;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 7px;
-  color: var(--fg-faint);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  position: relative;
-  background: var(--bg-sunken);
-}
-
-.projectInputWrap::after,
-.projectLink::after {
-  content: '⌄';
-  position: absolute;
-  right: 6px;
-  color: var(--fg-faint);
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.projectPickerButton {
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding: 0 22px 0 4px;
-  overflow: hidden;
-  color: var(--fg-muted);
-  background: transparent;
-  border: 0;
-  outline: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.projectPickerButton span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.projectInputWrap .projectPickerButton {
-  padding-left: 8px;
-  font-size: 11px;
-}
-.projectPickerButton:focus-visible {
-  color: var(--fg);
-}
-.projectMenu {
-  position: fixed;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: 0 12px 30px color-mix(in srgb, var(--bg) 60%, transparent);
-}
-.projectOption {
-  min-width: 0;
-  min-height: 30px;
-  flex: 0 0 30px;
-  padding: 0 8px;
-  overflow: hidden;
-  color: var(--fg-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 11px;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.projectOption:hover,
-.projectOptionSelected {
-  color: var(--fg);
-  background: var(--panel-hover);
-}
-.projectOptionSelected {
-  color: var(--accent);
-}
-.projectInputWrap:focus-within {
-  border-color: var(--border-strong);
-  box-shadow: 0 0 0 2px var(--accent-ring);
-}
-
 .tagInputWrap {
   min-width: 0;
   height: 26px;
@@ -321,8 +216,7 @@
   box-shadow: 0 0 0 2px var(--accent-ring);
 }
 
-.addInput,
-.editInput {
+.addInput {
   min-width: 0;
   color: var(--fg);
   background: var(--bg);
@@ -352,8 +246,7 @@
   box-shadow: none;
 }
 
-.addInput:focus,
-.editInput:focus {
+.addInput:focus {
   border-color: var(--border-strong);
   box-shadow: 0 0 0 2px var(--accent-ring);
 }
@@ -504,282 +397,10 @@
   gap: 1px;
 }
 
-.todoRow {
-  min-height: 36px;
-  display: grid;
-  grid-template-columns: 13px 19px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 5px 2px 1px;
-  border: 0;
-  border-radius: var(--radius-md);
-  color: var(--fg);
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    box-shadow 180ms ease,
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 160ms ease;
-}
-
-.todoRow:hover,
-.todoRow:focus-within {
-  background: var(--panel-hover);
-}
-
-.todoRowDragging {
-  opacity: 0.32;
-  border-color: var(--accent);
-  transform: rotate(0.7deg) scale(0.985);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--bg) 70%, transparent);
-}
-
-.todoRowDropTarget {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent);
-  transform: translateY(-1px);
-}
-
-.dragHandle {
-  width: 13px;
-  height: 24px;
-  opacity: 0;
-  cursor: grab;
-  transition:
-    color 140ms ease,
-    opacity 140ms ease,
-    transform 140ms ease;
-}
-
-.todoRow:hover .dragHandle,
-.todoRow:focus-within .dragHandle {
-  opacity: 1;
-}
-
-.todoRow:active .dragHandle {
-  cursor: grabbing;
-  transform: scale(1.08);
-  color: var(--accent);
-}
-
-.checkButton {
-  width: 17px;
-  height: 17px;
-  border: 1.5px solid var(--fg-faint);
-  border-radius: 5px;
-  color: var(--fg-faint);
-}
-
-.checkButton:hover {
-  color: var(--fg);
-  border-color: var(--fg-muted);
-}
-
-.todoRowCompleted .checkButton {
-  color: var(--bg);
-  border-color: var(--status-working);
-  background: var(--status-working);
-}
-
-.todoTitle {
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 0;
-  overflow: hidden;
-  color: inherit;
-  font-size: 12px;
-  line-height: 1.35;
-  text-align: left;
-}
-
-.titleButton {
-  display: block;
-  width: auto;
-  flex: 1;
-  flex-basis: 100%;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  font: inherit;
-  text-align: left;
-}
-
-.todoTitleText {
-  display: block;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.projectLink {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  flex: 0 1 84px;
-  margin-top: 0;
-  color: var(--fg-faint);
-  position: relative;
-  min-height: 21px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg-sunken) 72%, transparent);
-}
-
-.projectLink:hover,
-.projectLink:focus-within {
-  color: var(--fg-muted);
-  border-color: var(--border);
-  background: var(--bg-sunken);
-}
-
-.projectLink select {
-  font-size: 12px;
-}
-
-.tags {
-  display: inline-flex;
-  flex: 0 1 auto;
-  flex-wrap: nowrap;
-  gap: 3px;
-  margin-top: 0;
-  overflow: hidden;
-}
-
-.tag {
-  max-width: 72px;
-  padding: 0;
-  overflow: hidden;
-  color: var(--fg-faint);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  font-size: 9px;
-  line-height: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.todoRowCompleted .todoTitle {
-  color: var(--fg-faint);
-  text-decoration: line-through;
-}
-
-.editInput {
-  width: 100%;
-  height: 26px;
-  padding: 0 6px;
-  font-size: 12px;
-}
-
-.rowActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-}
-
-.todoRow:hover .rowActions,
-.todoRow:focus-within .rowActions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.rowAction {
-  width: 20px;
-  height: 20px;
-}
-
 .filterEmpty {
   margin: 12px 6px;
   color: var(--fg-faint);
   font-size: 11px;
-}
-
-.deleteAction:hover {
-  color: var(--status-offline);
-}
-
-.gsdRow {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 5px 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--fg);
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-}
-
-.gsdRow:hover {
-  background: var(--panel-hover);
-  border-color: var(--border);
-}
-
-.gsdRowState {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-}
-
-.gsdIdleDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--status-idle);
-}
-
-.gsdErrorDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--status-offline);
-}
-
-.gsdRowBody {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.gsdRowName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.gsdRowMeta {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-faint);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .sectionEmpty {
@@ -905,30 +526,17 @@
   gap: 0;
 }
 
-:global([data-visual-style='clean']) .todoRow,
-:global([data-visual-style='clean']) .gsdRow {
-  min-height: var(--clean-row-height);
-  border: 0;
-  border-radius: var(--clean-row-radius);
-}
-
-:global([data-visual-style='clean']) .todoRow {
-  padding: 2px 5px 2px 1px;
-}
-
 :global([data-visual-style='clean']) .composerBox {
   border-radius: var(--clean-control-radius);
 }
 
-:global([data-visual-style='clean'])
-  :is(.addInput, .editInput, .tagInputWrap, .projectInputWrap, .projectLink) {
+:global([data-visual-style='clean']) :is(.addInput, .tagInputWrap) {
   border-radius: var(--clean-control-radius);
   background: transparent;
   box-shadow: none;
 }
 
-:global([data-visual-style='clean'])
-  :is(.addInput, .editInput, .tagInputWrap, .projectInputWrap):focus-within {
+:global([data-visual-style='clean']) :is(.addInput, .tagInputWrap):focus-within {
   border-color: var(--border-strong);
   box-shadow: none;
 }
@@ -938,38 +546,4 @@
   background: var(--panel-hover);
   border: 1px solid var(--border);
   border-radius: var(--clean-control-radius);
-}
-
-:global([data-visual-style='clean']) .projectMenu {
-  border-color: var(--border);
-  border-radius: var(--clean-popover-radius);
-  box-shadow: var(--clean-shadow);
-  transform-origin: top center;
-  animation: var(--clean-popover-animation);
-}
-
-:global([data-visual-style='clean']) .projectOptionSelected {
-  color: var(--fg);
-}
-
-:global([data-visual-style='clean']) .projectLink {
-  min-height: 20px;
-  border-color: transparent;
-}
-
-:global([data-visual-style='clean']) .tag {
-  background: transparent;
-  border-color: var(--border);
-  border-radius: var(--clean-control-radius);
-}
-
-.prBadge {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  color: var(--fg-faint);
-}
-
-.prBadge:hover {
-  color: var(--fg-muted);
 }

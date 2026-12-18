@@ -1,6 +1,6 @@
 # 004 — Graphify stays an external tool that Alethe manages
 
-**Status:** Accepted · **Code:** `src-tauri/src/graphify.rs`
+**Status:** Accepted · **Code:** `src-tauri/src/projects/graphify.rs`
 
 ## Context
 

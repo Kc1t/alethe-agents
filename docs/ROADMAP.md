@@ -18,11 +18,11 @@ These are shipped primitives, not aspirations.
 
 | Primitive | Where | State |
 |---|---|---|
-| Worktree isolation | `src-tauri/src/worktrees.rs` | Shipped — provision, list, lock/unlock, fetch, remove, cleanup |
-| Task DAG | `src-tauri/src/scheduler.rs` | Shipped but hidden — `dependencies`, `priority`, `lease_resource`, `assigned_agent_id`, statuses `Pending → Ready → Running → Completed / Failed / Blocked` |
+| Worktree isolation | `src-tauri/src/git/worktrees.rs` | Shipped — provision, list, lock/unlock, fetch, remove, cleanup |
+| Task DAG | `src-tauri/src/process/scheduler.rs` | Shipped but hidden — `dependencies`, `priority`, `lease_resource`, `assigned_agent_id`, statuses `Pending → Ready → Running → Completed / Failed / Blocked` |
 | Dependency + lease resolution | `scheduler.rs` `run_scheduler_tick` | Shipped — blocks on unmet dependencies, assigns and releases resource leases |
 | Agent callbacks | `src-tauri/src/agent_events.rs` | Shipped — `SubagentStart`, `SubagentStop`, `TaskCreated`, `TaskCompleted`, `TeammateIdle`, `PreToolUse`, `PostToolUse` over a local hooks endpoint with a token |
-| Conversation portability | `src-tauri/src/handoff.rs` | Shipped in 1.6.0 — move a conversation between agents, redacted locally |
+| Conversation portability | `src-tauri/src/agents/handoff.rs` | Shipped in 1.6.0 — move a conversation between agents, redacted locally |
 | Per-agent capability config | `mcp_agents.rs`, `skills.rs` | Shipped in 1.6.0 — MCP servers and skills, per agent |
 | Cost and usage tracking | `agent_cost.rs`, `*_usage.rs` | Shipped — per agent |
 

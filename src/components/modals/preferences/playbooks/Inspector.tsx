@@ -28,8 +28,9 @@ import { usePlaybooks } from './context'
 import { DocNodePanel, EdgePanel, PlaybookManager, Problems } from './DocPanels'
 import { Hint, PanelHead, Section } from './fields'
 import { GlobalRulesEditor, ProviderPanel, RoutePanel, TiersTable } from './GlobalEditors'
+import styles from './Inspector.module.css'
 import { CHECK_KEYS, ROUTING_NAMES, routingName, taskLabel } from './inspectorLabels'
-import styles from './Playbooks.module.css'
+import playbooksStyles from './Playbooks.module.css'
 import { OpenOrchestration, RoutingRolePanel, RoutingRulesPanel } from './RoutingEditors'
 
 const ALL_LOW_TRACE: Record<string, MessageKey> = {
@@ -65,10 +66,10 @@ function ProfileSection() {
       ) : (
         <>
           <Hint>{t('playbooks.profilePreviewing', { active: activeName })}</Hint>
-          <div className={styles.actions}>
+          <div className={playbooksStyles.actions}>
             <button
               type="button"
-              className={styles.button}
+              className={playbooksStyles.button}
               onClick={() => {
                 s.activeProfile = s.profile
                 touch(true)
@@ -127,7 +128,7 @@ function Overview() {
           <Problems wf={wf} />
           {wf.pb.goal ? <Hint>{wf.pb.goal}</Hint> : null}
           {source && /^https:\/\//.test(source) ? (
-            <p className={styles.hint}>
+            <p className={playbooksStyles.hint}>
               <a className={styles.link} href={source} target="_blank" rel="noreferrer">
                 {t('playbooks.source')}
               </a>
@@ -152,8 +153,8 @@ function Overview() {
             {line}
           </p>
         ))}
-        <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={() => select('rules')}>
+        <div className={playbooksStyles.actions}>
+          <button type="button" className={playbooksStyles.button} onClick={() => select('rules')}>
             {t('playbooks.editGlobalRules')}
           </button>
         </div>
@@ -311,12 +312,12 @@ export function Inspector({
       aria-label={selectedId ? t('playbooks.inspector') : t('playbooks.details')}
     >
       <div className={styles.panelHead}>
-        <span className={styles.sideLabel}>
+        <span className={playbooksStyles.sideLabel}>
           {selectedId ? t('playbooks.inspector') : t('playbooks.details')}
         </span>
         <button
           type="button"
-          className={styles.iconButton}
+          className={playbooksStyles.iconButton}
           aria-label={t('common.close')}
           onClick={onClose}
         >

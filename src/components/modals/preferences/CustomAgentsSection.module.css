@@ -113,13 +113,11 @@
 }
 
 .primary {
-  composes: btn btnPrimary from '../controls.module.css';
   align-self: flex-end;
   max-width: 100%;
 }
 
 .ghost {
-  composes: btn from '../controls.module.css';
   align-self: flex-end;
   max-width: 100%;
 }
@@ -129,7 +127,6 @@
 }
 
 .addButton {
-  composes: btn from '../controls.module.css';
   align-self: flex-end;
   max-width: 100%;
 }
@@ -182,7 +179,6 @@
 }
 
 .pickButton {
-  composes: btn from '../controls.module.css';
   align-self: flex-end;
   max-width: 100%;
 }

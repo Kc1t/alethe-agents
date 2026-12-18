@@ -1,0 +1,31 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.select {
+  flex: 0 1 220px;
+  width: 220px;
+  max-width: 100%;
+}
+
+.number {
+  width: 96px;
+  text-align: right;
+}
+
+.unit {
+  color: var(--fg-muted);
+  font-size: 12px;
+}

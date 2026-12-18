@@ -9,12 +9,12 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use super::CloudProvider;
-use crate::secure_store::{OsSecretStore, SecretKind, SecretStore};
+use crate::system::secure_store::{OsSecretStore, SecretKind, SecretStore};
 
 const MAX_KEY_LEN: usize = 512;
 
 fn active_profile_id(app: &AppHandle) -> Result<String, String> {
-    Ok(crate::profiles::ensure_profiles_index(app)?.active_profile_id)
+    Ok(crate::projects::profiles::ensure_profiles_index(app)?.active_profile_id)
 }
 
 /// Trimmed key, or a fixed error code; the message never repeats the input.
@@ -287,7 +287,7 @@ pub async fn voice_provider_test(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::secure_store::SecureStoreError;
+    use crate::system::secure_store::SecureStoreError;
     use std::cell::RefCell;
     use std::collections::HashMap;
 

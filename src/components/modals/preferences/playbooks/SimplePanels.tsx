@@ -2,10 +2,11 @@ import { X } from 'lucide-react'
 
 import { TIER_NAMES } from '../../../../lib/playbooks/catalog'
 import { allLowOptions, tierLabel } from '../../../../lib/playbooks/labels'
-import { type Phase, profileNow, quotaNow,type QuotaRule } from '../../../../lib/playbooks/state'
+import { type Phase, profileNow, quotaNow, type QuotaRule } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
 import { Field, Hint, NumberField, PanelHead, Row, Section, Select } from './fields'
-import styles from './Playbooks.module.css'
+import playbooksStyles from './Playbooks.module.css'
+import styles from './SimplePanels.module.css'
 
 export function SimpleSettings() {
   const { s, t, touch } = usePlaybooks()
@@ -18,9 +19,9 @@ export function SimpleSettings() {
   const both = allLowOptions(t)
   const bothLabel = both.find((option) => option.value === q.onBothCritical)?.label ?? ''
   return (
-    <aside className={styles.simpleSide} aria-label={t('playbooks.simple.settings')}>
+    <aside className={playbooksStyles.simpleSide} aria-label={t('playbooks.simple.settings')}>
       <Section title={t('playbooks.simple.spend')}>
-        <div className={styles.simpleSeg} role="radiogroup">
+        <div className={playbooksStyles.simpleSeg} role="radiogroup">
           {Object.entries(s.profiles).map(([key, profile]) => (
             <button
               key={key}
@@ -111,7 +112,7 @@ export function SimplePhasePanel({
   const { t, touch } = usePlaybooks()
   const lead = phase.who === 'lead'
   return (
-    <aside className={styles.simpleSide} aria-label={t('playbooks.inspector')}>
+    <aside className={playbooksStyles.simpleSide} aria-label={t('playbooks.inspector')}>
       <div className={styles.simpleHead}>
         <div>
           <PanelHead
@@ -121,7 +122,7 @@ export function SimplePhasePanel({
         </div>
         <button
           type="button"
-          className={styles.iconButton}
+          className={playbooksStyles.iconButton}
           aria-label={t('common.close')}
           onClick={onClose}
         >
@@ -130,7 +131,7 @@ export function SimplePhasePanel({
       </div>
       {phase.does ? <Hint>{phase.does}</Hint> : null}
       <Field label={t('playbooks.simple.who')}>
-        <div className={styles.simpleSeg} role="radiogroup">
+        <div className={playbooksStyles.simpleSeg} role="radiogroup">
           {TIER_NAMES.map((tier) => (
             <button
               key={tier}
@@ -158,7 +159,7 @@ export function SimplePhasePanel({
         />
         {t('playbooks.simple.readOnly')}
       </label>
-      <button type="button" className={styles.button} onClick={onAdvanced}>
+      <button type="button" className={playbooksStyles.button} onClick={onAdvanced}>
         {t('playbooks.simple.moreInAdvanced')}
       </button>
     </aside>

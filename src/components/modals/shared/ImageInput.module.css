@@ -1,0 +1,8 @@
+.inputActionRow {
+  display: flex;
+  gap: 6px;
+}
+.inputActionRow .actionInput {
+  flex: 1;
+  min-width: 0;
+}

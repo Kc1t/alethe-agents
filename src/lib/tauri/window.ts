@@ -1,8 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+
+import { nextPtyVisibilityStamp } from './ptyVisibilityStamp'
 
 export async function setWindowOpacity(opacity: number): Promise<void> {
   await invoke('set_window_opacity', { opacity })
+}
+
+/** Paints the native window behind the web view, which shows while it resizes or first loads. */
+export async function setWindowBackground(hex: string): Promise<void> {
+  await getCurrentWindow().setBackgroundColor(hex)
 }
 
 export async function quitApp(): Promise<void> {
@@ -132,7 +140,8 @@ export async function setResourcePolicy(policy: ResourcePolicyInput): Promise<vo
 }
 
 export async function updatePtyRuntimeMeta(metas: PtyRuntimeMeta[]): Promise<void> {
-  await invoke('update_pty_runtime_meta', { metas })
+  // Stamped here, in the tick the caller read each pane's visibility.
+  await invoke('update_pty_runtime_meta', { metas, stamp: nextPtyVisibilityStamp() })
 }
 
 export async function suspendPty(id: string): Promise<boolean> {

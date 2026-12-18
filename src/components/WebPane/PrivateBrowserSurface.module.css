@@ -1,0 +1,24 @@
+.frame {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: var(--bg);
+}
+
+.nativeSurface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--fg-faint);
+  background: var(--bg);
+  font-size: 11px;
+}
+
+.surfaceError {
+  max-width: 80%;
+  color: var(--status-offline);
+  text-align: center;
+}

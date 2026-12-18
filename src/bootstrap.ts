@@ -1,4 +1,4 @@
-import { applyBootAppearance } from './lib/bootAppearance'
+import { applyBootAppearance } from './lib/appearance/bootAppearance'
 
 if (import.meta.env.DEV) {
   document.title = '(DEV) Alethe'

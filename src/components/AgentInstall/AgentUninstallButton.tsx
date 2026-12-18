@@ -6,12 +6,12 @@ import {
   type InstallToolchain,
   stripInstallLogAnsi,
   uninstallMethodsFor,
-} from '../../lib/agentInstall'
+} from '../../lib/agents/agentInstall'
 import { useT } from '../../lib/i18n'
 import { probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
-import controls from '../modals/controls.module.css'
-import { Modal } from '../modals/Modal'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 import styles from './agentActions.module.css'
 
 type Props = {
@@ -83,17 +83,17 @@ export function AgentUninstallButton({ agent, label, onUninstalled, nested }: Pr
         nested={nested}
         footer={
           <>
-            <button type="button" className={controls.btn} onClick={cancel}>
+            <Button type="button" onClick={cancel}>
               {t('agentInstall.cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="danger"
               type="button"
-              className={`${controls.btn} ${controls.btnDanger}`}
               disabled={running}
               onClick={() => void install(method)}
             >
               {running ? t('agentInstall.uninstalling') : t('agentInstall.uninstallConfirmAction')}
-            </button>
+            </Button>
           </>
         }
       >

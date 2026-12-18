@@ -24,8 +24,8 @@ import {
 } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
 import { Select } from './fields'
-import styles from './Playbooks.module.css'
 import { ProviderMark } from './ProviderMark'
+import styles from './UsageBar.module.css'
 
 const withCurrent = (list: number[], value: number | null) =>
   value === null || list.includes(value) ? list : [...list, value].sort((a, b) => a - b)

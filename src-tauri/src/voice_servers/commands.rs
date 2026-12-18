@@ -1,5 +1,5 @@
 //! Tauri commands for the local voice server list. Store changes run under one lock so two saves
-//! never interleave their read-modify-write.
+//! never interleave their read-modify-write. The connection test runs in the voice engine.
 
 use serde::Serialize;
 use tauri::AppHandle;
@@ -7,8 +7,8 @@ use tauri::AppHandle;
 use super::error::ServerErrorKind;
 use super::id::ServerId;
 use super::store::{self, ServerInput, VoiceServer};
-use super::{active_dir, client, netpolicy, server_key};
-use crate::secure_store::SecretKind;
+use super::{active_dir, netpolicy};
+use crate::system::secure_store::SecretKind;
 use crate::voice_providers::keys;
 
 static STORE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -17,15 +17,6 @@ static STORE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 #[serde(rename_all = "camelCase")]
 pub struct SavedServer {
     pub server: VoiceServer,
-    pub loopback: bool,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServerTest {
-    pub ok: bool,
-    pub reason: Option<ServerErrorKind>,
-    pub voices: Vec<String>,
     pub loopback: bool,
 }
 
@@ -107,42 +98,6 @@ pub async fn voice_servers_delete(app: AppHandle, id: String) -> Result<(), Stri
         store::save(&dir, &servers)?;
     }
     Ok(())
-}
-
-#[tauri::command]
-pub async fn voice_servers_test(app: AppHandle, id: String) -> Result<ServerTest, String> {
-    let failed = |reason, loopback| ServerTest {
-        ok: false,
-        reason: Some(reason),
-        voices: Vec::new(),
-        loopback,
-    };
-    let Some(server) = super::find_active(&app, &id) else {
-        return Ok(failed(ServerErrorKind::Missing, true));
-    };
-    let loopback = match netpolicy::parse_base(&server.base_url) {
-        Ok(url) => match netpolicy::resolve(&url).await {
-            Ok(target) => target.loopback,
-            Err(kind) => return Ok(failed(kind, true)),
-        },
-        Err(kind) => return Ok(failed(kind, true)),
-    };
-    let key = match server_key(&app, &server).await {
-        Ok(key) => key,
-        Err(kind) => return Ok(failed(kind, loopback)),
-    };
-    if let Err(kind) = client::health(&server, key.as_deref()).await {
-        return Ok(failed(kind, loopback));
-    }
-    let voices = client::voices(&server, key.as_deref())
-        .await
-        .unwrap_or_default();
-    Ok(ServerTest {
-        ok: true,
-        reason: None,
-        voices,
-        loopback,
-    })
 }
 
 // A key kept across a URL change would be sent to the new host without the user retyping it.
