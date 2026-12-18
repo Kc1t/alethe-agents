@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(grids): drop the grid list when its last named grid is deleted
+  - Files: `src/lib/projectGrids.ts`, `src/stores/projectsStore.workspaceSlices.ts`
+  - Contract: `projects.json` never stores `grids: []`; a project without named grids omits `grids`, and loading treats an empty list as absent.
 - `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
   - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
   - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.

@@ -632,6 +632,8 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
 
 ### Fixed
 
+- Projects load again after the last named grid of a project is deleted. Deleting it left an
+  empty grid list that made the next launch fail to read projects and open the first-run screen.
 - Starting the app no longer checks every agent CLI on the machine before your workspace loads.
   The first-launch setup ran its agent detection (finding each CLI, asking its version and looking
   up the latest release) on every launch, even after setup was done.
