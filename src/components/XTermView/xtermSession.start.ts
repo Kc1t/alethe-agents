@@ -71,6 +71,7 @@ export function createXtermSessionStart(
     initialInput,
     sessionId,
     readOnly,
+    resumeParked,
     sessionPersistenceKey,
     ptyIdRef,
     spawnedAtRef,
@@ -140,6 +141,10 @@ export function createXtermSessionStart(
       const existingRuntime = useTerminalsStore.getState().byPtyId[ptyId]
       if (existingRuntime?.alive && !existingRuntime.parked) {
         await attachExistingPty(ptyId)
+        return
+      }
+      if (existingRuntime?.parked && !resumeParked) {
+        setBootPhase('ready')
         return
       }
       const backendHasPty = await ptyExists(ptyId).catch(() => false)

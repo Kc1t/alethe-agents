@@ -79,6 +79,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/components/WorkspaceView/workspaceSurface.ts`
 - `pending` · `ui` · fix(terminals): restart a Claude terminal that never saved its conversation
   - Files: `src/lib/agents/agentRelaunch.ts`, `src/components/XTermView/terminalKeyHandler.ts`
+- `pending` · `contract` · feat(resources): suspend idle agents after a set time, opt-in
+  - Files: `src/lib/pty/idleAgentSuspend.ts`, `src/hooks/useIdleAgentSuspend.ts`, `src/components/modals/preferences/IdleAgentSuspendSetting.tsx`, `src/components/TerminalPane/ExitedOverlay.tsx`
+  - Contract: new preference `idleAgentSuspendMinutes` (0 = off, else 5–240 in steps of 5; default 0). Once a minute, a Claude Code or Codex tab with a `sessionId`, not focused, not `working`, not a planner with queued or running jobs, past a 2-minute spawn grace and quiet for that long is suspended through `suspend_pty`; a memory relief event applies a 5-minute limit. A parked pane that mounts again stays parked; only Resume respawns it.
+- `pending` · `ui` · fix(resources): keep a parked agent parked when its pane mounts again
+  - Files: `src/components/XTermView/xtermSession.start.ts`, `src/components/TerminalPane/index.tsx`
+  - Mac port: a parked pane that is shown again (project or tab switch) stays parked and does not respawn its agent; only Resume does.
 - `pending` · `backend` · fix(pty): reject an unusable requested working directory
   - Files: `src-tauri/src/pty/cwd/mod.rs`, `src-tauri/src/system/wsl/path_dir.rs`, `src/components/XTermView/launchFailure.ts`, `TerminalRegistry.swift`
   - Mac port: validate the requested CWD before ending the existing session or clearing its scrollback, so a failed restart preserves the current session.

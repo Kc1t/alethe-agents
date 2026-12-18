@@ -546,6 +546,7 @@ export const TerminalPane = memo(function TerminalPane({
                 gsdWatcherEnabled={gsdWatcherEnabled}
                 trustSessionId={terminal.gsdSyncViewer}
                 readOnly={terminal.gsdSyncViewer}
+                resumeParked={resumePending}
                 terminalTheme={terminalTheme}
                 onSpawned={(id) => {
                   setResumePending(false)
