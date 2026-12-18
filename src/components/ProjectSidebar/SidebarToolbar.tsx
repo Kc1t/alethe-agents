@@ -1,4 +1,4 @@
-import { Files, Folder, Home, Plus, Search, Settings, SquareTerminal } from 'lucide-react'
+import { Files, Folder, Plus, Search, Settings, SquareTerminal } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
@@ -17,21 +17,6 @@ export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | 
   return (
     <>
       <div className={styles.sidebarToolbar} aria-label={t('ui.sidebar.navigation')}>
-        <button
-          type="button"
-          className={`${styles.toolbarButton} ${activeView === 'home' ? styles.toolbarButtonActive : ''}`}
-          onClick={() => {
-            if (sidebarTab === 'chat') setSidebarTab('projects')
-            if (activeView !== 'home') {
-              setActiveView('home')
-            }
-          }}
-          title={t('ui.sidebar.homeTitle', { shortcut: 'Ctrl+Shift+H' })}
-          aria-label={t('ui.sidebar.home')}
-        >
-          <Home size={14} />
-        </button>
-        <span className={styles.toolbarDivider} />
         <button
           type="button"
           aria-label={t('ui.sidebar.projects')}

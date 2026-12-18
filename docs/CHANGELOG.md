@@ -31,6 +31,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,
+  so it is reachable with the sidebar closed, and the sidebar keeps only project and tool tabs.
+- **Source Control on by default.** Source Control is turned on and placed in the left sidebar for
+  everyone once; turning it off or moving it afterwards sticks.
+- **Plugins panel, redesigned.** The Plugins sidebar now matches the macOS app: one row with search,
+  a status filter menu and refresh, Installed and Explore tabs, and compact rows with the version,
+  an update tag and a switch to turn each installed plugin on or off. Clicking a plugin still opens
+  its profile.
 - **Source Control, redesigned.** The panel follows VS Code: a compact bar with the repository and
   branch pickers (switch branch from the list) and sync, the commit message box with its Commit
   button, then collapsible Merge Changes, Staged Changes and Changes groups. Clicking a file opens
@@ -80,6 +88,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
+  breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source
   Control stays on the current screen instead of switching to the workspace, which reopened the
   project's terminals.
