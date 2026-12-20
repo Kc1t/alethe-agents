@@ -31,6 +31,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
+  next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,
   so it is reachable with the sidebar closed, and the sidebar keeps only project and tool tabs.
 - **Source Control on by default.** Source Control is turned on and placed in the left sidebar for

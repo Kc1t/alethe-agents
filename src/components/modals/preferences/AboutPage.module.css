@@ -10,12 +10,11 @@
 }
 
 .appMark {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  background: var(--fg);
-  mask: url('../../../assets/alethe-mark.svg') center / contain no-repeat;
-  -webkit-mask: url('../../../assets/alethe-mark.svg') center / contain no-repeat;
+  border-radius: var(--radius-md);
+  object-fit: cover;
 }
 
 .creatorCard {

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
+  - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
+  - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.
 - `pending` · `ui` · feat(ui): move Home to the top bar and turn Source Control on by default
   - Files: `src/components/TitleBar/index.tsx`, `src/components/ProjectSidebar/NormalSidebarNav.tsx`, `src/lib/plugins/legacyMigration.ts`
   - Mac port: the Home button moves from the sidebar tab list to the title bar, right after the sidebar toggle; once per install (marker `defaultsVersion` in the git-control plugin storage) enable the git-control plugin and set its view placement to the left sidebar.
