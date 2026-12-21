@@ -6,6 +6,7 @@ import { type AgentLaunch, buildAgentLaunch } from '../sessions/sessionLaunch'
 import { claudeSessionExists, restartPty } from '../tauri'
 import type { AgentRuntimeProfile, AgentType } from '../types'
 import { preparePtyRuntimeLaunch } from './agentRuntimeAdapter'
+import { opencodeBridgeEnv } from './opencodeBridgeEnv'
 
 /**
  * Claude only writes a conversation to disk once its first message is sent, so a pane killed before
@@ -67,7 +68,7 @@ export async function relaunchAgentPty({
     cwd: cwd || undefined,
     extraArgs: launch.args,
     runAsAdmin: agent === 'shell' && runAsAdmin,
-    env: { ...(prepared.env ?? {}), ALETHE_PLANNER: ptyId },
+    env: { ...(prepared.env ?? {}), ...(await opencodeBridgeEnv(agent)), ALETHE_PLANNER: ptyId },
   })
   if (extras) recordClaudeLaunch(ptyId, extras.orchestrator)
   return launch

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix: pass the OpenCode bridge its endpoint and token
+  - Files: `src/lib/agents/opencodeBridgeEnv.ts`, `src/components/XTermView/xtermSession.launchPrep.ts`, `src-tauri/src/agents/opencode_bridge.rs`
+  - Mac port: when the Mac app launches `opencode` in a terminal, set `ALETHE_BRIDGE_ENDPOINT` to the agent listener base URL and `ALETHE_BRIDGE_TOKEN` to its token, on the first launch and on every relaunch; the bridge plugin sends the token as `X-Alethe-Token` to `POST /opencode-status`.
 - `pending` · `backend` · fix: write the opencode bridge plugin in the opencode 2.x format
   - Files: `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`, and its cleanup disposes the tool hook. opencode 2.x refuses the old named-export format.

@@ -90,6 +90,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **OpenCode terminals report working and idle again.** Alethe passes OpenCode terminals the
+  address of its local listener and the token it requires, and the bridge plugin sends that
+  token, so the activity tracker sees OpenCode sessions without polling. Terminals opened before
+  the update need a restart.
 - **OpenCode bridge plugin updated to the OpenCode 2.x format.** The plugin Alethe generates for
   OpenCode now uses the OpenCode 2.x plugin format, so OpenCode no longer reports "1 plugin failed"
   when it starts. The plugin reports working and idle only when `ALETHE_BRIDGE_ENDPOINT` is set.

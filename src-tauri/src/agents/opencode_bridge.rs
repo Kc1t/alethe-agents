@@ -23,7 +23,10 @@ export default {
       try {
         await fetch(`${endpoint}/opencode-status`, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            "X-Alethe-Token": process.env.ALETHE_BRIDGE_TOKEN ?? "",
+          },
           body: JSON.stringify({ directory, state }),
         })
       } catch {
@@ -107,6 +110,7 @@ mod tests {
         assert!(PLUGIN_SOURCE.contains("session.execution.interrupted"));
         assert!(PLUGIN_SOURCE.contains("ALETHE_BRIDGE_ENDPOINT"));
         assert!(PLUGIN_SOURCE.contains("/opencode-status"));
+        assert!(PLUGIN_SOURCE.contains("\"X-Alethe-Token\": process.env.ALETHE_BRIDGE_TOKEN"));
         assert!(PLUGIN_SOURCE.contains("report(\"working\")"));
         assert!(PLUGIN_SOURCE.contains("report(\"idle\")"));
         assert!(PLUGIN_SOURCE.contains("toolHook?.dispose?.()"));
