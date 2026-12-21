@@ -1,12 +1,14 @@
 import type { PluginContext, PluginModule } from '../../lib/plugins'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { loadCommitSuggestSettings } from './commitSuggestSettings'
 import { GitTab } from './GitTabs'
 
 const VIEW_ID = 'git'
 
 const plugin: PluginModule = {
   activate(context: PluginContext) {
+    loadCommitSuggestSettings(context.storage)
     context.registerView(VIEW_ID, GitTab)
 
     context.registerCommand('git.reveal', () => {

@@ -9,6 +9,7 @@ const records: Record<string, Record<string, unknown>> = {}
 vi.mock('./storage', () => ({
   createPluginStorage: (id: string) => ({
     read: async () => ({ ...(records[id] ?? {}) }),
+    get: async (key: string, fallback: unknown) => records[id]?.[key] ?? fallback,
     set: async (key: string, value: unknown) => {
       records[id] = { ...(records[id] ?? {}), [key]: value }
     },
@@ -30,6 +31,7 @@ vi.mock('../tauri/plugins', () => ({
 }))
 
 const {
+  applyGitControlDefaults,
   applyLegacyPluginMigrations,
   GIT_CONTROL_PLUGIN_ID,
   JEV_PLUGIN_ID,
@@ -152,5 +154,18 @@ describe('Jev OpenRouter key', () => {
     records[JEV_PLUGIN_ID] = { settings: { apiKey: '' } }
     await applyLegacyPluginMigrations()
     expect(setKeyMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('Source Control defaults', () => {
+  it('turns Source Control on and moves it left once, then leaves the choice alone', async () => {
+    const placeOnLeft = vi.fn()
+    await applyGitControlDefaults(placeOnLeft)
+    expect(setPluginEnabledMock).toHaveBeenCalledWith(GIT_CONTROL_PLUGIN_ID, true)
+    expect(placeOnLeft).toHaveBeenCalledTimes(1)
+    setPluginEnabledMock.mockClear()
+    await applyGitControlDefaults(placeOnLeft)
+    expect(setPluginEnabledMock).not.toHaveBeenCalled()
+    expect(placeOnLeft).toHaveBeenCalledTimes(1)
   })
 })

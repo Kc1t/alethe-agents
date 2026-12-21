@@ -1,0 +1,91 @@
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.box:focus-within {
+  border-color: var(--accent);
+}
+
+.message {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 8px 2px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: 12.5px/1.45 var(--font-sans);
+  resize: vertical;
+}
+
+.message:focus {
+  outline: none;
+}
+
+.boxBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 3px 3px;
+}
+
+.suggest {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.suggest:hover:not(:disabled) {
+  background: var(--panel-hover);
+}
+
+.suggest:disabled {
+  color: var(--fg-faint);
+  cursor: default;
+}
+
+.commit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-on);
+  font: 600 12px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.commit:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.commit:disabled {
+  background: var(--panel-hover);
+  color: var(--fg-faint);
+  cursor: default;
+}
