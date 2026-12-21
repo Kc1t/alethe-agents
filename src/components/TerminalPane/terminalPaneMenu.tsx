@@ -15,6 +15,7 @@ import type { useUiStore } from '../../stores/uiStore'
 import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
 import { VSCodeIcon } from '../icons/AgentIcons'
 import type { MenuItem } from '../ProjectSidebar/ContextMenu'
+import { moveToTabMenuItems } from '../ProjectSidebar/moveToTabMenu'
 
 export type TerminalPaneMenuContext = {
   t: TFunction
@@ -124,5 +125,6 @@ export function buildTerminalPaneMoreItems({
       icon: effectiveLaneVisible ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />,
       onClick: onToggleLane,
     })
+  items.push({ kind: 'separator' }, ...moveToTabMenuItems(t, projectId, terminal.id, 13))
   return items
 }

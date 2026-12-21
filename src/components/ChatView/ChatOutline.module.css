@@ -9,7 +9,7 @@
   align-items: flex-end;
   gap: var(--outline-gap);
   max-height: 80%;
-  padding: 14px 14px 14px 32px;
+  padding: 14px 14px 14px 4px;
   transform: translateY(-50%);
   overflow: hidden;
 }
@@ -48,7 +48,9 @@
     background-color 300ms ease;
 }
 
+/* Hidden while closed so the invisible labels do not widen the hover area over the thread. */
 .label {
+  display: none;
   max-width: 240px;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -68,7 +70,45 @@
     color 200ms ease;
 }
 
-.outline:hover .label {
+/* Open: the lines become a list on its own surface, so labels never overlap each other or the
+   thread behind them, however many messages there are. */
+.outline:hover,
+.outline:has(.item:focus-visible) {
+  right: 8px;
+  gap: 0;
+  align-items: stretch;
+  padding: 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+  overflow-y: auto;
+}
+
+.outline:hover .item,
+.outline:has(.item:focus-visible) .item {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+}
+
+.outline:hover .item::after,
+.outline:has(.item:focus-visible) .item::after {
+  inset: 0;
+}
+
+.outline:hover .item:hover,
+.outline:has(.item:focus-visible) .item:focus-visible {
+  background: var(--panel-hover);
+}
+
+.outline:hover .label,
+.outline:has(.item:focus-visible) .label {
+  display: block;
+  flex: 1;
+  background: transparent;
+  text-align: right;
   opacity: 1;
   transform: translateX(0);
 }

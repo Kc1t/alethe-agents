@@ -13,7 +13,18 @@ export const useChatLightbox = create<{
   close: () => set({ image: null }),
 }))
 
-export const ChatMediaContext = createContext<{ owner: string; cwd: string }>({
+export type ChatMediaScope = {
+  owner: string
+  cwd: string
+  /** The conversation's project, as a host for files the chat opens. */
+  projectId: string | null
+  /** The chat's workspace pane id; null for a chat in the standalone Chat view. */
+  paneId: string | null
+}
+
+export const ChatMediaContext = createContext<ChatMediaScope>({
   owner: '',
   cwd: '',
+  projectId: null,
+  paneId: null,
 })

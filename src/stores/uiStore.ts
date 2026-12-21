@@ -136,6 +136,8 @@ type UiState = {
   leftSidebarTab: string
   /** Reveals projects marked as hidden; resets on every app start. */
   revealHiddenProjects: boolean
+  /** Group last expanded in the sidebar; "new project" from the toolbar starts in it. */
+  lastSidebarGroupId: string | null
   rightSidebarMarkdown: { path: string; title: string } | null
   rightSidebarMarkdownTabs: MarkdownSidebarTab[]
 
@@ -190,6 +192,7 @@ type UiState = {
   setRightSidebarMode: (mode: RightSidebarMode) => void
   setLeftSidebarTab: (tab: string) => void
   setRevealHiddenProjects: (reveal: boolean) => void
+  setLastSidebarGroupId: (groupId: string | null) => void
   showGsdSyncSidebar: () => void
   showMcpSidebar: () => void
   showPrsSidebar: () => void
@@ -242,6 +245,7 @@ export const useUiStore = create<UiState>((set) => ({
   agentsSidebarPrev: null,
   leftSidebarTab: 'projects',
   revealHiddenProjects: false,
+  lastSidebarGroupId: null,
   rightSidebarMarkdown: null,
   rightSidebarMarkdownTabs: [],
   inspectorPtyId: null,
@@ -348,6 +352,7 @@ export const useUiStore = create<UiState>((set) => ({
   setRightSidebarMode: (mode) => set({ rightSidebarMode: mode }),
   setLeftSidebarTab: (tab) => set({ leftSidebarTab: tab }),
   setRevealHiddenProjects: (reveal) => set({ revealHiddenProjects: reveal }),
+  setLastSidebarGroupId: (groupId) => set({ lastSidebarGroupId: groupId }),
   showGsdSyncSidebar: () => set({ rightSidebarMode: 'gsdSync' }),
   showMcpSidebar: () => set({ rightSidebarMode: 'mcp' }),
   showPrsSidebar: () => set({ rightSidebarMode: 'prs' }),

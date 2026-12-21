@@ -149,6 +149,16 @@ export type ProjectsState = ProjectsFile & {
   addTerminalToWorkspace: (projectId: string, terminalId: string) => void
   addWorkspaceTabToCurrent: (tabId: string) => void
   focusWorkspaceTerminal: (projectId: string, terminalId: string) => void
+  /** Shows the pane in its project's tab (reused or created) and switches to that tab. */
+  openPaneInProjectTab: (projectId: string, paneId: string) => void
+  /** Moves the pane out of the open tab into `tabId`, then switches to that tab. */
+  movePaneToTab: (projectId: string, paneId: string, tabId: string) => void
+  /** Moves the pane out of the open tab into a tab of its own, then switches to it. */
+  movePaneToNewTab: (projectId: string, paneId: string) => void
+  /** Moves the focused (or given) on-screen pane to the next tab, wrapping. False when nothing moved. */
+  moveFocusedPaneToNextTab: (paneId?: string) => boolean
+  /** Moves the focused (or given) on-screen pane to the previous tab, wrapping. */
+  moveFocusedPaneToPreviousTab: (paneId?: string) => boolean
   activateWorkspaceTab: (tabId: string) => void
   toggleWorkspaceTabPinned: (tabId: string) => void
   closeSavedWorkspaceTab: (tabId: string) => void
@@ -183,6 +193,8 @@ export type ProjectsState = ProjectsFile & {
       gsdSyncViewer?: boolean
       ephemeralConflictAgent?: boolean
       ephemeralUtility?: boolean
+      /** Automatic spawns join the open tab instead of switching to the project's tab. */
+      joinOpenTab?: boolean
     },
   ) => Terminal
 
@@ -205,7 +217,14 @@ export type ProjectsState = ProjectsFile & {
     },
   ) => Promise<Terminal>
 
-  createFilePane: (projectId: string, args: { filePath: string; name?: string }) => Terminal
+  /**
+   * A pane showing one file. `gridId` places it in that project grid; `inProjectTab` opens it in
+   * the project's own workspace tab instead of the tab on screen.
+   */
+  createFilePane: (
+    projectId: string,
+    args: { filePath: string; name?: string; gridId?: string; inProjectTab?: boolean },
+  ) => Terminal
 
   createDiffPane: (
     projectId: string,

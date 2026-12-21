@@ -48,6 +48,11 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
     },
     {
       kind: 'item',
+      label: t('ui.sidebar.newProjectHere'),
+      onClick: () => openModal('newProject', { groupId: group.id, openTerminal: false }),
+    },
+    {
+      kind: 'item',
       label: t('ui.sidebar.createSubgroupHere'),
       onClick: () => openModal('newGroup', { parentGroupId: group.id }),
     },

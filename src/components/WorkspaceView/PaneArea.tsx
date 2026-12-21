@@ -21,6 +21,7 @@ import {
 } from '../../lib/orchestrator/workersOnScreen'
 import { paneContributions, useContributions } from '../../lib/plugins'
 import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/types'
+import { PANE_ID_ATTRIBUTE, PANE_PROJECT_ATTRIBUTE } from '../../lib/workspace/paneDirection'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'
@@ -49,6 +50,7 @@ function Pane(props: {
   return (
     <div
       className={styles.paneScope}
+      {...{ [PANE_ID_ATTRIBUTE]: props.terminal.id, [PANE_PROJECT_ATTRIBUTE]: props.projectId }}
       onPointerDownCapture={() => focusPane(props.projectId, props.terminal.id)}
     >
       <PaneContent {...props} />

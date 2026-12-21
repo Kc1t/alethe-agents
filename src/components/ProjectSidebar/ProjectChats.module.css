@@ -1,0 +1,103 @@
+/* Mirrors the grid section rows (ProjectGrids.module.css) so it reads as part of the tree. */
+.section {
+  padding-left: 8px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 4px 0 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.header:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.header > svg {
+  flex-shrink: 0;
+  transition: transform 160ms var(--ease-out-fluid);
+}
+
+.closed {
+  transform: rotate(-90deg);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--fg-faint);
+  font-size: 10px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  padding-left: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 2px 5px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-faint);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--fg);
+}

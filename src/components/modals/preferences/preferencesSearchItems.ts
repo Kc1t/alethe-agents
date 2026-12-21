@@ -1,6 +1,7 @@
 import { type TFunction } from '../../../lib/i18n'
 import { type SettingsContribution } from '../../../lib/plugins'
 import type { SearchItem } from './preferences.types'
+import { buildShortcutSearchItems } from './shortcutsSearchItems'
 
 /** Every setting the search box can find, with the words it matches on. */
 export function buildSearchItems(
@@ -56,6 +57,13 @@ export function buildSearchItems(
       label: t('prefs.uiZoom'),
       description: t('prefs.uiZoomDesc'),
       keywords: 'zoom scale escala tamanho interface',
+    },
+    {
+      category: 'appearance',
+      target: 'chat-font-size',
+      label: t('prefs.chatFontSize'),
+      description: t('prefs.chatFontSizeDesc'),
+      keywords: 'chat font text size px tamanho fonte texto conversa letra',
     },
     {
       category: 'appearance',
@@ -302,5 +310,6 @@ export function buildSearchItems(
       keywords:
         'license privacy source code data folder logs licença privacidade código pasta dados 许可证 隐私 源代码 日志',
     },
+    ...buildShortcutSearchItems(t),
   ]
 }

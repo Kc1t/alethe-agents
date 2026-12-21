@@ -19,6 +19,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { VSCodeIcon } from '../icons/AgentIcons'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
+import { moveToTabMenuItems } from '../ProjectSidebar/moveToTabMenu'
 import { agentName } from './chatOptions'
 import chatViewStyles from './ChatView.module.css'
 
@@ -70,6 +71,7 @@ function gridPaneItems(t: TFunction, paneId: string): MenuItem[] {
           .getState()
           .openModal_('projectGrid', { projectId: project.id, terminalId: paneId, action: 'move' }),
     })
+  items.push(...moveToTabMenuItems(t, project.id, paneId, ICON_SIZE))
   items.push({
     kind: 'item',
     label: t('chatMode.pane.close'),

@@ -13,7 +13,7 @@
   height: 32px;
   padding: 0 8px 0 12px;
   border-bottom: 1px solid var(--border-soft);
-  font: 11px var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 11 / 14) var(--font-mono);
   color: var(--fg-faint);
 }
 
@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 11px var(--font-sans);
+  font: calc(var(--chat-font-size, 14px) * 11 / 14) var(--font-sans);
   color: var(--fg-faint);
   background: none;
   border: 0;
@@ -39,14 +39,14 @@
 .code pre {
   margin: 0;
   padding: 12px 14px;
-  font: 12.5px/1.6 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 12.5 / 14)/1.6 var(--font-mono);
   color: var(--fg-muted);
   overflow: auto;
   user-select: text;
 }
 
 .prose {
-  font-size: 14px;
+  font-size: var(--chat-font-size, 14px);
   line-height: 1.65;
   color: var(--fg);
   overflow-wrap: anywhere;
@@ -82,13 +82,13 @@
 .prose h2,
 .prose h3,
 .prose h4 {
-  font-size: 14.5px;
+  font-size: calc(var(--chat-font-size, 14px) * 14.5 / 14);
   font-weight: 600;
   margin: 16px 0 8px;
 }
 
 .prose :not(pre) > code {
-  font: 12.5px var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 12.5 / 14) var(--font-mono);
   background: var(--bg-sunken);
   border: 1px solid var(--border-soft);
   padding: 1px 5px;
@@ -106,7 +106,7 @@
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: calc(var(--chat-font-size, 14px) * 13 / 14);
 }
 
 .prose th,

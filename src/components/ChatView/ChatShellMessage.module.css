@@ -31,7 +31,7 @@
   flex: 1;
   min-width: 0;
   color: var(--fg);
-  font: 12px/1.5 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 12 / 14)/1.5 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
@@ -42,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 10.5px/1 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 10.5 / 14)/1 var(--font-mono);
 }
 
 .ok {
@@ -64,7 +64,7 @@
   margin: 0;
   border-top: 1px solid var(--border-soft);
   padding: 8px 10px;
-  font: 11.5px/1.55 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 11.5 / 14)/1.55 var(--font-mono);
 }
 
 .output {
@@ -121,6 +121,6 @@
 }
 
 .when {
-  font: 10.5px/1 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 10.5 / 14)/1 var(--font-mono);
   color: var(--text-quaternary);
 }

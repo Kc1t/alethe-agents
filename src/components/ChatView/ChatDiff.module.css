@@ -16,7 +16,7 @@
   align-items: center;
   gap: 8px;
   padding: 5px 10px;
-  font: 11.5px/1.5 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 11.5 / 14)/1.5 var(--font-mono);
 }
 
 .file:has(.body) .fileHead {
@@ -43,6 +43,23 @@
   text-decoration: underline;
 }
 
+.vscode {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.vscode:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
 .plus {
   color: var(--status-working);
 }
@@ -54,7 +71,7 @@
 .body {
   max-height: min(320px, 40cqh);
   overflow: auto;
-  font: 11.5px/1.55 var(--font-mono);
+  font: calc(var(--chat-font-size, 14px) * 11.5 / 14)/1.55 var(--font-mono);
   user-select: text;
 }
 

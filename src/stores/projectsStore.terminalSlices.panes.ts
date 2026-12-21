@@ -14,12 +14,24 @@ import {
   rememberWorkspaceTab,
 } from '../lib/terminals/terminalFactory'
 import { isShellAgentType, type Terminal } from '../lib/types'
+import { resolvePanePlacement } from '../lib/workspace/paneTabMoves'
 import type { ProjectsState } from './projectsStore'
 import type { SliceCtx } from './projectsStore.slices'
 import { useUiStore } from './uiStore'
 
 function t(key: Parameters<typeof translate>[1], params?: Record<string, string | number>) {
   return translate(getLocale(), key, params)
+}
+
+/** Whether a new pane of `projectId` opens in its project's own tab instead of the open one. */
+function opensInProjectTab(state: ProjectsState, projectId: string): boolean {
+  return (
+    resolvePanePlacement({
+      containers: state.workspace.containers,
+      projectId,
+      opensInProjectTab: state.preferences.paneOpensInProjectTab,
+    }) === 'projectTab'
+  )
 }
 
 type TerminalPanesSlice = Pick<
@@ -40,6 +52,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
   return {
     createTerminal: (projectId, args) => {
       let terminal = makeDefaultTerminal(args)
+      const inProjectTab = !args.joinOpenTab && opensInProjectTab(get(), projectId)
       update((state) => {
         const sourceProject = state.projects.find((p) => p.id === projectId)
         const inheritedCwd = getProjectDefaultCwd(sourceProject)
@@ -62,6 +75,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
               }
             : p,
         )
+        if (inProjectTab) return { projects }
         const project = projects.find((p) => p.id === projectId)
         const layout = project?.layoutMode ?? 'auto'
         const existing = state.workspace.containers.find((c) => c.projectId === projectId)
@@ -85,6 +99,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
           },
         }
       })
+      if (inProjectTab) get().openPaneInProjectTab(projectId, terminal.id)
       return terminal
     },
 
@@ -142,10 +157,12 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
 
     createFilePane: (projectId, args) => {
       const pane = makeFilePane(args)
+      if (args.gridId) pane.gridId = args.gridId
       update((state) => {
         const projects = state.projects.map((p) =>
           p.id === projectId ? { ...p, terminals: [...p.terminals, pane] } : p,
         )
+        if (args.inProjectTab) return { projects }
         const project = projects.find((p) => p.id === projectId)
         const layout = project?.layoutMode ?? 'auto'
         const existing = state.workspace.containers.find((c) => c.projectId === projectId)
@@ -169,6 +186,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
           },
         }
       })
+      if (args.inProjectTab) get().openPaneInProjectTab(projectId, pane.id)
       return pane
     },
 
@@ -433,11 +451,13 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
         chatConversationId: args.conversationId,
         ...(args.gridId ? { gridId: args.gridId } : {}),
       }
+      const inProjectTab = opensInProjectTab(get(), projectId)
       update((state) => {
         if (!state.projects.some((p) => p.id === projectId)) return
         const projects = state.projects.map((p) =>
           p.id === projectId ? { ...p, terminals: [...p.terminals, pane] } : p,
         )
+        if (inProjectTab) return { projects }
         const layout = projects.find((p) => p.id === projectId)?.layoutMode ?? 'auto'
         const container = state.workspace.containers.find((c) => c.projectId === projectId)
         const containers = container
@@ -460,6 +480,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
           },
         }
       })
+      if (inProjectTab) get().openPaneInProjectTab(projectId, pane.id)
       return pane
     },
   }

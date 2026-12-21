@@ -16,13 +16,14 @@ export function visibleGridId(project: Project): string | undefined {
   return id === DEFAULT_GRID_ID ? undefined : id
 }
 
+/** Opens a new chat pane in a project and returns its id, or null when the project is gone. */
 export function openChatPane(
   projectId: string,
   options: { agent?: ChatAgent; model?: string; cwd?: string; gridId?: string } = {},
-): void {
+): string | null {
   const projects = useProjectsStore.getState()
   const project = projects.projects.find((item) => item.id === projectId)
-  if (!project) return
+  if (!project) return null
   const chat = useChatStore.getState()
   const cwd = options.cwd || getProjectDefaultCwd(project, projects.projects)
   const conversationId = chat.createConversation({
@@ -31,13 +32,14 @@ export function openChatPane(
     cwd,
     projectId,
   })
-  projects.createChatPane(projectId, {
+  const pane = projects.createChatPane(projectId, {
     conversationId,
     name: translate(getLocale(), 'chatMode.new'),
     cwd,
     gridId: options.gridId ?? visibleGridId(project),
   })
   useUiStore.getState().setActiveView('workspace')
+  return pane.id
 }
 
 export function duplicateTerminal(projectId: string, terminalId: string): boolean {

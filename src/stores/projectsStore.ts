@@ -51,6 +51,7 @@ import { createPreferencesSlice, createSubTabsSlice } from './projectsStore.slic
 import { createContainersSlice, createTerminalsSlice } from './projectsStore.terminalSlices'
 import type { ProjectsState } from './projectsStore.types'
 import { createWorkspaceSlice } from './projectsStore.workspaceSlices'
+import { createPaneTabsSlice } from './projectsStore.workspaceSlices.paneTabs'
 import { useUiStore } from './uiStore'
 
 export { getProjectDefaultCwd, getProjectRepoRoot }
@@ -532,6 +533,7 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
     ...createGroupsSlice(sliceCtx),
     ...createProjectsSlice(sliceCtx),
     ...createWorkspaceSlice(sliceCtx),
+    ...createPaneTabsSlice(sliceCtx),
     ...createTerminalsSlice(sliceCtx),
     ...createContainersSlice(sliceCtx),
     ...createChatPanesSlice(sliceCtx),

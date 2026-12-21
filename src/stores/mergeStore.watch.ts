@@ -39,6 +39,7 @@ export function reopenAgentTerminal(
       initialInput: retryPrompt(failureContext, getLocale()),
     },
     ephemeralConflictAgent: true,
+    joinOpenTab: true,
   })
   set({ agentTerminalId: terminal.id })
   beginResolvingWatch(env, terminal.id)

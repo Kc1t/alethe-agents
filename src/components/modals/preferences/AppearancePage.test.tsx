@@ -18,6 +18,7 @@ const store = vi.hoisted(() => ({
       uiTheme: 'dark',
       themeSync: { followSystem: false, light: 'elite-original', dark: 'elite-pure-black' },
       uiZoom: 1,
+      chatFontSize: 16,
       visualStyle: 'normal',
       windowOpacity: 1,
     },
@@ -75,6 +76,17 @@ describe('AppearancePage', () => {
     expect(
       screen.getByRole('img', { name: 'Preview of the selected appearance' }),
     ).toHaveTextContent('my-app')
+  })
+
+  it('steps the chat text size by one pixel and resets it to 14', () => {
+    render(<AppearancePage />)
+    expect(screen.getByText('16px')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Increase chat text|chatFontSizeIncrease/ }))
+    expect(store.state.setPreferences).toHaveBeenCalledWith({ chatFontSize: 17 })
+    fireEvent.click(screen.getByRole('button', { name: /Decrease chat text|chatFontSizeDecrease/ }))
+    expect(store.state.setPreferences).toHaveBeenCalledWith({ chatFontSize: 15 })
+    fireEvent.click(screen.getByRole('button', { name: /Reset chat text|chatFontSizeReset/ }))
+    expect(store.state.setPreferences).toHaveBeenCalledWith({ chatFontSize: 14 })
   })
 
   it('lets the terminal follow the interface again', () => {

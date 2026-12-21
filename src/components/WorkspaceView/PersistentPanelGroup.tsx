@@ -14,6 +14,7 @@ import {
 } from '../../lib/layout/panelLayoutPersistence'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './PersistentPanelGroup.module.css'
+import { useRegisteredPanelGroup } from './useRegisteredPanelGroup'
 import { useWorkspaceSurface } from './workspaceSurface'
 
 type PersistentPanelGroupProps = Omit<
@@ -64,6 +65,7 @@ export function PersistentPanelGroup({
   const baseLayout = useRef<Layout | null>(null)
   const emphasisKey = emphasis?.join(KEY_SEPARATOR) ?? ''
   const panelKey = panelIds.join(KEY_SEPARATOR)
+  useRegisteredPanelGroup(storageId, groupRef, !disabled && emphasis === null)
 
   useLayoutEffect(() => {
     const group = groupRef.current

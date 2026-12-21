@@ -90,7 +90,7 @@ describe('Router9RemoteFields', () => {
 
     const status = await screen.findByRole('status')
     expect(status.textContent).toContain(
-      'Saved. New terminals with Route through 9router go through https://gw.example.com.',
+      'Saved. New terminals with Route through the gateway go through https://gw.example.com.',
     )
   })
 

@@ -47,6 +47,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
   const router9 = useProjectsStore((state) => state.preferences.router9)
   const defaultRuntimeProfile = useProjectsStore((state) => state.preferences.defaultRuntimeProfile)
   const claudeFullscreen = useProjectsStore((state) => state.preferences.claudeFullscreen)
+  const paneOpensInProjectTab = useProjectsStore((state) => state.preferences.paneOpensInProjectTab)
   const customAgents = useProjectsStore((state) => state.preferences.customAgents)
   const notifyOnLimitReset = useProjectsStore((state) => state.preferences.notifyOnLimitReset)
   const experimentalAgentPermissionMode = useProjectsStore(
@@ -321,6 +322,21 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
           </PillGroup>
           <FieldHint>{t(`term.runtimeProfile.${defaultRuntimeProfile ?? 'lean'}.desc`)}</FieldHint>
         </Field>
+      </SettingsSection>
+
+      <SettingsSection
+        id="pane-placement"
+        title={t('prefs.panePlacement')}
+        description={t('prefs.panePlacementDesc')}
+      >
+        <label className={styles.checkboxCard}>
+          <input
+            type="checkbox"
+            checked={paneOpensInProjectTab}
+            onChange={(e) => setPreferences({ paneOpensInProjectTab: e.target.checked })}
+          />
+          <span>{t('prefs.panePlacementEnable')}</span>
+        </label>
       </SettingsSection>
 
       <SettingsSection

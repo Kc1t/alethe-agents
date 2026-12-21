@@ -12,6 +12,8 @@ import { DotmCircular2 } from '../ui/DotmCircular2'
 import styles from './NormalProjectNode.module.css'
 import normalProjectSidebarStyles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
+import { useProjectChats } from './projectChatList'
+import { ProjectChats } from './ProjectChats'
 import { ProjectGrids } from './ProjectGrids'
 import { activateOnEnterOrSpace } from './sidebarRowKeys'
 import { RowLead } from './SidebarRowLead'
@@ -63,7 +65,8 @@ export function NormalProjectNode({
           : ''
 
   const visibleTerminals = project.terminals.filter((term) => !term.gsdSyncViewer)
-  const isEmpty = visibleTerminals.length === 0
+  const chats = useProjectChats(project)
+  const isEmpty = visibleTerminals.length === 0 && chats.length === 0
 
   const allDisabled = visibleTerminals.length > 0 && visibleTerminals.every((term) => term.disabled)
   const hiddenTerminals = terminalsHiddenInSidebar(project).filter((term) => !term.gsdSyncViewer)
@@ -170,6 +173,7 @@ export function NormalProjectNode({
             />
           )}
         </ProjectGrids>
+        <ProjectChats chats={chats} />
       </Collapse>
     </div>
   )

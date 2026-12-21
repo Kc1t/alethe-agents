@@ -17,6 +17,7 @@ import { Input } from '../../ui/Input'
 import { inputClassName } from '../../ui/Input/inputClassName'
 import { Modal } from '../../ui/Modal'
 import { OptionCard, OptionCardIndicator, OptionCardText } from '../../ui/OptionCard'
+import { Switch } from '../preferences/orchestration/rowControls'
 import { ImageInput } from '../shared/ImageInput'
 import { WslHint } from '../shared/WslHint'
 import { WslPathPicker } from '../shared/WslPathPicker'
@@ -29,6 +30,8 @@ export function NewProjectModal() {
   const context = useUiStore((s) => s.modalContext) as {
     groupId?: string | null
     defaultCwd?: string
+    /** False when the caller only organizes projects, e.g. "new project" inside a group. */
+    openTerminal?: boolean
   } | null
   const closeModal = useUiStore((s) => s.closeModal)
   const createProject = useProjectsStore((s) => s.createProject)
@@ -50,9 +53,19 @@ export function NewProjectModal() {
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
   const wslTarget = wslTargetFor(defaultCwd, wslEnabled)
 
+  const offerTerminal = context?.openTerminal !== false
+  const [withTerminal, setWithTerminal] = useState(offerTerminal)
+
   useEffect(() => {
     if (open && context?.defaultCwd) setDefaultCwd(context.defaultCwd)
   }, [open, context?.defaultCwd])
+
+  // The modal stays mounted, so the group each caller asks for is applied on every open.
+  useEffect(() => {
+    if (!open) return
+    setGroupId(context?.groupId ?? null)
+    setWithTerminal(offerTerminal)
+  }, [open, context?.groupId, offerTerminal])
 
   const reset = () => {
     setName('')
@@ -153,6 +166,10 @@ export function NewProjectModal() {
       return
     }
 
+    if (!withTerminal) {
+      closeModal()
+      return
+    }
     openModal('newTerminal', { projectId: project.id })
   }
 
@@ -175,9 +192,7 @@ export function NewProjectModal() {
             disabled={!name.trim() || (mode === 'agentSandbox' && !defaultCwd.trim())}
             onClick={() => void submit()}
           >
-            {mode === 'agentSandbox'
-              ? t('crud.createAgentSandboxProject')
-              : t('crud.createProjectAndOpenTerminal')}
+            {mode === 'agentSandbox' ? t('crud.createAgentSandboxProject') : t('crud.create')}
           </Button>
         </>
       }
@@ -372,10 +387,21 @@ export function NewProjectModal() {
         label={t('crud.iconLabel')}
         value={iconUrl}
         onChange={setIconUrl}
-        onEnter={submit}
+        onEnter={() => void submit()}
         previewColor={color}
         hint={t('crud.projectIconHint')}
       />
+
+      {mode !== 'agentSandbox' ? (
+        <div className={styles.terminalToggle}>
+          <Switch
+            checked={withTerminal}
+            label={t('crud.openTerminalAfterCreate')}
+            onChange={setWithTerminal}
+          />
+          <span>{t('crud.openTerminalAfterCreate')}</span>
+        </div>
+      ) : null}
 
       <ColorPalettePopover
         open={isColorPopoverOpen}

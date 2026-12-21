@@ -7,7 +7,7 @@ import { isLightTheme, themeLabel, useThemeOptions } from '../../../lib/appearan
 import { followSystemFrom, type ThemeSlot } from '../../../lib/appearance/themeSync'
 import { useT } from '../../../lib/i18n'
 import { sidebarTabContributions, sidebarTabLabel, useContributions } from '../../../lib/plugins'
-import type { Theme } from '../../../lib/types'
+import { CHAT_FONT_SIZE_LIMITS, type Theme } from '../../../lib/types'
 import { UI_ZOOM_LIMITS, useProjectsStore } from '../../../stores/projectsStore'
 import { Segmented, SettingRow, SettingRows } from './appearance/appearanceControls'
 import { AppearancePreview } from './appearance/AppearancePreview'
@@ -38,7 +38,17 @@ export function AppearancePage() {
   const setTerminalTheme = useProjectsStore((state) => state.setTerminalTheme)
   const setUiZoom = useProjectsStore((state) => state.setUiZoom)
   const setPreferences = useProjectsStore((state) => state.setPreferences)
+  const chatFontSize = useProjectsStore(
+    (state) => state.preferences.chatFontSize ?? CHAT_FONT_SIZE_LIMITS.default,
+  )
   const [editingSlot, setEditingSlot] = useState<ThemeSlot>(systemDark ? 'dark' : 'light')
+  const setChatFontSize = (size: number) =>
+    setPreferences({
+      chatFontSize: Math.min(
+        CHAT_FONT_SIZE_LIMITS.max,
+        Math.max(CHAT_FONT_SIZE_LIMITS.min, Math.round(size)),
+      ),
+    })
 
   const following = themeSync.followSystem
   const shownTheme: Theme = following ? themeSync[editingSlot] : uiTheme
@@ -257,6 +267,39 @@ export function AppearancePage() {
                 onClick={() => setUiZoom(1)}
                 disabled={uiZoom === 1}
                 aria-label={t('prefs.zoomReset')}
+              >
+                <RotateCcw size={15} />
+              </button>
+            </div>
+          </SettingRow>
+          <SettingRow
+            settingId="chat-font-size"
+            title={t('prefs.chatFontSize')}
+            description={t('prefs.chatFontSizeDesc')}
+          >
+            <div className={styles.zoomControl}>
+              <button
+                type="button"
+                onClick={() => setChatFontSize(chatFontSize - CHAT_FONT_SIZE_LIMITS.step)}
+                disabled={chatFontSize <= CHAT_FONT_SIZE_LIMITS.min}
+                aria-label={t('prefs.chatFontSizeDecrease')}
+              >
+                <Minus size={15} />
+              </button>
+              <strong>{chatFontSize}px</strong>
+              <button
+                type="button"
+                onClick={() => setChatFontSize(chatFontSize + CHAT_FONT_SIZE_LIMITS.step)}
+                disabled={chatFontSize >= CHAT_FONT_SIZE_LIMITS.max}
+                aria-label={t('prefs.chatFontSizeIncrease')}
+              >
+                <Plus size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setChatFontSize(CHAT_FONT_SIZE_LIMITS.default)}
+                disabled={chatFontSize === CHAT_FONT_SIZE_LIMITS.default}
+                aria-label={t('prefs.chatFontSizeReset')}
               >
                 <RotateCcw size={15} />
               </button>

@@ -8,12 +8,14 @@ import {
   chatListFiles,
   chatStop,
   orchestratorCodexModels,
+  orchestratorJobs,
 } from '../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../lib/types'
 import { AGENT_KEY, DEFAULT_MODEL, WIDE_KEY } from './chatStore.constants'
 import { createConversationsSlice } from './chatStore.conversationsSlice'
 import { type ChatSliceCtx, createChatEngine } from './chatStore.engine'
 import { liveOf, readPreference } from './chatStore.helpers'
+import { createIdleStopper, IDLE_STOP_MS, plannerWorking, screenOf } from './chatStore.idle'
 import {
   loadChatStore,
   messagesLoader,
@@ -265,19 +267,21 @@ export async function openSessionInChat(session: ChatSessionImport) {
   const projects = useProjectsStore.getState()
   const project = projects.projects.find((item) => item.id === session.projectId)
   if (project) {
-    if (!project.terminals.some((terminal) => terminal.chatConversationId === id)) {
-      const title =
-        useChatStore.getState().conversations.find((conv) => conv.id === id)?.title ??
-        session.title ??
-        ''
+    const bound = project.terminals.find((terminal) => terminal.chatConversationId === id)
+    const title =
+      useChatStore.getState().conversations.find((conv) => conv.id === id)?.title ??
+      session.title ??
+      ''
+    const pane =
+      bound ??
       projects.createChatPane(project.id, {
         conversationId: id,
         name: title,
         cwd: session.cwd,
         gridId: session.gridId,
       })
-    }
-    projects.openProjectWorkspace(project.id)
+    // Focuses the pane where it already shows, else opens its project's grid; never the open tab
+    useProjectsStore.getState().focusWorkspaceTerminal(project.id, pane.id)
     useUiStore.getState().setActiveView('workspace')
     return
   }
@@ -285,32 +289,40 @@ export async function openSessionInChat(session: ChatSessionImport) {
   useUiStore.getState().setActiveView('chat')
 }
 
-const IDLE_STOP_MS = 3 * 60_000
-const idleTimers = new Map<string, ReturnType<typeof setTimeout>>()
-
-function idleAndHidden(state: ChatState, id: string): boolean {
-  const shown = state.panes.includes(id) || Object.values(state.gridPanes).includes(id)
-  return !shown && !liveOf(state, id).busy && (state.approvals[id]?.length ?? 0) === 0
-}
-
-// A chat nobody shows keeps its agent and MCP servers alive; stop it after a while, the next send resumes it
-useChatStore.subscribe((state) => {
-  for (const [id, timer] of idleTimers) {
-    if (!processes.has(id) || !idleAndHidden(state, id)) {
-      clearTimeout(timer)
-      idleTimers.delete(id)
+// A chat that is off screen and idle keeps its agent and MCP servers alive; stop it after a while,
+// the next send resumes it. "Off screen" is in-app only: a minimised window still counts as shown.
+const idleStopper = createIdleStopper({
+  delayMs: IDLE_STOP_MS,
+  running: () => processes.keys(),
+  read: () => {
+    const ui = useUiStore.getState()
+    const projects = useProjectsStore.getState()
+    return {
+      state: useChatStore.getState(),
+      screen: screenOf({
+        activeView: ui.activeView,
+        containers: projects.workspace.containers,
+        isolatedPaneId: projects.preferences.isolatedPaneId,
+        workspaceFlat: projects.preferences.workspaceFlat,
+      }),
     }
-  }
-  for (const id of processes.keys()) {
-    if (idleTimers.has(id) || !idleAndHidden(state, id)) continue
-    idleTimers.set(
-      id,
-      setTimeout(() => {
-        idleTimers.delete(id)
-        if (!processes.has(id) || !idleAndHidden(useChatStore.getState(), id)) return
-        detach(id)
-        void chatStop(id).catch(() => undefined)
-      }, IDLE_STOP_MS),
-    )
-  }
+  },
+  plannerBusy: async (id) => plannerWorking(await orchestratorJobs(), id),
+  stop: (id) => {
+    detach(id)
+    void chatStop(id).catch(() => undefined)
+  },
+})
+
+useChatStore.subscribe(idleStopper.sync)
+useUiStore.subscribe((next, prev) => {
+  if (next.activeView !== prev.activeView) idleStopper.sync()
+})
+useProjectsStore.subscribe((next, prev) => {
+  if (
+    next.workspace.containers !== prev.workspace.containers ||
+    next.preferences.isolatedPaneId !== prev.preferences.isolatedPaneId ||
+    next.preferences.workspaceFlat !== prev.preferences.workspaceFlat
+  )
+    idleStopper.sync()
 })

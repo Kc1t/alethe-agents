@@ -75,6 +75,21 @@
   text-overflow: ellipsis;
 }
 
+.heading {
+  padding: 8px 8px 4px;
+  color: var(--fg-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.when {
+  flex: none;
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
 .empty {
   padding: 10px 8px;
   color: var(--fg-faint);

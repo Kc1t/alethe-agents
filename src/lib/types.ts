@@ -162,8 +162,10 @@ export type Preferences = {
   motionPreference: MotionPreference
   /** Native desktop icon theme. Defaults to Dark independently from the UI theme. */
   appIconTheme: AppIconTheme
-  /** Zoom global da WebView. 1 = 100%. */
+  /** Global WebView zoom. 1 = 100%. */
   uiZoom: number
+  /** Chat message text size in CSS pixels, within `CHAT_FONT_SIZE_LIMITS`. */
+  chatFontSize: number
 
   windowOpacity: number
   terminalTheme: Theme | null
@@ -256,6 +258,11 @@ export type Preferences = {
   workersOnScreen: boolean
   // Gives the focused pane more room in the grid when five or more panes are on screen.
   expandFocusedPane: boolean
+  /**
+   * A new pane of a project the open tab does not show opens in that project's own tab instead of
+   * joining the open tab. Default true; false restores the old shared-screen behaviour.
+   */
+  paneOpensInProjectTab: boolean
   /** Playwright MCP: attach to the shared/pane browser, or launch its own. */
   playwrightBrowserMode: 'shared' | 'dedicated'
   /** Only used when playwrightBrowserMode is 'dedicated'. */
@@ -374,6 +381,9 @@ export type ProjectsFile = {
 /** Ships with Windows and macOS; none of these carry Powerline or Nerd Font glyphs. */
 export const DEFAULT_TERMINAL_FONT_FAMILY = 'Cascadia Mono, Consolas, "Courier New", monospace'
 
+/** Chat message text size range, in pixels. The default matches the chat's original 14px. */
+export const CHAT_FONT_SIZE_LIMITS = { min: 12, max: 20, step: 1, default: 14 } as const
+
 export const DEFAULT_PREFERENCES: Preferences = {
   voiceProviders: {},
   language: 'en',
@@ -383,6 +393,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   motionPreference: 'reduced',
   appIconTheme: 'elite-indigo',
   uiZoom: 0.9,
+  chatFontSize: CHAT_FONT_SIZE_LIMITS.default,
   windowOpacity: 1,
   terminalTheme: 'dark-lemon',
   enabledAgents: {
@@ -472,6 +483,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   },
   workersOnScreen: false,
   expandFocusedPane: false,
+  paneOpensInProjectTab: true,
   playwrightBrowserMode: 'shared',
   playwrightDedicatedHeadless: false,
   todoStoragePath: '',

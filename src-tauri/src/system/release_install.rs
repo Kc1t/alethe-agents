@@ -44,10 +44,33 @@ fn with_exit_hook(builder: UpdaterBuilder, app: &AppHandle) -> UpdaterBuilder {
     builder.on_before_exit(move || crate::system::app_exit::before_update_exit(&app))
 }
 
+// A failed update otherwise leaves no trace outside the dialog that reported it
+fn log_failure(stage: &str, error: String) -> String {
+    let _ = crate::system::logging::record_app_event(
+        "app.update_failed".to_string(),
+        failure_message(stage, &error),
+    );
+    error
+}
+
+fn failure_message(stage: &str, error: &str) -> String {
+    format!("stage={stage} error={error}")
+}
+
 #[tauri::command]
 pub async fn download_update(
     app: AppHandle,
     pending: State<'_, PendingRelease>,
+    on_event: Channel<ReleaseDownloadEvent>,
+) -> Result<(), String> {
+    fetch_update(app, &pending, on_event)
+        .await
+        .map_err(|error| log_failure("download", error))
+}
+
+async fn fetch_update(
+    app: AppHandle,
+    pending: &PendingRelease,
     on_event: Channel<ReleaseDownloadEvent>,
 ) -> Result<(), String> {
     let update = with_exit_hook(app.updater_builder(), &app)
@@ -57,13 +80,24 @@ pub async fn download_update(
         .await
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "no_update_available".to_string())?;
-    download_into(update, &pending, on_event).await
+    download_into(update, pending, on_event).await
 }
 
 #[tauri::command]
 pub async fn download_release(
     app: AppHandle,
     pending: State<'_, PendingRelease>,
+    version: String,
+    on_event: Channel<ReleaseDownloadEvent>,
+) -> Result<(), String> {
+    fetch_release(app, &pending, version, on_event)
+        .await
+        .map_err(|error| log_failure("download_release", error))
+}
+
+async fn fetch_release(
+    app: AppHandle,
+    pending: &PendingRelease,
     version: String,
     on_event: Channel<ReleaseDownloadEvent>,
 ) -> Result<(), String> {
@@ -83,7 +117,7 @@ pub async fn download_release(
         .await
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "release_not_installable".to_string())?;
-    download_into(update, &pending, on_event).await
+    download_into(update, pending, on_event).await
 }
 
 async fn download_into(
@@ -121,15 +155,25 @@ pub fn install_downloaded_release(pending: State<'_, PendingRelease>) -> Result<
     let (update, bytes) = pending
         .0
         .lock()
-        .map_err(|_| "release_state_poisoned".to_string())?
-        .take()
-        .ok_or_else(|| "no_release_downloaded".to_string())?;
-    update.install(bytes).map_err(|error| error.to_string())
+        .map_err(|_| "release_state_poisoned".to_string())
+        .and_then(|mut slot| slot.take().ok_or_else(|| "no_release_downloaded".to_string()))
+        .map_err(|error| log_failure("install", error))?;
+    update
+        .install(bytes)
+        .map_err(|error| log_failure("install", error.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{is_release_version, release_manifest_url, ReleaseDownloadEvent};
+    use super::{failure_message, is_release_version, release_manifest_url, ReleaseDownloadEvent};
+
+    #[test]
+    fn a_failed_update_is_logged_with_its_stage() {
+        assert_eq!(
+            failure_message("install", "no_release_downloaded"),
+            "stage=install error=no_release_downloaded"
+        );
+    }
 
     #[test]
     fn only_plain_release_versions_build_a_manifest_url() {

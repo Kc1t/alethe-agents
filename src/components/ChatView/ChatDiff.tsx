@@ -1,8 +1,10 @@
+import { ExternalLink } from 'lucide-react'
+
 import { diffStats } from '../../lib/chat/chatDiff'
 import { useT } from '../../lib/i18n'
 import type { ChatFileDiff } from '../../lib/types'
 import styles from './ChatDiff.module.css'
-import { openFile, relativePath } from './chatPaths'
+import { openChatFile, openFileInVscode, relativePath, useChatFileHost } from './chatPaths'
 
 function lineClass(line: string): string {
   if (line.startsWith('+')) return styles.added
@@ -12,6 +14,7 @@ function lineClass(line: string): string {
 
 export function ChatDiff({ diffs, cwd }: { diffs: ChatFileDiff[]; cwd: string }) {
   const t = useT()
+  const host = useChatFileHost()
   return (
     <div className={styles.diffs}>
       {diffs.map((diff) => {
@@ -22,10 +25,19 @@ export function ChatDiff({ diffs, cwd }: { diffs: ChatFileDiff[]; cwd: string })
               <button
                 type="button"
                 className={styles.path}
-                onClick={() => openFile(diff.path, cwd)}
-                title={t('chatMode.tool.openFile')}
+                onClick={(event) => openChatFile(diff.path, cwd, host, event)}
+                title={t('chatMode.tool.openInAppHint')}
               >
                 {relativePath(diff.path, cwd)}
+              </button>
+              <button
+                type="button"
+                className={styles.vscode}
+                onClick={() => openFileInVscode(diff.path, cwd)}
+                title={t('ui.terminal.openInVscode')}
+                aria-label={t('ui.terminal.openInVscode')}
+              >
+                <ExternalLink size={11} />
               </button>
               <span className={styles.plus}>+{stats.added}</span>
               <span className={styles.minus}>−{stats.removed}</span>

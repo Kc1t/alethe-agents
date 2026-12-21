@@ -1,0 +1,170 @@
+/* CodeMirror chrome and syntax colors, all from theme tokens so every theme applies. The selectors
+   go through .root.root :global(.cm-editor) to outrank CodeMirror's own base theme. */
+
+.root {
+  --code-keyword: var(--agent-opencode);
+  --code-string: var(--status-working);
+  --code-number: var(--agent-claude);
+  --code-function: var(--agent-codex);
+  --code-type: var(--status-waiting);
+  --code-tag: var(--status-offline);
+
+  min-width: 0;
+  font: 400 12.5px/1.6 var(--font-mono);
+}
+
+.fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-sunken);
+}
+
+.root.root :global(.cm-editor) {
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+}
+
+.root.fill :global(.cm-editor) {
+  flex: 1;
+  min-height: 0;
+}
+
+.root.root :global(.cm-editor) :global(.cm-scroller) {
+  font: inherit;
+  line-height: inherit;
+}
+
+.root.fill :global(.cm-editor) :global(.cm-scroller) {
+  overflow: auto;
+}
+
+.root.root :global(.cm-editor.cm-focused) {
+  outline: none;
+}
+
+.root.root :global(.cm-editor) :global(.cm-content) {
+  padding: 12px 0;
+  caret-color: var(--fg);
+}
+
+.root.root :global(.cm-editor) :global(.cm-gutters) {
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--fg-faint);
+}
+
+.root.root :global(.cm-editor) :global(.cm-lineNumbers .cm-gutterElement) {
+  padding: 0 10px 0 14px;
+}
+
+.root.root :global(.cm-editor) :global(.cm-activeLine) {
+  background: var(--accent-faint);
+}
+
+.root.root :global(.cm-editor) :global(.cm-activeLineGutter) {
+  background: var(--accent-faint);
+  color: var(--fg-muted);
+}
+
+.root.root :global(.cm-editor) :global(.cm-cursor) {
+  border-left-color: var(--fg);
+}
+
+.root.root :global(.cm-editor) :global(.cm-selectionBackground),
+.root.root :global(.cm-editor) :global(.cm-content ::selection) {
+  background: var(--accent-ring);
+}
+
+.root.root
+  :global(.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground) {
+  background: var(--accent-border);
+}
+
+.root.root :global(.cm-editor) :global(.cm-selectionMatch) {
+  background: var(--accent-faint);
+}
+
+.root.root :global(.cm-editor) :global(.cm-matchingBracket) {
+  outline: 1px solid var(--border-strong);
+  background: transparent;
+  color: inherit;
+}
+
+.root.root :global(.cm-editor) :global(.cm-nonmatchingBracket) {
+  color: var(--status-offline);
+}
+
+.root.root :global(.cm-editor) :global(.cm-specialChar) {
+  color: var(--status-offline);
+}
+
+.tokComment {
+  color: var(--fg-faint);
+  font-style: italic;
+}
+
+.tokKeyword {
+  color: var(--code-keyword);
+}
+
+.tokString {
+  color: var(--code-string);
+}
+
+.tokNumber {
+  color: var(--code-number);
+}
+
+.tokFunction {
+  color: var(--code-function);
+}
+
+.tokProperty {
+  color: var(--fg);
+}
+
+.tokType {
+  color: var(--code-type);
+}
+
+.tokTag {
+  color: var(--code-tag);
+}
+
+.tokPunctuation {
+  color: var(--fg-muted);
+}
+
+.tokHeading {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.tokEmphasis {
+  font-style: italic;
+}
+
+.tokStrong {
+  font-weight: 600;
+}
+
+.tokLink {
+  color: var(--code-function);
+  text-decoration: underline;
+}
+
+.fallback {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--fg);
+  font: 400 12.5px/1.6 var(--font-mono);
+  white-space: pre;
+  tab-size: 2;
+}
+
+.fallback.fill {
+  overflow: auto;
+}
