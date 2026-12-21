@@ -7,7 +7,7 @@ import { loadThemeIconBytes } from '../lib/appearance/themeIcons'
 import { useAppliedTheme } from '../lib/appearance/themes'
 import { markThemeSwitch } from '../lib/appearance/themeSwitch'
 import { intlLocale } from '../lib/i18n'
-import { applyLegacyPluginMigrations } from '../lib/plugins'
+import { applyGitControlDefaults, applyLegacyPluginMigrations } from '../lib/plugins'
 import { setWslIntegrationEnabled } from '../lib/tauri'
 import { setMaxConcurrentSpawns } from '../lib/terminals/spawnQueue'
 import { useProjectsStore } from '../stores/projectsStore'
@@ -39,6 +39,13 @@ export function useAppPreferenceSync(hydrated: boolean): void {
   useEffect(() => {
     if (!hydrated) return
     void applyLegacyPluginMigrations()
+      .then(() =>
+        applyGitControlDefaults(() => {
+          const { preferences, setPreferences } = useProjectsStore.getState()
+          setPreferences({ viewPlacements: { ...preferences.viewPlacements, git: 'left' } })
+        }),
+      )
+      .catch((error) => console.error('[plugins] could not apply Source Control defaults', error))
   }, [hydrated])
 
   useEffect(() => {

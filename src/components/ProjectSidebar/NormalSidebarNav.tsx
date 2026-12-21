@@ -1,4 +1,4 @@
-import { Folder, FolderPlus, Grid3x3, Home, Plus, Search } from 'lucide-react'
+import { Folder, FolderPlus, Grid3x3, Plus, Search } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
@@ -9,7 +9,6 @@ import styles from './NormalProjectSidebar.module.css'
 type UiState = ReturnType<typeof useUiStore.getState>
 
 type NormalSidebarNavProps = {
-  activeView: UiState['activeView']
   sidebarTab: UiState['leftSidebarTab']
   setSidebarTab: UiState['setLeftSidebarTab']
   setActiveView: UiState['setActiveView']
@@ -20,7 +19,6 @@ type NormalSidebarNavProps = {
 
 /** Tab strip, quick search and the projects header of the normal sidebar layout. */
 export function NormalSidebarNav({
-  activeView,
   sidebarTab,
   setSidebarTab,
   setActiveView,
@@ -32,23 +30,6 @@ export function NormalSidebarNav({
   return (
     <>
       <div className={styles.sidebarTabs} role="tablist" aria-label={t('ui.sidebar.navigation')}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeView === 'home'}
-          className={`${styles.sidebarTab} ${activeView === 'home' ? styles.sidebarTabActive : ''}`}
-          onClick={() => {
-            if (sidebarTab === 'chat') setSidebarTab('projects')
-            if (activeView !== 'home') {
-              setActiveView('home')
-            }
-          }}
-          title={t('ui.sidebar.homeTitle', { shortcut: 'Ctrl+Shift+H' })}
-          aria-label={t('ui.sidebar.home')}
-        >
-          <Home size={14} />
-          <span>{t('ui.sidebar.home')}</span>
-        </button>
         <button
           type="button"
           role="tab"
@@ -91,10 +72,7 @@ export function NormalSidebarNav({
               aria-label={label}
               title={label}
               className={`${styles.sidebarTab} ${sidebarTab === tab.id ? styles.sidebarTabActive : ''}`}
-              onClick={() => {
-                setSidebarTab(tab.id)
-                if (!keepHome) setActiveView('workspace')
-              }}
+              onClick={() => setSidebarTab(tab.id)}
             >
               <TabIcon size={14} />
               <span>{label}</span>

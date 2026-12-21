@@ -29,14 +29,14 @@ import styles from './GitGraph.module.css'
 import { GitGraphCommitDetail } from './GitGraphCommitDetail'
 import { GitGraphList } from './GitGraphList'
 
-const MAX_COMMITS = 0
+const MAX_COMMITS = 500
 
 type GitGraphView = { kind: 'list' } | { kind: 'detail'; hash: string }
 
 export function GitGraph({ repoRoot, onMutated }: { repoRoot: string; onMutated?: () => void }) {
   const t = useT()
   const pushToast = useUiStore((s) => s.pushToast)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [commits, setCommits] = useState<GitCommitEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

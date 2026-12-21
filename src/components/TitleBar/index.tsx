@@ -1,5 +1,6 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import {
+  Home,
   Maximize2,
   Menu,
   Minus,
@@ -40,6 +41,8 @@ export function TitleBar() {
   const ramMb = useUiStore((s) => s.ramMb)
   const updateInfo = useUiStore((s) => s.updateInfo)
   const openModal = useUiStore((s) => s.openModal_)
+  const activeView = useUiStore((s) => s.activeView)
+  const setActiveView = useUiStore((s) => s.setActiveView)
   const workspaceTabs = useProjectsStore((s) => s.workspace.tabs)
   const profiles = useProjectsStore((s) => s.profiles)
   const activeProfileId = useProjectsStore((s) => s.activeProfileId)
@@ -104,6 +107,20 @@ export function TitleBar() {
           ) : (
             <PanelLeftOpen size={14} />
           )}
+        </button>
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${activeView === 'home' ? styles.iconBtnActive : ''}`}
+          onClick={() => {
+            if (useUiStore.getState().leftSidebarTab === 'chat')
+              useUiStore.getState().setLeftSidebarTab('projects')
+            setActiveView('home')
+          }}
+          title={t('ui.sidebar.homeTitle', { shortcut: 'Ctrl+Shift+H' })}
+          aria-label={t('ui.sidebar.home')}
+          aria-pressed={activeView === 'home'}
+        >
+          <Home size={14} />
         </button>
         {threeAreas ? (
           <button
