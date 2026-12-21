@@ -90,6 +90,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **OpenCode bridge plugin updated to the OpenCode 2.x format.** The plugin Alethe generates for
+  OpenCode now uses the OpenCode 2.x plugin format, so OpenCode no longer reports "1 plugin failed"
+  when it starts. The plugin reports working and idle only when `ALETHE_BRIDGE_ENDPOINT` is set.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source
