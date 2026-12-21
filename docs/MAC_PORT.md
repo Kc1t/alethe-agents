@@ -50,6 +50,20 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
   - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
 
+- `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
+  - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
+  - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.
+- `pending` · `ui` · feat(ui): move Home to the top bar and turn Source Control on by default
+  - Files: `src/components/TitleBar/index.tsx`, `src/components/ProjectSidebar/NormalSidebarNav.tsx`, `src/lib/plugins/legacyMigration.ts`
+  - Mac port: the Home button moves from the sidebar tab list to the title bar, right after the sidebar toggle; once per install (marker `defaultsVersion` in the git-control plugin storage) enable the git-control plugin and set its view placement to the left sidebar.
+- `skip` (ported from the macOS app's PluginsWebPanel) · `ui` · feat(plugins): bring the macOS plugins panel design to the Plugins sidebar
+  - Files: `src/components/PluginsSidebar/index.tsx`, `src/components/PluginsSidebar/PluginsSidebar.module.css`
+- `pending` · `ui` · fix(plugins): list a local plugin whose manifest has no spec
+  - Files: `src/lib/plugins/pluginMarket.ts`
+  - Mac port: treat a missing or null manifest `spec` as empty when reading the author for the plugin list.
+- `pending` · `ui` · feat(git): VS Code-style source control with nested repositories and on-demand commit messages
+  - Files: `src/plugins/git-control/GitControl.tsx`, `src/plugins/git-control/GitChangeGroups.tsx`, `src/plugins/git-control/GitCommitPanel.tsx`, `src/plugins/git-control/SuggestEngineMenu.tsx`, `src-tauri/src/git/control/discover.rs`, `src-tauri/src/git/control/commit_suggest.rs`, `src-tauri/src/git/control/branch_switch.rs`
+  - Mac port: discover the enclosing repository plus nested ones up to 3 levels (skipping hidden and dependency folders, max 40) with per-repo change counts every 30 s; compact bar with repository and branch pickers (`git switch`) and sync; message box with Commit (stages everything when nothing is staged); collapsible Merge/Staged/Changes groups, untracked under Changes, click opens the diff, per-file and per-group open/discard/stage/unstage; ✨ runs only on click with the saved engine: Claude (`claude -p --no-session-persistence [--model] [--effort]`) or Codex (`codex exec --ephemeral --sandbox read-only -o <file> [-m] [-c model_reasoning_effort]`), fed the staged (else working-tree) diff, new files and the last 12 subjects; graph collapsed by default and capped at 500 commits; status updates skipped when unchanged and forced after actions. Sidebar plugin tabs no longer switch the main view.
 - `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
   - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
   - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.

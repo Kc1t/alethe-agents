@@ -38,6 +38,24 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
+  next to the version, instead of the old white knight mark, which is gone from the app.
+- **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,
+  so it is reachable with the sidebar closed, and the sidebar keeps only project and tool tabs.
+- **Source Control on by default.** Source Control is turned on and placed in the left sidebar for
+  everyone once; turning it off or moving it afterwards sticks.
+- **Plugins panel, redesigned.** The Plugins sidebar now matches the macOS app: one row with search,
+  a status filter menu and refresh, Installed and Explore tabs, and compact rows with the version,
+  an update tag and a switch to turn each installed plugin on or off. Clicking a plugin still opens
+  its profile.
+- **Source Control, redesigned.** The panel follows VS Code: a compact bar with the repository and
+  branch pickers (switch branch from the list) and sync, the commit message box with its Commit
+  button, then collapsible Merge Changes, Staged Changes and Changes groups. Clicking a file opens
+  its diff, and each file and group has open file, discard and stage or unstage actions. The ✨ in
+  the message box writes a commit message from the diff only when pressed, with the subscription
+  (Claude or Codex), model and effort you pick next to it. Repositories inside subfolders are found
+  on their own, with each one's change count in the repository picker. The commit graph starts
+  collapsed and stops at 500 commits.
 - **VS Code icon in the chat.** The chat header and the chat tools panel show the VS Code icon on
   their Open in VS Code buttons instead of a generic code icon.
 - **Voice is now a separate download, used only by voice plugins.** Speech recognition, text to
@@ -79,6 +97,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
+  breaks the Plugins panel and leaves the whole window black.
+- **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source
+  Control stays on the current screen instead of switching to the workspace, which reopened the
+  project's terminals.
 - **Queued chat messages survive a restart.** Messages waiting in a chat's queue are saved right
   away and come back after Alethe closes or crashes. A queue left from an interrupted turn shows a
   **Send now** button, and a new message sent while a queue waits goes after it instead of jumping

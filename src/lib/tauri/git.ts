@@ -78,6 +78,25 @@ export async function gitListBranches(repoRoot: string): Promise<string[]> {
   return invoke<string[]>('git_list_branches', { repoRoot })
 }
 
+export type DiscoveredRepository = { root: string; name: string; relative: string }
+
+export async function gitDiscoverRepositories(path: string): Promise<DiscoveredRepository[]> {
+  return invoke<DiscoveredRepository[]>('git_discover_repositories', { path })
+}
+
+export type CommitSuggestEngine = { agent: 'claude' | 'codex'; model: string; effort: string }
+
+export async function gitSuggestCommitMessage(
+  repoRoot: string,
+  engine: CommitSuggestEngine,
+): Promise<string> {
+  return invoke<string>('git_suggest_commit_message', { repoRoot, ...engine })
+}
+
+export async function gitSwitchBranch(repoRoot: string, branch: string): Promise<void> {
+  return invoke('git_switch_branch', { repoRoot, branch })
+}
+
 export async function cloneGithubRepo(url: string, targetDir: string): Promise<string> {
   return invoke<string>('clone_github_repo', { url, targetDir })
 }
