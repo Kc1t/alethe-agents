@@ -38,7 +38,7 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `pending` · `backend` · fix: write the opencode bridge plugin in the opencode 2.x format
   - Files: `src-tauri/src/agents/opencode_bridge.rs`
-  - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`. opencode 2.x refuses the old named-export format.
+  - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`, and its cleanup disposes the tool hook. opencode 2.x refuses the old named-export format.
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.

@@ -30,8 +30,9 @@ export default {
       }
     }
 
+    let toolHook
     try {
-      await ctx.tool.hook("execute.before", async () => {
+      toolHook = await ctx.tool.hook("execute.before", async () => {
         await report("working")
       })
     } catch {
@@ -47,7 +48,10 @@ export default {
       }
     })()
     watch.catch(() => {})
-    return () => stop.abort()
+    return () => {
+      stop.abort()
+      toolHook?.dispose?.()
+    }
   },
 }
 "#;
@@ -105,6 +109,7 @@ mod tests {
         assert!(PLUGIN_SOURCE.contains("/opencode-status"));
         assert!(PLUGIN_SOURCE.contains("report(\"working\")"));
         assert!(PLUGIN_SOURCE.contains("report(\"idle\")"));
+        assert!(PLUGIN_SOURCE.contains("toolHook?.dispose?.()"));
         assert!(!PLUGIN_SOURCE.contains("export const AletheBridgePlugin"));
         assert!(!PLUGIN_SOURCE.contains("session.idle"));
         assert!(!PLUGIN_SOURCE.contains("tool.execute.before"));
