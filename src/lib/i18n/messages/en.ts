@@ -1920,6 +1920,7 @@ export const en = {
   'widget.opencodeUsageHint':
     'Sign in with opencode auth login, provider OpenCode, method OpenCode account, then refresh to see your OpenCode Go limits.',
   'widget.opencodeNotSignedIn': 'not signed in to an OpenCode account',
+  'widget.opencodeNoGo': 'the signed-in OpenCode workspace has no OpenCode Go subscription',
   'widget.opencodeNotInstalled': 'opencode is not installed',
   'widget.opencodeMonthly': 'month',
   'widget.kimiNotSignedIn': 'not signed in to Kimi',

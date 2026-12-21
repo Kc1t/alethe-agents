@@ -29,9 +29,19 @@ fn empty(status: &str) -> OpenCodeUsage {
 }
 
 fn parse_usage(payload: &Value) -> OpenCodeUsage {
-    let data = &payload["data"];
+    let Some(data) = payload.get("data") else {
+        eprintln!("[opencode_usage] the limits answer has no data field");
+        return empty("unavailable");
+    };
     if data.is_null() {
         return empty("no_auth");
+    }
+    if !data["go"].is_object() {
+        return OpenCodeUsage {
+            status: "no_go".into(),
+            workspace: data["workspace"]["name"].as_str().map(str::to_owned),
+            windows: vec![],
+        };
     }
     let windows = ["rolling", "weekly", "monthly"]
         .into_iter()
@@ -79,12 +89,27 @@ pub async fn get_opencode_usage() -> Result<OpenCodeUsage, String> {
     cmd.kill_on_drop(true);
     let output = match tokio::time::timeout(READ_TIMEOUT, cmd.output()).await {
         Ok(Ok(output)) => output,
-        _ => return Ok(empty("unavailable")),
+        Ok(Err(e)) => {
+            eprintln!("[opencode_usage] could not start {binary:?}: {e}");
+            return Ok(empty("unavailable"));
+        }
+        Err(_) => {
+            eprintln!(
+                "[opencode_usage] opencode api did not answer within {}s",
+                READ_TIMEOUT.as_secs()
+            );
+            return Ok(empty("unavailable"));
+        }
     };
     if !output.status.success() {
+        eprintln!(
+            "[opencode_usage] opencode api exited with {}; the limits route needs opencode 2.x",
+            output.status
+        );
         return Ok(empty("unavailable"));
     }
     let Ok(payload) = serde_json::from_slice::<Value>(&output.stdout) else {
+        eprintln!("[opencode_usage] opencode api printed no JSON");
         return Ok(empty("unavailable"));
     };
     Ok(parse_usage(&payload))
@@ -134,10 +159,19 @@ mod tests {
     }
 
     #[test]
-    fn a_workspace_without_go_is_unavailable() {
+    fn a_workspace_without_go_is_no_go() {
         let usage = parse_usage(
-            &serde_json::json!({"data": {"workspace": {"id": "w", "usageURL": "u"}, "budgets": []}}),
+            &serde_json::json!({"data": {"workspace": {"id": "w", "name": "Zen", "usageURL": "u"}, "budgets": []}}),
         );
-        assert_eq!(usage.status, "unavailable");
+        assert_eq!(usage.status, "no_go");
+        assert_eq!(usage.workspace.as_deref(), Some("Zen"));
+    }
+
+    #[test]
+    fn an_answer_without_data_is_unavailable_not_no_auth() {
+        assert_eq!(
+            parse_usage(&serde_json::json!({"error": "x"})).status,
+            "unavailable"
+        );
     }
 }

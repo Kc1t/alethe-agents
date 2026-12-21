@@ -13,7 +13,7 @@ export function getKimiUsage(): Promise<KimiUsage> {
 }
 
 export type OpenCodeUsage = {
-  status: 'ready' | 'no_auth' | 'not_installed' | 'unavailable'
+  status: 'ready' | 'no_auth' | 'no_go' | 'not_installed' | 'unavailable'
   workspace: string | null
   windows: { label: string; used_percent: number; limited: boolean; resets_at: string }[]
 }

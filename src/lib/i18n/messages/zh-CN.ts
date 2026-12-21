@@ -3644,6 +3644,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'widget.opencodeUsageHint':
     '使用 opencode auth login 登录（提供商选 OpenCode，方式选 OpenCode account），然后刷新以查看 OpenCode Go 限额。',
   'widget.opencodeNotSignedIn': '未登录 OpenCode 账户',
+  'widget.opencodeNoGo': '已登录的 OpenCode 工作区没有 OpenCode Go 订阅',
   'widget.opencodeNotInstalled': '未安装 opencode',
   'widget.opencodeMonthly': '月',
   'widget.kimiNotSignedIn': '未登录 Kimi',

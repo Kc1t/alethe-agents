@@ -458,7 +458,7 @@ export function OpenCodeCard() {
       {ready ? (
         <>
           <Hero
-            percent={usage.windows[0].used_percent}
+            percent={usage.windows[0].limited ? 100 : usage.windows[0].used_percent}
             reset={formatResetTime(usage.windows[0].resets_at)}
             critical={usage.windows[0].limited || usage.windows[0].used_percent >= 80}
             sub={opencodeWindowLabel(t, usage.windows[0].label)}
@@ -470,7 +470,7 @@ export function OpenCodeCard() {
                   key={window.label}
                   label={opencodeWindowLabel(t, window.label)}
                   reset={formatResetTime(window.resets_at)}
-                  value={`${pctNum(window.used_percent)}%`}
+                  value={`${pctNum(window.limited ? 100 : window.used_percent)}%`}
                   util={window.limited ? 100 : window.used_percent}
                   base={accent}
                 />
@@ -490,11 +490,15 @@ export function OpenCodeCard() {
           <span className={styles.usageEmptyTitle}>
             {usage?.status === 'no_auth'
               ? t('widget.opencodeNotSignedIn')
-              : usage?.status === 'not_installed'
-                ? t('widget.opencodeNotInstalled')
-                : t('widget.usageUnavailable')}
+              : usage?.status === 'no_go'
+                ? t('widget.opencodeNoGo')
+                : usage?.status === 'not_installed'
+                  ? t('widget.opencodeNotInstalled')
+                  : t('widget.usageUnavailable')}
           </span>
-          <span className={styles.usageEmptyHint}>{t('widget.opencodeUsageHint')}</span>
+          {usage?.status === 'no_go' ? null : (
+            <span className={styles.usageEmptyHint}>{t('widget.opencodeUsageHint')}</span>
+          )}
         </div>
       )}
     </div>

@@ -1953,6 +1953,7 @@ export const ptBR: Record<MessageKey, string> = {
   'widget.opencodeUsageHint':
     'Faça login com opencode auth login, provedor OpenCode, método OpenCode account, e atualize para ver os limites do OpenCode Go.',
   'widget.opencodeNotSignedIn': 'sem login numa conta OpenCode',
+  'widget.opencodeNoGo': 'o workspace OpenCode conectado não tem assinatura do OpenCode Go',
   'widget.opencodeNotInstalled': 'opencode não está instalado',
   'widget.opencodeMonthly': 'mês',
   'widget.kimiNotSignedIn': 'sem login no Kimi',

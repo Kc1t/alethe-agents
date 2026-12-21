@@ -41,4 +41,28 @@ describe('OpenCodeCard', () => {
     expect(screen.getByText('not signed in to an OpenCode account')).toBeInTheDocument()
     expect(screen.getByText(/opencode auth login/)).toBeInTheDocument()
   })
+
+  it('says the workspace has no Go subscription instead of asking for a sign-in', () => {
+    useUiStore.setState({ opencodeUsage: { status: 'no_go', workspace: 'Zen', windows: [] } })
+    render(<OpenCodeCard />)
+
+    expect(
+      screen.getByText('the signed-in OpenCode workspace has no OpenCode Go subscription'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/opencode auth login/)).toBeNull()
+  })
+
+  it('shows a limited window as full', () => {
+    const resets = new Date(Date.now() + 3_600_000).toISOString()
+    useUiStore.setState({
+      opencodeUsage: {
+        status: 'ready',
+        workspace: null,
+        windows: [{ label: 'rolling', used_percent: 96, limited: true, resets_at: resets }],
+      },
+    })
+    render(<OpenCodeCard />)
+
+    expect(screen.getAllByText('100%').length).toBeGreaterThan(0)
+  })
 })

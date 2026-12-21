@@ -286,7 +286,9 @@ export function TitleBarUsagePills() {
             <OpenCodeUsageIcon size={13} />
             <span>
               {opencodeUsage?.status === 'ready' && opencodeUsage.windows.length
-                ? formatPct(opencodeUsage.windows[0].used_percent)
+                ? formatPct(
+                    opencodeUsage.windows[0].limited ? 100 : opencodeUsage.windows[0].used_percent,
+                  )
                 : '—'}
             </span>
           </button>
@@ -297,7 +299,8 @@ export function TitleBarUsagePills() {
                 <div className={styles.usagePopoverLine} key={window.label}>
                   <span>{opencodeWindowLabel(t, window.label)}</span>
                   <strong>
-                    {formatPct(window.used_percent)} · {formatResetTime(window.resets_at)}
+                    {formatPct(window.limited ? 100 : window.used_percent)} ·{' '}
+                    {formatResetTime(window.resets_at)}
                   </strong>
                 </div>
               ))
