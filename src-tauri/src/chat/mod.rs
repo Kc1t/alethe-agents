@@ -77,7 +77,7 @@ fn stdin_of(state: &ChatState, id: &str) -> Result<Arc<Mutex<ChildStdin>>, Strin
     Ok(Arc::clone(&session.stdin))
 }
 
-fn kill_tree(child: &mut Child) {
+pub(crate) fn kill_tree(child: &mut Child) {
     #[cfg(windows)]
     {
         let mut taskkill = crate::process::child_env::command("taskkill");

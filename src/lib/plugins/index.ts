@@ -18,6 +18,7 @@ export {
 export { isKnownPluginIcon, pluginIcon } from './icons'
 export { commandLabel, sidebarTabLabel, sidebarTabPanelLabel } from './labels'
 export {
+  applyGitControlDefaults,
   applyLegacyPluginMigrations,
   GIT_CONTROL_PLUGIN_ID,
   JEV_PLUGIN_ID,

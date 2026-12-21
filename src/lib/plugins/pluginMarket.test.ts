@@ -92,4 +92,21 @@ describe('plugin market discovery', () => {
     })
     expect(searchPluginMarket(merged, 'remote alice', 'updates', 'local')).toEqual(merged)
   })
+  it('lists an installed plugin whose manifest has no spec', () => {
+    const installed = [
+      {
+        manifest: {
+          id: 'bare',
+          name: 'Bare',
+          description: '',
+          version: '1.0.0',
+          capabilities: [],
+          spec: null,
+        },
+        enabled: true,
+        source: 'local',
+      },
+    ] as unknown as PluginRuntimeEntry[]
+    expect(mergePluginMarket(installed, [])[0]).toMatchObject({ id: 'bare', author: '' })
+  })
 })
