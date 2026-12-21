@@ -5,6 +5,7 @@ import { useT } from '../../lib/i18n'
 import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usage/usageProviders'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
+import { OpenCodeUsageIcon } from './OpenCodeUsageIcon'
 import {
   meterColor,
   pctNum,
@@ -12,6 +13,7 @@ import {
   refreshClaude,
   refreshCodex,
   refreshKimi,
+  refreshOpenCode,
   refreshOpenRouter,
 } from './usageCard.helpers'
 import usageCardStyles from './UsageCard.module.css'
@@ -44,6 +46,12 @@ const PROVIDER_CARD: Record<
     badgeClass: styles.badgeKimi,
     icon: <KimiIcon size={16} />,
     refresh: refreshKimi,
+  },
+  opencode: {
+    name: 'opencode',
+    badgeClass: styles.badgeOpenCode,
+    icon: <OpenCodeUsageIcon size={16} />,
+    refresh: refreshOpenCode,
   },
   openrouter: {
     name: 'openrouter',
