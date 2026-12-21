@@ -19,6 +19,7 @@ import normalProjectSidebarStyles from './NormalProjectSidebar.module.css'
 import styles from './NormalTerminalNode.module.css'
 import { useSessionsLayout } from './sessionLine'
 import { activateOnEnterOrSpace } from './sidebarRowKeys'
+import { usePickableRow } from './usePickableRow'
 
 export type NormalTerminalNodeProps = {
   project: Project
@@ -66,6 +67,7 @@ export function NormalTerminalNode({
   const plannerIds = useMemo(() => plannerIdsOf(terminal), [terminal])
   const plannerActivity = usePlannerJobs(plannerIds)
   const showsLoader = isWorking || (plannerActivity.running > 0 && !chatPane.waiting)
+  const { picked, handleClick } = usePickableRow(project.id, terminal.id, onClick)
 
   return (
     <div
@@ -74,8 +76,9 @@ export function NormalTerminalNode({
       {...listeners}
       className={`${normalProjectSidebarStyles.terminalRow} ${focused ? normalProjectSidebarStyles.terminalFocused : ''} ${
         !selected ? normalProjectSidebarStyles.terminalHidden : ''
-      } ${terminal.disabled ? normalProjectSidebarStyles.terminalDisabled : ''} ${isWorking ? normalProjectSidebarStyles.terminalWorking : ''} ${isDragging ? normalProjectSidebarStyles.dragging : ''}`}
-      onClick={() => onClick()}
+      } ${terminal.disabled ? normalProjectSidebarStyles.terminalDisabled : ''} ${isWorking ? normalProjectSidebarStyles.terminalWorking : ''} ${isDragging ? normalProjectSidebarStyles.dragging : ''} ${picked ? styles.picked : ''}`}
+      data-picked={picked || undefined}
+      onClick={handleClick}
       onKeyDown={activateOnEnterOrSpace(onClick)}
       onDoubleClick={(event) => {
         event.stopPropagation()

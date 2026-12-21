@@ -21,6 +21,7 @@ import type {
   Terminal,
   Theme,
   ToolingManifest,
+  WorkspacePaneRef,
   WorkspaceRecentTab,
 } from '../lib/types'
 
@@ -147,6 +148,7 @@ export type ProjectsState = ProjectsFile & {
   openGroupWorkspace: (groupId: string, mode?: 'append' | 'only') => void
   openTerminalWorkspace: (projectId: string, terminalId: string) => void
   addTerminalToWorkspace: (projectId: string, terminalId: string) => void
+  openTerminalsTogether: (panes: WorkspacePaneRef[]) => void
   addWorkspaceTabToCurrent: (tabId: string) => void
   focusWorkspaceTerminal: (projectId: string, terminalId: string) => void
   activateWorkspaceTab: (tabId: string) => void
