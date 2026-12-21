@@ -239,6 +239,35 @@ describe('projects file migration chain', () => {
     expect(migrated.projects[0].orphanWorktrees).toEqual([])
   })
 
+  it('keeps a tab name the user set and drops one that is blank or not text', () => {
+    const tab = (id: string, customLabel: unknown) => ({
+      id,
+      kind: 'composition',
+      label: 'Risk Engine + 1',
+      customLabel,
+      snapshot: { containers: [] },
+      createdAt: 1,
+      updatedAt: 1,
+    })
+    const migrated = migrate({
+      ...EMPTY_PROJECTS_FILE,
+      workspace: {
+        ...EMPTY_PROJECTS_FILE.workspace,
+        tabs: [tab('named', '  Order flow '), tab('blank', '   ')],
+        closedTabs: [tab('broken', 42)],
+      },
+    })
+
+    const names = [...migrated.workspace.tabs, ...(migrated.workspace.closedTabs ?? [])].map(
+      (item) => [item.id, item.customLabel],
+    )
+    expect(names).toEqual([
+      ['named', 'Order flow'],
+      ['blank', undefined],
+      ['broken', undefined],
+    ])
+  })
+
   it('fails on a file that is not an object', () => {
     expect(() => migrate(null)).toThrow()
   })

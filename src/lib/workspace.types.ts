@@ -342,6 +342,8 @@ export type WorkspaceTab = {
   sourceId?: string
   sourceProjectId?: string
   label: string
+  /** A name the user gave the tab; shown instead of `label`, which follows the tab's contents. */
+  customLabel?: string
   color?: string
   iconUrl?: string
 
