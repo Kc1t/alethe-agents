@@ -111,3 +111,17 @@ describe('grants', () => {
     expect(grants(['ui.theme'], 'ui.pane')).toBe(false)
   })
 })
+
+it('lets no plugin link a computer or accept a link, whatever it was granted', () => {
+  for (const command of [
+    'linked_computers_connect',
+    'linked_computers_remove',
+    'linked_computers_set_active',
+    'linked_computers_set_allowed',
+    'link_desk_ask',
+    'link_desk_confirm',
+    'link_desk_answer',
+  ]) {
+    expect(canInvoke(['invoke:*', `invoke:${command}`], command)).toBe(false)
+  }
+})

@@ -17,6 +17,7 @@ import {
   pluginListen,
   type PluginManifest,
   pluginsDisabled,
+  pluginsEnabled,
   pluginSetEnabled,
   pluginsList,
 } from '../tauri'
@@ -471,6 +472,15 @@ function declareIfValid(record: PluginRecord) {
   declareContributions(record)
 }
 
+async function storedIds(read: () => Promise<string[]>): Promise<Set<string>> {
+  try {
+    return new Set(await read())
+  } catch (error) {
+    if (import.meta.env.DEV) console.error('[Alethe][plugin host]', error)
+    return new Set()
+  }
+}
+
 /**
  * Discovers bundled and locally installed plugins, registers what their
  * manifests declare, and activates only those asking for it at startup.
@@ -479,16 +489,15 @@ export async function initPluginHost(): Promise<void> {
   if (initialized) return
   initialized = true
 
-  let disabled: Set<string>
-  try {
-    disabled = new Set(await pluginsDisabled())
-  } catch (error) {
-    if (import.meta.env.DEV) console.error('[Alethe][plugin host]', error)
-    disabled = new Set()
-  }
+  const [disabled, enabled] = await Promise.all([
+    storedIds(pluginsDisabled),
+    storedIds(pluginsEnabled),
+  ])
 
   for (const bundled of BUNDLED_PLUGINS) {
-    upsert(bundled.manifest, 'bundled', bundled.load, !disabled.has(bundled.manifest.id))
+    const { id } = bundled.manifest
+    const isOn = bundled.startsOff ? enabled.has(id) : !disabled.has(id)
+    upsert(bundled.manifest, 'bundled', bundled.load, isOn)
   }
 
   await scanLocalPlugins()

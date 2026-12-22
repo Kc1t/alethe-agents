@@ -57,8 +57,8 @@ impl LinkedCalls for FakeCalls {
 }
 
 /// One computer, with a folder of its own that goes away with it.
-struct Computer {
-    linked: Arc<LinkedComputers>,
+pub(super) struct Computer {
+    pub(super) linked: Arc<LinkedComputers>,
     hub: Arc<RemoteHub>,
     calls: Arc<FakeCalls>,
     folder: PathBuf,
@@ -66,7 +66,7 @@ struct Computer {
 }
 
 impl Computer {
-    fn new(name: &str) -> Self {
+    pub(super) fn new(name: &str) -> Self {
         let folder = std::env::temp_dir().join(format!("alethe-link-{}", nanoid::nanoid!(12)));
         let linked = LinkedComputers::new(Identity {
             name: name.to_string(),
@@ -76,6 +76,7 @@ impl Computer {
             .store
             .open(&folder.join("computers.json"))
             .expect("store");
+        linked.set_active(true);
         let hub = RemoteHub::new();
         hub.set_host("127.0.0.1");
         hub.activate(PORT, PORT + 1);
@@ -102,7 +103,7 @@ impl Computer {
     }
 
     /// Serves the two routes on a real socket, the way the app's listener does.
-    fn serve(&self) -> String {
+    pub(super) fn serve(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().expect("address").port();
         self.hub.activate(port, port);
@@ -153,7 +154,7 @@ impl Drop for Computer {
     }
 }
 
-fn wait<T>(work: impl std::future::Future<Output = T>) -> T {
+pub(super) fn wait<T>(work: impl std::future::Future<Output = T>) -> T {
     tauri::async_runtime::block_on(work)
 }
 
@@ -175,7 +176,7 @@ fn open_reply(answer: &Answer, secret: &str, purpose: Purpose) -> Map<String, Va
 }
 
 /// A computer linked by hand, so a test starts where pairing already happened.
-fn link_to(computer: &Computer, id: &str, machine: &str) -> LinkedComputer {
+pub(super) fn link_to(computer: &Computer, id: &str, machine: &str) -> LinkedComputer {
     let link = LinkedComputer {
         id: id.to_string(),
         name: format!("Name of {machine}"),

@@ -1,0 +1,26 @@
+.content {
+  display: grid;
+  gap: 16px;
+}
+
+.about {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12.5px;
+}
+
+.error {
+  margin: 0;
+  color: var(--status-offline);
+  font-size: 12px;
+}
+
+.link {
+  display: grid;
+  gap: 8px;
+}
+
+.settings {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}

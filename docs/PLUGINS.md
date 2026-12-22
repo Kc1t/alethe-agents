@@ -1,7 +1,7 @@
 # Plugin System (RFC-012)
 
 Alethe loads features as plugins so the core does not have to own every one of them. Official
-plugins ship inside the app, are enabled by default, and can be turned off. Turning one off removes
+plugins ship inside the app, are enabled by default (unless they start off), and can be turned off. Turning one off removes
 its surfaces immediately — no restart.
 
 A plugin **announces** what it contributes in its manifest, and **implements** it in code. That
@@ -582,6 +582,10 @@ Add it to `BUNDLED_PLUGINS` in `src/plugins/index.ts`:
 
 Vite code-splits it into its own chunk. Nothing else is needed.
 
+Add `startsOff: true` when the person should choose it first, as with the Computers plugin, which lets
+other computers reach this one. It then runs only once it is listed as enabled, like a local plugin,
+but without the trust dialog.
+
 ## Local plugins and `alethe-plugin://`
 
 A local plugin's assets are served by a custom URI scheme whose root is **fixed per plugin**:
@@ -788,6 +792,6 @@ there once Jev 1.1 or newer, which reads the keychain, is installed.
 
 Enable/disable state lives in `<profile>/plugins/state.json` and covers bundled plugins too, so the
 choice survives an app update. The two sources are treated differently on purpose: a **bundled**
-plugin runs unless it is listed as disabled, while a **local** plugin runs only once it is listed as
+plugin runs unless it is listed as disabled (or, with `startsOff`, once it is listed as enabled), while a **local** plugin runs only once it is listed as
 enabled. Dropping a folder into the plugins directory therefore grants nothing by itself — the
 plugin shows up switched off and enabling it goes through the trust dialog.

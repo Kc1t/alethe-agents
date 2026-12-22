@@ -13,6 +13,7 @@ use super::{LinkError, LinkErrorKind};
 pub(super) const MAX_COMPUTERS: usize = 8;
 const MACHINE_ID_LENGTH: usize = 32;
 const NAME_CHARACTERS: usize = 48;
+const PLATFORM_CHARACTERS: usize = 16;
 const FALLBACK_NAME: &str = "Computer";
 
 /// No `Debug`: a log line must never be able to print the secret.
@@ -67,11 +68,12 @@ impl ComputerStore {
     }
 
     /// Reads `path`, unless it is the one already open. A file that cannot be understood is set
-    /// aside; one that cannot be read is left alone, and the store stays closed.
-    pub(crate) fn open(&self, path: &Path) -> Result<(), String> {
+    /// aside; one that cannot be read is left alone, and the store stays closed. Says whether it had
+    /// to be opened.
+    pub(super) fn open(&self, path: &Path) -> Result<bool, String> {
         let mut opened = self.lock();
         if opened.as_ref().is_some_and(|opened| opened.path == path) {
-            return Ok(());
+            return Ok(false);
         }
         *opened = None;
         let document = match fs::read(path) {
@@ -86,7 +88,7 @@ impl ComputerStore {
             path: path.to_path_buf(),
             document,
         });
-        Ok(())
+        Ok(true)
     }
 
     pub(crate) fn computers(&self) -> Vec<LinkedComputer> {
@@ -216,6 +218,24 @@ pub(super) fn clean_name(name: &str) -> String {
     } else {
         short
     }
+}
+
+/// How this computer is shown on the others. Without a name of its own, some networks give it its
+/// address as one, and `localhost` is what every system without a name is called.
+pub(super) fn own_name(host: Option<String>, system: Option<String>) -> String {
+    let has_name = |name: &String| {
+        name.parse::<std::net::IpAddr>().is_err() && !name.to_lowercase().starts_with("localhost")
+    };
+    clean_name(&host.filter(has_name).or(system).unwrap_or_default())
+}
+
+/// The system another computer says it runs.
+pub(super) fn clean_platform(platform: &str) -> String {
+    platform
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .take(PLATFORM_CHARACTERS)
+        .collect()
 }
 
 pub(super) fn now_iso() -> String {

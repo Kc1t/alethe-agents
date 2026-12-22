@@ -118,7 +118,10 @@ fn with_the_toggle_off_only_hello_and_goodbye_answer() {
     let (here, link) = allowed();
     here.linked.set_allowed(false);
     let refused = refusal(&here, &link, &message(&link, "alethe_terminals"));
-    assert_eq!(refused, "that computer does not let linked computers control it: turn it on there, in Remote control settings");
+    assert_eq!(
+        refused,
+        "that computer does not let linked computers control it: turn it on there, in Computers"
+    );
     assert!(here.asked().is_empty());
 
     let hello = send(&here, &link, &message(&link, "hello"));
@@ -166,6 +169,23 @@ fn follows_a_linked_computer_only_to_where_it_calls_from() {
         send(&here, &link, &moved);
         assert_eq!(here.linked.store.computers()[0].url.as_deref(), kept);
     }
+}
+
+#[test]
+fn turned_off_it_answers_nobody_and_keeps_its_links() {
+    let here = Computer::new("Desk");
+    link_to(&here, "l1", "other");
+    here.linked.set_allowed(true);
+    here.linked.set_active(false);
+    here.hub.open_pairing_window();
+    for path in ["/api/computers/call", "/api/computers/pair"] {
+        let answer = here.post(path, &json!({ "id": "l1", "box": "AAAA" }), HERE);
+        assert_eq!(answer.status, 403);
+    }
+    assert!(!here.linked.has_any());
+    assert!(!here.hub.auth_blocked(HERE));
+    here.linked.set_active(true);
+    assert!(here.linked.has_any());
 }
 
 #[test]

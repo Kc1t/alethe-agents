@@ -151,7 +151,8 @@ pub struct InstalledPlugin {
     pub path: String,
 }
 
-/// Bundled plugins are on unless listed in `disabled`. Local plugins are the
+/// Bundled plugins are on unless listed in `disabled`, except the ones that start off, which need
+/// `enabled`. Local plugins are the
 /// other way round: they run only after the user explicitly enables them, so
 /// dropping a folder in never grants anything by itself.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -457,6 +458,13 @@ pub fn plugins_list(
 pub fn plugins_disabled(app: AppHandle) -> Result<Vec<String>, String> {
     let root = plugins_root(&app)?;
     Ok(read_state(&root).disabled.into_iter().collect())
+}
+
+/// Enabled ids for every plugin. A bundled plugin that starts off runs only when it is here.
+#[tauri::command(async)]
+pub fn plugins_enabled(app: AppHandle) -> Result<Vec<String>, String> {
+    let root = plugins_root(&app)?;
+    Ok(read_state(&root).enabled.into_iter().collect())
 }
 
 #[tauri::command(async)]

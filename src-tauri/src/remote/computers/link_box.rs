@@ -13,6 +13,8 @@ const VERSION: &str = "alethe-link/1";
 pub(super) enum Purpose {
     Pair,
     Call,
+    /// Between a link request and the link it ends in.
+    Link,
 }
 
 impl Purpose {
@@ -20,6 +22,7 @@ impl Purpose {
         match self {
             Self::Pair => "pair",
             Self::Call => "call",
+            Self::Link => "link",
         }
     }
 }

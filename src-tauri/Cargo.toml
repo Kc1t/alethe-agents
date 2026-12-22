@@ -43,9 +43,11 @@ zip = "0.6"
 tar = "0.4"
 flate2 = "1"
 sha2 = "0.10"
-# Encrypts the calls between linked computers (HKDF and ChaCha20-Poly1305). Already in the tree
-# through rustls.
+# Encrypts the calls between linked computers (HKDF and ChaCha20-Poly1305) and agrees on the secret
+# of a new link (X25519). Already in the tree through rustls.
 ring = "0.17"
+# Finds other computers with Alethe on the local network. No logging: its debug lines carry names.
+mdns-sd = { version = "0.23", default-features = false }
 sysinfo = "0.31"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "multipart"] }
 # The voice engine (speech-to-text, text-to-speech, model downloads) runs as its own program from

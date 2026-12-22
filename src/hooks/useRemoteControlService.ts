@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { translate } from '../lib/i18n'
+import { turnOnForLinkedComputers } from '../lib/remote/linkedRemoteControl'
 import { openRemoteAgent } from '../lib/remote/remoteOpenAgent'
 import {
   listenRemoteAutoDisabled,
@@ -14,7 +15,7 @@ import {
   setRemoteControlSessionExpiry,
   setRemoteControlShellInput,
 } from '../lib/tauri'
-import { linkedComputers, setLinkedComputersAllowed } from '../lib/tauri/linkedComputers'
+import { setLinkedComputersAllowed } from '../lib/tauri/linkedComputers'
 import { listenerCleanup } from '../lib/tauri/listeners'
 import { flushProjectsState, useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
@@ -28,15 +29,6 @@ const ignoreUnlistenError = (): void => undefined
 function nextRemoteControlRequestId(): number {
   remoteControlRequestId += 1
   return remoteControlRequestId
-}
-
-/** The person already agreed to this by linking a computer and allowing its calls. */
-async function turnOnForLinkedComputers(): Promise<boolean> {
-  const linked = await linkedComputers().catch(() => [])
-  const store = useProjectsStore.getState()
-  if (linked.length === 0 || !store.preferences.remoteAllowComputerControl) return false
-  store.setPreferences({ remoteEnabled: true })
-  return true
 }
 
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000]

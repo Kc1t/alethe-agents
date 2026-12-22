@@ -62,7 +62,7 @@ pub(super) fn bearer_token(head: &str) -> String {
         .unwrap_or_default()
 }
 
-pub(super) fn respond(
+pub(in crate::remote) fn respond(
     stream: &mut TcpStream,
     status: u16,
     content_type: &str,

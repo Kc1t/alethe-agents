@@ -60,6 +60,11 @@ export async function pluginsDisabled(): Promise<string[]> {
   return invoke<string[]>('plugins_disabled')
 }
 
+/** Enabled ids across every plugin. A bundled one that starts off runs only when listed here. */
+export async function pluginsEnabled(): Promise<string[]> {
+  return invoke<string[]>('plugins_enabled')
+}
+
 export async function pluginsDir(): Promise<string> {
   return invoke<string>('plugins_dir')
 }

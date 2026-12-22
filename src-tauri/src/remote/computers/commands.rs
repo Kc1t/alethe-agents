@@ -1,10 +1,12 @@
-//! What Settings does with linked computers. Linking and removing one happens only here: no agent
+//! What the Computers plugin does with linked computers. Linking and removing one happens only here: no agent
 //! tool reaches these commands.
 
 use serde::Serialize;
 use tauri::AppHandle;
 
-use super::{linked, AppLinks, Client, LinkError, LinkErrorKind, LinkedComputer, LinkedComputers};
+use super::{
+    linked, AppLinks, Client, LinkError, LinkErrorKind, LinkedComputer, LinkedComputers, OFF_HERE,
+};
 
 /// A linked computer without its secret or address, which stay in Rust.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -83,16 +85,24 @@ fn unavailable(message: String) -> LinkError {
     LinkError::new(LinkErrorKind::Refused, message)
 }
 
+/// None while linked computers are off, so nothing turns remote control on for them.
 #[tauri::command(async)]
 pub fn linked_computers_list(app: AppHandle) -> Result<Vec<LinkedComputerInfo>, String> {
-    Ok(listed(&*AppLinks::new(app).computers()?))
+    let linked = AppLinks::new(app).computers()?;
+    if !linked.is_active() {
+        return Ok(Vec::new());
+    }
+    Ok(listed(&linked))
 }
 
 #[tauri::command]
 pub async fn linked_computers_status(app: AppHandle) -> Result<Vec<LinkedComputerStatus>, String> {
     let links = AppLinks::new(app);
-    let client = links.client()?;
-    Ok(statuses(&*links.computers()?, &client).await)
+    let (linked, client) = (links.computers()?, links.client()?);
+    if !linked.is_active() {
+        return Err(OFF_HERE.to_string());
+    }
+    Ok(statuses(&linked, &client).await)
 }
 
 /// Links the computer whose pairing link the person pasted.
@@ -102,6 +112,9 @@ pub async fn linked_computers_connect(
     link: String,
 ) -> Result<Vec<LinkedComputerInfo>, LinkError> {
     let links = AppLinks::new(app);
+    if !links.computers().map_err(unavailable)?.is_active() {
+        return Err(unavailable(OFF_HERE.to_string()));
+    }
     links.client().map_err(unavailable)?.link(&link).await?;
     links.announce_change();
     Ok(listed(&*links.computers().map_err(unavailable)?))

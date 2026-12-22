@@ -1,11 +1,14 @@
 //! The two routes another computer reaches: `/api/computers/pair` and `/api/computers/call`. Neither
 //! takes a bearer token; what proves who is asking is a box only the right secret could seal.
 
+use std::net::IpAddr;
+
+use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 use super::link_box::{Direction, LinkBox, Purpose};
 use super::repeats::REQUEST_BYTES;
-use super::store::{clean_name, now_iso, LinkedComputer};
+use super::store::{clean_name, clean_platform, now_iso, LinkedComputer};
 use super::{unix_ms, LinkedComputers, GOODBYE, HELLO, LINK_ID_LENGTH, SECRET_LENGTH};
 use crate::remote::http::ComputerRequest;
 use crate::remote::util::peer_ip;
@@ -16,13 +19,14 @@ const RATE_WINDOW_MS: u64 = 60_000;
 const CALLS_PER_MINUTE: usize = 120;
 const REPLY_BYTES: usize = 512 * 1024;
 const NONCE_BYTES: usize = 128;
-const PLATFORM_CHARACTERS: usize = 16;
 const MACHINE_ID_BYTES: usize = 64;
 
 const CLOSED: &str = "Pairing window is closed";
 const INVALID_TOKEN: &str = "Invalid pairing token";
+pub(super) const OFF: &str = "linked computers are turned off there";
 const NOT_LINKED: &str = "This computer is not linked";
-const NOT_ALLOWED: &str = "that computer does not let linked computers control it: turn it on there, in Remote control settings";
+const NOT_ALLOWED: &str =
+    "that computer does not let linked computers control it: turn it on there, in Computers";
 
 /// Runs what a linked computer asks for. The app implements it; tests fake it.
 pub(crate) trait LinkedCalls {
@@ -39,14 +43,21 @@ pub(crate) struct Answer {
 }
 
 impl Answer {
-    fn error(status: u16, message: &str) -> Self {
+    pub(super) fn error(status: u16, message: &str) -> Self {
         Self {
             status,
             body: json!({ "error": message }).to_string(),
         }
     }
 
-    fn sealed(link_box: &LinkBox, message: &Map<String, Value>) -> Self {
+    pub(super) fn json(body: &impl Serialize) -> Self {
+        match serde_json::to_string(body) {
+            Ok(body) => Self { status: 200, body },
+            Err(_) => Self::error(500, "Internal error"),
+        }
+    }
+
+    pub(super) fn sealed(link_box: &LinkBox, message: &Map<String, Value>) -> Self {
         match link_box.seal(message, Direction::Reply) {
             Ok(sealed) => Self {
                 status: 200,
@@ -67,6 +78,9 @@ impl LinkedComputers {
     ) -> Option<Answer> {
         if request.method != "POST" {
             return None;
+        }
+        if !self.is_active() {
+            return Some(Answer::error(403, OFF));
         }
         let (body, address) = (request.body, request.address);
         let answer = match request.path {
@@ -107,17 +121,11 @@ impl LinkedComputers {
             return Err(CLOSED);
         }
         hub.clear_auth_failures(address);
-        let platform: String = string(&asked, "platform")
-            .unwrap_or_default()
-            .chars()
-            .filter(|c| c.is_ascii_alphanumeric())
-            .take(PLATFORM_CHARACTERS)
-            .collect();
         let link = LinkedComputer {
             id: nanoid::nanoid!(LINK_ID_LENGTH),
             name: clean_name(&string(&asked, "name").unwrap_or_default()),
-            platform,
-            url: string(&asked, "url").and_then(|url| own_address(&url, address)),
+            platform: clean_platform(&string(&asked, "platform").unwrap_or_default()),
+            url: told_address(&asked, address),
             secret: nanoid::nanoid!(SECRET_LENGTH),
             linked_at: now_iso(),
             machine_id: machine,
@@ -162,7 +170,7 @@ impl LinkedComputers {
 
         let nonce = asked.get("nonce").cloned().unwrap_or(Value::Null);
         let result = self.accept(&asked, &link, now).and_then(|()| {
-            if let Some(url) = string(&asked, "url").and_then(|url| own_address(&url, address)) {
+            if let Some(url) = told_address(&asked, address) {
                 // Not worth failing the call over: the next one tries again.
                 let _ = self.store.move_to(&link.id, &url);
             }
@@ -283,10 +291,13 @@ fn string(object: &Map<String, Value>, key: &str) -> Option<String> {
         .map(ToOwned::to_owned)
 }
 
+fn told_address(asked: &Map<String, Value>, peer: &str) -> Option<String> {
+    own_address(&string(asked, "url")?, peer_ip(peer)?)
+}
+
 /// The address a computer gives for itself, kept only when it is where the request came from: a
 /// caller cannot point this app at a third machine.
-fn own_address(url: &str, peer: &str) -> Option<String> {
+pub(super) fn own_address(url: &str, peer: IpAddr) -> Option<String> {
     let (address, host) = super::client::base_address(url)?;
-    let peer = peer_ip(peer)?;
     (host.to_canonical() == peer.to_canonical()).then_some(address)
 }

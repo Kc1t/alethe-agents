@@ -44,14 +44,6 @@ export function buildSearchItems(
       keywords: 'remote control lan security qr device mobile celular segurança pareamento',
     },
     {
-      category: 'remoteControl',
-      target: 'remote-computers',
-      label: t('remote.computersTitle'),
-      description: t('remote.computersDesc'),
-      keywords:
-        'linked computers control pc mac computador vinculado vincular controlar 电脑 链接 控制',
-    },
-    {
       category: 'organization',
       target: 'archived-groups',
       label: t('prefs.categoryOrganization'),

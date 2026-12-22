@@ -63,6 +63,17 @@ const FORBIDDEN_COMMANDS = new Set([
   'agent_permission_decide',
   'voice_set_targets',
   'remote_control_open_pairing',
+  // Only the person links computers and lets their agents in, on the Computers screen.
+  'linked_computers_connect',
+  'linked_computers_remove',
+  'linked_computers_set_active',
+  'linked_computers_set_allowed',
+  'link_desk',
+  'link_desk_set_open',
+  'link_desk_ask',
+  'link_desk_confirm',
+  'link_desk_cancel',
+  'link_desk_answer',
 ])
 
 export function canInvoke(capabilities: readonly string[], command: string): boolean {

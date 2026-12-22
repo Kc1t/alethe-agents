@@ -29,9 +29,8 @@ use super::{
 mod api;
 mod respond;
 use api::*;
-#[cfg(test)]
-pub(super) use respond::read_request;
 use respond::*;
+pub(super) use respond::{read_request, respond};
 
 const COMPUTERS_ROUTE: &str = "/api/computers/";
 const MAX_TRANSCRIPT_EVENTS: usize = 160;
@@ -140,9 +139,7 @@ fn handle_http(
 
     if path.starts_with(COMPUTERS_ROUTE) {
         let computers = linked();
-        computers
-            .store
-            .open(&crate::system::paths::computers_file_path(app)?)?;
+        computers.open(&crate::system::paths::computers_file_path(app)?)?;
         let request = ComputerRequest {
             method,
             path,

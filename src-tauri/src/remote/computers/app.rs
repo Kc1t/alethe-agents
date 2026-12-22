@@ -6,11 +6,15 @@ use std::sync::Arc;
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Emitter};
 
-use super::{linked, Client, LinkedCalls, LinkedComputers};
+use super::desk::DeskHost;
+use super::{linked, Client, LinkedCalls, LinkedComputers, OFF_HERE};
 use crate::orchestrator_core::workspace::{ComputerLinks, ComputerStatus};
 use crate::remote::hub;
 
-const CHANGED_EVENT: &str = "remote://computers-changed";
+// Plain names, so a plugin can hold the capability to listen to them.
+const CHANGED_EVENT: &str = "computers-changed";
+const LINKED_EVENT: &str = "computers-linked";
+const DESK_CHANGED_EVENT: &str = "computers-desk-changed";
 
 pub(crate) struct AppLinks {
     app: AppHandle,
@@ -25,7 +29,7 @@ impl AppLinks {
     pub(super) fn computers(&self) -> Result<Arc<LinkedComputers>, String> {
         let linked = linked();
         let path = crate::system::paths::computers_file_path(&self.app)?;
-        linked.store.open(&path)?;
+        linked.open(&path)?;
         Ok(linked)
     }
 
@@ -53,6 +57,21 @@ impl LinkedCalls for AppLinks {
     }
 }
 
+impl DeskHost for AppLinks {
+    fn own_url(&self) -> Option<String> {
+        hub().http_url()
+    }
+
+    fn desk_changed(&self) {
+        let _ = self.app.emit_to("main", DESK_CHANGED_EVENT, ());
+    }
+
+    fn linked(&self) {
+        self.announce_change();
+        let _ = self.app.emit_to("main", LINKED_EVENT, ());
+    }
+}
+
 impl ComputerLinks for AppLinks {
     fn this_computer(&self) -> (String, String) {
         let linked = linked();
@@ -64,6 +83,9 @@ impl ComputerLinks for AppLinks {
         let (Ok(linked), Ok(client)) = (self.computers(), self.client()) else {
             return Vec::new();
         };
+        if !linked.is_active() {
+            return Vec::new();
+        }
         tauri::async_runtime::block_on(super::commands::statuses(&linked, &client))
             .into_iter()
             .map(|status| ComputerStatus {
@@ -84,6 +106,9 @@ impl ComputerLinks for AppLinks {
         arguments: &Map<String, Value>,
     ) -> Result<(String, Value), String> {
         let linked = self.computers()?;
+        if !linked.is_active() {
+            return Err(OFF_HERE.to_string());
+        }
         if !linked.has_any() {
             return Err("no computer is linked to this one".to_string());
         }

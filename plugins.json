@@ -145,6 +145,19 @@
       "description": "A checklist in the right sidebar, with tags and per-project assignment.",
       "version": "1.0.0",
       "capabilities": ["ui.sidebarTab", "ui.command", "ui.modal", "invoke:ensure_todo_template"]
+    },
+    {
+      "id": "alethe.computers",
+      "name": "Computers",
+      "description": "Links your computers so agents on one can work on the others. Starts off.",
+      "version": "1.0.0",
+      "capabilities": [
+        "ui.sidebarTab",
+        "ui.command",
+        "ui.modal",
+        "ui.overlay",
+        "listen:computers-*"
+      ]
     }
   ]
 }

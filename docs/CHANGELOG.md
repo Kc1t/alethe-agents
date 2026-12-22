@@ -41,10 +41,15 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   in that terminal or chat, and there are at most 20 an hour for each agent.
 - **Descriptions for projects and grids.** Agents can write a short description of what a project or
   one of its grids is for and where the work stands, so any agent can find it and go on later.
-- **Linked computers.** Under **Preferences ▸ Remote Control**, paste the pairing link of another
-  computer with Alethe, on Windows, Linux or macOS, and agents on one can use the same tools on the
-  other. Calls are encrypted, and each computer decides on its own whether it lets linked computers
-  in (off by default).
+- **Linked computers.** The new **Computers** plugin, off until you turn it on in the Plugins
+  sidebar, links your computers so agents on one can use the same tools on the other. Its screen
+  shows this computer in the middle and the others around it, with their system and whether they
+  answer. Computers with that screen open on the same network find each other: click **Link**, check
+  that both show the same number, and accept on the other one. Pasting a pairing link still works,
+  and is how a Mac is linked for now. Only agents use the link: mouse and keyboard are not shared.
+  Calls are encrypted, and each computer decides on its own whether it lets agents in (off by
+  default). Turning the plugin off takes the computer off the network and refuses the others, and
+  keeps the links for when you turn it on again.
 - **Trusted folders.** In **Preferences ▸ Orchestration**, list the folders whose projects you know.
   Claude and Codex opened inside them start without asking whether you trust the folder, and a Codex
   opened by another agent has its approvals reviewed automatically instead of waiting for you.

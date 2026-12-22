@@ -577,33 +577,70 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.revokeDevice': 'Revogar',
   'remote.revokeAll': 'Revogar todos os dispositivos',
   'remote.noDevices': 'Nenhum dispositivo conectado no momento.',
-  'remote.computersTitle': 'Computadores vinculados',
-  'remote.computersDesc':
-    'Outros computadores com Alethe cujos agentes podem trabalhar aqui, e os seus lá.',
-  'remote.computersAllow': 'Deixar computadores vinculados controlarem este Alethe',
-  'remote.computersAllowHint':
-    'Os agentes deles podem abrir projetos e terminais aqui, mandar mensagens pros seus agentes, ler as conversas e os arquivos dos seus projetos e suspender os parados. O modo somente leitura é pra celulares e não vale aqui. O controle remoto liga junto com o Alethe enquanto houver um computador vinculado.',
-  'remote.computersLink': 'Link do outro computador',
-  'remote.computersConnect': 'Vincular',
-  'remote.computersRemove': 'Remover',
-  'remote.computersHelp':
-    'No outro computador, ligue o controle remoto, abra o pareamento e copie o link. Cole aqui: os dois ficam vinculados até você remover o vínculo. As chamadas entre eles são cifradas.',
-  'remote.computersChecking': 'Verificando…',
-  'remote.computersRefused':
-    'Respondeu, mas recusou: confira o relógio dos dois ou vincule de novo',
-  'remote.computersOffline': 'Sem resposta',
-  'remote.computersReady': 'Online, pode ser controlado daqui',
-  'remote.computersNotAllowed': 'Online, mas o controle está desligado lá',
-  'remote.computersErrorInvalid': 'Esse não é um link de outro Alethe.',
-  'remote.computersErrorExpired':
+
+  /* ---- linked computers ---- */
+  'computers.title': 'Computadores',
+  'computers.open': 'Abrir Computadores',
+  'computers.link': 'Vincular um computador',
+  'computers.about': 'Só os agentes usam esta ligação. O mouse e o teclado não são compartilhados.',
+  'computers.thisComputer': 'Este computador',
+  'computers.online': 'Online',
+  'computers.offline': 'Desligado',
+  'computers.offlineHint':
+    'Ele não responde: está desligado, em outra rede ou com o controle remoto desligado.',
+  'computers.notAllowed': 'Não deixa controlar',
+  'computers.notAllowedHint': 'Ligue a opção lá, em Computadores.',
+  'computers.refusedState': 'Recusou',
+  'computers.refusedHint':
+    'Respondeu, mas recusou: Computadores está desligado lá, os relógios estão diferentes ou o vínculo foi removido lá.',
+  'computers.checking': 'Verificando…',
+  'computers.remove': 'Remover {name}',
+  'computers.noneLinked': 'Nenhum computador vinculado ainda.',
+  'computers.nearby': 'Encontrados na rede',
+  'computers.nearbyEmpty': 'Abra Computadores no Alethe do outro computador, na mesma rede.',
+  'computers.nearbyTailscale':
+    'O controle remoto está no Tailscale, onde um computador não acha o outro. Vincule com um link.',
+  'computers.nearbyNone': 'Este computador não está em uma rede local.',
+  'computers.nearbyBlocked': 'Não deu para procurar na rede. Vincule com um link.',
+  'computers.ask': 'Vincular',
+  'computers.askOne': 'Vincular {name}',
+  'computers.asking': 'Chamando…',
+  'computers.compareTitle': 'Confira o código em {name}',
+  'computers.compareHint': 'Se lá aparece o mesmo número, confirme aqui e aceite lá.',
+  'computers.same': 'É o mesmo',
+  'computers.cancel': 'Cancelar',
+  'computers.waiting': 'Agora aceite em {name}.',
+  'computers.incomingTitle': '{name} quer se ligar a este computador',
+  'computers.incomingHint': 'Aceite só se {name} mostra o mesmo número.',
+  'computers.accept': 'Aceitar',
+  'computers.refuse': 'Recusar',
+  'computers.incomingWaiting': 'Agora confirme em {name}.',
+  'computers.see': 'Ver o código',
+  'computers.linked': '{name} está vinculado',
+  'computers.refused': '{name} recusou o vínculo',
+  'computers.expired': 'O pedido venceu. Tente de novo.',
+  'computers.dismiss': 'OK',
+  'computers.allow': 'Agentes de outros computadores podem trabalhar aqui',
+  'computers.allowHint':
+    'Eles abrem projetos e terminais, leem as conversas e os arquivos dos seus projetos e falam com os seus agentes.',
+  'computers.byLink': 'Vincular com um link',
+  'computers.linkField': 'Link do outro computador',
+  'computers.connect': 'Vincular',
+  'computers.byLinkHelp':
+    'No outro computador, ligue o controle remoto, abra o pareamento e copie o link.',
+  'computers.errorInvalid': 'Esse não é um link de outro Alethe.',
+  'computers.errorExpired':
     'Esse link venceu ou já foi usado. Abra o pareamento de novo lá e copie o novo.',
-  'remote.computersErrorOwn': 'Esse link é deste mesmo computador. Copie o que aparece no outro.',
-  'remote.computersErrorLimit':
+  'computers.errorOwn': 'Esse link é deste mesmo computador. Copie o que aparece no outro.',
+  'computers.errorLimit':
     'Um dos dois computadores já tem o máximo de computadores vinculados. Remova um antes.',
-  'remote.computersErrorUnsupported':
+  'computers.errorBusy': 'Há outro pedido aberto lá. Tente de novo daqui a pouco.',
+  'computers.errorUnsupported':
     'O Alethe de lá ainda não sabe vincular computadores. Atualize ele.',
-  'remote.computersErrorUnreachable':
-    'O outro computador não respondeu. Confira se os dois estão na mesma rede ou no Tailscale.',
+  'computers.errorUnreachable':
+    'O outro computador não respondeu. Veja se Computadores está aberto lá e se os dois estão na mesma rede.',
+  'computers.errorRefused':
+    'O outro computador recusou. Veja se o plugin Computadores está ligado lá.',
 
   /* ---- preferences ---- */
   'prefs.title': 'Preferências',

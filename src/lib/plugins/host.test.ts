@@ -7,6 +7,7 @@ import {
   commandContributions,
   declaringManifest,
   Dummy,
+  enabledIds,
   ensureActivated,
   entryFor,
   initPluginHost,
@@ -212,5 +213,30 @@ describe('manifest validation', () => {
     await activateForView('test.view')
 
     expect(entryFor('test.plugin')?.error).toBe('undeclared_modal:test.plugin:preferences')
+  })
+})
+
+describe('a bundled plugin that starts off', () => {
+  const load = vi.fn(async () => ({ activate: vi.fn() }))
+
+  it('stays off, and is not loaded, until the person turned it on', async () => {
+    load.mockClear()
+    bundled.push({
+      manifest: declaringManifest({ activation: ['onStartupFinished'] }),
+      load,
+      startsOff: true,
+    })
+    await initPluginHost()
+    expect(entryFor('test.plugin')).toMatchObject({ active: false, enabled: false })
+    expect(load).not.toHaveBeenCalled()
+    expect(sidebarTabContributions.get('test.view')).toBeUndefined()
+  })
+
+  it('is on once it is among the enabled ones', async () => {
+    enabledIds.push('test.plugin')
+    bundled.push({ manifest: declaringManifest(), load, startsOff: true })
+    await initPluginHost()
+    expect(entryFor('test.plugin')?.enabled).toBe(true)
+    expect(sidebarTabContributions.get('test.view')).toBeDefined()
   })
 })

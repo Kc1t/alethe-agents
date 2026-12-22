@@ -178,7 +178,7 @@ where
     let BoundListeners { http, websocket } = listeners;
     // Read now, so the idle timer knows about linked computers before one calls.
     if let Err(error) = crate::system::paths::computers_file_path(&app)
-        .and_then(|path| computers::linked().store.open(&path))
+        .and_then(|path| computers::linked().open(&path))
     {
         eprintln!("[remote] {error}");
     }
@@ -201,7 +201,9 @@ where
 /// Keeps the linked computers knowing where this one answers, following it to another network.
 fn keep_linked(app: AppHandle, sessions: PtySessions, hub: &RemoteHub, generation: u64) {
     let linked = computers::linked();
+    let announced = computers::announce_while_on(&app);
     let ended = computers::stay_known(&linked, hub, generation, computers::HELLO_EVERY);
+    drop(announced);
     if ended == computers::Presence::Over {
         return;
     }

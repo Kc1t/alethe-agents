@@ -25,6 +25,11 @@
   min-width: 0;
 }
 
+/* Stacked, the 14rem would be a height and leave a gap under the text. */
+.rowStacked .rowCopy {
+  flex: none;
+}
+
 .rowLabel {
   color: var(--fg);
   font-size: 12.5px;

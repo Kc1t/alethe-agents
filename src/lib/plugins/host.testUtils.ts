@@ -3,7 +3,11 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import type { PluginManifest } from '../tauri'
 import type { PluginModule, ThemeContribution } from './types'
 
-export const bundled: { manifest: PluginManifest; load: () => Promise<PluginModule> }[] = []
+export const bundled: {
+  manifest: PluginManifest
+  load: () => Promise<PluginModule>
+  startsOff?: true
+}[] = []
 
 vi.mock('../../plugins', () => ({
   get BUNDLED_PLUGINS() {
@@ -28,6 +32,7 @@ vi.mock('../i18n', () => ({
 }))
 
 export const disabledIds: string[] = []
+export const enabledIds: string[] = []
 export const setEnabledMock = vi.fn<(id: string, enabled: boolean) => Promise<void>>(async () => {})
 export const unlistenMock = vi.fn()
 export const listenMock = vi.fn(
@@ -35,6 +40,7 @@ export const listenMock = vi.fn(
 )
 vi.mock('../tauri', () => ({
   pluginsDisabled: async () => disabledIds,
+  pluginsEnabled: async () => enabledIds,
   pluginsList: async () => [],
   pluginSetEnabled: (id: string, enabled: boolean) => setEnabledMock(id, enabled),
   pluginInvoke: (command: string, args?: Record<string, unknown>) => invokeMock(command, args),
@@ -154,6 +160,7 @@ beforeEach(() => {
   appearanceListeners.clear()
   bundled.length = 0
   disabledIds.length = 0
+  enabledIds.length = 0
   invokeMock.mockClear()
   listenMock.mockClear()
   unlistenMock.mockClear()

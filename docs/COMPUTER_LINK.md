@@ -129,13 +129,21 @@ end of the others every time.
   restart or a change of network.
 - Never log a secret, a pairing token or a box.
 
-Settings, on the remote control page:
+Settings, on the remote control page (Mac) or on the Computers screen of the Computers plugin, which
+ships turned off (Windows and Linux):
 - Toggle "Let linked computers control this Alethe", **off by default**. It is separate from read-only
   mode, which is about phones; say so in its detail text.
 - List of linked computers with a Remove button; a field to paste a link from the other computer and a
   Connect button. The link is the existing pairing link (`http://host:port/?pair=TOKEN`), so the
   computer being linked must have remote control on and its pairing window open.
-- Linking is done only by the person here. **No agent tool links or removes a computer.**
+- Two computers on the same network can also be linked with a click (section 4). A pasted link stays
+  as the other way, for example over Tailscale.
+- Linking is done only by the person here. **No agent tool links, accepts or removes a computer.**
+
+A side may turn linked computers off as a whole, as turning the Computers plugin off does. It then
+announces nothing and answers every `/api/computers/*` route with 403 `{"error"}`, `hello` included.
+Its links stay stored on both sides and work again when it is back on. The other side shows that
+it refused, with `problem`, and must not drop the link on a 403.
 
 ## 3. Wire
 
@@ -178,7 +186,7 @@ Body `{"id":linkId,"box"}`, `secret` = the link's secret, `purpose` = `call`.
   toggle off: `hello` -> `{"name","platform","allowsControl"}`; `goodbye` -> `{}` and the link is
   removed on that side too (sent when the person removes a computer; best effort).
 - Toggle off: `error` "that computer does not let linked computers control it: turn it on there, in
-  Remote control settings". A `computer` argument in a forwarded call is refused: no relaying.
+  Computers" (the Mac app says "in Remote control settings"; the text is only shown, never compared). A `computer` argument in a forwarded call is refused: no relaying.
 - On the receiving side the caller id is `computer:<linkId>`; it has no terminal of its own, so
   `agent` defaults to `claude`.
 
@@ -196,3 +204,88 @@ alethe_terminals or alethe_read_terminal there before sending it again".
 ### Test vector
 `secret` = `test-secret`, `purpose` = `call`, request, nonce = twelve bytes of 0x01, plaintext =
 `{"hello":1}`. See `VECTOR.json` beside this file; both test suites must open that box and produce it.
+
+## 4. Linking with a click
+
+Status: Windows and Linux. The Mac app does not have it yet, and links with a pasted link.
+
+Both computers show the same six digits. The one that asks says they match, the one that is asked
+accepts, and only then does each side store the link. It is the same link as in section 2, and calls
+work as in section 3.
+
+### Being found
+mDNS / DNS-SD, only on the interface of the computer's local address:
+- service `_alethe._tcp.local.`; instance `alethe-<first 12 letters and digits of machineId, lowercase>`;
+  host is the instance plus `.local.`
+- TXT, and nothing else: `id` (machineId), `name`, `os` (`macos`, `windows` or `linux`), `v` = `1`.
+  Never a path, a project or the user.
+- port: a small HTTP server of its own, the first free one in 9361–9380, that answers only the three
+  routes below. It is not the remote control server, which may be off.
+
+A computer is announced only while its Computers screen is open or remote control is on, and never
+while linked computers are off, without a local network, or when remote control is set to Tailscale.
+It looks for others only while the screen is open, and meanwhile repeats its
+announcement every 5 s: a firewall that drops the questions of others does not drop that, and it is
+enough that one of the two sees the other. Computers with another `v` are not shown.
+
+### The three requests
+JSON over HTTP `POST`. `key`, `nonce` and `commitment` are 32 bytes in standard base64. A asks, B is
+asked.
+
+| route | request | reply 200 |
+|---|---|---|
+| `/api/computers/link/ask` | `{"version":1,"computer":{"machineId","name","platform"},"commitment"}` | `{"request","computer":{"machineId","name","platform"},"key","nonce"}` |
+| `/api/computers/link/show` | `{"request","key","nonce"}` | `{}` |
+| `/api/computers/link/result` | `{"request","box"}` | `{"box"}` |
+
+- Each side makes a new X25519 key pair and a random nonce for every request.
+- `commitment` = SHA-256(`alethe-link/1 commit` ‖ keyA ‖ nonceA). A sends it before it sees B's key, and
+  B checks it when `show` arrives. Without it, someone in the middle could search for keys that give
+  both sides the same digits.
+- `transcript` = SHA-256 over these parts, each preceded by its length as a big-endian u32:
+  `alethe-link/1 transcript`, then for A and then for B: machineId, name, platform, key (32 bytes),
+  nonce (32 bytes). The texts are UTF-8, exactly as sent.
+- code = the first 8 bytes of SHA-256(`alethe-link/1 code` ‖ transcript) as a big-endian u64, modulo
+  1 000 000, with leading zeros up to six digits.
+- secret = HKDF-SHA256(input = the X25519 shared secret, salt = transcript, info =
+  `alethe-link/1 secret`, 32 bytes) in base64url without padding: 43 characters, like the ones in
+  section 2. An all-zero shared secret is refused.
+
+`result` is asked about once a second. Its boxes use section 3 with that secret and `purpose` = `link`:
+- request `{"says":"wait"|"same"|"cancel","url":string|null}`
+- reply `{"outcome":"waiting"|"accepted"|"refused"|"linked","url":string|null,"id"?}`
+
+A says `wait` while the person compares, and `same` from the moment they confirm. B stores the link
+when it was accepted there **and** `same` arrived, and answers `linked` with the link's `id`; asking
+again gives the same `id`. A stores it on `linked`. Both confirmations are needed: with only B's, a
+fake computer that accepts by itself would end up linked to A.
+
+`url` follows section 3: kept only when its host is the address the request came from. With `null`,
+`http://<that address>:9340` is stored until the first `hello` says better. Linking a computer that was
+already linked replaces its link.
+
+### Limits
+- 2 minutes for each request, and 10 seconds between `ask` and `show`.
+- One open request at a time; the same computer at the same address may replace its own.
+- 6 requests in 5 minutes for each address.
+- A request goes on only from the address that started it.
+
+Errors are `{"error"}`: 400 it is this same computer, 401 the request is over, unknown or malformed,
+403 linked computers are off there, 404 another `version`, 409 as many computers
+linked as fit, 429 another request is open or there were too many.
+
+### Test vector
+Numbers in hex where the name says so. Made with another implementation (Node's crypto), and in
+`src-tauri/tests/fixtures/link-request-vector.json`.
+
+| | A, `asks-machine`, `Laptop`, `macos` | B, `answers-machine`, `Escritório`, `windows` |
+|---|---|---|
+| private key (hex) | `77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ac177fba51db92c2a` | `5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb` |
+| key | `KVPpfcoSKfl8YAvsLBf+6qs1zkvt9msdQvFqRJ3FwF8=` | `3p7bfXt9wbTTW2HC7OQ1Nz+DQ8hbeGdNrfx+FG+IK08=` |
+| nonce | 32 bytes of 0x01 | 32 bytes of 0x02 |
+
+- commitment: `rpxXlK3fkf7+2wg9oGLa2sSbdniSErFd067vb8qZ3dY=`
+- shared secret (hex): `03572f4a2e28d9c7131f82cad5f33e4dfe82e0f68eea6e5efc16c1ac75218d3b`
+- transcript (hex): `38e8eea89e84e99c286fcb0ecea90941e2c40c4bd5a130158f69aa8548266e91`
+- code: `089526`
+- secret: `KxbwG9HQYHhLZRNQuFmuHqRDV2FTB0o5oa0zDOcrCWI`

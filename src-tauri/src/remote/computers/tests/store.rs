@@ -1,6 +1,6 @@
 use std::fs;
 
-use super::super::store::{clean_name, ComputerStore, MAX_COMPUTERS};
+use super::super::store::{clean_name, own_name, ComputerStore, MAX_COMPUTERS};
 use super::super::LinkErrorKind;
 use super::*;
 
@@ -98,4 +98,27 @@ fn a_name_is_short_printable_and_never_empty() {
     assert_eq!(clean_name("  My\u{7} PC\n"), "My PC");
     assert_eq!(clean_name(&"x".repeat(90)).len(), 48);
     assert_eq!(clean_name(" \n"), "Computer");
+}
+
+#[test]
+fn another_profile_starts_with_linked_computers_off() {
+    let here = Computer::new("Desk");
+    here.linked
+        .open(&here.folder.join("computers.json"))
+        .expect("the same profile");
+    assert!(here.linked.is_active());
+    here.linked
+        .open(&here.folder.join("other.json"))
+        .expect("another profile");
+    assert!(!here.linked.is_active());
+}
+
+#[test]
+fn a_computer_without_a_name_is_called_by_its_system() {
+    let named = |host: &str| own_name(Some(host.into()), Some("Fedora Linux".into()));
+    assert_eq!(named("tower"), "tower");
+    for host in ["192.0.2.7", "localhost", "localhost.localdomain"] {
+        assert_eq!(named(host), "Fedora Linux", "{host}");
+    }
+    assert_eq!(own_name(None, None), "Computer");
 }

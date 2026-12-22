@@ -565,34 +565,71 @@ export const en = {
   'remote.revokeDevice': 'Revoke',
   'remote.revokeAll': 'Revoke all devices',
   'remote.noDevices': 'No devices are currently connected.',
-  'remote.computersTitle': 'Linked computers',
-  'remote.computersDesc':
-    'Other computers with Alethe whose agents can work here, and yours there.',
-  'remote.computersAllow': 'Let linked computers control this Alethe',
-  'remote.computersAllowHint':
-    'Agents on them can open projects and terminals here, send messages to your agents, read their conversations and the files of your projects, and suspend idle ones. Read-only mode is for phones and does not apply. Remote control turns on with Alethe while a computer is linked.',
-  'remote.computersLink': 'Link from the other computer',
-  'remote.computersConnect': 'Connect',
-  'remote.computersRemove': 'Remove',
-  'remote.computersHelp':
-    'On the other computer, turn on remote control, start pairing and copy the link. Paste it here: the two stay linked until you remove one. Calls between them are encrypted.',
-  'remote.computersChecking': 'Checking…',
-  'remote.computersRefused':
-    'It answered, but refused: check that both clocks are right, or link it again',
-  'remote.computersOffline': 'Not answering',
-  'remote.computersReady': 'Online, can be controlled from here',
-  'remote.computersNotAllowed': 'Online, but control is off there',
-  'remote.computersErrorInvalid': 'That is not a link from another Alethe.',
-  'remote.computersErrorExpired':
+
+  /* ---- linked computers ---- */
+  'computers.title': 'Computers',
+  'computers.open': 'Open Computers',
+  'computers.link': 'Link a computer',
+  'computers.about': 'Only agents use this link. Your mouse and keyboard are not shared.',
+  'computers.thisComputer': 'This computer',
+  'computers.online': 'Online',
+  'computers.offline': 'Off',
+  'computers.offlineHint':
+    'It does not answer: it is off, on another network, or its remote control is off.',
+  'computers.notAllowed': 'Does not let agents in',
+  'computers.notAllowedHint': 'Turn it on there, in Computers.',
+  'computers.refusedState': 'Refused',
+  'computers.refusedHint':
+    'It answered, but refused: Computers is off there, the clocks differ, or it was unlinked there.',
+  'computers.checking': 'Checking…',
+  'computers.remove': 'Remove {name}',
+  'computers.noneLinked': 'No computer linked yet.',
+  'computers.nearby': 'Found on the network',
+  'computers.nearbyEmpty': 'Open Computers in Alethe on the other computer, on the same network.',
+  'computers.nearbyTailscale':
+    'Remote control is set to Tailscale, where computers do not find each other. Link with a link.',
+  'computers.nearbyNone': 'This computer is not on a local network.',
+  'computers.nearbyBlocked': 'The network could not be searched. Link with a link.',
+  'computers.ask': 'Link',
+  'computers.askOne': 'Link {name}',
+  'computers.asking': 'Calling…',
+  'computers.compareTitle': 'Check the code on {name}',
+  'computers.compareHint': 'If it shows the same number, confirm here and accept there.',
+  'computers.same': 'It is the same',
+  'computers.cancel': 'Cancel',
+  'computers.waiting': 'Now accept on {name}.',
+  'computers.incomingTitle': '{name} wants to link to this computer',
+  'computers.incomingHint': 'Accept only if {name} shows the same number.',
+  'computers.accept': 'Accept',
+  'computers.refuse': 'Refuse',
+  'computers.incomingWaiting': 'Now confirm on {name}.',
+  'computers.see': 'See the code',
+  'computers.linked': '{name} is linked',
+  'computers.refused': '{name} refused the link',
+  'computers.expired': 'The request expired. Try again.',
+  'computers.dismiss': 'OK',
+  'computers.allow': 'Agents on other computers can work here',
+  'computers.allowHint':
+    'They open projects and terminals, read the conversations and files of your projects, and talk to your agents.',
+  'computers.byLink': 'Link with a link',
+  'computers.linkField': 'Link from the other computer',
+  'computers.connect': 'Link',
+  'computers.byLinkHelp':
+    'On the other computer, turn on remote control, start pairing and copy the link.',
+  'computers.errorInvalid': 'That is not a link from another Alethe.',
+  'computers.errorExpired':
     'That link expired or was already used. Start pairing again there and copy the new one.',
-  'remote.computersErrorOwn':
+  'computers.errorOwn':
     'That link is from this same computer. Copy the one shown on the other computer.',
-  'remote.computersErrorLimit':
+  'computers.errorLimit':
     'One of the two computers already has as many linked computers as it can. Remove one first.',
-  'remote.computersErrorUnsupported':
+  'computers.errorBusy': 'Another request is open there. Try again in a moment.',
+  'computers.errorUnsupported':
     'The Alethe there does not know how to link computers yet. Update it.',
-  'remote.computersErrorUnreachable':
-    'The other computer did not answer. Check that both are on the same network or on Tailscale.',
+  'computers.errorUnreachable':
+    'The other computer did not answer. Check that Computers is open there and that both are on the same network.',
+  'computers.errorRefused':
+    'The other computer refused it. Check that the Computers plugin is on there.',
 
   /* ---- preferences ---- */
   'prefs.title': 'Preferences',

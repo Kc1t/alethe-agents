@@ -25,8 +25,6 @@ vi.mock('../../../stores/projectsStore', () => ({
     }),
 }))
 
-vi.mock('./LinkedComputersSection', () => ({ LinkedComputersSection: () => null }))
-
 import { RemoteControlPage } from './RemoteControlPage'
 
 const info = (overrides: Partial<RemoteControlInfo> = {}): RemoteControlInfo => ({

@@ -1,0 +1,27 @@
+{
+  "asks": {
+    "computer": {
+      "machineId": "asks-machine",
+      "name": "Laptop",
+      "platform": "macos"
+    },
+    "privateKeyHex": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ac177fba51db92c2a",
+    "key": "KVPpfcoSKfl8YAvsLBf+6qs1zkvt9msdQvFqRJ3FwF8=",
+    "nonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+  },
+  "answers": {
+    "computer": {
+      "machineId": "answers-machine",
+      "name": "Escritório",
+      "platform": "windows"
+    },
+    "privateKeyHex": "5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb",
+    "key": "3p7bfXt9wbTTW2HC7OQ1Nz+DQ8hbeGdNrfx+FG+IK08=",
+    "nonce": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+  },
+  "commitment": "rpxXlK3fkf7+2wg9oGLa2sSbdniSErFd067vb8qZ3dY=",
+  "sharedHex": "03572f4a2e28d9c7131f82cad5f33e4dfe82e0f68eea6e5efc16c1ac75218d3b",
+  "transcriptHex": "38e8eea89e84e99c286fcb0ecea90941e2c40c4bd5a130158f69aa8548266e91",
+  "code": "089526",
+  "secret": "KxbwG9HQYHhLZRNQuFmuHqRDV2FTB0o5oa0zDOcrCWI"
+}

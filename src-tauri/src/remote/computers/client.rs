@@ -101,14 +101,19 @@ impl Client {
             linked_at: now_iso(),
             machine_id,
         };
-        if let Err(error) = store.add(computer.clone()) {
-            // The other side already keeps a link this one could not.
-            let _ = self
-                .ask(&computer, GOODBYE, &Asked::new(), None, HELLO_TIMEOUT)
-                .await;
-            return Err(error);
-        }
+        self.keep(computer.clone()).await?;
         Ok(computer)
+    }
+
+    /// Stores a link the other side already keeps, telling it when this one could not.
+    pub(super) async fn keep(&self, computer: LinkedComputer) -> Result<(), LinkError> {
+        let Err(error) = self.linked.store.add(computer.clone()) else {
+            return Ok(());
+        };
+        let _ = self
+            .ask(&computer, GOODBYE, &Asked::new(), None, HELLO_TIMEOUT)
+            .await;
+        Err(error)
     }
 
     pub(crate) async fn call(
@@ -258,42 +263,7 @@ impl Client {
                 "that is too long to send to another computer".to_string(),
             ));
         }
-        let silent = |error: reqwest::Error| {
-            LinkError::new(
-                if error.is_connect() {
-                    LinkErrorKind::Unreachable
-                } else {
-                    LinkErrorKind::Unanswered
-                },
-                format!(
-                    "{} did not answer: Alethe must be open there, with remote control on",
-                    post.name
-                ),
-            )
-        };
-        let mut response = http_client()?
-            .post(&post.url)
-            .header("Content-Type", "application/json")
-            .timeout(post.timeout)
-            .body(body)
-            .send()
-            .await
-            .map_err(silent)?;
-        let status = response.status().as_u16();
-        let mut received = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(silent)? {
-            if received.len() + chunk.len() > LONGEST_ANSWER {
-                return Err(refused(format!(
-                    "the answer from {} is too large",
-                    post.name
-                )));
-            }
-            received.extend_from_slice(&chunk);
-        }
-        let answer: Value = serde_json::from_slice(&received).unwrap_or_default();
-        if status != 200 {
-            return Err(failure(status, &answer, post.name));
-        }
+        let answer = self.send(&post.url, post.name, body, post.timeout).await?;
         answer["box"]
             .as_str()
             .and_then(|sealed| post.link_box.open(sealed, Direction::Reply))
@@ -303,6 +273,50 @@ impl Client {
                     post.name
                 ))
             })
+    }
+
+    /// Posts JSON to another computer and reads its JSON answer, unless it refused.
+    pub(super) async fn send(
+        &self,
+        url: &str,
+        name: &str,
+        body: String,
+        timeout: Duration,
+    ) -> Result<Value, LinkError> {
+        let silent = |error: reqwest::Error| {
+            LinkError::new(
+                if error.is_connect() {
+                    LinkErrorKind::Unreachable
+                } else {
+                    LinkErrorKind::Unanswered
+                },
+                format!("{name} did not answer: Alethe must be open there, with remote control on"),
+            )
+        };
+        let mut response = http_client()?
+            .post(url)
+            .header("Content-Type", "application/json")
+            .timeout(timeout)
+            .body(body)
+            .send()
+            .await
+            .map_err(silent)?;
+        let status = response.status().as_u16();
+        let mut received = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(silent)? {
+            if received.len() + chunk.len() > LONGEST_ANSWER {
+                return Err(LinkError::new(
+                    LinkErrorKind::Refused,
+                    format!("the answer from {name} is too large"),
+                ));
+            }
+            received.extend_from_slice(&chunk);
+        }
+        let answer: Value = serde_json::from_slice(&received).unwrap_or_default();
+        if status != 200 {
+            return Err(failure(status, &answer, name));
+        }
+        Ok(answer)
     }
 }
 
@@ -324,6 +338,7 @@ fn failure(status: u16, answer: &Value, name: &str) -> LinkError {
         401 => LinkErrorKind::ExpiredLink,
         404 => LinkErrorKind::Unsupported,
         409 => LinkErrorKind::LimitReached,
+        429 => LinkErrorKind::Busy,
         _ => LinkErrorKind::Refused,
     };
     let said = answer["error"]
