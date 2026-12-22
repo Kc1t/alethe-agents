@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::codex_trust::{trust_args, HOOK_COMMAND, HOOK_EVENTS, HOOK_MATCHER, HOOK_TIMEOUT_SECS};
+use super::codex_unix_bridge;
 use super::listener::{init_token, listener_endpoint, wait_for_listener_port};
 
 const CODEX_HOOKS_MARK_START: &str = "# alethe-managed-hooks-start";
@@ -58,7 +59,7 @@ const CODEX_MCP_MARK_END: &str = "# alethe-managed-mcp-end";
 pub(super) const INSTANCE_ENV: &str = "ALETHE_INSTANCE";
 pub(super) const PLANNER_ENV: &str = "ALETHE_PLANNER";
 const CODEX_MCP_BRIDGE_FILE: &str = "alethe-codex-mcp-bridge.ps1";
-const CODEX_MCP_DEFAULT_FILE: &str = "alethe-codex-mcp-default.txt";
+pub(super) const CODEX_MCP_DEFAULT_FILE: &str = "alethe-codex-mcp-default.txt";
 
 fn codex_mcp_endpoint_file(tag: &str) -> String {
     format!("alethe-codex-mcp-{tag}.json")
@@ -176,7 +177,7 @@ while ($true) {
 }
 "#;
 
-fn write_file_if_changed(path: &Path, contents: &[u8]) -> Result<(), String> {
+pub(super) fn write_file_if_changed(path: &Path, contents: &[u8]) -> Result<(), String> {
     if std::fs::read(path).is_ok_and(|current| current == contents) {
         return Ok(());
     }
@@ -205,11 +206,29 @@ pub(super) fn write_codex_mcp_bridge(
     Ok(path)
 }
 
+pub(super) fn managed_mcp_block(launch: &str) -> String {
+    format!(
+        "\n{CODEX_MCP_MARK_START}\n[mcp_servers.alethe]\n{launch}\nenv_vars = [\"{PLANNER_ENV}\", \"{INSTANCE_ENV}\"]\n{CODEX_MCP_MARK_END}\n",
+    )
+}
+
 pub(super) fn codex_mcp_server_block(script_path: &Path) -> String {
     let script_toml = toml_string(&script_path.to_string_lossy());
-    format!(
-        "\n{CODEX_MCP_MARK_START}\n[mcp_servers.alethe]\ncommand = \"powershell.exe\"\nargs = [\"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", {script_toml}]\nenv_vars = [\"{PLANNER_ENV}\", \"{INSTANCE_ENV}\"]\n{CODEX_MCP_MARK_END}\n",
-    )
+    managed_mcp_block(&format!(
+        "command = \"powershell.exe\"\nargs = [\"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", {script_toml}]"
+    ))
+}
+
+/// Writes this system's bridge and returns the config block that starts it.
+fn codex_mcp_bridge_block(port: u16) -> Result<String, String> {
+    if cfg!(windows) {
+        let path =
+            write_codex_mcp_bridge(&std::env::temp_dir(), install_tag(), port, init_token())?;
+        return Ok(codex_mcp_server_block(&path));
+    }
+    let dir = codex_unix_bridge::bridge_dir()?;
+    let path = codex_unix_bridge::write_bridge(&dir, install_tag(), port, init_token())?;
+    Ok(codex_unix_bridge::server_block(&path))
 }
 
 pub(super) fn codex_mcp_config_write_inner(
@@ -218,8 +237,7 @@ pub(super) fn codex_mcp_config_write_inner(
 ) -> Result<(), String> {
     let port = wait_for_listener_port()
         .ok_or_else(|| "the agent listener is not available yet".to_string())?;
-    let script_path =
-        write_codex_mcp_bridge(&std::env::temp_dir(), install_tag(), port, init_token())?;
+    let server_block = codex_mcp_bridge_block(port)?;
 
     let root = crate::git::control::repository_root(&repo)?;
     let codex_dir = root.join(".codex");
@@ -253,7 +271,7 @@ pub(super) fn codex_mcp_config_write_inner(
         body.push('\n');
     }
 
-    body.push_str(&codex_mcp_server_block(&script_path));
+    body.push_str(&server_block);
 
     std::fs::write(&path, body).map_err(|e| format!("write_failed:{e}"))
 }

@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (the macOS app never used PowerShell for Codex and already has the same signature text) · `platform` · fix(codex): give Codex on Linux and macOS the Alethe tools
+  - Files: `src-tauri/src/agents/events/codex_unix_bridge.rs`, `src-tauri/src/agents/events/codex_unix_bridge.sh`, `src-tauri/src/orchestrator_core/workspace/outcome.rs`
 - `skip` (built together with the macOS app) · `contract` · feat(orchestrator): let agents control projects and terminals here and on linked computers
   - Files: `src-tauri/src/orchestrator_core/workspace/mod.rs`, `src-tauri/src/remote/computers/mod.rs`, `src/lib/workspaceControl/index.ts`
   - Contract: [`COMPUTER_LINK.md`](COMPUTER_LINK.md) fixes the tools, the pairing and call routes, the encryption and `computers.json`. In `projects.json`, a project and each of its grids gain an optional `description` (string) and `describedAt` (unix milliseconds). `preferences.orchestration` gains an optional `workspaceControl`, which Cloud sync never sends or applies.

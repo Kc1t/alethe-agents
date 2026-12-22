@@ -13,6 +13,7 @@ pub use hook_files::release_terminal_hooks;
 
 mod codex;
 pub(crate) mod codex_trust;
+mod codex_unix_bridge;
 mod hook_settings;
 mod listener;
 mod permissions;
@@ -187,6 +188,8 @@ pub async fn codex_hooks_config_write(
 
 #[cfg(test)]
 mod codex_trust_tests;
+#[cfg(all(test, unix))]
+mod codex_unix_bridge_tests;
 #[cfg(test)]
 mod permission_tests;
 #[cfg(all(test, unix))]

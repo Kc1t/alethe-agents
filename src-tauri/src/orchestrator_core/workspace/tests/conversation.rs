@@ -22,7 +22,7 @@ fn a_message_reaches_an_idle_agent_and_says_whether_it_started() {
     assert_eq!(answer["started"], true);
     assert_eq!(
         host.calls(),
-        ["send idle go on\n\n[Sent through Alethe by the agent in \"Shop\", on the person's behalf. Before you end your turn, call alethe_report with done, question or blocked and a line or two. The answer to a question arrives as your next message.]"]
+        ["send idle go on\n\n[Sent through Alethe by the agent in \"Shop\", on the person's behalf. Before you end your turn, call the alethe_report tool with done, question or blocked and a line or two; if you do not have that tool, just end your turn. The answer to a question arrives as your next message.]"]
     );
 
     let host = Arc::new(FakeHost::new(shop()));

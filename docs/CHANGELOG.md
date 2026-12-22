@@ -119,6 +119,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Codex to trust exactly the two hooks it adds to the project to show Codex subagents. Every other
   hook in the project still asks. On Windows the question stays for a project whose path has an
   apostrophe, a parenthesis or one of `% & ^ !`.
+- **Codex on Linux and macOS gets Alethe's tools.** The project configuration Alethe writes for Codex
+  started PowerShell on every system, so outside Windows a Codex could not control projects and
+  terminals, work as a planner or report how it ended. It now uses `sh` and `curl` there.
 - **Codex conversations are no longer mixed up with their reviewer's.** A Codex that reviews its own
   approvals saves a second conversation for the reviewer, in the same folder and at the same second.
   Alethe no longer lists it or takes it for yours.

@@ -162,8 +162,9 @@ pub(super) fn notice<'a>(news: impl IntoIterator<Item = (&'a str, &'a str, Outco
 pub(super) fn signed(message: &str, sender: &str) -> String {
     format!(
         "{message}{SIGNATURE_OPENING}{sender}, on the person's behalf. Before you end your turn, \
-         call alethe_report with done, question or blocked and a line or two. The answer to a \
-         question arrives as your next message.]"
+         call the alethe_report tool with done, question or blocked and a line or two; if you do \
+         not have that tool, just end your turn. The answer to a question arrives as your next \
+         message.]"
     )
 }
 
