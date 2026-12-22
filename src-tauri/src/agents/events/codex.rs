@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use super::codex_trust::{trust_args, HOOK_COMMAND, HOOK_EVENTS, HOOK_MATCHER, HOOK_TIMEOUT_SECS};
 use super::listener::{init_token, listener_endpoint, wait_for_listener_port};
 
 const CODEX_HOOKS_MARK_START: &str = "# alethe-managed-hooks-start";
@@ -353,10 +354,11 @@ pub(super) fn strip_legacy_codex_hooks(body: &str) -> String {
     output
 }
 
+/// Writes Alethe's hooks into the project and returns the launch arguments that trust them.
 pub(super) fn codex_hooks_config_write_inner(
     repo: String,
     _planner_id: String,
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
     let port = wait_for_listener_port()
         .ok_or_else(|| "the agent listener is not available yet".to_string())?;
     let script_path = write_codex_hook_forwarder(port)?;
@@ -393,19 +395,28 @@ pub(super) fn codex_hooks_config_write_inner(
         body.push('\n');
     }
 
-    let command_toml = format!(
+    let command_windows = format!(
         "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{script_path}\"",
         script_path = script_path.to_string_lossy()
     );
-    let mut block = String::new();
-    block.push_str(&format!("\n{CODEX_HOOKS_MARK_START}\n"));
-    for event in ["SubagentStart", "SubagentStop"] {
+    body.push_str(&hooks_block(&command_windows));
+
+    std::fs::write(&path, body).map_err(|e| format!("write_failed:{e}"))?;
+
+    // In a linked worktree Codex takes the hooks of the main checkout, not the ones written here.
+    let main_root = crate::git::control::main_repository_root(&repo).ok();
+    let mut roots = vec![root.as_path()];
+    roots.extend(main_root.as_deref().filter(|main| *main != root));
+    Ok(trust_args(&repo, &roots, &command_windows))
+}
+
+pub(super) fn hooks_block(command_windows: &str) -> String {
+    let mut block = format!("\n{CODEX_HOOKS_MARK_START}\n");
+    for (event, _) in HOOK_EVENTS {
         block.push_str(&format!(
-            "[[hooks.{event}]]\nmatcher = \".*\"\n\n[[hooks.{event}.hooks]]\ntype = \"command\"\ncommand = \"true\"\ncommandWindows = '{command_toml}'\ntimeout = 5\n\n",
+            "[[hooks.{event}]]\nmatcher = \"{HOOK_MATCHER}\"\n\n[[hooks.{event}.hooks]]\ntype = \"command\"\ncommand = \"{HOOK_COMMAND}\"\ncommandWindows = '{command_windows}'\ntimeout = {HOOK_TIMEOUT_SECS}\n\n",
         ));
     }
     block.push_str(&format!("{CODEX_HOOKS_MARK_END}\n"));
-    body.push_str(&block);
-
-    std::fs::write(&path, body).map_err(|e| format!("write_failed:{e}"))
+    block
 }

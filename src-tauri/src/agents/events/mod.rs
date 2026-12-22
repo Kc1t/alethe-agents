@@ -12,6 +12,7 @@ use hook_files::hook_settings_files;
 pub use hook_files::release_terminal_hooks;
 
 mod codex;
+mod codex_trust;
 mod hook_settings;
 mod listener;
 mod permissions;
@@ -171,15 +172,21 @@ pub async fn codex_mcp_config_write(
 
 /// Writes (idempotently, replacing its own prior block) the `[hooks]` section that reports this
 /// Codex terminal's own subagents back to Alethe, tagged with `planner_id` so the orchestrator
-/// canvas can hang them off the terminal that spawned them.
+/// canvas can hang them off the terminal that spawned them. Returns the launch arguments that keep
+/// Codex from asking to review those hooks.
 #[tauri::command]
-pub async fn codex_hooks_config_write(repo: String, planner_id: String) -> Result<(), String> {
+pub async fn codex_hooks_config_write(
+    repo: String,
+    planner_id: String,
+) -> Result<Vec<String>, String> {
     run_blocking("codex_hooks_config_write", move || {
         codex_hooks_config_write_inner(repo, planner_id)
     })
     .await
 }
 
+#[cfg(test)]
+mod codex_trust_tests;
 #[cfg(test)]
 mod permission_tests;
 #[cfg(all(test, unix))]

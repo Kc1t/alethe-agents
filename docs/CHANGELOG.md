@@ -90,6 +90,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Codex terminals no longer stop at "Hooks need review" for Alethe's own hooks.** Alethe tells
+  Codex to trust exactly the two hooks it adds to the project to show Codex subagents. Every other
+  hook in the project still asks. On Windows the question stays for a project whose path has an
+  apostrophe, a parenthesis or one of `% & ^ !`.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source

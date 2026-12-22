@@ -169,6 +169,7 @@ export function createXtermSessionStart(
         preparedRuntime,
         router9Args,
         router9KeyEnv,
+        repoConfigArgs,
         launchEnv,
         mcpConfigPaths,
         hooksSettingsPath,
@@ -185,7 +186,7 @@ export function createXtermSessionStart(
             hooksSettingsPath,
           )
         : { args: preparedRuntime.args, sessionId: undefined, createdSession: false }
-      const launchArgs = [...launch.args, ...router9Args]
+      const launchArgs = [...launch.args, ...router9Args, ...repoConfigArgs]
       const spawnArgs = launchArgs.length > 0 ? launchArgs : undefined
       state.attachedSessionId = launch.sessionId
       if (command && command !== 'shell') {

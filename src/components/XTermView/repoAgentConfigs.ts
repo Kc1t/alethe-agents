@@ -30,7 +30,8 @@ export type RepoAgentConfigsInput = {
  *
  * Every writer here rewrites the same repo config file (read, edit, write) with no lock, so the
  * writes stay one after another; only the ai-memory detection, which writes nothing, runs while
- * the first write is under way. Resolves false once the pane was disposed midway.
+ * the first write is under way. Resolves to the launch arguments those files call for, or null once
+ * the pane was disposed midway.
  */
 export async function writeRepoAgentConfigs({
   command,
@@ -40,8 +41,8 @@ export async function writeRepoAgentConfigs({
   inWsl,
   isDisposed,
   onAiMemoryMissing,
-}: RepoAgentConfigsInput): Promise<boolean> {
-  if (command !== 'codex' && command !== 'opencode') return true
+}: RepoAgentConfigsInput): Promise<string[] | null> {
+  if (command !== 'codex' && command !== 'opencode') return []
   const { enabledFeatures } = useProjectsStore.getState().preferences
   const aiMemoryStatus =
     enabledFeatures.aiMemory && cwd && !inWsl ? aiMemoryDetect().catch(() => undefined) : null
@@ -50,7 +51,7 @@ export async function writeRepoAgentConfigs({
     void graphifyEnsureGraph(graphifyRepo).catch(() => undefined)
     const write = command === 'opencode' ? graphifyOpenCodeConfigWrite : graphifyCodexConfigWrite
     await write(graphifyRepo).catch(() => {})
-    if (isDisposed()) return false
+    if (isDisposed()) return null
   }
 
   if (aiMemoryStatus && cwd) {
@@ -60,19 +61,19 @@ export async function writeRepoAgentConfigs({
     } else {
       onAiMemoryMissing()
     }
-    if (isDisposed()) return false
+    if (isDisposed()) return null
   }
 
   if (enabledFeatures.orchestrator && command === 'codex' && cwd) {
     // Codex has its own native subagents (SubagentStart/Stop), just no http hook handler:
     // codexHooksConfigWrite points them at a generated forwarder instead.
-    await codexHooksConfigWrite(cwd, ptyId).catch(() => undefined)
-    if (isDisposed()) return false
+    const trustArgs = await codexHooksConfigWrite(cwd, ptyId).catch(() => [])
+    if (isDisposed()) return null
     // Registers this Codex terminal as a planner too, so it can call alethe_delegate.
     await codexMcpConfigWrite(cwd, ptyId, plannerLabelFor(ptyId, command), command).catch(
       () => undefined,
     )
-    if (isDisposed()) return false
+    return isDisposed() ? null : trustArgs
   }
-  return true
+  return []
 }
