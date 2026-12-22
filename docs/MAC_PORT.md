@@ -73,6 +73,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Mac port: start Claude chats with `--chrome`; the MCP card reads `mcp_status` from the live process and sends `mcp_reconnect` / `mcp_toggle` control requests per server, falling back to the probe catalog when the chat is not running.
   - Mac port: keep Claude's terminal-only commands in the chat menu; running one opens a Claude terminal with `/<command>` as its first input (status/diff/branch/btw/tasks/bashes resume the conversation there instead); `/copy` copies the last reply and `/exit` releases the chat process.
   - Mac port: after each `result` line and on exit, rewrite `"entrypoint":"sdk-cli"` to `"entrypoint":"cli"` padded with four spaces in the session JSONL, in place and same length, scanning only bytes written since the last pass; Claude's /resume filters out `sdk-*` entrypoints.
+- `skip` (Linux deb/rpm installs; the Mac app updates its own bundle) · `platform` · fix(updater): replace the running copy after a Linux package update
+  - Files: `src-tauri/src/system/running_copy.rs`, `src-tauri/src/system/release_install.rs`
 - `skip` (Linux clipboard tools; the Mac app uses NSPasteboard) · `backend` · fix(clipboard): stop a stuck clipboard tool from freezing the window on Linux
   - Files: `src-tauri/src/system/diagnostics/unix_clipboard.rs`, `src-tauri/src/system/diagnostics/mod.rs`
 - `pending` · `backend` · fix(chat): leave image data and tool output out of the resumed chat history

@@ -3093,6 +3093,8 @@ export const ptBR: Record<MessageKey, string> = {
   'update.installing': 'Baixando… {percent}%',
   'update.later': 'Depois',
   'update.error': 'Falha ao atualizar: {error}',
+  'update.copyNotReplaced':
+    'a nova versão foi instalada, mas não foi possível substituir a cópia do Alethe que está aberta ({path}). Abra o Alethe por /usr/bin/alethe para usá-la.',
   'update.checkFailedTitle': 'Não foi possível buscar atualizações',
   'update.checkFailedBody':
     'O Alethe não conseguiu acessar o serviço de atualização. Verifique sua conexão e tente novamente.',
