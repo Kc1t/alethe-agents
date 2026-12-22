@@ -5,16 +5,22 @@
 //! the workspace, and a `ComputerLinks`, which reaches the linked computers.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use serde_json::{json, Map, Value};
+
+use super::guard;
 
 mod computers;
 mod conversation;
 mod core_state;
 mod folders;
+mod followed;
+mod following;
 mod model;
+mod news;
+mod outcome;
 mod places;
 mod suspension;
 #[cfg(test)]
@@ -24,17 +30,27 @@ pub use computers::ComputerStatus;
 pub use folders::expand_home;
 // The app uses all of these; the MCP binary, built from the same files, does not.
 #[allow(unused_imports)]
-pub use model::{Activity, ControlledTerminal, Message, OpenTerminal, TerminalState, Workspace};
+pub use model::{
+    Activity, ControlledChat, ControlledTerminal, Message, OpenTerminal, TerminalState, Workspace,
+};
+#[allow(unused_imports)]
+pub use outcome::without_signature;
 #[allow(unused_imports)]
 pub use suspension::runs_background_command;
 
 use folders::Folders;
+use followed::Followed;
 use model::ControlledProject;
 
 const COMPUTERS_TOOL: &str = "alethe_computers";
 const READ_TOOL: &str = "alethe_read_terminal";
+const WAIT_TOOL: &str = "alethe_wait";
+const REPORT_TOOL: &str = "alethe_report";
 const DEFAULT_AGENT: &str = "claude";
 const AGENTS_WITH_MODEL: [&str; 2] = ["claude", "codex"];
+/// What a planner does after sending work: nothing, because Alethe follows it.
+const NEXT_STEP: &str = "you get a message when it is done, asks something or stops: end your turn, or call alethe_wait if you have nothing else to do";
+const LINKED_CALLER: &str = "computer:";
 
 type Arguments = Map<String, Value>;
 
@@ -61,6 +77,11 @@ pub trait WorkspaceHost: Send + Sync {
     fn suspend(&self, terminals: &[String]) -> Result<Vec<String>, String>;
     fn messages(&self, terminal: &str, limit: usize) -> Vec<Message>;
     fn screen(&self, terminal: &str) -> Option<String>;
+    /// The chat this planner runs in. `None` when there is none, or no longer.
+    fn chat(&self, planner: &str) -> Result<Option<ControlledChat>, String>;
+    /// Types a notice for a planner that has nothing to do: a terminal by its id, or a chat. Answers
+    /// whether it did, and never starts one that is not running.
+    fn wake(&self, planner: &str, notice: &str) -> bool;
 }
 
 /// Reaches the computers linked to this one. Implemented by the app.
@@ -87,9 +108,13 @@ pub struct Caller {
 impl Caller {
     fn linked_computer(link: &str) -> Self {
         Self {
-            id: format!("computer:{link}"),
+            id: format!("{LINKED_CALLER}{link}"),
             agent: None,
         }
+    }
+
+    fn is_linked_computer(&self) -> bool {
+        self.id.starts_with(LINKED_CALLER)
     }
 }
 
@@ -101,6 +126,10 @@ struct Pace {
     settle: Duration,
     /// How long an agent has to start on a message.
     start: Duration,
+    /// Between two looks at the agents planners put to work.
+    follow: Duration,
+    /// How long a linked computer may fail before its agents count as out of reach.
+    outage: Duration,
 }
 
 impl Default for Pace {
@@ -109,6 +138,8 @@ impl Default for Pace {
             poll: Duration::from_millis(500),
             settle: Duration::from_secs(3),
             start: Duration::from_secs(15),
+            follow: Duration::from_secs(2),
+            outage: Duration::from_secs(600),
         }
     }
 }
@@ -118,6 +149,9 @@ pub struct WorkspaceControl {
     host: Arc<dyn WorkspaceHost>,
     computers: Option<Arc<dyn ComputerLinks>>,
     pace: Pace,
+    followed: Arc<Mutex<Followed>>,
+    /// Held by whoever is finding out how the followed agents are doing.
+    refreshing: Arc<Mutex<()>>,
 }
 
 /// The definitions both apps list, in the order both list them.
@@ -135,6 +169,8 @@ impl WorkspaceControl {
             host,
             computers,
             pace: Pace::default(),
+            followed: Arc::default(),
+            refreshing: Arc::default(),
         }
     }
 
@@ -142,7 +178,7 @@ impl WorkspaceControl {
         if name != COMPUTERS_TOOL {
             if let Some(computer) = text(arguments, "computer") {
                 if !self.is_this_computer(&computer) {
-                    return self.forward(name, arguments, &computer);
+                    return self.forward(name, arguments, &computer, caller);
                 }
             }
         }
@@ -158,6 +194,8 @@ impl WorkspaceControl {
             "alethe_open_terminal" => self.open_terminal(arguments, caller),
             "alethe_prompt_terminal" => self.prompt(arguments, caller),
             READ_TOOL => self.read(arguments, caller),
+            WAIT_TOOL => self.wait(arguments, caller),
+            REPORT_TOOL => self.report(arguments, caller),
             "alethe_suspend_terminals" => self.suspend(arguments, caller),
             "alethe_resume_terminal" => self.resume(arguments, caller),
             other => Err(format!("unknown tool {other}")),
@@ -165,14 +203,14 @@ impl WorkspaceControl {
     }
 
     /// A call that came from a linked computer. It cannot be passed on to a third one, and it cannot
-    /// ask which computers are linked here.
+    /// ask which computers are linked here or report as if it were an agent of this one.
     pub fn call_from_linked_computer(
         &self,
         link: &str,
         name: &str,
         arguments: &Arguments,
     ) -> Result<Value, String> {
-        if name == COMPUTERS_TOOL || !is_workspace_tool(name) {
+        if [COMPUTERS_TOOL, REPORT_TOOL].contains(&name) || !is_workspace_tool(name) {
             return Err(format!("unknown tool {name}"));
         }
         if arguments.contains_key("computer") {
@@ -182,7 +220,7 @@ impl WorkspaceControl {
     }
 
     fn list(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
-        let workspace = self.host.workspace(Detail::Processes)?;
+        let workspace = self.look(Detail::Processes)?;
         let shown: Vec<&ControlledProject> = match text(arguments, "project") {
             Some(reference) => vec![self.project(&workspace, &reference)?],
             None => workspace.projects.iter().collect(),
@@ -195,13 +233,12 @@ impl WorkspaceControl {
     }
 
     fn open_terminal(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
-        let workspace = self.host.workspace(Detail::Activity)?;
+        let workspace = self.look(Detail::Activity)?;
         let project = self.project(&workspace, &required_text(arguments, "project")?)?;
         let agent = text(arguments, "agent")
             .or_else(|| {
                 workspace
-                    .terminals()
-                    .find(|terminal| terminal.is_caller(&caller.id))
+                    .terminal_of(caller)
                     .map(|terminal| terminal.agent.clone())
             })
             .or_else(|| caller.agent.clone())
@@ -222,18 +259,27 @@ impl WorkspaceControl {
             Some(reference) => Some(project.required_grid(&reference)?.id.clone()),
             None => None,
         };
+        let message = text(arguments, "message");
+        let has_message = message.is_some();
         let terminal = self.host.open_terminal(&OpenTerminal {
             project_id: project.id.clone(),
             agent,
-            message: text(arguments, "message"),
+            message: message.map(|message| self.signed(&workspace, &message, caller)),
             title: text(arguments, "title"),
             model,
             grid_id: grid,
         })?;
+        if has_message {
+            self.follow(&workspace, &terminal, None, caller, false);
+        }
         Ok(json!({
             "terminalId": terminal,
             "projectId": project.id,
-            "next": "call alethe_read_terminal with wait true for its answer"
+            "next": if has_message {
+                NEXT_STEP
+            } else {
+                "send it a message with alethe_prompt_terminal"
+            }
         }))
     }
 
@@ -247,7 +293,7 @@ impl WorkspaceControl {
     }
 
     fn terminal(&self, id: &str, detail: Detail) -> Result<ControlledTerminal, String> {
-        self.host.workspace(detail)?.terminal(id)
+        self.look(detail)?.terminal(id)
     }
 
     /// By id, then folder, then name.
@@ -295,6 +341,12 @@ fn text(arguments: &Arguments, key: &str) -> Option<String> {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(ToOwned::to_owned)
+}
+
+fn texts(arguments: &Arguments, key: &str) -> Option<Vec<String>> {
+    let listed = arguments.get(key)?.as_array()?;
+    let texts = listed.iter().filter_map(Value::as_str);
+    Some(texts.map(ToOwned::to_owned).collect())
 }
 
 fn required_text(arguments: &Arguments, key: &str) -> Result<String, String> {

@@ -23,4 +23,10 @@ fn skips_wrapped_command_noise_and_keeps_real_prompts() {
         Some("Fix the login form".to_string())
     );
     assert_eq!(prompt_title("  Fix it  "), Some("Fix it".to_string()));
+    assert_eq!(
+        prompt_title(
+            "Fix it\n\n[Sent through Alethe by the agent in \"Shop\", on the person's behalf.]"
+        ),
+        Some("Fix it".to_string())
+    );
 }

@@ -17,10 +17,10 @@ use tauri::{AppHandle, Manager};
 use super::{prepare, OrchestratorState};
 use crate::agents::handoff;
 use crate::orchestrator_core::workspace::{
-    Activity, ControlledTerminal, Detail, Message, OpenTerminal, TerminalState, Workspace,
-    WorkspaceControl, WorkspaceHost,
+    Activity, ControlledChat, ControlledTerminal, Detail, Message, OpenTerminal, TerminalState,
+    Workspace, WorkspaceControl, WorkspaceHost,
 };
-use crate::pty::{running_ptys, PtySessions};
+use crate::pty::{running_ptys, typed_ptys, PtySessions};
 use crate::remote::computers::AppLinks;
 use crate::system::wsl::wsl_target;
 
@@ -137,14 +137,14 @@ impl WorkspaceHost for AppWorkspaceHost {
 
     fn workspace(&self, detail: Detail) -> Result<Workspace, String> {
         let mut workspace: Workspace = self.ask(&Request::Workspace)?;
-        correct_states(
-            &mut workspace,
-            &running_ptys(&self.app.state::<PtySessions>()),
-        );
+        let sessions = self.app.state::<PtySessions>();
+        correct_states(&mut workspace, &running_ptys(&sessions));
+        let typed = typed_ptys(&sessions);
         let core = self.app.state::<OrchestratorState>().core().clone();
         for terminal in workspace.terminals_mut() {
             if let Some(pty) = &terminal.planner_id {
                 terminal.live_workers = core.live_workers(pty);
+                terminal.is_being_typed = typed.contains(pty);
             }
         }
         if detail == Detail::Processes {
@@ -255,5 +255,19 @@ impl WorkspaceHost for AppWorkspaceHost {
         .ok()
         .flatten()
         .filter(|screen| !screen.trim().is_empty())
+    }
+
+    fn chat(&self, planner: &str) -> Result<Option<ControlledChat>, String> {
+        self.ask(&Request::Chat {
+            planner_id: planner.to_string(),
+        })
+    }
+
+    fn wake(&self, planner: &str, notice: &str) -> bool {
+        self.ask(&Request::Wake {
+            planner_id: planner.to_string(),
+            notice: notice.to_string(),
+        })
+        .unwrap_or(false)
     }
 }

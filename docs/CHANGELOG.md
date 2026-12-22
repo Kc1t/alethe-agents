@@ -34,12 +34,23 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   start another agent with a first message, read its answer and the files of open projects, and
   suspend the agents idle the longest. Everything opens in the background, with a notification, and
   your screen stays where it is. Agents never answer a permission or trust question for you.
+- **Agents that follow each other's work.** An agent that puts others to work no longer has to keep
+  checking on them: Alethe watches them, on this computer and on linked ones, and writes to it when
+  one is done, asks it something, is blocked, waits for you or stops. Agents say where they stand
+  with a short report, so two of them can hold a conversation. The notice waits while you are typing
+  in that terminal or chat, and there are at most 20 an hour for each agent.
 - **Descriptions for projects and grids.** Agents can write a short description of what a project or
   one of its grids is for and where the work stands, so any agent can find it and go on later.
 - **Linked computers.** Under **Preferences ▸ Remote Control**, paste the pairing link of another
   computer with Alethe, on Windows, Linux or macOS, and agents on one can use the same tools on the
   other. Calls are encrypted, and each computer decides on its own whether it lets linked computers
   in (off by default).
+- **Trusted folders.** In **Preferences ▸ Orchestration**, list the folders whose projects you know.
+  Claude and Codex opened inside them start without asking whether you trust the folder, and a Codex
+  opened by another agent has its approvals reviewed automatically instead of waiting for you.
+  Everywhere else they keep asking, and so do folders you refused in Codex. The list starts empty,
+  only you can change it, it stays on this computer, and it takes neither your whole home folder nor
+  a whole drive. Folders inside WSL cannot be added yet.
 
 ### Changed
 
@@ -108,6 +119,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Codex to trust exactly the two hooks it adds to the project to show Codex subagents. Every other
   hook in the project still asks. On Windows the question stays for a project whose path has an
   apostrophe, a parenthesis or one of `% & ^ !`.
+- **Codex conversations are no longer mixed up with their reviewer's.** A Codex that reviews its own
+  approvals saves a second conversation for the reviewer, in the same folder and at the same second.
+  Alethe no longer lists it or takes it for yours.
+- **Conversations of a project opened through a symbolic link are found.** Claude and Codex save a
+  conversation under the folder's real path, and Alethe looked only for the path of the link.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source

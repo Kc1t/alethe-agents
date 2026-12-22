@@ -40,6 +40,7 @@ import {
 } from '../../lib/terminals/agentLaunches'
 import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/terminals/spawnQueue'
 import { isShellAgentType } from '../../lib/types'
+import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { agentExitAction, agentExitNotice } from './agentExit'
 import { noteLaunchFailure, noteUnavailableCwd, unavailableCwdOf } from './launchFailure'
@@ -260,6 +261,7 @@ export function createXtermSessionStart(
           env: launchEnv,
           router9KeyEnv: router9KeyEnv.length > 0 ? router9KeyEnv : undefined,
           firstMessage,
+          trustedFolders: useProjectsStore.getState().preferences.orchestration.trustedFolders,
         })
       } finally {
         releaseSpawnSlot()

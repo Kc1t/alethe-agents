@@ -7,7 +7,7 @@ use super::transcript::{claude_events, codex_events};
 use super::{ActiveRemoteQuestions, Provider, TranscriptSnapshot};
 
 pub(super) fn session_matches_scope(scope: &ProviderScope, session_cwd: &str) -> bool {
-    scope.normalize(session_cwd) == scope.match_key()
+    scope.match_keys().contains(&scope.normalize(session_cwd))
 }
 
 pub(super) fn resolve_source_file(
@@ -52,7 +52,7 @@ pub(super) fn resolve_source_file(
                     let mut files = Vec::new();
                     crate::sessions::codex::collect_jsonl_files(&scope.root, &mut files);
                     for path in files {
-                        let Some(meta) = crate::sessions::codex::session_meta(&path) else {
+                        let Some(meta) = crate::sessions::codex::conversation_meta(&path) else {
                             continue;
                         };
                         let id = meta.id;

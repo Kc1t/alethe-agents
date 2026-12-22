@@ -70,6 +70,11 @@ fn normalize_uri_path(uri: &str, guest: bool) -> String {
 /// True when one path contains the other (Antigravity records `WorkspaceURIs`, which
 /// may be the workspace root or a subfolder). The separator check keeps
 /// `c:\users\dev\project` from matching `c:\users\dev\project2`.
+fn matches_any(norm: &str, target_cwds: &[String], sep: char) -> bool {
+    let mut targets = target_cwds.iter();
+    targets.any(|target| cwd_matches(norm, target, sep))
+}
+
 fn cwd_matches(norm: &str, target_cwd: &str, sep: char) -> bool {
     if norm == target_cwd {
         return true;
@@ -101,19 +106,19 @@ fn snapshot_antigravity_sessions_inner(
     cwd: String,
 ) -> Result<Vec<AntigravitySessionSnapshot>, String> {
     let trimmed = cwd.trim();
-    let (meta_path, target_cwd, sep, guest) = if trimmed.is_empty() {
+    let (meta_path, target_cwds, sep, guest) = if trimmed.is_empty() {
         let Some(path) = antigravity_metadata_file() else {
             return Ok(Vec::new());
         };
         let host_sep = if cfg!(windows) { '\\' } else { '/' };
-        (path, String::new(), host_sep, false)
+        (path, Vec::new(), host_sep, false)
     } else {
         let Some(scope) = provider_scope(trimmed, &METADATA_SEGMENTS) else {
             return Ok(Vec::new());
         };
         (
             scope.root.clone(),
-            scope.match_key(),
+            scope.match_keys(),
             scope.separator(),
             scope.is_guest(),
         )
@@ -135,7 +140,7 @@ fn snapshot_antigravity_sessions_inner(
             for (workspace, id) in map {
                 let Some(id) = id.as_str() else { continue };
                 let norm = normalize_uri_path(&workspace, guest);
-                if target_cwd.is_empty() || cwd_matches(&norm, &target_cwd, sep) {
+                if target_cwds.is_empty() || matches_any(&norm, &target_cwds, sep) {
                     snapshots.push(AntigravitySessionSnapshot {
                         id: id.to_string(),
                         preview: String::new(),
@@ -170,12 +175,12 @@ fn snapshot_antigravity_sessions_inner(
                 .and_then(|s| s.get("WorkspaceURIs"))
                 .and_then(|v| v.as_array());
 
-            let mut matches_cwd = target_cwd.is_empty();
+            let mut matches_cwd = target_cwds.is_empty();
             if let Some(uri_list) = uris {
                 for uri in uri_list {
                     if let Some(u_str) = uri.as_str() {
                         let norm = normalize_uri_path(u_str, guest);
-                        if cwd_matches(&norm, &target_cwd, sep) {
+                        if matches_any(&norm, &target_cwds, sep) {
                             matches_cwd = true;
                             break;
                         }

@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use serde_json::{json, Map, Value};
 
+use super::outcome::{one_line, signed};
 use super::*;
 
 const DEFAULT_MESSAGES: i64 = 4;
@@ -17,7 +18,8 @@ impl WorkspaceControl {
     pub(super) fn prompt(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
         let message = required_text(arguments, "message")?;
         let id = required_text(arguments, "terminalId")?;
-        let target = self.terminal(&id, Detail::Activity)?;
+        let workspace = self.look(Detail::Activity)?;
+        let target = workspace.terminal(&id)?;
         if let Some(refusal) = prompt_refusal(&target, &caller.id) {
             return Err(refusal.to_string());
         }
@@ -26,14 +28,17 @@ impl WorkspaceControl {
                 "{NO_CONVERSATION}: open a new terminal with your message instead"
             ));
         }
-        self.host.send(&id, &message)?;
+        self.host
+            .send(&id, &self.signed(&workspace, &message, caller))?;
+        self.followed().drop_report(&id, target.report.as_ref());
         let started = self.has_started(&id);
+        self.follow(&workspace, &id, None, caller, started);
         Ok(json!({
             "terminalId": id,
             "resumed": !target.is_running(),
             "started": started,
             "next": if started {
-                "call alethe_read_terminal with wait true for its answer"
+                NEXT_STEP
             } else {
                 "the agent has not started on it: read the terminal to see its screen before sending anything again"
             }
@@ -42,8 +47,10 @@ impl WorkspaceControl {
 
     pub(super) fn read(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
         let id = required_text(arguments, "terminalId")?;
-        let target = self.terminal(&id, Detail::Activity)?;
-        if is_set(arguments, "wait") {
+        let workspace = self.look(Detail::Activity)?;
+        let target = workspace.terminal(&id)?;
+        let waited = is_set(arguments, "wait");
+        if waited {
             if target.is_caller(&caller.id) {
                 return Err("you cannot wait for your own terminal".to_string());
             }
@@ -54,6 +61,7 @@ impl WorkspaceControl {
             .clamp(1, MAXIMUM_MESSAGES) as usize;
         let messages = self.host.messages(&id, limit);
         let current = self.terminal(&id, Detail::Processes)?;
+        self.settle_follow(&workspace.planner_id(caller), &current, waited);
         let mut reply = Map::new();
         reply.insert("terminal".into(), current.to_json(&caller.id));
         if !messages.is_empty() {
@@ -68,6 +76,38 @@ impl WorkspaceControl {
         }
         reply.insert("note".into(), json!(note(&current, has_conversation)));
         Ok(Value::Object(reply))
+    }
+
+    /// The message with a line that says which agent sent it.
+    pub(super) fn signed(&self, workspace: &Workspace, message: &str, caller: &Caller) -> String {
+        let named = |project: &str| format!("the agent in \"{}\"", one_line(project));
+        let sender = if caller.is_linked_computer() {
+            "an agent on a linked computer".to_string()
+        } else if let Some((project, _)) = workspace.placed(&workspace.planner_id(caller)) {
+            named(&project.name)
+        } else {
+            let chat = self.host.chat(&caller.id).ok().flatten();
+            chat.and_then(|chat| chat.project)
+                .map_or_else(|| "an agent in a chat".to_string(), |name| named(&name))
+        };
+        signed(message, &sender)
+    }
+
+    /// From now on Alethe tells the caller how the agent in that terminal does. A linked computer
+    /// follows it on its own side.
+    pub(super) fn follow(
+        &self,
+        workspace: &Workspace,
+        terminal: &str,
+        computer: Option<&str>,
+        caller: &Caller,
+        has_worked: bool,
+    ) {
+        if !caller.is_linked_computer() {
+            let planner = workspace.planner_id(caller);
+            self.followed()
+                .follow(&planner, terminal, computer, has_worked);
+        }
     }
 
     fn has_started(&self, id: &str) -> bool {
@@ -122,6 +162,8 @@ pub(super) fn prompt_refusal(terminal: &ControlledTerminal, caller: &str) -> Opt
         Some("that agent is working: call alethe_read_terminal with wait true, then send it")
     } else if terminal.is_in_use {
         Some("the person is using that terminal right now")
+    } else if terminal.is_being_typed {
+        Some("the person left unsent text in that terminal")
     } else {
         None
     }

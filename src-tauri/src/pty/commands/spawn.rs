@@ -13,6 +13,7 @@ use crate::agents::cli_resolver::{
     command_builder_for_terminal, command_builder_with_message, find_windows_cli_launcher,
     wsl_command_builder_with_message,
 };
+use crate::agents::folder_trust::launch_args;
 use crate::process::tree;
 use crate::pty::cwd::{resolve_requested_cwd, spawn_in_resolved_cwd};
 use crate::pty::lifecycle::{
@@ -56,6 +57,8 @@ pub async fn spawn_pty(
     router9_key_env: Option<Vec<String>>,
     // What the agent starts working on, passed as its last argument.
     first_message: Option<String>,
+    // The person's own list of folders where agents start without asking whether they trust them.
+    trusted_folders: Option<Vec<String>>,
 ) -> Result<SpawnPtyResponse, String> {
     let agent_launch =
         command.as_deref().is_some_and(|c| !c.trim().is_empty()) && command_line.is_none();
@@ -68,7 +71,7 @@ pub async fn spawn_pty(
     let sessions: PtySessions = Arc::clone(sessions.inner());
     let remote_hub = Arc::clone(remote.inner());
     tokio::task::spawn_blocking(move || {
-        let extras: Vec<String> = extra_args.unwrap_or_default();
+        let mut extras: Vec<String> = extra_args.unwrap_or_default();
         let spawn_started = Instant::now();
         let id = id.unwrap_or_else(|| nanoid::nanoid!());
         let requested_command = command.clone();
@@ -78,6 +81,13 @@ pub async fn spawn_pty(
         };
 
         let cwd = resolve_requested_cwd(cwd)?;
+        if agent_launch {
+            extras.extend(launch_args(
+                requested_command.as_deref(),
+                cwd.as_deref(),
+                &trusted_folders.unwrap_or_default(),
+            ));
+        }
 
         // `prepare_memory_for_boot`).
         let memory_wait_ms = prepare_memory_for_boot(&app, &id);
@@ -398,6 +408,7 @@ pub async fn spawn_pty(
             pty_id: id.clone(),
             master: Arc::new(Mutex::new(pair.master)),
             writer,
+            draft: Default::default(),
             child,
             scrollback,
             reader_done,

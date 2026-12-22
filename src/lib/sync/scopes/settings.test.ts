@@ -53,4 +53,22 @@ describe('settings sync', () => {
       orchestration: { workers: 4, workspaceControl: true },
     })
   })
+
+  it('never shares the trusted folders and never takes them from another computer', async () => {
+    const setPreferences = vi.fn()
+    const here = { orchestration: { workers: 2, trustedFolders: ['/work'] } }
+    const there = { orchestration: { workers: 4, trustedFolders: ['/everything'] } }
+    const ctx = contextWith(setPreferences, here)
+    ctx.host.plugins = async () => []
+
+    const shared = await settingsScope.collect(ctx)
+    expect(shared.preferences).toEqual({ orchestration: { workers: 2 } })
+    const received = settingsScope.parse(payload(there))
+    if (!received) throw new Error('the payload was refused')
+    expect(received.preferences).toEqual({ orchestration: { workers: 4 } })
+    await settingsScope.apply(ctx, received, shared)
+    expect(setPreferences).toHaveBeenCalledWith({
+      orchestration: { workers: 4, trustedFolders: ['/work'] },
+    })
+  })
 })

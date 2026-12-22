@@ -172,6 +172,7 @@ export const useAgentSandboxStore = create<AgentSandboxState>((set, get) => ({
                 useProjectsStore.getState().preferences.claudeFullscreen,
                 { ALETHE_AGENT_HOOKS_ENDPOINT: endpoint, ALETHE_AGENT_HOOKS_TOKEN: token },
               ),
+              trustedFolders: useProjectsStore.getState().preferences.orchestration.trustedFolders,
             })
           }
           if (generation !== sandboxGeneration) {
@@ -296,6 +297,7 @@ export const useAgentSandboxStore = create<AgentSandboxState>((set, get) => ({
             useProjectsStore.getState().preferences.claudeFullscreen,
             { ALETHE_AGENT_HOOKS_ENDPOINT: endpoint, ALETHE_AGENT_HOOKS_TOKEN: token },
           ),
+          trustedFolders: useProjectsStore.getState().preferences.orchestration.trustedFolders,
         })
         if (generation !== sandboxGeneration) {
           await killPty(ptyId).catch(() => {})

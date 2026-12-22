@@ -57,6 +57,16 @@ describe('resetLastSession', () => {
     })
   })
 
+  it('restarts each agent with the trusted folders of this computer', async () => {
+    oneLiveClaudePane(true)
+    const { preferences, setPreferences } = useProjectsStore.getState()
+    setPreferences({ orchestration: { ...preferences.orchestration, trustedFolders: ['D:/repo'] } })
+
+    await resetLastSession()
+
+    expect(vi.mocked(restartPty).mock.calls[0]?.[0].trustedFolders).toEqual(['D:/repo'])
+  })
+
   it('leaves the renderer to Claude Code while fullscreen is on', async () => {
     oneLiveClaudePane(true)
 

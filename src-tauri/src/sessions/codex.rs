@@ -1,5 +1,6 @@
 use crate::agents::provider_common::run_blocking;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::de::IgnoredAny;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::{BufRead, BufReader};
@@ -7,8 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
 use crate::agents::provider_common::{
-    file_modified_ms, normalize_cwd, provider_home_dir, provider_scope,
+    file_modified_ms, normalize_cwd, provider_home_dir, provider_scope, ProviderScope,
 };
+use crate::orchestrator_core::workspace::without_signature;
 use crate::sessions::claude::{read_capped_line, truncate_chars};
 
 #[derive(Serialize)]
@@ -44,6 +46,9 @@ pub(crate) struct CodexSessionMeta {
     pub id: String,
     pub cwd: String,
     pub source: Option<String>,
+    /// A thread another session started, such as the reviewer of its approvals. It writes its file
+    /// next to that of the session, in the same folder and second, but nobody talks to it.
+    pub is_subagent: bool,
     pub started_at: Option<String>,
 }
 
@@ -60,23 +65,20 @@ struct SessionMetaLine {
 struct SessionMetaPayload {
     id: Option<String>,
     cwd: Option<String>,
-    // Subagent threads carry an object here; only a plain string names a launch surface.
-    #[serde(default, deserialize_with = "string_or_none")]
-    source: Option<String>,
+    source: Option<SessionSource>,
     timestamp: Option<String>,
 }
 
-fn string_or_none<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum TextOrOther {
-        Text(String),
-        Other(serde::de::IgnoredAny),
-    }
-    Ok(match Option::<TextOrOther>::deserialize(deserializer)? {
-        Some(TextOrOther::Text(text)) => Some(text),
-        _ => None,
-    })
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SessionSource {
+    /// Where a person started it, such as `cli`.
+    Surface(String),
+    Subagent {
+        #[serde(rename = "subagent")]
+        _thread: IgnoredAny,
+    },
+    Other(IgnoredAny),
 }
 
 fn parse_session_meta(first_line: &str) -> Option<CodexSessionMeta> {
@@ -85,10 +87,15 @@ fn parse_session_meta(first_line: &str) -> Option<CodexSessionMeta> {
         return None;
     }
     let payload = line.payload?;
+    let is_subagent = matches!(payload.source, Some(SessionSource::Subagent { .. }));
     Some(CodexSessionMeta {
         id: payload.id?,
         cwd: payload.cwd?,
-        source: payload.source,
+        source: match payload.source {
+            Some(SessionSource::Surface(name)) => Some(name),
+            _ => None,
+        },
+        is_subagent,
         started_at: payload.timestamp,
     })
 }
@@ -161,6 +168,11 @@ pub(crate) fn session_meta(path: &Path) -> Option<CodexSessionMeta> {
     Some(meta)
 }
 
+/// Like `session_meta`, but only for what a person can see and continue.
+pub(crate) fn conversation_meta(path: &Path) -> Option<CodexSessionMeta> {
+    session_meta(path).filter(|meta| !meta.is_subagent)
+}
+
 fn snapshot_from(meta: CodexSessionMeta, metadata: &fs::Metadata) -> CodexSessionSnapshot {
     CodexSessionSnapshot {
         id: meta.id,
@@ -176,7 +188,7 @@ pub(crate) fn parse_codex_session(
     path: &Path,
     metadata: &fs::Metadata,
 ) -> Option<CodexSessionSnapshot> {
-    session_meta(path).map(|meta| snapshot_from(meta, metadata))
+    conversation_meta(path).map(|meta| snapshot_from(meta, metadata))
 }
 
 #[tauri::command]
@@ -198,9 +210,13 @@ fn snapshot_codex_sessions_inner(cwd: String) -> Result<Vec<CodexSessionSnapshot
         }
         return Err("USERPROFILE/HOME is not set".to_string());
     };
-    let target_cwd = scope.match_key();
+    Ok(conversations_in(&scope))
+}
+
+fn conversations_in(scope: &ProviderScope) -> Vec<CodexSessionSnapshot> {
+    let target_cwds = scope.match_keys();
     if !scope.root.is_dir() {
-        return Ok(Vec::new());
+        return Vec::new();
     }
 
     let mut files = Vec::new();
@@ -213,10 +229,10 @@ fn snapshot_codex_sessions_inner(cwd: String) -> Result<Vec<CodexSessionSnapshot
     let mut sessions = Vec::new();
     let mut seen_ids = HashSet::new();
     for path in files {
-        let Some(meta) = session_meta(&path) else {
+        let Some(meta) = conversation_meta(&path) else {
             continue;
         };
-        if scope.normalize(&meta.cwd) != target_cwd || !seen_ids.insert(meta.id.clone()) {
+        if !target_cwds.contains(&scope.normalize(&meta.cwd)) || !seen_ids.insert(meta.id.clone()) {
             continue;
         }
         let Ok(metadata) = fs::metadata(&path) else {
@@ -226,7 +242,7 @@ fn snapshot_codex_sessions_inner(cwd: String) -> Result<Vec<CodexSessionSnapshot
     }
 
     sessions.sort_by(|a, b| b.modified_at_ms.cmp(&a.modified_at_ms));
-    Ok(sessions)
+    sessions
 }
 
 fn is_rollout_of(path: &Path, session_id: &str) -> bool {
@@ -298,7 +314,7 @@ fn codex_first_user_text(line: &str) -> Option<String> {
             {
                 None
             } else {
-                Some(text.to_string())
+                Some(without_signature(text).to_string())
             }
         })
 }
@@ -358,6 +374,7 @@ mod session_meta_tests {
         assert_eq!(meta.id, "abc");
         assert_eq!(meta.cwd, r"D:\repo");
         assert_eq!(meta.source.as_deref(), Some("cli"));
+        assert!(!meta.is_subagent);
         assert_eq!(meta.started_at.as_deref(), Some("2026-10-07T12:00:00.000Z"));
     }
 
@@ -367,6 +384,7 @@ mod session_meta_tests {
         let meta = parse_session_meta(line).expect("session_meta line");
 
         assert_eq!(meta.source, None);
+        assert!(meta.is_subagent);
         assert_eq!(meta.started_at, None);
     }
 
@@ -374,6 +392,36 @@ mod session_meta_tests {
     fn rejects_a_line_that_is_not_session_meta() {
         assert!(parse_session_meta(r#"{"type":"event_msg","payload":{}}"#).is_none());
         assert!(parse_session_meta(r#"{"type":"session_meta","payl"#).is_none());
+    }
+}
+
+#[cfg(test)]
+mod conversation_tests {
+    use super::conversations_in;
+    use crate::agents::provider_common::provider_scope_from;
+    use std::fs;
+
+    #[test]
+    fn the_reviewer_of_a_session_is_not_a_conversation_of_the_folder() {
+        let home = std::env::temp_dir().join(format!("alethe-codex-{}", nanoid::nanoid!(8)));
+        let day = home.join("sessions/2026/12/22");
+        fs::create_dir_all(&day).expect("a temporary folder");
+        for (id, source) in [
+            ("main", r#""cli""#),
+            ("review", r#"{"subagent":{"other":"guardian"}}"#),
+        ] {
+            let line = format!(
+                r#"{{"type":"session_meta","payload":{{"id":"{id}","timestamp":"2026-12-22T10:00:00.000Z","cwd":"/work/shop","parent_thread_id":null,"source":{source}}}}}"#
+            );
+            let file = day.join(format!("rollout-2026-12-22T10-00-00-{id}.jsonl"));
+            fs::write(file, format!("{line}\n")).expect("a rollout");
+        }
+
+        let scope = provider_scope_from("/work/shop", Some(&home), None, None, &["sessions"]);
+        let found = conversations_in(&scope.expect("a scope"));
+        let ids: Vec<&str> = found.iter().map(|session| session.id.as_str()).collect();
+        assert_eq!(ids, ["main"]);
+        let _ = fs::remove_dir_all(&home);
     }
 }
 
@@ -388,6 +436,7 @@ mod index_tests {
             id: id.to_string(),
             cwd: "/repo".to_string(),
             source: Some("cli".to_string()),
+            is_subagent: false,
             started_at: None,
         }
     }
@@ -469,6 +518,9 @@ mod title_tests {
         let real_prompt = r#"{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"oi"}]}}"#;
         assert_eq!(codex_first_user_text(env_context), None);
         assert_eq!(codex_first_user_text(real_prompt).as_deref(), Some("oi"));
+        let signed =
+            real_prompt.replace("oi", r"oi\n\n[Sent through Alethe by an agent in a chat.]");
+        assert_eq!(codex_first_user_text(&signed).as_deref(), Some("oi"));
     }
 
     #[test]

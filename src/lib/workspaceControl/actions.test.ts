@@ -26,7 +26,9 @@ const mocks = vi.hoisted(() => ({
   suspend: vi.fn(async () => true),
   kill: vi.fn(async () => undefined),
   exists: vi.fn(async () => false),
+  codexTrusts: vi.fn<typeof tauri.codexTrustsFolder>(async () => true),
   written: [] as string[],
+  write: vi.fn<typeof tauri.writePty>(async () => undefined),
 }))
 vi.mock('./screens', () => ({
   isAskingThePerson: mocks.asking,
@@ -40,11 +42,13 @@ vi.mock('../platform/notifications', async (importOriginal) => ({
 vi.mock('../tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof tauri>()),
   cachedCliLauncher: mocks.launcher,
+  codexTrustsFolder: mocks.codexTrusts,
   killPty: mocks.kill,
   ptyExists: mocks.exists,
   suspendPty: mocks.suspend,
-  writePty: async (_id: string, data: string) => {
-    mocks.written.push(data)
+  writePty: async (...args: Parameters<typeof tauri.writePty>) => {
+    await mocks.write(...args)
+    mocks.written.push(args[1])
   },
 }))
 
@@ -167,6 +171,47 @@ describe('opening a terminal', () => {
     expect(tab.initialInput).toBe('Fix the cart')
   })
 
+  describe('of Codex in a trusted folder', () => {
+    const REVIEW = [
+      '-c',
+      "approval_policy='on-request'",
+      '-c',
+      "sandbox_mode='workspace-write'",
+      '-c',
+      "approvals_reviewer='auto_review'",
+    ]
+    const argsOf = async (changes: Partial<OpenTerminalRequest>, isUnrestricted = false) => {
+      const { preferences, setPreferences } = store()
+      const orchestration = { ...preferences.orchestration, trustedFolders: ['/work'] }
+      setPreferences({ alwaysStartUnrestricted: isUnrestricted, orchestration })
+      return (await openAndStart(openRequest(changes))).tab.extraArgs
+    }
+
+    it('lets Codex review its own approvals', async () => {
+      expect(await argsOf({ agent: 'codex', model: 'gpt-6.1-sol' })).toEqual([
+        ...REVIEW,
+        '--model',
+        'gpt-6.1-sol',
+      ])
+      expect(mocks.codexTrusts).toHaveBeenCalledWith(FOLDER, ['/work'])
+    })
+
+    it('leaves Claude and an unrestricted Codex as they were', async () => {
+      expect(await argsOf({ agent: 'claude' })).toBeUndefined()
+      load()
+      expect(await argsOf({ agent: 'codex' }, true)).toHaveLength(1)
+      expect(mocks.codexTrusts).not.toHaveBeenCalled()
+    })
+
+    it('keeps the approvals with the person everywhere else', async () => {
+      mocks.codexTrusts.mockResolvedValueOnce(false)
+      expect(await argsOf({ agent: 'codex' })).toBeUndefined()
+      load()
+      mocks.codexTrusts.mockRejectedValueOnce(new Error('no answer'))
+      expect(await argsOf({ agent: 'codex' })).toBeUndefined()
+    })
+  })
+
   it('opens nothing when the agent is not installed or a shell is given a message', async () => {
     mocks.launcher.mockResolvedValue(null)
     await expect(handleWorkspaceRequest(openRequest())).rejects.toThrow(
@@ -193,6 +238,16 @@ describe('sending a message', () => {
     await send('Fix the cart')
     expect(mocks.written.join('')).toContain('Fix the cart')
     expect(mocks.written.at(-1)).toBe('\r')
+    // Only the first piece can be refused: the rest belongs to a message already on the screen.
+    expect(mocks.write.mock.calls.map(([, , byAgent]) => byAgent)).toEqual(['start', 'rest'])
+  })
+
+  it('tells the agent that the person left text there', async () => {
+    load(tabOf('tab-1', { ptyId: PTY }))
+    terminals().registerPty(PTY)
+    mocks.write.mockRejectedValueOnce('the person left unsent text in that terminal')
+    await expect(send('Fix the cart')).rejects.toBe('the person left unsent text in that terminal')
+    expect(mocks.written).toEqual([])
   })
 
   it('never answers for the person or interrupts work', async () => {
@@ -234,6 +289,54 @@ describe('sending a message', () => {
     await expect(
       handleWorkspaceRequest({ kind: 'send', terminalId: 'gone', message: 'x' }),
     ).rejects.toThrow('unknown terminal gone')
+  })
+})
+
+describe('telling a planner that there is news', () => {
+  const wake = (plannerId = 'tab-1') =>
+    handleWorkspaceRequest({ kind: 'wake', plannerId, notice: 'News' })
+
+  it('types the notice into one that is idle, without a notification', async () => {
+    load(tabOf('tab-1', { ptyId: PTY }))
+    terminals().registerPty(PTY)
+    expect(await wake()).toBe(true)
+    expect(mocks.written.join('')).toContain('News')
+    expect(mocks.written.at(-1)).toBe('\r')
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('leaves alone one that works, asks, is being typed in or is a shell', async () => {
+    load(tabOf('tab-1', { ptyId: PTY }))
+    terminals().registerPty(PTY)
+    mocks.asking.mockResolvedValueOnce(true)
+    expect(await wake()).toBe(false)
+    mocks.write.mockRejectedValueOnce('the person left unsent text in that terminal')
+    expect(await wake()).toBe(false)
+    terminals().setStatus(PTY, 'working')
+    expect(await wake()).toBe(false)
+
+    load(tabOf('tab-1', { ptyId: PTY, type: 'shell' }))
+    terminals().setStatus(PTY, 'waiting')
+    expect(await wake()).toBe(false)
+    expect(mocks.written).toEqual([])
+  })
+
+  it('never starts one that is not running', async () => {
+    load(tabOf('tab-1', { ptyId: PTY, sessionId: 'session-1' }))
+    expect(await wake()).toBe(false)
+    terminals().registerPty(PTY)
+    terminals().markSuspended(PTY)
+    expect(await wake()).toBe(false)
+    expect(await wake('gone')).toBe(false)
+    expect(mocks.written).toEqual([])
+    expect(useBackgroundTabsStore.getState().tabs).toEqual([])
+  })
+
+  it('counts a notice that broke off halfway as told', async () => {
+    load(tabOf('tab-1', { ptyId: PTY }))
+    terminals().registerPty(PTY)
+    mocks.write.mockResolvedValueOnce(undefined).mockRejectedValueOnce('gone')
+    expect(await wake()).toBe(true)
   })
 })
 

@@ -9,6 +9,7 @@ pub(crate) mod codex_app_server;
 pub(crate) mod custom_icons;
 pub(crate) mod economy;
 pub(crate) mod events;
+pub(crate) mod folder_trust;
 pub(crate) mod handoff;
 pub(crate) mod library;
 pub(crate) mod opencode_bridge;

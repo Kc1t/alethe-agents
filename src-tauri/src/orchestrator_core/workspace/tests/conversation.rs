@@ -14,10 +14,16 @@ fn a_message_reaches_an_idle_agent_and_says_whether_it_started() {
     let host = Arc::new(FakeHost::new(shop()));
     *host.upcoming.lock().expect("upcoming") =
         vec![Activity::Idle, Activity::Idle, Activity::Working];
-    let answer = prompt(&control(&host), "idle").expect("sent");
+    let mut patient = control(&host);
+    // Time for three looks even where a short sleep takes long. It ends as soon as one sees work.
+    patient.pace.start = Duration::from_secs(10);
+    let answer = prompt(&patient, "idle").expect("sent");
     assert_eq!(answer["resumed"], false);
     assert_eq!(answer["started"], true);
-    assert_eq!(host.calls(), ["send idle go on"]);
+    assert_eq!(
+        host.calls(),
+        ["send idle go on\n\n[Sent through Alethe by the agent in \"Shop\", on the person's behalf. Before you end your turn, call alethe_report with done, question or blocked and a line or two. The answer to a question arrives as your next message.]"]
+    );
 
     let host = Arc::new(FakeHost::new(shop()));
     let answer = prompt(&control(&host), "idle").expect("sent");
@@ -29,7 +35,7 @@ fn a_suspended_agent_is_resumed_with_the_message() {
     let host = Arc::new(FakeHost::new(shop()));
     let answer = prompt(&control(&host), "asleep").expect("sent");
     assert_eq!(answer["resumed"], true);
-    assert_eq!(host.calls(), ["send asleep go on"]);
+    assert!(host.calls()[0].starts_with("send asleep go on\n\n[Sent through Alethe by "));
 }
 
 #[test]
@@ -49,7 +55,7 @@ fn refuses_to_interrupt_or_answer_for_the_person() {
     let idle = shop().terminal("idle").expect("idle");
     assert_eq!(prompt_refusal(&idle, "me"), None);
     type Change = fn(&mut ControlledTerminal);
-    let cases: [(Change, &str); 6] = [
+    let cases: [(Change, &str); 7] = [
         (
             |t| t.planner_id = Some("me".into()),
             "that is your own terminal",
@@ -73,6 +79,10 @@ fn refuses_to_interrupt_or_answer_for_the_person() {
         (
             |t| t.is_in_use = true,
             "the person is using that terminal right now",
+        ),
+        (
+            |t| t.is_being_typed = true,
+            "the person left unsent text in that terminal",
         ),
     ];
     for (change, expected) in cases {

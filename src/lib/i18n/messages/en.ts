@@ -966,6 +966,15 @@ export const en = {
   'prefs.orchestrationWorkspaceControl': 'Let agents control your projects and terminals',
   'prefs.orchestrationWorkspaceControlHint':
     'Claude and Codex can open projects and terminals, send messages to your other agents, read their answers and suspend the ones idle the longest. Applies to terminals started after you turn it on.',
+  'prefs.trustedFolders': 'Trusted folders',
+  'prefs.trustedFoldersHint':
+    'Agents opened inside these folders start without asking whether you trust them, and a Codex opened by another agent has its approvals reviewed automatically. Everywhere else they keep asking. Files in these folders can run code, so add only folders whose projects you know.',
+  'prefs.trustedFoldersAdd': 'Add folder…',
+  'prefs.trustedFoldersRemove': 'Remove',
+  'prefs.trustedFoldersRemoveOne': 'Remove {folder}',
+  'prefs.trustedFoldersTooBroad':
+    'Choose a folder inside your home folder or a drive, not the whole home folder or drive.',
+  'prefs.trustedFoldersWsl': 'Folders inside WSL cannot be added yet. Agents there keep asking.',
   'prefs.orchestrationConcurrency': 'Workers at once',
   'prefs.orchestrationConcurrencyDecrease': 'Fewer workers at once',
   'prefs.orchestrationConcurrencyIncrease': 'More workers at once',

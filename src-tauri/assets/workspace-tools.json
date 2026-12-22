@@ -116,7 +116,7 @@
   },
   {
     "name": "alethe_open_terminal",
-    "description": "Open a new agent terminal in a project and send its first message. It is a real conversation the person can open, read and continue, so use it when they ask you to put an agent to work in one of their projects. For units of your own work whose result only you need, use alethe_delegate instead. It starts in the background and returns at once.",
+    "description": "Open a new agent terminal in a project and send its first message. It is a real conversation the person can open, read and continue, so use it when they ask you to put an agent to work in one of their projects. For units of your own work whose result only you need, use alethe_delegate instead. It starts in the background and returns at once. Alethe watches it for you: when it is done, asks something, is blocked or stops, you get a message, so you can end your turn instead of checking on it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -156,7 +156,7 @@
   },
   {
     "name": "alethe_prompt_terminal",
-    "description": "Send a message to an agent that already has a terminal, as if the person had typed it there. A suspended or stopped terminal is resumed first, with its conversation. Refused while the agent is working, while it waits for the person's answer to a question or permission, and while the person is using that terminal. The result says whether the agent started on it.",
+    "description": "Send a message to an agent that already has a terminal, as if the person had typed it there. Also how you answer an agent that asked you something. A suspended or stopped terminal is resumed first, with its conversation. Refused while the agent is working, while it waits for the person's answer to a question or permission, and while the person is using that terminal or left unsent text in it. The result says whether the agent started on it. As with alethe_open_terminal, you get a message when it ends.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -205,6 +205,52 @@
       },
       "required": [
         "terminalId"
+      ]
+    }
+  },
+  {
+    "name": "alethe_wait",
+    "description": "Wait for the agents you put to work, on this computer and on linked ones, and get what happened to each: done, question (it asks you something), blocked, turn_over (it ended its turn without a report: read lastMessage), needs_person (it waits for the person's answer: tell them), stopped, closed or unreachable, with its report. Returns as soon as one has news. You do not need to call it over and over: if you end your turn, Alethe sends you a message when there is news, and then this returns it at once.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "terminalIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only these terminals. Every agent you put to work by default. Also takes an agent on this computer that you did not open."
+        },
+        "timeoutMs": {
+          "type": "number",
+          "description": "Longest wait. 40000 by default and at most. 0 returns what there is now."
+        }
+      }
+    }
+  },
+  {
+    "name": "alethe_report",
+    "description": "Tell the agent that sent you work through Alethe where you stand. Call it before you end your turn, or during long work with status working. done: finished, say what changed and where. question: you need an answer, ask it in text, and it arrives as your next message. blocked: something only the person can solve, say what. Two or three lines: they can read the whole conversation. Never put a password or key in it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "working",
+            "done",
+            "question",
+            "blocked"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "2000 characters at most."
+        }
+      },
+      "required": [
+        "status",
+        "text"
       ]
     }
   },

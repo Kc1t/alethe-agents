@@ -832,6 +832,14 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.orchestrationWorkspaceControl': '允许智能体控制你的项目和终端',
   'prefs.orchestrationWorkspaceControlHint':
     'Claude 和 Codex 可以打开项目和终端、向你的其他智能体发送消息、读取它们的回答，并挂起空闲最久的智能体。仅对开启后启动的终端生效。',
+  'prefs.trustedFolders': '受信任的文件夹',
+  'prefs.trustedFoldersHint':
+    '在这些文件夹内打开的智能体启动时不再询问你是否信任它们，由其他智能体打开的 Codex 会自动审查其审批请求。在其他位置，它们仍会询问。这些文件夹中的文件可以运行代码，因此只添加你了解其项目的文件夹。',
+  'prefs.trustedFoldersAdd': '添加文件夹…',
+  'prefs.trustedFoldersRemove': '移除',
+  'prefs.trustedFoldersRemoveOne': '移除 {folder}',
+  'prefs.trustedFoldersTooBroad': '请选择主文件夹或磁盘内的某个文件夹，而不是整个主文件夹或磁盘。',
+  'prefs.trustedFoldersWsl': '暂不支持添加 WSL 内的文件夹。那里的智能体仍会询问。',
   'prefs.orchestrationConcurrency': '同时运行的工作者',
   'prefs.orchestrationConcurrencyDecrease': '减少同时运行的工作者',
   'prefs.orchestrationConcurrencyIncrease': '增加同时运行的工作者',

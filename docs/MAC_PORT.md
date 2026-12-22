@@ -39,6 +39,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `skip` (built together with the macOS app) · `contract` · feat(orchestrator): let agents control projects and terminals here and on linked computers
   - Files: `src-tauri/src/orchestrator_core/workspace/mod.rs`, `src-tauri/src/remote/computers/mod.rs`, `src/lib/workspaceControl/index.ts`
   - Contract: [`COMPUTER_LINK.md`](COMPUTER_LINK.md) fixes the tools, the pairing and call routes, the encryption and `computers.json`. In `projects.json`, a project and each of its grids gain an optional `description` (string) and `describedAt` (unix milliseconds). `preferences.orchestration` gains an optional `workspaceControl`, which Cloud sync never sends or applies.
+- `skip` (built together with the macOS app) · `contract` · feat(orchestrator): start agents in trusted folders without asking and tell planners how their agents end
+  - Files: `src-tauri/src/agents/folder_trust/mod.rs`, `src/components/modals/preferences/orchestration/TrustedFolders.tsx`, `src/lib/workspaceControl/actions.ts`, `src-tauri/src/orchestrator_core/workspace/following.rs`, `src-tauri/src/orchestrator_core/workspace/news.rs`, `src-tauri/src/pty/typed_draft.rs`, `src/lib/workspaceControl/chats.ts`
+  - Contract: `preferences.orchestration` gains an optional `trustedFolders` (absolute paths; absent when empty), which Cloud sync never sends or applies. Section 1.1 of [`COMPUTER_LINK.md`](COMPUTER_LINK.md) fixes `alethe_wait`, `alethe_report`, the outcomes, the notice, the signature line and how linked computers are asked.
+  - Also in this commit, fixed in the macOS app first: the reviewer of a Codex session stays out of the folder's conversations (`src-tauri/src/sessions/codex.rs`), and conversations of a project opened through a symbolic link are found (`src-tauri/src/agents/provider_common.rs`).
 - `skip` (fixed in the macOS app first) · `backend` · fix(codex): trust the hooks Alethe adds so new terminals skip the review screen
   - Files: `src-tauri/src/agents/events/codex_trust.rs`, `src/components/XTermView/repoAgentConfigs.ts`
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark

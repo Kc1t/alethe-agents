@@ -26,7 +26,7 @@ pub(super) const HOOK_COMMAND: &str = "true";
 
 /// The system Codex itself runs on, which is Linux for a project inside a WSL distro.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum CodexSystem {
+pub(crate) enum CodexSystem {
     Windows,
     Posix,
 }
@@ -171,7 +171,7 @@ pub(super) fn state_override(trusted: &[(String, String)], system: CodexSystem) 
 /// A TOML key that reaches Codex unchanged. On Windows the launch goes through PowerShell, which
 /// drops double quotes, and often through a `.cmd` launcher, where `cmd.exe` would act on the
 /// characters refused here. A folder named with one of them keeps Codex's own question.
-fn quoted(key: &str, system: CodexSystem) -> Option<String> {
+pub(crate) fn quoted(key: &str, system: CodexSystem) -> Option<String> {
     if key.contains(char::is_control) {
         return None;
     }

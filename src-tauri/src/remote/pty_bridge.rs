@@ -4,7 +4,7 @@
 use std::io::Write;
 use std::sync::Arc;
 
-use crate::pty::PtySessions;
+use crate::pty::{writer_for_input, PtySessions};
 
 pub(crate) fn read_scrollback(sessions: &PtySessions, id: &str, max_bytes: usize) -> String {
     if let Ok(sessions) = sessions.lock() {
@@ -31,15 +31,7 @@ pub(crate) fn read_pty_size(sessions: &PtySessions, id: &str) -> Option<(u16, u1
 }
 
 pub(crate) fn write_remote(sessions: &PtySessions, id: &str, data: &str) -> Result<(), String> {
-    let writer = {
-        let sessions = sessions
-            .lock()
-            .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-        let session = sessions
-            .get(id)
-            .ok_or_else(|| "PTY not found".to_string())?;
-        Arc::clone(&session.writer)
-    };
+    let writer = writer_for_input(sessions, id, data, None)?;
     let mut writer = writer
         .lock()
         .map_err(|_| "PTY writer lock poisoned".to_string())?;

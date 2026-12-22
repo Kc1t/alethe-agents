@@ -9,11 +9,14 @@ export const CHAT_DRAFT_SAVE_DEBOUNCE_MS = 400
 export const MAX_CHAT_DRAFT_CHARS = 20_000
 /** Most drafts kept; the oldest go first. */
 export const MAX_CHAT_DRAFTS = 50
+/** How long after the last change of a draft the person still counts as typing. */
+export const CHAT_TYPING_PAUSE_MS = 5_000
 
 type StoredDraft = { text: string; at: number }
 
 let drafts: Map<string, StoredDraft> | null = null
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+const changedAt = new Map<string, number>()
 
 /**
  * Composer keys are `<pane>:<conversation id>`, or `<pane>:draft` before the chat exists. A
@@ -82,20 +85,32 @@ export function saveChatDraft(composerKey: string, text: string): void {
   const id = chatDraftId(composerKey)
   if (!text) {
     if (!map.delete(id)) return
+    changedAt.set(id, Date.now())
     flushChatDrafts()
     return
   }
   if (map.get(id)?.text === text) return
+  changedAt.set(id, Date.now())
   map.set(id, { text, at: Date.now() })
   if (saveTimer !== null) clearTimeout(saveTimer)
   saveTimer = setTimeout(flushChatDrafts, CHAT_DRAFT_SAVE_DEBOUNCE_MS)
+}
+
+/** Whether the person is writing in that conversation, or left text there that was not sent. */
+export function isTypingInChat(conversationId: string): boolean {
+  if (loaded().has(conversationId)) return true
+  const at = changedAt.get(conversationId)
+  return at !== undefined && Date.now() - at < CHAT_TYPING_PAUSE_MS
 }
 
 /** Drops the drafts of conversations that no longer exist. */
 export function forgetChatDrafts(conversationIds: Iterable<string>): void {
   const map = loaded()
   let changed = false
-  for (const id of conversationIds) changed = map.delete(id) || changed
+  for (const id of conversationIds) {
+    changedAt.delete(id)
+    changed = map.delete(id) || changed
+  }
   if (changed) flushChatDrafts()
 }
 
@@ -122,4 +137,5 @@ export function resetChatDraftsForTests(): void {
   if (saveTimer !== null) clearTimeout(saveTimer)
   saveTimer = null
   drafts = null
+  changedAt.clear()
 }

@@ -18,6 +18,8 @@ fn host_home_dir() -> Option<PathBuf> {
 pub(crate) struct ProviderScope {
     pub root: PathBuf,
     pub match_cwd: String,
+    /// The same folder with its links followed, when that differs: agents save where they really run.
+    real_cwd: Option<String>,
     guest: bool,
 }
 
@@ -26,8 +28,14 @@ impl ProviderScope {
         normalize_cwd_for(cwd, self.guest)
     }
 
-    pub fn match_key(&self) -> String {
-        self.normalize(&self.match_cwd)
+    /// The folder as it was opened, and as it really is when it was opened through a link.
+    pub fn cwds(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.match_cwd.as_str()).chain(self.real_cwd.as_deref())
+    }
+
+    /// What a session's normalized folder has to equal to belong here.
+    pub fn match_keys(&self) -> Vec<String> {
+        self.cwds().map(|cwd| self.normalize(cwd)).collect()
     }
 
     pub fn is_guest(&self) -> bool {
@@ -73,12 +81,24 @@ pub(crate) fn provider_scope_from(
         Some(path) => (distro_home?, path.to_string(), true),
         None => (windows_home?, cwd.to_string(), false),
     };
+    let real_cwd = if guest { None } else { real_path(&match_cwd) };
     Some(ProviderScope {
         root: segments
             .iter()
             .fold(home.to_path_buf(), |acc, seg| acc.join(seg)),
+        real_cwd: real_cwd.filter(|real| *real != match_cwd),
         match_cwd,
         guest,
+    })
+}
+
+/// Where a folder really is. On Windows without the `\\?\` form, which no agent writes.
+fn real_path(cwd: &str) -> Option<String> {
+    let real = Path::new(cwd).canonicalize().ok()?;
+    let real = real.to_str()?;
+    Some(match real.strip_prefix(r"\\?\UNC\") {
+        Some(share) => format!(r"\\{share}"),
+        None => real.strip_prefix(r"\\?\").unwrap_or(real).to_string(),
     })
 }
 
@@ -242,5 +262,28 @@ mod tests {
     #[test]
     fn normalize_cwd_trims_trailing_separators() {
         assert_eq!(normalize_cwd("C:/foo/bar/"), normalize_cwd("C:/foo/bar"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_opened_through_a_link_also_matches_where_it_really_is() {
+        let home = std::env::temp_dir().join(format!("alethe-link-{}", nanoid::nanoid!(8)));
+        fs::create_dir(&home).expect("a temporary folder");
+        let home = home.canonicalize().expect("where it really is");
+        let (real, link) = (home.join("shop"), home.join("link"));
+        fs::create_dir(&real).expect("a folder");
+        std::os::unix::fs::symlink(&real, &link).expect("a link");
+        let keys = |cwd: &Path| {
+            let cwd = cwd.to_str().expect("text");
+            let scope = provider_scope_from(cwd, Some(&home), None, None, &[".claude"]);
+            scope.expect("a scope").match_keys()
+        };
+
+        assert_eq!(
+            keys(&link),
+            [link.to_str(), real.to_str()].map(|path| path.expect("text").to_string())
+        );
+        assert_eq!(keys(&real), [real.to_str().expect("text")]);
+        let _ = fs::remove_dir_all(&home);
     }
 }

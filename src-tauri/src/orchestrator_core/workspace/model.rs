@@ -4,7 +4,8 @@
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::same_name;
+use super::outcome::AgentReport;
+use super::{same_name, Caller};
 
 const MESSAGE_CHARACTERS: usize = 8_000;
 
@@ -41,7 +42,7 @@ pub enum Activity {
 }
 
 impl Activity {
-    fn as_str(self) -> &'static str {
+    pub(super) fn as_str(self) -> &'static str {
         match self {
             Self::Starting => "starting",
             Self::Idle => "idle",
@@ -82,6 +83,9 @@ pub struct ControlledTerminal {
     pub is_visible: bool,
     #[serde(default)]
     pub is_in_use: bool,
+    /// The person is typing there, or left text they did not send.
+    #[serde(default)]
+    pub is_being_typed: bool,
     #[serde(default)]
     pub runs_background_command: bool,
     /// It runs inside WSL, where its processes are out of sight.
@@ -96,6 +100,9 @@ pub struct ControlledTerminal {
     pub session_id: Option<String>,
     #[serde(default)]
     pub cwd: Option<String>,
+    /// What its agent last said about the work it was sent.
+    #[serde(skip)]
+    pub report: Option<AgentReport>,
 }
 
 impl ControlledTerminal {
@@ -113,6 +120,11 @@ impl ControlledTerminal {
 
     pub(super) fn needs_answer(&self) -> bool {
         self.is_running() && self.activity == Some(Activity::NeedsInput)
+    }
+
+    /// Whether a line can be typed there now without interrupting anybody.
+    pub(super) fn takes_a_notice(&self) -> bool {
+        self.is_running() && !self.is_busy() && !self.needs_answer() && !self.is_being_typed
     }
 
     pub(super) fn is_caller(&self, caller: &str) -> bool {
@@ -144,6 +156,9 @@ impl ControlledTerminal {
         }
         if self.has_pending_message {
             object.insert("firstMessagePending".into(), json!(true));
+        }
+        if let Some(report) = &self.report {
+            object.insert("report".into(), report.to_json());
         }
         if let Some(grid) = &self.grid_id {
             object.insert("gridId".into(), json!(grid));
@@ -264,6 +279,17 @@ impl ControlledProject {
     }
 }
 
+/// An agent in a chat pane. It can put others to work, but it is not a terminal and no tool lists it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ControlledChat {
+    /// The name of its project. None for a chat outside one.
+    #[serde(default)]
+    pub project: Option<String>,
+    /// It runs, its turn is over, it asked nothing and nobody is typing there.
+    pub is_free: bool,
+}
+
 /// Everything open in the app: the projects, and the agents a new terminal can run.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -281,6 +307,28 @@ impl Workspace {
         self.projects
             .iter_mut()
             .flat_map(|project| &mut project.terminals)
+    }
+
+    /// The terminal the caller runs in, unless it is a chat or another computer.
+    pub(super) fn terminal_of(&self, caller: &Caller) -> Option<&ControlledTerminal> {
+        self.terminals()
+            .find(|terminal| terminal.is_caller(&caller.id))
+    }
+
+    /// What a planner is known by while it waits: its terminal's id, which stays the same when its
+    /// process starts again, or its chat's.
+    pub(super) fn planner_id(&self, caller: &Caller) -> String {
+        self.terminal_of(caller)
+            .map_or_else(|| caller.id.clone(), |terminal| terminal.id.clone())
+    }
+
+    /// A terminal and the project it is in.
+    pub(super) fn placed(&self, id: &str) -> Option<(&ControlledProject, &ControlledTerminal)> {
+        self.projects.iter().find_map(|project| {
+            let mut terminals = project.terminals.iter();
+            let found = terminals.find(|terminal| terminal.id == id)?;
+            Some((project, found))
+        })
     }
 
     pub(super) fn terminal(&self, id: &str) -> Result<ControlledTerminal, String> {

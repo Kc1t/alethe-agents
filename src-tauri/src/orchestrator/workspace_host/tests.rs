@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 use super::bridge::{Pending, Request};
 use super::{correct_states, parsed};
-use crate::orchestrator_core::workspace::{Activity, TerminalState, Workspace};
+use crate::orchestrator_core::workspace::{Activity, ControlledChat, TerminalState, Workspace};
 
 #[test]
 fn an_answer_reaches_the_call_that_asked_and_no_other() {
@@ -52,6 +52,32 @@ fn requests_have_the_shape_the_window_reads() {
             "title": null, "model": null, "gridId": "g"
         })
     );
+    assert_eq!(
+        shape(&Request::Chat {
+            planner_id: "chat-1".into()
+        }),
+        json!({ "kind": "chat", "plannerId": "chat-1" })
+    );
+    assert_eq!(
+        shape(&Request::Wake {
+            planner_id: "t".into(),
+            notice: "News".into()
+        }),
+        json!({ "kind": "wake", "plannerId": "t", "notice": "News" })
+    );
+}
+
+#[test]
+fn reads_what_the_window_says_about_a_chat() {
+    let read = |answer: Value| parsed::<Option<ControlledChat>>(answer).expect("a chat");
+    assert!(read(Value::Null).is_none());
+    let chat = read(json!({ "project": "Shop", "isFree": true })).expect("a chat");
+    assert_eq!(
+        (chat.project.as_deref(), chat.is_free),
+        (Some("Shop"), true)
+    );
+    assert!(read(json!({ "project": null, "isFree": false }))
+        .is_some_and(|chat| chat.project.is_none()));
 }
 
 /// The same object `src/lib/workspaceControl/snapshot.test.ts` checks the window produces.

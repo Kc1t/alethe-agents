@@ -34,3 +34,29 @@ fn record_header_reads_only_the_top_level_type() {
     assert_eq!(header.entry_type.as_deref(), Some("user"));
     assert_eq!(first_text_block(line).as_deref(), Some("oi"));
 }
+
+#[cfg(unix)]
+#[test]
+fn finds_the_conversations_of_a_project_opened_through_a_link() {
+    use crate::agents::provider_common::provider_scope_from;
+
+    let home = std::env::temp_dir().join(format!("alethe-claude-link-{}", nanoid::nanoid!(8)));
+    fs::create_dir(&home).expect("a temporary folder");
+    let home = home.canonicalize().expect("where it really is");
+    let (real, link) = (home.join("shop"), home.join("link"));
+    fs::create_dir(&real).expect("a folder");
+    std::os::unix::fs::symlink(&real, &link).expect("a link");
+    let found = || {
+        let cwd = link.to_str().expect("text");
+        let segments = [".claude", "projects"];
+        let scope = provider_scope_from(cwd, Some(&home), None, None, &segments);
+        project_dirs_in(&scope.expect("a scope"))
+    };
+    assert!(found().is_empty());
+
+    let projects = home.join(".claude/projects");
+    let saved = projects.join(encode_cwd_for_claude(real.to_str().expect("text")));
+    fs::create_dir_all(&saved).expect("a project folder");
+    assert_eq!(found(), [saved]);
+    let _ = fs::remove_dir_all(&home);
+}

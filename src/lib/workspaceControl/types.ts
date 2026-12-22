@@ -17,6 +17,8 @@ export type WorkspaceRequest =
   | { kind: 'resume'; terminalId: string }
   | { kind: 'suspend'; terminalIds: string[] }
   | { kind: 'screen'; terminalId: string }
+  | { kind: 'chat'; plannerId: string }
+  | { kind: 'wake'; plannerId: string; notice: string }
 
 export type OpenTerminalRequest = Extract<WorkspaceRequest, { kind: 'openTerminal' }>
 
@@ -56,6 +58,13 @@ export type ControlledProject = Described & {
   folder: string
   grids: ControlledGrid[]
   terminals: ControlledTerminal[]
+}
+
+/** An agent in a chat pane, which can put others to work but is not listed as a terminal. */
+export type ControlledChat = {
+  project: string | null
+  /** It runs, its turn is over, it asked nothing and nobody is typing there. */
+  isFree: boolean
 }
 
 export type ControlledWorkspace = { agents: string[]; projects: ControlledProject[] }

@@ -7,9 +7,10 @@ use crate::pty::scrollback_store::{
 };
 use crate::pty::session::{apply_pty_size, try_claim_opencode_nudge};
 use crate::pty::stream::pty_debug_enabled;
+use crate::pty::typed_draft::TypedByAgent;
 use crate::pty::{
-    deque_tail, scrollback_target, scrollback_writer, wait_for_scrollback_writer, PtySessions,
-    ScrollbackWrite,
+    deque_tail, scrollback_target, scrollback_writer, wait_for_scrollback_writer, writer_for_input,
+    PtySessions, ScrollbackWrite,
 };
 use crate::system::diagnostics::append_spawn_log;
 use crate::system::paths::scrollback_path;
@@ -98,19 +99,12 @@ pub async fn write_pty(
     sessions: State<'_, PtySessions>,
     id: String,
     data: String,
+    by_agent: Option<TypedByAgent>,
 ) -> Result<(), String> {
     // Holding the sessions lock on the async runtime would stall every other PTY command.
     let sessions: PtySessions = Arc::clone(sessions.inner());
     tokio::task::spawn_blocking(move || {
-        let writer = {
-            let sessions = sessions
-                .lock()
-                .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-            let session = sessions
-                .get(&id)
-                .ok_or_else(|| format!("PTY not found: {id}"))?;
-            Arc::clone(&session.writer)
-        };
+        let writer = writer_for_input(&sessions, &id, &data, by_agent)?;
         let mut writer = writer
             .lock()
             .map_err(|_| "PTY writer lock poisoned".to_string())?;

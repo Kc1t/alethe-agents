@@ -14,7 +14,7 @@ const REQUEST_EVENT: &str = "workspace-control://request";
 const MAIN_WINDOW: &str = "main";
 /// For what the store answers at once.
 const QUICK: Duration = Duration::from_secs(10);
-/// For what starts a process, which can wait for its turn or for free memory first.
+/// For what types into an agent or starts one, which can wait for its turn or for free memory first.
 const STARTING: Duration = Duration::from_secs(25);
 
 /// One request, as `src/lib/workspaceControl/` reads it.
@@ -60,6 +60,13 @@ pub(super) enum Request {
     Screen {
         terminal_id: String,
     },
+    Chat {
+        planner_id: String,
+    },
+    Wake {
+        planner_id: String,
+        notice: String,
+    },
 }
 
 impl Request {
@@ -68,6 +75,15 @@ impl Request {
             self,
             Self::OpenTerminal { .. } | Self::Send { .. } | Self::Resume { .. }
         )
+    }
+
+    fn timeout(&self) -> Duration {
+        // Typing into an agent takes a few looks at its screen.
+        if self.starts_a_process() || matches!(self, Self::Wake { .. }) {
+            STARTING
+        } else {
+            QUICK
+        }
     }
 }
 
@@ -123,9 +139,8 @@ fn pending() -> &'static Pending {
 
 pub(super) fn ask_window(app: &AppHandle, request: &Request) -> Answer {
     let is_start = request.starts_a_process();
-    let timeout = if is_start { STARTING } else { QUICK };
     pending()
-        .ask(timeout, |id| {
+        .ask(request.timeout(), |id| {
             app.emit_to(MAIN_WINDOW, REQUEST_EVENT, Envelope { id, request })
                 .map_err(|error| error.to_string())
         })

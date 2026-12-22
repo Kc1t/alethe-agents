@@ -111,6 +111,8 @@ export type ChatState = {
   setPermissionMode: (pane: ChatPaneKey, mode: ChatPermissionMode) => void
   toggleWide: () => void
   send: (pane: ChatPaneKey, text: string, attachments?: ChatAttachment[]) => Promise<void>
+  /** A message from Alethe itself, for a chat that has nothing to do. */
+  deliverNotice: (id: string, text: string) => void
   continueElsewhere: (id: string, agent: ChatAgent, model: string) => void
   spinOff: (sourceId: string, toolId: string, offer: ChatOffer) => string | null
   dismissOffer: (sourceId: string, toolId: string) => void

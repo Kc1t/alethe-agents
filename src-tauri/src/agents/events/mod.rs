@@ -12,7 +12,7 @@ use hook_files::hook_settings_files;
 pub use hook_files::release_terminal_hooks;
 
 mod codex;
-mod codex_trust;
+pub(crate) mod codex_trust;
 mod hook_settings;
 mod listener;
 mod permissions;

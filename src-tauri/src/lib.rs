@@ -298,6 +298,8 @@ pub fn run() {
             agents::events::canvas_mirror::agent_canvas_mirror,
             agents::events::agent_permission_decide,
             agents::events::voice_set_targets,
+            agents::folder_trust::codex_trusts_folder,
+            agents::folder_trust::trusted_folder_choice,
             agents::events::agent_voice_hooked_ptys,
             voice_hud::voice_hud_show,
             voice_hud::voice_hud_hide,

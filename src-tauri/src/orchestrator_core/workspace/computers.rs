@@ -9,6 +9,7 @@ use super::conversation::asked_wait;
 use super::*;
 
 const THIS_COMPUTER: &str = "this";
+const SENDING_TOOLS: [&str; 2] = ["alethe_open_terminal", "alethe_prompt_terminal"];
 /// The other side never holds a waiting read longer than this; this side asks again.
 const REMOTE_WAIT: Duration = Duration::from_secs(15);
 
@@ -64,7 +65,54 @@ impl WorkspaceControl {
         tool: &str,
         arguments: &Arguments,
         computer: &str,
+        caller: &Caller,
     ) -> Result<Value, String> {
+        if [WAIT_TOOL, REPORT_TOOL].contains(&tool) {
+            return Err(format!(
+                "{tool} takes no computer: it already covers the linked ones"
+            ));
+        }
+        let reply = self.relay(tool, arguments, computer)?;
+        self.track(tool, arguments, &reply, computer, caller);
+        Ok(reply)
+    }
+
+    /// Follows an agent the caller put to work there, and stops once it read how that ended.
+    fn track(
+        &self,
+        tool: &str,
+        arguments: &Arguments,
+        reply: &Value,
+        computer: &str,
+        caller: &Caller,
+    ) {
+        let is_sending = SENDING_TOOLS.contains(&tool) && text(arguments, "message").is_some();
+        let has_ended = tool == READ_TOOL && !is_still_working(reply);
+        if !is_sending && !has_ended {
+            return;
+        }
+        // Without the window there is no telling which terminal called. Its own id is the next best.
+        let planner = self
+            .look(Detail::Activity)
+            .map_or_else(|_| caller.id.clone(), |here| here.planner_id(caller));
+        let mut followed = self.followed();
+        if is_sending {
+            if let Some(terminal) = reply["terminalId"].as_str() {
+                followed.follow(&planner, terminal, Some(computer), true);
+            }
+            return;
+        }
+        let Some(terminal) = text(arguments, "terminalId") else {
+            return;
+        };
+        followed.take_news(&planner, Some(std::slice::from_ref(&terminal)));
+        let is_asking = reply["terminal"]["activity"] == Activity::NeedsInput.as_str();
+        if is_set(arguments, "wait") && !is_asking {
+            followed.remove(&planner, &terminal);
+        }
+    }
+
+    fn relay(&self, tool: &str, arguments: &Arguments, computer: &str) -> Result<Value, String> {
         let computers = self
             .computers
             .as_ref()

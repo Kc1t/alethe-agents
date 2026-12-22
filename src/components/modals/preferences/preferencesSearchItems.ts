@@ -178,6 +178,14 @@ export function buildSearchItems(
     },
     {
       category: 'orchestration',
+      target: 'orchestration-workers',
+      label: t('prefs.trustedFolders'),
+      description: t('prefs.trustedFoldersHint'),
+      keywords:
+        'trusted folders trust permission approval pastas liberadas confiança permissão aprovação 信任 文件夹 权限',
+    },
+    {
+      category: 'orchestration',
       target: 'orchestration-routing',
       label: t('prefs.orchestrationRouting'),
       description: t('prefs.orchestrationRoutingDesc'),

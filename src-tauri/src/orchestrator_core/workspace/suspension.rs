@@ -22,16 +22,7 @@ struct Choice {
 
 impl WorkspaceControl {
     pub(super) fn suspend(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
-        let ids: Option<Vec<String>> =
-            arguments
-                .get("terminalIds")
-                .and_then(Value::as_array)
-                .map(|ids| {
-                    ids.iter()
-                        .filter_map(Value::as_str)
-                        .map(ToOwned::to_owned)
-                        .collect()
-                });
+        let ids = texts(arguments, "terminalIds");
         let oldest = whole_number(arguments, "oldest");
         let workspace = self.host.workspace(Detail::Processes)?;
         let (candidates, count, idle_seconds) = match (ids, oldest) {

@@ -1,7 +1,7 @@
 import type { Terminal } from '@xterm/xterm'
 
 import { readScopedStorage } from '../../lib/storageNamespace'
-import { writePty } from '../../lib/tauri'
+import { type TypedByAgent, writePty } from '../../lib/tauri'
 
 export const PROMPT_HISTORY_KEY = (id: string) => `prompt-history:${id}`
 
@@ -52,11 +52,15 @@ export type PromptHistoryInputState = {
 }
 
 /** Prevents one blocked ConPTY write from holding every subsequent keystroke forever. */
-export async function writePtyWithTimeout(id: string, data: string): Promise<void> {
+export async function writePtyWithTimeout(
+  id: string,
+  data: string,
+  byAgent?: TypedByAgent,
+): Promise<void> {
   let timeoutId: number | null = null
   try {
     await Promise.race([
-      writePty(id, data),
+      byAgent ? writePty(id, data, byAgent) : writePty(id, data),
       new Promise<never>((_, reject) => {
         timeoutId = window.setTimeout(() => {
           reject(new Error(`PTY write timed out after ${PTY_WRITE_TIMEOUT_MS} ms`))
@@ -108,12 +112,17 @@ export function applyPromptHistoryInput(
   return historyChanged
 }
 
-export async function writePtyChunked(id: string, text: string, bracketed: boolean): Promise<void> {
+export async function writePtyChunked(
+  id: string,
+  text: string,
+  bracketed: boolean,
+  write: (data: string) => Promise<void> = (data) => writePtyWithTimeout(id, data),
+): Promise<void> {
   const open = bracketed ? '\x1b[200~' : ''
   const close = bracketed ? '\x1b[201~' : ''
 
   if (text.length <= PASTE_CHUNK_SIZE) {
-    await writePtyWithTimeout(id, `${open}${text}${close}`)
+    await write(`${open}${text}${close}`)
     return
   }
 
@@ -121,7 +130,7 @@ export async function writePtyChunked(id: string, text: string, bracketed: boole
   let opened = false
   try {
     if (open) {
-      await writePtyWithTimeout(id, open)
+      await write(open)
       opened = true
     }
     let index = 0
@@ -138,7 +147,7 @@ export async function writePtyChunked(id: string, text: string, bracketed: boole
       ) {
         end -= 1
       }
-      await writePtyWithTimeout(id, text.slice(index, end))
+      await write(text.slice(index, end))
       index = end
       chunkCount += 1
       if (index < text.length && chunkCount % PASTE_YIELD_EVERY_CHUNKS === 0) {
@@ -152,7 +161,7 @@ export async function writePtyChunked(id: string, text: string, bracketed: boole
   // A missing closing marker leaves Claude/Codex stuck in bracketed-paste mode.
   if (opened && close) {
     try {
-      await writePtyWithTimeout(id, close)
+      await write(close)
     } catch (error) {
       if (failure === null) failure = error
     }

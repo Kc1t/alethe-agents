@@ -157,6 +157,7 @@ impl Core {
             inner.workspace_control = settings.workspace_control;
             self.notify(&inner);
         }
+        self.drop_followed_agents();
         self.persist();
         // A higher limit lets queued work start now instead of after the next worker finishes.
         self.drain_queue();

@@ -9,7 +9,7 @@ instead of changing it on one side.
 Listed and callable only while the setting "Let agents control your projects and terminals" is on
 (off by default). The caller must be an agent in an Alethe terminal or chat (a planner id).
 
-Every tool below except `alethe_computers` takes an optional `computer` (id or name of a linked
+Every tool below except `alethe_computers`, `alethe_wait` and `alethe_report` takes an optional `computer` (id or name of a linked
 computer). Absent, or this computer's own name/`"this"`: it runs here. Present: the call is forwarded
 (section 3), and the answer gains `"computer": "<name>"`.
 
@@ -23,13 +23,15 @@ computer). Absent, or this computer's own name/`"this"`: it runs here. Present: 
 | `alethe_open_terminal` | `project`, `grid?`, `agent?`, `message?`, `title?`, `model?` | `{terminalId,projectId,next}` |
 | `alethe_prompt_terminal` | `terminalId`, `message` | `{terminalId,resumed,started,next}` |
 | `alethe_read_terminal` | `terminalId`, `messages?`, `wait?`, `timeoutMs?` | `{terminal:T,messages?:[{role,text}],screen?,note}` |
+| `alethe_wait` | `terminalIds?`, `timeoutMs?` | `{news:[N],working:[{terminalId,computer?,report?}],note?}` (section 1.1) |
+| `alethe_report` | `status`, `text` | `{status,next}` (section 1.1) |
 | `alethe_suspend_terminals` | `oldest?`+`idleMinutes?` or `terminalIds?` | `{suspended:[...],freedMB,skipped:[{terminalId,title,reason}]}` |
 | `alethe_resume_terminal` | `terminalId` | `T` |
 | `alethe_list_folder` | `folder?` (home when absent) | `{folder,entries:[{name,kind:"folder"|"file",bytes?}],truncated?}` |
 | `alethe_create_folder` | `folder` | `{folder,created}` |
 | `alethe_read_file` | `file`, `line?` (1-based), `lines?` | `{file,text,line,totalLines,nextLine?}` |
 
-`T` = `{terminalId,title,agent,state,activity?,quietSeconds?,memoryMB?,onScreen?,liveWorkers?,firstMessagePending?,gridId?,you?}`;
+`T` = `{terminalId,title,agent,state,activity?,quietSeconds?,memoryMB?,onScreen?,liveWorkers?,firstMessagePending?,report?,gridId?,you?}`;
 `state` in running, suspended, stopped, exited, failed; `activity` in starting, idle, working, needs_input, done.
 `describedAt` is ISO 8601 UTC. `project` accepts id, name or folder; `grid` accepts id or name.
 
@@ -47,6 +49,53 @@ Folder rules (these run on the computer that owns the disk):
 Safety rules for terminals are the ones already in the Swift `WorkspaceControl*` files: refusals for
 prompting, reasons not to suspend, 120 s grace after start, first message passed as a launch argument
 after `--` for claude and codex.
+
+### 1.1 Following the agents a planner puts to work
+
+Nobody polls: the app watches and tells. It works the same on one computer and across two.
+
+**Follow.** `alethe_open_terminal` with a message and `alethe_prompt_terminal` make the calling computer
+follow that terminal for that planner (kept in memory, one per planner and terminal; a new message
+replaces it and clears the terminal's report). `alethe_wait` with the id of another agent on this
+computer follows it too. A follow ends when its news is read.
+
+**Report.** `alethe_report` stores, for the calling terminal, `{status,text,at}`: `status` in working,
+done, question, blocked; `text` 2000 characters at most; `at` ISO 8601. It shows in `T.report`. Only
+an agent in a terminal of that computer can call it.
+
+**Outcome** of a terminal, decided on the computer that has it:
+- waiting for a question or permission: `needs_person`, at once;
+- not running: `stopped`, at once; terminal gone: `closed`, at once;
+- working or starting: none yet;
+- started with a message it has not begun on (it stopped at a screen such as the folder trust question):
+  `needs_person`, once calm for 3 s;
+- otherwise, once calm for 3 s: the report's status when it is done, question or blocked; without one,
+  `turn_over`. Without a report, an agent whose terminal still runs a background command, has live
+  workers, or follows other agents counts as working until its terminal has been quiet for 10 minutes.
+- A follow whose agent has not been seen working yet waits up to 2 minutes before calm counts.
+- `needs_person` is told once; the follow stays and tells the end later.
+
+The longest wait a planner may ask for is each app's own limit (macOS 600000 ms, Windows/Linux 40000 ms), and
+each app says its own in the tool's description. Calls between computers always use 15000 ms.
+
+`N` = `{terminalId,outcome,project?,terminal?:T,lastMessage?:{role,text},computer?}`; `lastMessage` only
+with `turn_over`.
+
+**Notice.** When there is news and the planner is running, with its turn over for 3 s, asked nothing,
+and nobody is typing there (no unsent text, no key in the last 5 s), the app types one message into its
+terminal. It names only project, terminal id, computer and outcome, never text another agent wrote
+(names cut to one line of 60 characters), and asks it to call `alethe_wait`. Told once per news; 20
+notices an hour per planner at most, the rest wait. A planner that is not running is never started.
+
+**Signature.** Messages sent with the two sending tools end with a line saying they came through Alethe
+from an agent on the person's behalf, and asking for `alethe_report` before the turn ends. The line
+always opens with a blank line and `[Sent through Alethe by `; conversation titles leave it out.
+
+**Linked computers.** The calling side keeps the follows and calls `alethe_wait` on the other one with
+`terminalIds` (required there) and `timeoutMs` 15000, one call at a time per computer, while some
+follow there has no news. The answering side keeps no state: it answers as soon as one of the
+terminals has an outcome, or lists all in `working` at the timeout. An answer with nothing new
+(a `needs_person` already told) pauses 15 s; a failure, 30 s; failing for 10 minutes gives `unreachable`.
 
 ## 2. Identity and storage
 
@@ -103,7 +152,7 @@ Body `{"id":linkId,"box"}`, `secret` = the link's secret, `purpose` = `call`.
 - The caller checks that the reply's `nonce` is the one it sent.
 - `url`, here and in pair, is stored only when its host is the address the request came from.
 - Rate: 120 calls a minute per link. Body 64 KB at most; reply 512 KB at most.
-- Tools allowed: all in section 1 except `alethe_computers`, plus two internal ones that work with the
+- Tools allowed: all in section 1 except `alethe_computers` and `alethe_report`, plus two internal ones that work with the
   toggle off: `hello` -> `{"name","platform","allowsControl"}`; `goodbye` -> `{}` and the link is
   removed on that side too (sent when the person removes a computer; best effort).
 - Toggle off: `error` "that computer does not let linked computers control it: turn it on there, in

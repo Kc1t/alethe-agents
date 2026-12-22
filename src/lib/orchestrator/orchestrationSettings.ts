@@ -78,6 +78,13 @@ function normalizeSkillSettings(raw: unknown): OrchestrationSkillSettings {
   }
 }
 
+function folderList(raw: unknown): string[] {
+  const folders = (Array.isArray(raw) ? raw : []).filter(
+    (folder): folder is string => typeof folder === 'string' && folder.trim() !== '',
+  )
+  return [...new Set(folders)]
+}
+
 /** Whether the orchestrator would run this role as it is written. */
 export function isValidRole(role: unknown): role is OrchestrationRole {
   if (!role || typeof role !== 'object') return false
@@ -121,8 +128,10 @@ export function normalizeOrchestrationSettings(raw: unknown): OrchestrationSetti
   const defaultTimeoutSeconds = wholeSeconds(source.defaultTimeoutSeconds)
     ? source.defaultTimeoutSeconds
     : DEFAULTS.defaultTimeoutSeconds
+  const trustedFolders = folderList(source.trustedFolders)
   return {
     ...(source.workspaceControl === true ? { workspaceControl: true } : {}),
+    ...(trustedFolders.length > 0 ? { trustedFolders } : {}),
     roles: roles.map(({ fallback, orchestrator, ...rest }) => {
       const role = orchestrator ? { ...rest, orchestrator } : rest
       return fallback && canFallBackToName(role, fallback, roles) ? { ...role, fallback } : role

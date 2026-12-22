@@ -11,6 +11,7 @@ import {
   launchOutcome,
   startedWithMessage,
 } from '../../lib/terminals/agentLaunches'
+import { useProjectsStore } from '../../stores/projectsStore'
 import { useXtermSession } from './useXtermSession'
 import { pane, params } from './useXtermSession.testUtils'
 
@@ -33,6 +34,18 @@ describe('a terminal opened for an agent', () => {
     expect(pane.ptyWrites).toEqual([])
     // From here on it is a terminal like any other, which takes the keyboard when it is opened.
     await waitFor(() => expect(isBackgroundLaunch('tab-0')).toBe(false))
+  })
+
+  it('starts with the trusted folders of this computer, whoever opened it', async () => {
+    const { preferences, setPreferences } = useProjectsStore.getState()
+    const { orchestration } = preferences
+    setPreferences({ orchestration: { ...orchestration, trustedFolders: ['D:/repo'] } })
+    const input = params()
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    const [options] = vi.mocked(tauri.spawnPty).mock.calls[0]
+    expect(options.trustedFolders).toEqual(['D:/repo'])
+    setPreferences({ orchestration })
   })
 
   it('sends no message for a terminal the person opens', async () => {

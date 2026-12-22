@@ -8,7 +8,9 @@ import {
   resumeTerminal,
   sendMessage,
   suspendTerminals,
+  wakePlanner,
 } from './actions'
+import { chatOf } from './chats'
 import { workspaceSnapshot } from './snapshot'
 import type { WorkspaceRequest } from './types'
 
@@ -35,5 +37,9 @@ export async function handleWorkspaceRequest(request: WorkspaceRequest): Promise
       return suspendTerminals(request.terminalIds)
     case 'screen':
       return readScreen(request.terminalId)
+    case 'chat':
+      return chatOf(request.plannerId)
+    case 'wake':
+      return wakePlanner(request.plannerId, request.notice)
   }
 }

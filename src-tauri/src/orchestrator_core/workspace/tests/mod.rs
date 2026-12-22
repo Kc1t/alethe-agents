@@ -1,6 +1,8 @@
 //! A fake workspace the tools run against.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use serde_json::json;
@@ -10,6 +12,7 @@ use super::*;
 mod computers;
 mod conversation;
 mod folders;
+mod following;
 mod places;
 mod suspension;
 mod tools;
@@ -27,6 +30,12 @@ pub(super) struct FakeHost {
     pub opened: Mutex<Option<OpenTerminal>>,
     /// Terminals whose process refuses to end.
     pub stuck: Vec<String>,
+    pub chats: Mutex<HashMap<String, ControlledChat>>,
+    /// What was typed for planners, each after the planner's id.
+    pub notices: Log,
+    pub takes_notices: AtomicBool,
+    /// Whether the window answers.
+    pub answers: AtomicBool,
 }
 
 pub(super) fn parsed(value: serde_json::Value) -> Workspace {
@@ -79,6 +88,10 @@ impl FakeHost {
             upcoming: Mutex::default(),
             opened: Mutex::default(),
             stuck: Vec::new(),
+            chats: Mutex::default(),
+            notices: Log::default(),
+            takes_notices: AtomicBool::new(true),
+            answers: AtomicBool::new(true),
         }
     }
 
@@ -105,13 +118,22 @@ impl WorkspaceHost for FakeHost {
         Some(self.home.clone())
     }
 
-    fn workspace(&self, _detail: Detail) -> Result<Workspace, String> {
+    fn workspace(&self, detail: Detail) -> Result<Workspace, String> {
+        if !self.answers.load(Ordering::SeqCst) {
+            return Err("the window is loading".into());
+        }
         let mut upcoming = self.upcoming.lock().expect("upcoming");
         if !upcoming.is_empty() {
             let next = upcoming.remove(0);
             self.change("idle", |terminal| terminal.activity = Some(next));
         }
-        Ok(self.workspace.lock().expect("workspace").clone())
+        let mut workspace = self.workspace.lock().expect("workspace").clone();
+        if detail == Detail::Activity {
+            for terminal in workspace.terminals_mut() {
+                terminal.runs_background_command = false;
+            }
+        }
+        Ok(workspace)
     }
 
     fn open_project(&self, folder: &str, name: Option<&str>) -> Result<String, String> {
@@ -199,6 +221,25 @@ impl WorkspaceHost for FakeHost {
     fn screen(&self, _terminal: &str) -> Option<String> {
         Some("the screen".into())
     }
+
+    fn chat(&self, planner: &str) -> Result<Option<ControlledChat>, String> {
+        Ok(self.chats.lock().expect("chats").get(planner).cloned())
+    }
+
+    fn wake(&self, planner: &str, notice: &str) -> bool {
+        if !self.takes_notices.load(Ordering::SeqCst) {
+            return false;
+        }
+        let mut notices = self.notices.lock().expect("notices");
+        notices.push(format!("{planner}: {notice}"));
+        drop(notices);
+        if self.chats.lock().expect("chats").get(planner).is_none() {
+            self.change(planner, |terminal| {
+                terminal.activity = Some(Activity::Working)
+            });
+        }
+        true
+    }
 }
 
 pub(super) fn control(host: &Arc<FakeHost>) -> WorkspaceControl {
@@ -207,6 +248,8 @@ pub(super) fn control(host: &Arc<FakeHost>) -> WorkspaceControl {
         poll: Duration::from_millis(1),
         settle: Duration::from_millis(5),
         start: Duration::from_millis(40),
+        follow: Duration::from_millis(5),
+        outage: Duration::from_secs(600),
     };
     control
 }
@@ -216,8 +259,17 @@ pub(super) fn call(
     name: &str,
     arguments: serde_json::Value,
 ) -> Result<Value, String> {
+    call_by(control, "pty-me", name, arguments)
+}
+
+pub(super) fn call_by(
+    control: &WorkspaceControl,
+    caller: &str,
+    name: &str,
+    arguments: serde_json::Value,
+) -> Result<Value, String> {
     let caller = Caller {
-        id: "pty-me".into(),
+        id: caller.into(),
         agent: None,
     };
     let arguments = arguments.as_object().cloned().unwrap_or_default();

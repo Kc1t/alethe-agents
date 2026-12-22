@@ -1,4 +1,4 @@
-import { writePtyChunked } from '../../components/XTermView/terminalWrite'
+import { writePtyChunked, writePtyWithTimeout } from '../../components/XTermView/terminalWrite'
 import { useBackgroundTabsStore } from '../../stores/backgroundTabsStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
@@ -15,7 +15,14 @@ import { normalizeCwd } from '../platform/platform'
 import { wslTargetFor } from '../platform/wsl'
 import { noteCodexPaneInput } from '../sessions/codexSessionTracking'
 import { isSessionClaimed } from '../sessions/sessionDiscovery'
-import { cachedCliLauncher, findWslCli, killPty, ptyExists, suspendPty, writePty } from '../tauri'
+import {
+  cachedCliLauncher,
+  codexTrustsFolder,
+  findWslCli,
+  killPty,
+  ptyExists,
+  suspendPty,
+} from '../tauri'
 import {
   type BackgroundLaunch,
   CommandNotFoundError,
@@ -30,6 +37,7 @@ import {
   type SubTab,
   type Terminal,
 } from '../types'
+import { wakeChat } from './chats'
 import { announceProject, announceSuspended, announceTerminal } from './notices'
 import { isAskingThePerson, screenText, takesBracketedPaste } from './screens'
 import { conversationOf, folderOf, isControlledPane, runtimeOf } from './snapshot'
@@ -37,6 +45,15 @@ import type { OpenTerminalRequest } from './types'
 
 /** These start on a message given as an argument; the others get it typed once they are ready. */
 const TAKES_FIRST_MESSAGE: ReadonlySet<AgentType> = new Set<AgentType>(['claude', 'codex'])
+/** In single quotes, because the launch on Windows goes through PowerShell, which drops double ones. */
+const CODEX_AUTO_REVIEW = [
+  '-c',
+  "approval_policy='on-request'",
+  '-c',
+  "sandbox_mode='workspace-write'",
+  '-c',
+  "approvals_reviewer='auto_review'",
+]
 const LAUNCH_WAIT_MS = 20_000
 const TYPING_DEADLINE_MS = 15_000
 
@@ -44,14 +61,20 @@ type Located = { project: Project; terminal: Terminal; tab: SubTab }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
-function locate(tabId: string): Located {
+function find(tabId: string): Located | undefined {
   for (const project of useProjectsStore.getState().projects) {
     for (const terminal of project.terminals) {
       const tab = terminal.tabs.find((item) => item.id === tabId)
       if (tab && isControlledPane(terminal)) return { project, terminal, tab }
     }
   }
-  throw new Error(`unknown terminal ${tabId}`)
+  return undefined
+}
+
+function locate(tabId: string): Located {
+  const found = find(tabId)
+  if (!found) throw new Error(`unknown terminal ${tabId}`)
+  return found
 }
 
 function projectWith(id: string): Project {
@@ -123,6 +146,15 @@ async function started(tabId: string): Promise<void> {
   if (failure) throw new Error(`it did not start: ${failure.message}`)
 }
 
+/** Nobody watches a Codex opened by an agent, so in a trusted folder it reviews its own approvals. */
+async function reviewArgs(agent: AgentType, folder: string): Promise<string[]> {
+  const { trustedFolders } = useProjectsStore.getState().preferences.orchestration
+  if (agent !== 'codex' || !trustedFolders) return []
+  return (await codexTrustsFolder(folder, trustedFolders).catch(() => false))
+    ? CODEX_AUTO_REVIEW
+    : []
+}
+
 export async function openTerminal(request: OpenTerminalRequest): Promise<string> {
   const { agent, message, title, model, gridId } = request
   const project = projectWith(request.projectId)
@@ -134,7 +166,10 @@ export async function openTerminal(request: OpenTerminalRequest): Promise<string
 
   const { preferences, createAgentTerminal, renameTerminal } = useProjectsStore.getState()
   const unrestricted = preferences.alwaysStartUnrestricted ? resolveUnrestrictedFlag(agent) : null
-  const extraArgs = [...(unrestricted ? [unrestricted] : []), ...(model ? ['--model', model] : [])]
+  const extraArgs = [
+    ...(unrestricted ? [unrestricted] : await reviewArgs(agent, getProjectDefaultCwd(project))),
+    ...(model ? ['--model', model] : []),
+  ]
   const firstMessage = message && TAKES_FIRST_MESSAGE.has(agent) ? message : undefined
   const terminal = await createAgentTerminal(project.id, {
     name: title?.trim() || agentLabel(agent),
@@ -182,21 +217,35 @@ async function startAgain({ project, terminal, tab }: Located, message?: string)
   await outcome
 }
 
-/** Types into an agent that runs, unless doing so could answer a question or interrupt its work. */
-async function typeInto(ptyId: string, agent: AgentType, message: string): Promise<void> {
-  const refuse = async () => {
-    if (useTerminalsStore.getState().byPtyId[ptyId]?.status === 'working') {
-      throw new Error('that agent started working meanwhile')
-    }
-    if (await isAskingThePerson(ptyId)) {
-      throw new Error("that agent is waiting for the person's answer: only they can give it")
-    }
+/**
+ * Types into an agent that runs, unless doing so could answer a question, interrupt its work or add
+ * to what the person is writing there. `onTyped` tells that something did reach the terminal.
+ */
+async function typeInto(
+  ptyId: string,
+  agent: AgentType,
+  message: string,
+  onTyped: () => void = () => undefined,
+): Promise<void> {
+  // Claude and Codex always take pastes as such; their saved output may no longer say so.
+  const isPaste =
+    TAKES_FIRST_MESSAGE.has(agent) || (agent !== 'opencode' && (await takesBracketedPaste(ptyId)))
+  if (await isAskingThePerson(ptyId)) {
+    throw new Error("that agent is waiting for the person's answer: only they can give it")
   }
-  await refuse()
+  if (useTerminalsStore.getState().byPtyId[ptyId]?.status === 'working') {
+    throw new Error('that agent started working meanwhile')
+  }
+  let isFirst = true
+  const write = async (data: string) => {
+    await writePtyWithTimeout(ptyId, data, isFirst ? 'start' : 'rest')
+    isFirst = false
+    onTyped()
+  }
   if (agent === 'opencode') {
     const wasTyped = await deliverOpenCodePrompt(message, Date.now() + TYPING_DEADLINE_MS, {
       readScreenText: () => screenText(ptyId),
-      write: (data) => writePty(ptyId, data),
+      write,
       sleep,
       isCancelled: () => useTerminalsStore.getState().byPtyId[ptyId]?.alive !== true,
     })
@@ -204,12 +253,10 @@ async function typeInto(ptyId: string, agent: AgentType, message: string): Promi
     armAgentSubmit(ptyId, message)
     return
   }
-  // Claude and Codex always take pastes as such; their saved output may no longer say so.
-  const isPaste = TAKES_FIRST_MESSAGE.has(agent) || (await takesBracketedPaste(ptyId))
   useTerminalsStore.getState().recordIo(ptyId)
   await pasteAndSubmit(message, {
-    writeChunked: (text) => writePtyChunked(ptyId, text, isPaste),
-    write: (data) => writePty(ptyId, data),
+    writeChunked: (text) => writePtyChunked(ptyId, text, isPaste, write),
+    write,
     sleep,
     beforeEnter: () => {
       armAgentSubmit(ptyId, message)
@@ -231,6 +278,27 @@ export async function sendMessage(tabId: string, message: string): Promise<void>
     await startAgain(found, message)
   }
   void announceTerminal('workspaceControl.prompted', found)
+}
+
+/**
+ * Types a notice for a planner that has nothing to do, and answers whether it did. One that is not
+ * running is never started.
+ */
+export async function wakePlanner(plannerId: string, notice: string): Promise<boolean> {
+  const found = find(plannerId)
+  if (!found) return wakeChat(plannerId, notice)
+  const { ptyId, type } = found.tab
+  if (!ptyId || isShellAgentType(type)) return false
+  const runtime = await runtimeOf(ptyId)
+  if (!runtime?.alive || runtime.parked) return false
+  let isTyped = false
+  // What was typed in part still counts: typing it all again would leave it there twice.
+  await typeInto(ptyId, type, notice, () => {
+    isTyped = true
+  }).catch((error: unknown) => {
+    console.warn('[workspace-control] could not tell a planner:', error)
+  })
+  return isTyped
 }
 
 export async function resumeTerminal(tabId: string): Promise<void> {

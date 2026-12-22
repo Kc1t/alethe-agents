@@ -986,6 +986,16 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.orchestrationWorkspaceControl': 'Deixar os agentes controlarem seus projetos e terminais',
   'prefs.orchestrationWorkspaceControlHint':
     'O Claude e o Codex podem abrir projetos e terminais, mandar mensagens pros seus outros agentes, ler as respostas e suspender os que estão parados há mais tempo. Vale pros terminais iniciados depois de ligar.',
+  'prefs.trustedFolders': 'Pastas liberadas',
+  'prefs.trustedFoldersHint':
+    'Os agentes abertos dentro destas pastas começam sem perguntar se você confia nelas, e o Codex aberto por outro agente passa pela revisão automática em vez de pedir sua aprovação. Fora delas, continuam perguntando. Os arquivos destas pastas podem rodar código, então adicione só pastas com projetos que você conhece.',
+  'prefs.trustedFoldersAdd': 'Adicionar pasta…',
+  'prefs.trustedFoldersRemove': 'Remover',
+  'prefs.trustedFoldersRemoveOne': 'Remover {folder}',
+  'prefs.trustedFoldersTooBroad':
+    'Escolha uma pasta dentro da sua pasta pessoal ou de um disco, não a pasta pessoal ou o disco inteiro.',
+  'prefs.trustedFoldersWsl':
+    'Pastas dentro do WSL ainda não podem ser adicionadas. Lá os agentes continuam perguntando.',
   'prefs.orchestrationConcurrency': 'Workers ao mesmo tempo',
   'prefs.orchestrationConcurrencyDecrease': 'Menos workers ao mesmo tempo',
   'prefs.orchestrationConcurrencyIncrease': 'Mais workers ao mesmo tempo',

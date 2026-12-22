@@ -45,7 +45,7 @@ fn the_tools_exist_only_while_the_person_allows_them() {
         .iter()
         .filter_map(|tool| tool["name"].as_str().map(ToOwned::to_owned))
         .collect();
-    assert_eq!(names.len(), 13);
+    assert_eq!(names.len(), 15);
 
     let off = core(false);
     assert!(names.iter().all(|name| !listed(&off).contains(name)));
@@ -140,7 +140,14 @@ fn a_new_terminal_runs_the_callers_agent_unless_told_otherwise() {
         Some(OpenTerminal {
             project_id: "p1".into(),
             agent: "codex".into(),
-            message: Some("fix it".into()),
+            message: Some(control.signed(
+                &shop(),
+                "fix it",
+                &Caller {
+                    id: "pty-me".into(),
+                    agent: None
+                }
+            )),
             title: None,
             model: Some("big".into()),
             grid_id: Some("g1".into()),

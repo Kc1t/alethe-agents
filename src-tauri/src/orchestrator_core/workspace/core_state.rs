@@ -44,7 +44,24 @@ impl Core {
             id: planner.to_string(),
             agent,
         };
-        Some(control.call(name, arguments, &caller))
+        let answer = control.call(name, arguments, &caller);
+        // The person may have turned the tools off while this one ran.
+        if self.controls_workspace() {
+            control.keep_following();
+        } else {
+            control.stop_following();
+        }
+        Some(answer)
+    }
+
+    /// Forgets what the planners were waiting for, once the person turned the tools off.
+    pub(in crate::orchestrator_core) fn drop_followed_agents(&self) {
+        if let Some(control) = self
+            .workspace_control()
+            .filter(|_| !self.controls_workspace())
+        {
+            control.stop_following();
+        }
     }
 
     /// Workers this agent delegated that have not finished.

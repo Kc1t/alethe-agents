@@ -12,6 +12,7 @@ import { IconButton } from '../../../ui/IconButton'
 import { Input, Textarea } from '../../../ui/Input'
 import orchestrationStyles from './Orchestration.module.css'
 import { Disclosure, SettingRow, Switch } from './rowControls'
+import { TrustedFolders } from './TrustedFolders'
 import { secondsFrom, useOrchestrationSettings } from './useOrchestrationSettings'
 import styles from './WorkersSettings.module.css'
 
@@ -37,6 +38,7 @@ export function WorkersSettings() {
             onChange={(next) => save({ workspaceControl: next || undefined })}
           />
         </SettingRow>
+        <TrustedFolders />
         <SettingRow
           label={t('prefs.orchestrationWorkersOnScreen')}
           hint={t('prefs.orchestrationWorkersOnScreenHint')}
