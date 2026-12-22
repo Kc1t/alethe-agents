@@ -1,0 +1,16 @@
+/* Hidden this way it keeps its size but can never take the keyboard. */
+.host {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* A real size, because the agent draws for the columns it is given. */
+.screen {
+  position: relative;
+  width: 960px;
+  height: 600px;
+  overflow: hidden;
+}

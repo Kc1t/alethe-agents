@@ -7,6 +7,7 @@ import { useAppStartupTasks } from './app/useAppStartupTasks'
 import { loadChatView, loadHomeView } from './appViewChunks'
 import homeBackground from './assets/home-bg-right.png'
 import { AgentSandbox } from './components/AgentSandbox'
+import { BackgroundTerminals } from './components/BackgroundTerminals'
 import { ContributedOverlays } from './components/ContributedOverlays'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
@@ -40,6 +41,7 @@ import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
 import { useSystemThemeSync } from './hooks/useSystemThemeSync'
 import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
+import { useWorkspaceControlBridge } from './hooks/useWorkspaceControlBridge'
 import { resumeAgentCanvasMirror } from './lib/agents/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
@@ -158,6 +160,7 @@ export default function App() {
   useResourceSupervisor(hydrated)
   useAgentBrowserOffers(playwrightEnabled)
   useAgentHookBridge()
+  useWorkspaceControlBridge()
   useCodexSessionBridge()
   useOpenRouterUsage()
   useAgentsSidebarAutoOpen()
@@ -488,6 +491,7 @@ export default function App() {
         </PanelGroup>
       </div>
       <WorkersOnScreenBridge />
+      <BackgroundTerminals />
       <FocusOverlay />
       <GsdSyncActivityView />
       <LinkViewerOverlay />

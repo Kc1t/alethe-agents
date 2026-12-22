@@ -155,7 +155,9 @@ export function claudeDialogOpen(screenText: string): boolean {
   return CLAUDE_DIALOG_FINGERPRINTS.some((fingerprint) => screenNorm.includes(fingerprint))
 }
 
-export async function waitForClaudeDialogsToClose(
+/** Resolves true once no dialog has been on screen for a moment, and false when time runs out. */
+export async function waitForDialogsToClose(
+  dialogOpen: (screenText: string) => boolean,
   deadline: number,
   io: {
     readScreenText: () => string | Promise<string>
@@ -165,7 +167,7 @@ export async function waitForClaudeDialogsToClose(
 ): Promise<boolean> {
   let clearSince: number | null = null
   while (!io.isCancelled() && Date.now() < deadline) {
-    if (claudeDialogOpen(await io.readScreenText())) {
+    if (dialogOpen(await io.readScreenText())) {
       clearSince = null
     } else {
       clearSince ??= Date.now()

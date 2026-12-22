@@ -1,0 +1,9 @@
+{
+  "secret": "test-secret",
+  "purpose": "call",
+  "direction": "request",
+  "nonceHex": "010101010101010101010101",
+  "plaintext": "{\"hello\":1}",
+  "keyHex": "5a0b20bfc008662e9a1915819cd1d11ddb3c317ca0531a4884f9e5a3c49b5b6f",
+  "box": "AQEBAQEBAQEBAQEBRovXL19AvqNOnWaH6H5M1qAze8ouleikk5UJ"
+}

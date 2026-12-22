@@ -1,0 +1,323 @@
+//! The tools that let a planner work on the person's own projects and terminals, here and on the
+//! computers linked to this one. The contract both apps follow is `docs/COMPUTER_LINK.md`.
+//!
+//! Tauri-free like the rest of the core: the app supplies a `WorkspaceHost`, which reads and changes
+//! the workspace, and a `ComputerLinks`, which reaches the linked computers.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use serde_json::{json, Map, Value};
+
+mod computers;
+mod conversation;
+mod core_state;
+mod folders;
+mod model;
+mod places;
+mod suspension;
+#[cfg(test)]
+mod tests;
+
+pub use computers::ComputerStatus;
+pub use folders::expand_home;
+// The app uses all of these; the MCP binary, built from the same files, does not.
+#[allow(unused_imports)]
+pub use model::{Activity, ControlledTerminal, Message, OpenTerminal, TerminalState, Workspace};
+#[allow(unused_imports)]
+pub use suspension::runs_background_command;
+
+use folders::Folders;
+use model::ControlledProject;
+
+const COMPUTERS_TOOL: &str = "alethe_computers";
+const READ_TOOL: &str = "alethe_read_terminal";
+const DEFAULT_AGENT: &str = "claude";
+const AGENTS_WITH_MODEL: [&str; 2] = ["claude", "codex"];
+
+type Arguments = Map<String, Value>;
+
+/// How much of each terminal a caller needs: reading the process table is the expensive part, and a
+/// wait looks at the workspace twice a second.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Detail {
+    Activity,
+    Processes,
+}
+
+/// Reads and changes the workspace. Implemented by the app.
+pub trait WorkspaceHost: Send + Sync {
+    fn home(&self) -> Option<PathBuf>;
+    fn workspace(&self, detail: Detail) -> Result<Workspace, String>;
+    fn open_project(&self, folder: &str, name: Option<&str>) -> Result<String, String>;
+    fn open_grid(&self, project: &str, name: &str) -> Result<String, String>;
+    fn describe(&self, project: &str, grid: Option<&str>, text: &str) -> Result<(), String>;
+    fn open_terminal(&self, request: &OpenTerminal) -> Result<String, String>;
+    fn send(&self, terminal: &str, message: &str) -> Result<(), String>;
+    fn resume(&self, terminal: &str) -> Result<(), String>;
+    fn can_resume(&self, terminal: &str) -> bool;
+    /// Answers with the ones it did suspend.
+    fn suspend(&self, terminals: &[String]) -> Result<Vec<String>, String>;
+    fn messages(&self, terminal: &str, limit: usize) -> Vec<Message>;
+    fn screen(&self, terminal: &str) -> Option<String>;
+}
+
+/// Reaches the computers linked to this one. Implemented by the app.
+pub trait ComputerLinks: Send + Sync {
+    /// Name and platform of this computer.
+    fn this_computer(&self) -> (String, String);
+    fn statuses(&self) -> Vec<ComputerStatus>;
+    /// Runs `tool` on the computer with that id or name, and answers with its name and reply.
+    fn call(
+        &self,
+        computer: &str,
+        tool: &str,
+        arguments: &Arguments,
+    ) -> Result<(String, Value), String>;
+}
+
+/// Who is asking: an agent in one of this app's terminals or chats, or a linked computer.
+#[derive(Clone, Debug)]
+pub struct Caller {
+    pub id: String,
+    pub agent: Option<String>,
+}
+
+impl Caller {
+    fn linked_computer(link: &str) -> Self {
+        Self {
+            id: format!("computer:{link}"),
+            agent: None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Pace {
+    /// Between two looks at a terminal.
+    poll: Duration,
+    /// How long an agent must stay calm before its turn counts as over.
+    settle: Duration,
+    /// How long an agent has to start on a message.
+    start: Duration,
+}
+
+impl Default for Pace {
+    fn default() -> Self {
+        Self {
+            poll: Duration::from_millis(500),
+            settle: Duration::from_secs(3),
+            start: Duration::from_secs(15),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct WorkspaceControl {
+    host: Arc<dyn WorkspaceHost>,
+    computers: Option<Arc<dyn ComputerLinks>>,
+    pace: Pace,
+}
+
+/// The definitions both apps list, in the order both list them.
+pub(super) fn tools() -> Vec<Value> {
+    serde_json::from_str(include_str!("../../../assets/workspace-tools.json")).unwrap_or_default()
+}
+
+fn is_workspace_tool(name: &str) -> bool {
+    tools().iter().any(|tool| tool["name"] == name)
+}
+
+impl WorkspaceControl {
+    pub fn new(host: Arc<dyn WorkspaceHost>, computers: Option<Arc<dyn ComputerLinks>>) -> Self {
+        Self {
+            host,
+            computers,
+            pace: Pace::default(),
+        }
+    }
+
+    fn call(&self, name: &str, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
+        if name != COMPUTERS_TOOL {
+            if let Some(computer) = text(arguments, "computer") {
+                if !self.is_this_computer(&computer) {
+                    return self.forward(name, arguments, &computer);
+                }
+            }
+        }
+        match name {
+            COMPUTERS_TOOL => Ok(self.list_computers()),
+            "alethe_terminals" => self.list(arguments, caller),
+            "alethe_open_project" => self.open_project(arguments),
+            "alethe_open_grid" => self.open_grid(arguments),
+            "alethe_describe" => self.describe(arguments),
+            "alethe_list_folder" => self.folders()?.list(text(arguments, "folder").as_deref()),
+            "alethe_create_folder" => self.create_folder(arguments),
+            "alethe_read_file" => self.read_file(arguments),
+            "alethe_open_terminal" => self.open_terminal(arguments, caller),
+            "alethe_prompt_terminal" => self.prompt(arguments, caller),
+            READ_TOOL => self.read(arguments, caller),
+            "alethe_suspend_terminals" => self.suspend(arguments, caller),
+            "alethe_resume_terminal" => self.resume(arguments, caller),
+            other => Err(format!("unknown tool {other}")),
+        }
+    }
+
+    /// A call that came from a linked computer. It cannot be passed on to a third one, and it cannot
+    /// ask which computers are linked here.
+    pub fn call_from_linked_computer(
+        &self,
+        link: &str,
+        name: &str,
+        arguments: &Arguments,
+    ) -> Result<Value, String> {
+        if name == COMPUTERS_TOOL || !is_workspace_tool(name) {
+            return Err(format!("unknown tool {name}"));
+        }
+        if arguments.contains_key("computer") {
+            return Err("a linked computer cannot pass a call on to another one".to_string());
+        }
+        self.call(name, arguments, &Caller::linked_computer(link))
+    }
+
+    fn list(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
+        let workspace = self.host.workspace(Detail::Processes)?;
+        let shown: Vec<&ControlledProject> = match text(arguments, "project") {
+            Some(reference) => vec![self.project(&workspace, &reference)?],
+            None => workspace.projects.iter().collect(),
+        };
+        let projects: Vec<Value> = shown
+            .into_iter()
+            .map(|project| project.to_json(&caller.id))
+            .collect();
+        Ok(json!({ "projects": projects }))
+    }
+
+    fn open_terminal(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
+        let workspace = self.host.workspace(Detail::Activity)?;
+        let project = self.project(&workspace, &required_text(arguments, "project")?)?;
+        let agent = text(arguments, "agent")
+            .or_else(|| {
+                workspace
+                    .terminals()
+                    .find(|terminal| terminal.is_caller(&caller.id))
+                    .map(|terminal| terminal.agent.clone())
+            })
+            .or_else(|| caller.agent.clone())
+            .unwrap_or_else(|| DEFAULT_AGENT.to_string());
+        if !workspace.agents.contains(&agent) {
+            return Err(format!(
+                "unknown agent {agent}: use one of {}",
+                workspace.agents.join(", ")
+            ));
+        }
+        let model = text(arguments, "model");
+        if model.as_deref().is_some_and(|model| {
+            !AGENTS_WITH_MODEL.contains(&agent.as_str()) || !is_model_name(model)
+        }) {
+            return Err("model must be one word, and only claude and codex take it".to_string());
+        }
+        let grid = match text(arguments, "grid") {
+            Some(reference) => Some(project.required_grid(&reference)?.id.clone()),
+            None => None,
+        };
+        let terminal = self.host.open_terminal(&OpenTerminal {
+            project_id: project.id.clone(),
+            agent,
+            message: text(arguments, "message"),
+            title: text(arguments, "title"),
+            model,
+            grid_id: grid,
+        })?;
+        Ok(json!({
+            "terminalId": terminal,
+            "projectId": project.id,
+            "next": "call alethe_read_terminal with wait true for its answer"
+        }))
+    }
+
+    fn resume(&self, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {
+        let id = required_text(arguments, "terminalId")?;
+        if self.terminal(&id, Detail::Activity)?.is_running() {
+            return Err("it is already running".to_string());
+        }
+        self.host.resume(&id)?;
+        Ok(self.terminal(&id, Detail::Processes)?.to_json(&caller.id))
+    }
+
+    fn terminal(&self, id: &str, detail: Detail) -> Result<ControlledTerminal, String> {
+        self.host.workspace(detail)?.terminal(id)
+    }
+
+    /// By id, then folder, then name.
+    fn project<'a>(
+        &self,
+        workspace: &'a Workspace,
+        reference: &str,
+    ) -> Result<&'a ControlledProject, String> {
+        let projects = &workspace.projects;
+        if let Some(exact) = projects.iter().find(|project| project.id == reference) {
+            return Ok(exact);
+        }
+        let folder = folders::normalized(&expand_home(reference, self.host.home().as_deref()));
+        if let Some(located) = projects
+            .iter()
+            .find(|project| folders::same_path(&project.folder, &folder))
+        {
+            return Ok(located);
+        }
+        let named: Vec<&ControlledProject> = projects
+            .iter()
+            .filter(|project| same_name(&project.name, reference))
+            .collect();
+        match named.as_slice() {
+            [only] => Ok(only),
+            [] => Err(format!(
+                "unknown project {reference}: call alethe_terminals, or alethe_open_project with its folder"
+            )),
+            several => Err(format!(
+                "{} projects are called {reference}: pass the projectId",
+                several.len()
+            )),
+        }
+    }
+}
+
+fn same_name(one: &str, other: &str) -> bool {
+    one.trim().to_lowercase() == other.trim().to_lowercase()
+}
+
+fn text(arguments: &Arguments, key: &str) -> Option<String> {
+    arguments
+        .get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToOwned::to_owned)
+}
+
+fn required_text(arguments: &Arguments, key: &str) -> Result<String, String> {
+    text(arguments, key).ok_or_else(|| format!("missing {key}"))
+}
+
+/// The model goes on the agent's command line, which on Windows can pass through `cmd.exe`. Only
+/// what model names are made of gets there.
+fn is_model_name(model: &str) -> bool {
+    model.starts_with(|first: char| first.is_ascii_alphanumeric())
+        && model
+            .chars()
+            .all(|letter| letter.is_ascii_alphanumeric() || "-_.:/@[]".contains(letter))
+}
+
+/// A number however the model wrote it: `3`, `3.0` or a negative one.
+fn whole_number(arguments: &Arguments, key: &str) -> Option<i64> {
+    let value = arguments.get(key)?;
+    value
+        .as_i64()
+        .or_else(|| value.as_f64().map(|number| number as i64))
+}
+
+fn is_set(arguments: &Arguments, key: &str) -> bool {
+    arguments.get(key).and_then(Value::as_bool).unwrap_or(false)
+}

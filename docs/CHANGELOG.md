@@ -28,9 +28,23 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
+- **Agents that work across your projects.** With **Preferences ▸ Orchestration ▸ Let
+  agents control your projects and terminals** on (off by default), a Claude or Codex planner can
+  list your projects and terminals, open a folder as a project, create folders, grids and terminals,
+  start another agent with a first message, read its answer and the files of open projects, and
+  suspend the agents idle the longest. Everything opens in the background, with a notification, and
+  your screen stays where it is. Agents never answer a permission or trust question for you.
+- **Descriptions for projects and grids.** Agents can write a short description of what a project or
+  one of its grids is for and where the work stands, so any agent can find it and go on later.
+- **Linked computers.** Under **Preferences ▸ Remote Control**, paste the pairing link of another
+  computer with Alethe, on Windows, Linux or macOS, and agents on one can use the same tools on the
+  other. Calls are encrypted, and each computer decides on its own whether it lets linked computers
+  in (off by default).
 
 ### Changed
 
+- **Remote control can turn on with the app.** Remote control is off every time Alethe opens. The
+  exception is when you let linked computers control this Alethe and at least one is linked.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,

@@ -63,6 +63,7 @@ pub async fn restart_pty(
         env,
         command_line,
         None,
+        None,
     )
     .await
 }

@@ -28,6 +28,16 @@ export function WorkersSettings() {
     <div className={orchestrationStyles.stack}>
       <div className={orchestrationStyles.group}>
         <SettingRow
+          label={t('prefs.orchestrationWorkspaceControl')}
+          hint={t('prefs.orchestrationWorkspaceControlHint')}
+        >
+          <Switch
+            checked={settings.workspaceControl === true}
+            label={t('prefs.orchestrationWorkspaceControl')}
+            onChange={(next) => save({ workspaceControl: next || undefined })}
+          />
+        </SettingRow>
+        <SettingRow
           label={t('prefs.orchestrationWorkersOnScreen')}
           hint={t('prefs.orchestrationWorkersOnScreenHint')}
         >

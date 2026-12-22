@@ -199,6 +199,10 @@ export type ProjectGrid = {
   gridLayoutHistory?: GridLayoutHistoryEntry[]
   archived?: boolean
   tabHidden?: boolean
+  /** What this grid is for and where the work stopped, written by an agent. */
+  description?: string
+  /** When the description was written, in unix milliseconds. The macOS app stores the same. */
+  describedAt?: number
 }
 
 export type Project = {
@@ -232,6 +236,10 @@ export type Project = {
   /** Kept out of the sidebar until hidden projects are revealed for the session. */
   hidden?: boolean
   createdAt: number
+  /** What this project is for and where the work stopped, written by an agent. */
+  description?: string
+  /** When the description was written, in unix milliseconds. The macOS app stores the same. */
+  describedAt?: number
   // --- RFC-009 / RFC-003 — Multi-Agent settings ---
   worktreeMode?: 'gitWorktree' | 'localCopy'
   validationCommands?: string[]

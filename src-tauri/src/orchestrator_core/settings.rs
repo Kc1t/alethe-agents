@@ -175,4 +175,7 @@ pub struct OrchestrationSettings {
     pub routing: RoutingSettings,
     #[serde(default)]
     pub skill: SkillOrchestrationSettings,
+    /// "Let agents control your projects and terminals": lists the workspace tools.
+    #[serde(default)]
+    pub workspace_control: bool,
 }

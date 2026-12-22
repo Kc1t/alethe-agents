@@ -27,6 +27,11 @@ export type SpawnPtyArgs = {
   commandLine?: string
   /** Env var names the backend fills with the remote 9router key from the OS keychain. */
   router9KeyEnv?: string[]
+  /**
+   * What a Claude or Codex agent starts working on, passed to it as an argument. Typing it would
+   * put an Enter into whatever question the CLI opens with.
+   */
+  firstMessage?: string
 }
 
 export type SpawnPtyResponse = {
@@ -51,6 +56,7 @@ export async function spawnPty(args: SpawnPtyArgs): Promise<SpawnPtyResponse> {
     env: args.env,
     commandLine: args.commandLine,
     router9KeyEnv: args.router9KeyEnv,
+    firstMessage: args.firstMessage,
   })
 }
 

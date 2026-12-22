@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (built together with the macOS app) · `contract` · feat(orchestrator): let agents control projects and terminals here and on linked computers
+  - Files: `src-tauri/src/orchestrator_core/workspace/mod.rs`, `src-tauri/src/remote/computers/mod.rs`, `src/lib/workspaceControl/index.ts`
+  - Contract: [`COMPUTER_LINK.md`](COMPUTER_LINK.md) fixes the tools, the pairing and call routes, the encryption and `computers.json`. In `projects.json`, a project and each of its grids gain an optional `description` (string) and `describedAt` (unix milliseconds). `preferences.orchestration` gains an optional `workspaceControl`, which Cloud sync never sends or applies.
 - `skip` (fixed in the macOS app first) · `backend` · fix(codex): trust the hooks Alethe adds so new terminals skip the review screen
   - Files: `src-tauri/src/agents/events/codex_trust.rs`, `src/components/XTermView/repoAgentConfigs.ts`
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark

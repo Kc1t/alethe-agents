@@ -1,4 +1,7 @@
-import { acquireAgentCompletionMonitor } from '../../lib/agents/agentCompletionMonitor'
+import {
+  acquireAgentCompletionMonitor,
+  armAgentSubmit,
+} from '../../lib/agents/agentCompletionMonitor'
 import { beginCodexInitialPrompt } from '../../lib/agents/agentPromptDelivery'
 import { resolveAgentCliCommand } from '../../lib/agents/agentProviders'
 import { onAgentHook } from '../../lib/events/agentHookEvents'
@@ -8,6 +11,7 @@ import { isOrchestratorShellPty } from '../../lib/orchestrator/orchestratorShell
 import { claudeSessionFromHook, shortSessionId } from '../../lib/sessions/claudeSessionTracking'
 import {
   forgetCodexPaneInput,
+  noteCodexPaneInput,
   onCodexSessionAdopted,
 } from '../../lib/sessions/codexSessionTracking'
 import { claimDiscoveredSession, registerSessionClaim } from '../../lib/sessions/sessionDiscovery'
@@ -26,6 +30,14 @@ import {
   snapshotOpenCodeSessions,
   spawnPty,
 } from '../../lib/tauri'
+import {
+  CommandNotFoundError,
+  endLaunch,
+  launchAttached,
+  launchFailed,
+  launchStarted,
+  messageForSpawn,
+} from '../../lib/terminals/agentLaunches'
 import { acquireSpawnSlot, releaseSpawnSlot } from '../../lib/terminals/spawnQueue'
 import { isShellAgentType } from '../../lib/types'
 import { useTerminalsStore } from '../../stores/terminalsStore'
@@ -138,13 +150,12 @@ export function createXtermSessionStart(
       await memoryWaitListener.catch(() => undefined)
 
       const existingRuntime = useTerminalsStore.getState().byPtyId[ptyId]
-      if (existingRuntime?.alive && !existingRuntime.parked) {
+      if (
+        (existingRuntime?.alive && !existingRuntime.parked) ||
+        (await ptyExists(ptyId).catch(() => false))
+      ) {
         await attachExistingPty(ptyId)
-        return
-      }
-      const backendHasPty = await ptyExists(ptyId).catch(() => false)
-      if (backendHasPty) {
-        await attachExistingPty(ptyId)
+        launchAttached(sessionPersistenceKey)
         return
       }
 
@@ -157,7 +168,10 @@ export function createXtermSessionStart(
       }
 
       const resolvedLauncher = await resolveAgentLauncher(scope)
-      if (!resolvedLauncher) return
+      if (!resolvedLauncher) {
+        launchFailed(sessionPersistenceKey, new CommandNotFoundError(command ?? 'shell'))
+        return
+      }
       const { launcherOverride, wslTarget } = resolvedLauncher
 
       const resolvedResume = await resolveResumeId(scope, recordSessionDrop)
@@ -231,6 +245,7 @@ export function createXtermSessionStart(
       // A pty that is still alive is reattached, not relaunched: its process keeps whatever it
       // was launched with, so only a real launch is recorded.
       const launchesClaude = claudeExtras ? !(await ptyExists(ptyId).catch(() => true)) : false
+      const firstMessage = messageForSpawn(sessionPersistenceKey)
       let response: Awaited<ReturnType<typeof spawnPty>>
       try {
         response = await spawnPty({
@@ -244,10 +259,12 @@ export function createXtermSessionStart(
           launcherOverride,
           env: launchEnv,
           router9KeyEnv: router9KeyEnv.length > 0 ? router9KeyEnv : undefined,
+          firstMessage,
         })
       } finally {
         releaseSpawnSlot()
       }
+      launchStarted(sessionPersistenceKey)
       console.info(`[pty-launch] ${command ?? 'shell'} spawn OK id=${response.id}`)
       if (claudeExtras && launchesClaude) recordClaudeLaunch(response.id, claudeExtras.orchestrator)
       spawnedAtRef.current = Date.now()
@@ -281,6 +298,10 @@ export function createXtermSessionStart(
           onStatusChange: (status) => useTerminalsStore.getState().setStatus(response.id, status),
           onComplete: () => onAgentCompleteRef.current?.(),
         })
+        if (firstMessage) {
+          armAgentSubmit(response.id, firstMessage)
+          if (command === 'codex') noteCodexPaneInput(response.id)
+        }
       }
 
       // Preserve the latest identity, including hooks received during spawn.
@@ -468,7 +489,10 @@ export function createXtermSessionStart(
           prompt,
         ).finally(() => {
           state.initialInputInFlight = false
+          if (!state.disposed) endLaunch(sessionPersistenceKey)
         })
+      } else {
+        endLaunch(sessionPersistenceKey)
       }
 
       scheduleResize()
@@ -482,6 +506,7 @@ export function createXtermSessionStart(
         missingCwd === null
           ? noteLaunchFailure(command, err)
           : noteUnavailableCwd(command, missingCwd)
+      launchFailed(sessionPersistenceKey, err)
       onLaunchErrorRef.current?.(err)
       if (!state.disposed) terminal.writeln(failureText)
       if (!state.disposed) {

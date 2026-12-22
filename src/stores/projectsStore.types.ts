@@ -1,6 +1,7 @@
 import type { ProjectMergePlan } from '../lib/projects/projectSync'
 import type { SidebarRootItem } from '../lib/sidebar/sidebarOrder'
 import type { ProfileMeta } from '../lib/tauri'
+import type { BackgroundLaunch } from '../lib/terminals/agentLaunches'
 import type {
   AgentHandoffBootstrap,
   AgentRuntimeProfile,
@@ -58,7 +59,12 @@ export type ProjectsState = ProjectsFile & {
   ) => void
 
   // Named grids within a project.
-  createProjectGrid: (projectId: string, name: string) => string | null
+  /** `background` adds the grid without showing it. */
+  createProjectGrid: (
+    projectId: string,
+    name: string,
+    options?: { background?: boolean },
+  ) => string | null
   renameProjectGrid: (projectId: string, gridId: string, name: string) => boolean
   toggleProjectGridCollapsed: (projectId: string, gridId: string) => void
   openProjectGrid: (projectId: string, gridId: string) => void
@@ -88,6 +94,8 @@ export type ProjectsState = ProjectsFile & {
   setProjectLocalOverrides: (id: string, groups: ProjectOverrideGroup[]) => void
   setProjectToolingManifest: (id: string, manifest: ToolingManifest | undefined) => void
   relocateProject: (id: string, path: string) => void
+  /** Describes a project, or one of its grids; an empty text removes the description. */
+  describeProject: (id: string, gridId: string | null, text: string) => void
   renameProject: (id: string, name: string) => void
   archiveProject: (id: string) => void
   unarchiveProject: (id: string) => void
@@ -183,6 +191,7 @@ export type ProjectsState = ProjectsFile & {
       gsdSyncViewer?: boolean
       ephemeralConflictAgent?: boolean
       ephemeralUtility?: boolean
+      background?: BackgroundLaunch
     },
   ) => Terminal
 
@@ -202,6 +211,7 @@ export type ProjectsState = ProjectsFile & {
         runtimeProfile?: AgentRuntimeProfile
         useRouter9?: boolean
       }
+      background?: BackgroundLaunch
     },
   ) => Promise<Terminal>
 

@@ -74,6 +74,15 @@ export async function notifyLimitReset(
   return deliver(title, body, agent)
 }
 
+/** Something an agent did to the person's own projects and terminals. */
+export async function notifyWorkspaceControl(
+  title: string,
+  body: string,
+  agent?: AgentType,
+): Promise<void> {
+  return deliver(title, body, agent)
+}
+
 export async function notifyPomodoro(title: string, body: string): Promise<void> {
   return deliver(title, body)
 }

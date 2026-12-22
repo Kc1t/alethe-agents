@@ -154,6 +154,7 @@ impl Core {
             inner.roles = settings.roles;
             inner.worker_disabled_plugins = settings.worker_disabled_plugins;
             inner.routing = settings.routing;
+            inner.workspace_control = settings.workspace_control;
             self.notify(&inner);
         }
         self.persist();

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) fn read_request(stream: &mut TcpStream) -> Result<(String, Vec<u8>), String> {
+pub(in crate::remote) fn read_request(stream: &mut TcpStream) -> Result<(String, Vec<u8>), String> {
     let mut raw: Vec<u8> = Vec::with_capacity(8 * 1024);
     let mut chunk = [0_u8; 8 * 1024];
     let headers_end = loop {

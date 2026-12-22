@@ -48,6 +48,7 @@ type ProjectsSlice = Pick<
   | 'setProjectLocalOverrides'
   | 'setProjectToolingManifest'
   | 'relocateProject'
+  | 'describeProject'
 >
 
 export function createProjectsSlice(ctx: SliceCtx): ProjectsSlice {
@@ -98,6 +99,22 @@ export function createProjectsSlice(ctx: SliceCtx): ProjectsSlice {
       })
       return project
     },
+
+    describeProject: (id, gridId, text) =>
+      updateProject(id, (project) => {
+        const description = text.trim()
+        const described = {
+          description: description || undefined,
+          describedAt: description ? Date.now() : undefined,
+        }
+        if (gridId === null) return { ...project, ...described }
+        return {
+          ...project,
+          grids: project.grids?.map((grid) =>
+            grid.id === gridId ? { ...grid, ...described } : grid,
+          ),
+        }
+      }),
 
     importProjectFromFile: (data, groupId = null) => {
       const project: Project = normalizeProjectGrids({

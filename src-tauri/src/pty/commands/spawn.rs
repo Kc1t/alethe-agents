@@ -9,7 +9,10 @@ use tauri::{AppHandle, Emitter, State};
 use super::spawn_steps::{
     fill_batch, persist_scrollback_at_exit, spawn_boot_nudge, spawn_pty_reader, watch_one_shot_exit,
 };
-use crate::agents::cli_resolver::{command_builder_for_terminal, find_windows_cli_launcher};
+use crate::agents::cli_resolver::{
+    command_builder_for_terminal, command_builder_with_message, find_windows_cli_launcher,
+    wsl_command_builder_with_message,
+};
 use crate::process::tree;
 use crate::pty::cwd::{resolve_requested_cwd, spawn_in_resolved_cwd};
 use crate::pty::lifecycle::{
@@ -51,6 +54,8 @@ pub async fn spawn_pty(
     command_line: Option<String>,
     // Env var names that receive the remote 9router key, read here from the OS keychain.
     router9_key_env: Option<Vec<String>>,
+    // What the agent starts working on, passed as its last argument.
+    first_message: Option<String>,
 ) -> Result<SpawnPtyResponse, String> {
     let agent_launch =
         command.as_deref().is_some_and(|c| !c.trim().is_empty()) && command_line.is_none();
@@ -104,14 +109,24 @@ pub async fn spawn_pty(
         if run_as_admin.unwrap_or(false) && wsl_target.is_some() {
             return Err("Administrator shell mode is not available inside WSL".to_string());
         }
+        let first_message = first_message.filter(|text| agent_launch && !text.trim().is_empty());
         let command = if let Some(target) = wsl_target.as_ref() {
-            crate::system::wsl::command_builder_for_wsl(
-                target,
-                requested_command.as_deref(),
-                &extras,
-                command_line.as_deref(),
-                env.as_ref(),
-            )
+            match (first_message, requested_command.as_deref()) {
+                (Some(message), Some(requested)) => wsl_command_builder_with_message(
+                    target,
+                    requested.trim(),
+                    &extras,
+                    &message,
+                    env.as_ref(),
+                )?,
+                _ => crate::system::wsl::command_builder_for_wsl(
+                    target,
+                    requested_command.as_deref(),
+                    &extras,
+                    command_line.as_deref(),
+                    env.as_ref(),
+                ),
+            }
         } else {
             resolved_launcher = if let Some(override_path) = launcher_override
                 .as_deref()
@@ -133,13 +148,21 @@ pub async fn spawn_pty(
                     })
                     .map(|path| path.to_string_lossy().to_string())
             };
-            let mut command = command_builder_for_terminal(
-                requested_command.as_deref(),
-                resolved_launcher.as_deref(),
-                &extras,
-                command_line.as_deref(),
-                run_as_admin.unwrap_or(false),
-            )?;
+            let mut command = match (first_message, requested_command.as_deref()) {
+                (Some(message), Some(requested)) => command_builder_with_message(
+                    requested.trim(),
+                    resolved_launcher.as_deref(),
+                    &extras,
+                    &message,
+                )?,
+                _ => command_builder_for_terminal(
+                    requested_command.as_deref(),
+                    resolved_launcher.as_deref(),
+                    &extras,
+                    command_line.as_deref(),
+                    run_as_admin.unwrap_or(false),
+                )?,
+            };
             if let Some(extra_env) = env.as_ref() {
                 for (key, value) in extra_env {
                     command.env(key, value);

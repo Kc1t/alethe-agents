@@ -7,8 +7,10 @@ const mocks = vi.hoisted(() => ({
   listenRemoteOpenAgent: vi.fn(),
   listenRemoteStartFailed: vi.fn(),
   flushProjectsState: vi.fn(),
+  linkedComputers: vi.fn(),
   projectState: {} as Record<string, unknown>,
   pushToast: vi.fn(),
+  setLinkedComputersAllowed: vi.fn(),
   setPreferences: vi.fn(),
   setRemoteControlEnabled: vi.fn(),
   setRemoteControlMaxDevices: vi.fn(),
@@ -29,6 +31,11 @@ vi.mock('../lib/tauri', () => ({
   setRemoteControlReadOnly: mocks.setRemoteControlReadOnly,
   setRemoteControlSessionExpiry: mocks.setRemoteControlSessionExpiry,
   setRemoteControlShellInput: mocks.setRemoteControlShellInput,
+}))
+
+vi.mock('../lib/tauri/linkedComputers', () => ({
+  linkedComputers: mocks.linkedComputers,
+  setLinkedComputersAllowed: mocks.setLinkedComputersAllowed,
 }))
 
 vi.mock('../stores/projectsStore', () => {
@@ -79,6 +86,7 @@ describe('useRemoteControlService', () => {
     vi.resetAllMocks()
     const state = {
       language: 'en',
+      remoteAllowComputerControl: false,
       remoteAllowShellInput: false,
       remoteEnabled: false,
       remoteMaxDevices: 1,
@@ -99,6 +107,8 @@ describe('useRemoteControlService', () => {
     mocks.listenRemoteOpenAgent.mockResolvedValue(vi.fn())
     mocks.listenRemoteStartFailed.mockResolvedValue(vi.fn())
     mocks.flushProjectsState.mockResolvedValue(undefined)
+    mocks.linkedComputers.mockResolvedValue([])
+    mocks.setLinkedComputersAllowed.mockResolvedValue(undefined)
     mocks.setRemoteControlEnabled.mockResolvedValue({ enabled: false })
     mocks.setRemoteControlMaxDevices.mockResolvedValue({})
     mocks.setRemoteControlSessionExpiry.mockResolvedValue({})
@@ -122,6 +132,36 @@ describe('useRemoteControlService', () => {
     expect(mocks.setRemoteControlReadOnly).not.toHaveBeenCalled()
   })
 
+  it('turns on by itself when a linked computer may control this one', async () => {
+    preferences().remoteAllowComputerControl = true
+    mocks.linkedComputers.mockResolvedValue([{ id: 'link-1' }])
+    mocks.setRemoteControlEnabled.mockResolvedValue({ enabled: true })
+
+    const { rerender } = renderHook(() => useRemoteControlService())
+
+    await waitFor(() => {
+      expect(mocks.setPreferences).toHaveBeenCalledWith({ remoteEnabled: true })
+    })
+    rerender()
+    await waitFor(() => expect(enableCalls()).toHaveLength(1))
+    expect(mocks.setLinkedComputersAllowed).toHaveBeenCalledWith(true)
+  })
+
+  it.each([
+    ['no computer is linked', true, []],
+    ['linked computers may not control this one', false, [{ id: 'link-1' }]],
+  ])('stays off at startup when %s', async (_reason, allowed, linked) => {
+    preferences().remoteEnabled = true
+    preferences().remoteAllowComputerControl = allowed
+    mocks.linkedComputers.mockResolvedValue(linked)
+
+    renderHook(() => useRemoteControlService())
+
+    await waitFor(() => expect(disableCalls()).toHaveLength(1))
+    expect(mocks.setPreferences).not.toHaveBeenCalledWith({ remoteEnabled: true })
+    expect(preferences().remoteEnabled).toBe(false)
+  })
+
   it('applies every policy before enabling and keeps the preference on success', async () => {
     mocks.setRemoteControlEnabled.mockResolvedValue({ enabled: true })
 
@@ -134,6 +174,7 @@ describe('useRemoteControlService', () => {
       mocks.setRemoteControlSessionExpiry,
       mocks.setRemoteControlReadOnly,
       mocks.setRemoteControlShellInput,
+      mocks.setLinkedComputersAllowed,
       mocks.setRemoteControlReachMode,
     ]) {
       expect(setter).toHaveBeenCalledTimes(1)

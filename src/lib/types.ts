@@ -246,6 +246,8 @@ export type Preferences = {
   remoteReadOnly: boolean
   /** Allows remote input on plain shell tabs, not only agent tabs. Default false. */
   remoteAllowShellInput: boolean
+  /** Linked computers may use this one's workspace tools. Apart from read-only, which is about phones. */
+  remoteAllowComputerControl: boolean
   /** Binds the remote listener to the machine's Tailscale address instead of the LAN. Default false. */
   remoteUseTailscale: boolean
 
@@ -443,6 +445,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   remoteSessionExpirySecs: 3600,
   remoteReadOnly: true,
   remoteAllowShellInput: false,
+  remoteAllowComputerControl: false,
   remoteUseTailscale: false,
   enabledFeatures: {
     browser: true,

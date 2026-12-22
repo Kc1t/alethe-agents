@@ -8,7 +8,7 @@ import {
   pasteAndSubmit,
   readLiveScreen,
   readRecentLines,
-  waitForClaudeDialogsToClose,
+  waitForDialogsToClose,
 } from './agentPromptDelivery'
 
 const COMPOSER = '› Ask Codex to do anything\n\n  ? for shortcuts'
@@ -291,7 +291,7 @@ describe('Claude startup dialogs', () => {
     vi.spyOn(Date, 'now').mockImplementation(() => now)
     const screens = [TRUST, TRUST, '> ', '> ', '> ', '> ', '> ', '> ']
     let read = 0
-    const ready = await waitForClaudeDialogsToClose(60_000, {
+    const ready = await waitForDialogsToClose(claudeDialogOpen, 60_000, {
       readScreenText: () => screens[Math.min(read++, screens.length - 1)],
       sleep: async (ms) => {
         now += ms
@@ -305,7 +305,7 @@ describe('Claude startup dialogs', () => {
   it('gives up at the deadline while the dialog stays open', async () => {
     let now = 0
     vi.spyOn(Date, 'now').mockImplementation(() => now)
-    const ready = await waitForClaudeDialogsToClose(2_000, {
+    const ready = await waitForDialogsToClose(claudeDialogOpen, 2_000, {
       readScreenText: () => TRUST,
       sleep: async (ms) => {
         now += ms

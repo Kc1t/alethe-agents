@@ -43,6 +43,9 @@ zip = "0.6"
 tar = "0.4"
 flate2 = "1"
 sha2 = "0.10"
+# Encrypts the calls between linked computers (HKDF and ChaCha20-Poly1305). Already in the tree
+# through rustls.
+ring = "0.17"
 sysinfo = "0.31"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "multipart"] }
 # The voice engine (speech-to-text, text-to-speech, model downloads) runs as its own program from
@@ -74,7 +77,7 @@ toml_edit = "0.22"
 # Prevents parallel Alethe instances (a prerequisite of the `save_projects`
 # monotonicity guard in projects.rs). Desktop only: the crate does not support
 # mobile.
-[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+[target.'cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))'.dependencies]
 tauri-plugin-single-instance = "2"
 
 # Windows-only dependencies (registry + Win32). `winreg` does not even compile on

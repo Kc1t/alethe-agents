@@ -16,14 +16,15 @@ import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { SubTabsLane } from '../SubTabsLane'
-import { XTermView } from '../XTermView'
 import { unavailableCwdOf } from '../XTermView/launchFailure'
 import { DisabledOverlay } from './DisabledOverlay'
 import { ExitedOverlay } from './ExitedOverlay'
 import { notifyOpenInVscodeFailed } from './openInVscodeNotice'
+import { TabTerminal } from './TabTerminal'
 import styles from './TerminalPane.module.css'
 import { TerminalPaneActions } from './TerminalPaneActions'
 import { buildTerminalPaneMoreItems } from './terminalPaneMenu'
+import { useShownTab } from './useShownTab'
 import { useTerminalSessionTitle } from './useTerminalSessionTitle'
 import { WslBadge } from './WslBadge'
 
@@ -108,10 +109,6 @@ export const TerminalPane = memo(function TerminalPane({
   const setTerminalTopbarPinned = useProjectsStore((s) => s.setTerminalTopbarPinned)
   const setTerminalDisabled = useProjectsStore((s) => s.setTerminalDisabled)
   const markTerminalUsed = useProjectsStore((s) => s.markTerminalUsed)
-  const setSubTabPtyId = useProjectsStore((s) => s.setSubTabPtyId)
-  const setSubTabSessionId = useProjectsStore((s) => s.setSubTabSessionId)
-  const setSubTabInitialInput = useProjectsStore((s) => s.setSubTabInitialInput)
-  const setSubTabCompletionUnread = useProjectsStore((s) => s.setSubTabCompletionUnread)
   const deleteTerminalWithWorktreeCleanup = useProjectsStore(
     (s) => s.deleteTerminalWithWorktreeCleanup,
   )
@@ -130,34 +127,10 @@ export const TerminalPane = memo(function TerminalPane({
     (s) => s.preferences.terminalTheme ?? s.preferences.uiTheme,
   )
 
-  // Repository to hand the Graphify MCP to when the project enables it (XTermView resolves the
-  // config and bootstrap).
-  const graphifyRepo = useProjectsStore((s) =>
-    graphifyRepoOf(
-      s.projects.find((p) => p.id === projectId),
-      terminal.cwd,
-    ),
-  )
-
-  // XTermView enables this watcher only for OpenCode.
-  const gsdWatcherEnabled = useProjectsStore((s) => {
-    const p = s.projects.find((p) => p.id === projectId)
-    return Boolean(p?.gsdWatcherEnabled)
-  })
-
   const activeTab: SubTab | undefined = useMemo(
     () => terminal.tabs.find((tab) => tab.id === terminal.activeTabId) ?? terminal.tabs[0],
     [terminal.tabs, terminal.activeTabId],
   )
-  const runtimeExtraArgs = useMemo(() => {
-    const args = [...(activeTab?.extraArgs ?? [])]
-    // `--add-dir` is a Claude Code flag; Codex rejects it and exits on launch.
-    if (activeTab?.handoff && activeTab.type === 'claude') {
-      args.push('--add-dir', activeTab.handoff.contextDir)
-    }
-    return args
-  }, [activeTab?.extraArgs, activeTab?.handoff, activeTab?.type])
-
   const effectiveLaneVisible = terminal.tabs.length > 1 ? true : terminal.laneVisible === true
   const topbarPinned = terminal.topbarPinned !== false
   const isShell = activeTab ? isShellAgentType(activeTab.type) : false
@@ -226,6 +199,12 @@ export const TerminalPane = memo(function TerminalPane({
     }
   }
 
+  // An agent starting this terminal again; the keyboard stays where the person has it.
+  useShownTab(terminal.disabled ? undefined : activeTab?.id, () => {
+    setResumePending(ptyParked)
+    setResumeNonce((value) => value + 1)
+  })
+
   /** Restarts the pane's agent, or resumes it when parked; false when that could not happen. */
   const onRestart = async (): Promise<boolean> => {
     if (!activeTab?.ptyId || terminal.disabled) return false
@@ -242,7 +221,10 @@ export const TerminalPane = memo(function TerminalPane({
         terminalId: terminal.id,
         terminalCwd: terminal.cwd,
         tab: activeTab,
-        graphifyRepo,
+        graphifyRepo: graphifyRepoOf(
+          useProjectsStore.getState().projects.find((p) => p.id === projectId),
+          terminal.cwd,
+        ),
       })
       requestPaneFocus(terminal.id)
       window.setTimeout(() => requestPaneFocus(terminal.id), 160)
@@ -529,36 +511,12 @@ export const TerminalPane = memo(function TerminalPane({
             />
           ) : activeTab ? (
             <>
-              <XTermView
+              <TabTerminal
                 key={`${activeTab.id}:${resumeNonce}`}
                 projectId={projectId}
-                ptyId={activeTab.ptyId ?? activeTab.id}
-                sessionKey={activeTab.id}
-                command={activeTab.type === 'shell' ? null : activeTab.type}
-                cwd={activeTab.cwd || null}
-                extraArgs={runtimeExtraArgs}
-                runAsAdmin={activeTab.type === 'shell' && activeTab.runAsAdmin}
-                initialInput={activeTab.initialInput}
-                runtimeProfile={activeTab.runtimeProfile}
-                useRouter9={activeTab.useRouter9}
-                sessionId={activeTab.sessionId}
-                graphifyRepo={graphifyRepo}
-                gsdWatcherEnabled={gsdWatcherEnabled}
-                trustSessionId={terminal.gsdSyncViewer}
-                readOnly={terminal.gsdSyncViewer}
-                terminalTheme={terminalTheme}
-                onSpawned={(id) => {
-                  setResumePending(false)
-                  if (activeTab.ptyId !== id) {
-                    setSubTabPtyId(projectId, terminal.id, activeTab.id, id)
-                  }
-                }}
-                onSessionId={(sessionId) => {
-                  setSubTabSessionId(projectId, terminal.id, activeTab.id, sessionId)
-                }}
-                onInitialInputSent={() =>
-                  setSubTabInitialInput(projectId, terminal.id, activeTab.id, undefined)
-                }
+                terminal={terminal}
+                tab={activeTab}
+                onSpawned={() => setResumePending(false)}
                 onLaunchError={(error) => {
                   if (!resumePending || !activeTab.ptyId) return
                   setResumePending(false)
@@ -566,9 +524,6 @@ export const TerminalPane = memo(function TerminalPane({
                   if (unavailableCwdOf(error) !== null) return
                   pushToast({ title: t('ui.terminal.resumeFailed'), body: String(error) })
                 }}
-                onAgentComplete={() =>
-                  setSubTabCompletionUnread(projectId, terminal.id, activeTab.id, true)
-                }
               />
               {ptyExited ? (
                 <ExitedOverlay

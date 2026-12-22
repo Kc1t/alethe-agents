@@ -10,6 +10,7 @@ mod skill_playbooks;
 mod skill_policy;
 #[cfg(test)]
 mod tests;
+pub(crate) mod workspace_host;
 
 use std::sync::{atomic::AtomicBool, Arc};
 
@@ -22,6 +23,7 @@ use skill_policy::write_skill_policy;
 
 pub use board::*;
 pub use skill_playbooks::*;
+pub(crate) use workspace_host::call_from_linked_computer;
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
 const JOB_ACTIVITY_EVENT: &str = "orchestrator://job-activity";
@@ -90,6 +92,7 @@ fn prepare(app: &AppHandle, state: &OrchestratorState) {
     core.set_shell_host(Arc::new(
         crate::orchestrator::shell_host::PtyShellHost::new(app.clone()),
     ));
+    core.set_workspace_control(workspace_host::control(app));
 }
 
 pub fn handle_mcp_body(

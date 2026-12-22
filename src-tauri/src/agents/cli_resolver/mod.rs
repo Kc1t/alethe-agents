@@ -1,5 +1,6 @@
 use crate::agents::provider_common::run_blocking;
 
+mod first_message;
 mod launcher;
 mod models;
 mod path_env;
@@ -7,6 +8,7 @@ mod probe;
 mod search_dirs;
 mod terminal;
 
+pub use first_message::{command_builder_with_message, wsl_command_builder_with_message};
 pub use launcher::find_windows_cli_launcher;
 use models::discover_provider_models_inner;
 pub use models::ModelOption;

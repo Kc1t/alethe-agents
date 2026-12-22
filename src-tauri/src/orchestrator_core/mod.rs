@@ -82,6 +82,8 @@ use delegate::*;
 mod mcp;
 pub use mcp::*;
 
+pub mod workspace;
+
 #[cfg(test)]
 mod lifecycle_tests;
 #[cfg(test)]
@@ -258,6 +260,8 @@ struct Inner {
     planner_seen: HashMap<String, u64>,
     shells: Vec<Shell>,
     shell_counter: u64,
+    /// "Let agents control your projects and terminals".
+    workspace_control: bool,
 }
 
 const DELIVERY_DONE: &str = "worker_done";
@@ -324,6 +328,8 @@ pub struct Core {
     store: Arc<Mutex<Option<PathBuf>>>,
     /// Runs shells for planners. Set by the desktop app; the standalone binary has none.
     shell_host: Arc<Mutex<Option<Arc<dyn ShellHost>>>>,
+    /// Reaches the person's own projects and terminals. Set by the desktop app only.
+    workspace: Arc<Mutex<Option<workspace::WorkspaceControl>>>,
     /// The person's sets, injected by the app. Empty until then, which means "use ours".
     rule_sets: Arc<Mutex<Vec<RuleSet>>>,
     /// Distinguishes "the app never spoke" from "the person removed them all".
@@ -348,6 +354,7 @@ impl Default for Core {
             snapshots: Arc::default(),
             store: Arc::new(Mutex::new(None)),
             shell_host: Arc::new(Mutex::new(None)),
+            workspace: Arc::default(),
             rule_sets: Arc::new(Mutex::new(Vec::new())),
             rules_injected: Arc::new(AtomicBool::new(false)),
             codex_models: Arc::new(Mutex::new(None)),

@@ -122,6 +122,7 @@ export function normalizeOrchestrationSettings(raw: unknown): OrchestrationSetti
     ? source.defaultTimeoutSeconds
     : DEFAULTS.defaultTimeoutSeconds
   return {
+    ...(source.workspaceControl === true ? { workspaceControl: true } : {}),
     roles: roles.map(({ fallback, orchestrator, ...rest }) => {
       const role = orchestrator ? { ...rest, orchestrator } : rest
       return fallback && canFallBackToName(role, fallback, roles) ? { ...role, fallback } : role

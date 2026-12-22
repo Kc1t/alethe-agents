@@ -2,6 +2,7 @@
 import { nanoid } from 'nanoid'
 
 import { getLocale, translate } from '../lib/i18n'
+import { expectLaunch } from '../lib/terminals/agentLaunches'
 import {
   getProjectDefaultCwd,
   getProjectRepoRoot,
@@ -14,6 +15,7 @@ import {
   rememberWorkspaceTab,
 } from '../lib/terminals/terminalFactory'
 import { isShellAgentType, type Terminal } from '../lib/types'
+import { showWhereItsGridIsOpen } from '../lib/workspace/backgroundPane'
 import type { ProjectsState } from './projectsStore'
 import type { SliceCtx } from './projectsStore.slices'
 import { useUiStore } from './uiStore'
@@ -36,11 +38,17 @@ type TerminalPanesSlice = Pick<
   | 'createChatPane'
 >
 
-export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPanesSlice {
+export function createTerminalPanesSlice({
+  get,
+  update,
+  navigationUpdate,
+}: SliceCtx): TerminalPanesSlice {
   return {
     createTerminal: (projectId, args) => {
       let terminal = makeDefaultTerminal(args)
-      update((state) => {
+      // In the background the open tabs keep their identity, so the active one is not recaptured.
+      const change = args.background ? navigationUpdate : update
+      change((state) => {
         const sourceProject = state.projects.find((p) => p.id === projectId)
         const inheritedCwd = getProjectDefaultCwd(sourceProject)
         const finalCwd = args.cwd.trim() || inheritedCwd
@@ -53,6 +61,8 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
           },
         })
         terminal.gridId = args.gridId
+        // Before anything renders: the pane that mounts for it must not take the keyboard.
+        if (args.background) expectLaunch(terminal.activeTabId, args.background)
         const projects = state.projects.map((p) =>
           p.id === projectId
             ? {
@@ -63,6 +73,11 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
             : p,
         )
         const project = projects.find((p) => p.id === projectId)
+        if (args.background) {
+          return project
+            ? { projects, workspace: showWhereItsGridIsOpen(state.workspace, project, terminal) }
+            : undefined
+        }
         const layout = project?.layoutMode ?? 'auto'
         const existing = state.workspace.containers.find((c) => c.projectId === projectId)
         const containers = existing
@@ -124,6 +139,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
               cwd: info.path,
               firstTab: { ...args.firstTab, cwd: info.path },
               worktreeAgentId: agentId,
+              background: args.background,
             })
           } catch (error) {
             console.warn(

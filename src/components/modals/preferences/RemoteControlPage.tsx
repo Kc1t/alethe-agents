@@ -17,6 +17,7 @@ import { useProjectsStore } from '../../../stores/projectsStore'
 import { Button } from '../../ui/Button'
 import { RemoteControlSettingsFields } from '../remote/RemoteControlSettingsFields'
 import { RemotePairingQr } from '../remote/RemotePairingQr'
+import { LinkedComputersSection } from './LinkedComputersSection'
 import { SettingsSection } from './primitives'
 import styles from './RemoteControlPage.module.css'
 
@@ -254,6 +255,8 @@ export function RemoteControlPage() {
           </Button>
         ) : null}
       </SettingsSection>
+
+      <LinkedComputersSection />
 
       {error ? <p className={styles.error}>{error}</p> : null}
     </>

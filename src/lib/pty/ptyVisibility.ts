@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import { useBackgroundTabsStore } from '../../stores/backgroundTabsStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 
@@ -30,6 +31,7 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
   // Panes of hidden-but-mounted workspace tabs count as visible: they keep streaming so
   // switching back to their tab costs nothing.
   const keptAlivePaneIds = new Set(ui.keptAlivePaneIds)
+  const backgroundTabIds = new Set(useBackgroundTabsStore.getState().tabs.map((tab) => tab.tabId))
 
   for (const project of projectsState.projects) {
     const container = projectsState.workspace.containers.find(
@@ -49,6 +51,11 @@ export function computeVisibleFocusedPtyIds(): PtyVisibilitySets {
       }
       if (activeTab?.ptyId && (focusedTerminalIds.has(terminal.id) || isIsolatedPane)) {
         focused.add(activeTab.ptyId)
+      }
+      // A prompt is typed only once the agent's screen says it is ready, so that screen has to be
+      // streaming even where no pane shows it.
+      for (const tab of terminal.tabs) {
+        if (tab.ptyId && tab.initialInput && backgroundTabIds.has(tab.id)) visible.add(tab.ptyId)
       }
     }
   }
@@ -125,9 +132,13 @@ function startStoreSubscriptions(): () => void {
   const unsubUi = useUiStore.subscribe((next, prev) => {
     if (uiInputsChanged(next, prev)) recompute()
   })
+  const unsubBackground = useBackgroundTabsStore.subscribe((next, prev) => {
+    if (next.tabs !== prev.tabs) recompute()
+  })
   return () => {
     unsubProjects()
     unsubUi()
+    unsubBackground()
     cached = null
   }
 }

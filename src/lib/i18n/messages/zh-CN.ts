@@ -454,7 +454,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'remote.autoDisabledToastBody': '设备长时间未连接，因此Alethe自动关闭了监听器。',
   'remote.startFailedToastTitle': '遥控器无法启动',
   'remote.startFailedToastBody': 'Alethe无法打开监听器——请检查所选的连接模式并重试。',
-  'remote.startupNote': '遥控器从不会自动启动。只有在此设置开启时，Alethe 才会打开 LAN 监听器。',
+  'remote.startupNote':
+    '每次打开 Alethe 时，远程控制都是关闭的。唯一的例外是：你允许已链接的电脑控制此 Alethe，并且至少链接了一台电脑。',
   'remote.reachTitle': '达到',
   'remote.reachDesc': '选择配对设备可以从哪个网络访问此侦听器。',
   'remote.reachLan': '本地网络',
@@ -503,6 +504,28 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'remote.revokeDevice': '撤销',
   'remote.revokeAll': '撤销所有设备',
   'remote.noDevices': '当前没有设备连接。',
+  'remote.computersTitle': '已链接的电脑',
+  'remote.computersDesc':
+    '其他装有 Alethe 的电脑：它们的智能体可以在这里工作，你的也可以在那里工作。',
+  'remote.computersAllow': '允许已链接的电脑控制此 Alethe',
+  'remote.computersAllowHint':
+    '那些电脑上的智能体可以在这里打开项目和终端、向你的智能体发送消息、读取它们的对话和项目文件，并挂起空闲的智能体。只读模式仅针对手机，不适用于此。只要有已链接的电脑，远程控制会随 Alethe 一起开启。',
+  'remote.computersLink': '另一台电脑的链接',
+  'remote.computersConnect': '连接',
+  'remote.computersRemove': '移除',
+  'remote.computersHelp':
+    '在另一台电脑上开启远程控制，开始配对并复制链接，然后粘贴到这里：两台电脑会一直保持链接，直到你移除其中一台。它们之间的调用是加密的。',
+  'remote.computersChecking': '正在检查…',
+  'remote.computersOffline': '没有响应',
+  'remote.computersReady': '在线，可从这里控制',
+  'remote.computersNotAllowed': '在线，但那边未允许控制',
+  'remote.computersErrorInvalid': '这不是来自另一个 Alethe 的链接。',
+  'remote.computersErrorExpired': '该链接已过期或已被使用。请在那边重新开始配对并复制新的链接。',
+  'remote.computersErrorOwn': '这是本机自己的链接。请复制另一台电脑上显示的链接。',
+  'remote.computersErrorLimit': '其中一台电脑的已链接数量已达上限。请先移除一台。',
+  'remote.computersErrorUnsupported': '那边的 Alethe 还不支持链接电脑，请先更新。',
+  'remote.computersErrorUnreachable':
+    '另一台电脑没有响应。请确认两台电脑在同一网络或同一 Tailscale 中。',
   /* ---- preferences ---- */
   'prefs.title': '偏好设置',
   'prefs.categoryAccount': '账户',
@@ -806,6 +829,9 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.orchestrationWorkersOnScreen': '工作者上屏',
   'prefs.orchestrationWorkersOnScreenHint':
     '每个新工作者都会在其规划器旁打开为实时面板，平铺填满工作区，并在规划器释放它后关闭。',
+  'prefs.orchestrationWorkspaceControl': '允许智能体控制你的项目和终端',
+  'prefs.orchestrationWorkspaceControlHint':
+    'Claude 和 Codex 可以打开项目和终端、向你的其他智能体发送消息、读取它们的回答，并挂起空闲最久的智能体。仅对开启后启动的终端生效。',
   'prefs.orchestrationConcurrency': '同时运行的工作者',
   'prefs.orchestrationConcurrencyDecrease': '减少同时运行的工作者',
   'prefs.orchestrationConcurrencyIncrease': '增加同时运行的工作者',
@@ -2327,6 +2353,11 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'orchestrator.isolated': '工作树',
   'orchestrator.hasDiff': '差异',
   'orchestrator.roleTitle': '以 {role} 角色委派',
+  'workspaceControl.opened': '有智能体打开了一个终端',
+  'workspaceControl.project': '有智能体添加了一个项目',
+  'workspaceControl.prompted': '有智能体向另一个终端发送了消息',
+  'workspaceControl.resumed': '有智能体恢复了一个终端',
+  'workspaceControl.suspended': '有智能体挂起了空闲终端',
   'orchestrator.settingsNotApplied': '编排设置未生效',
   'orchestrator.settingsNotAppliedBody': '在修复之前，规划器会继续使用之前的角色和限制：{error}',
   'orchestrator.cliDefault': 'CLI 默认值',

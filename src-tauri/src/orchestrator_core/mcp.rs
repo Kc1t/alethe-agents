@@ -136,6 +136,10 @@ pub fn call_tool(
     arguments: &Map<String, Value>,
     planner: Option<&str>,
 ) -> Result<Value, String> {
+    // Answered as they are: quotas have no place in an answer that may come from another computer.
+    if let Some(answer) = core.call_workspace_tool(name, arguments, planner) {
+        return answer;
+    }
     let mut value = dispatch_tool(core, name, arguments, planner)?;
     let (Some(block), Some(map)) = (core.fitness_block(), value.as_object_mut()) else {
         return Ok(value);

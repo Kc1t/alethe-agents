@@ -522,7 +522,7 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.startFailedToastBody':
     'O Alethe não conseguiu abrir o listener — confira o reach mode selecionado e tente de novo.',
   'remote.startupNote':
-    'O controle remoto nunca liga sozinho. O Alethe só abre o listener LAN enquanto esta opção estiver ativa.',
+    'O controle remoto fica desligado toda vez que o Alethe abre. A exceção é quando você deixa computadores vinculados controlarem este Alethe e há pelo menos um vinculado.',
   'remote.reachTitle': 'Alcance',
   'remote.reachDesc': 'Escolha de qual rede os dispositivos pareados podem alcançar este listener.',
   'remote.reachLan': 'Rede local',
@@ -577,6 +577,31 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.revokeDevice': 'Revogar',
   'remote.revokeAll': 'Revogar todos os dispositivos',
   'remote.noDevices': 'Nenhum dispositivo conectado no momento.',
+  'remote.computersTitle': 'Computadores vinculados',
+  'remote.computersDesc':
+    'Outros computadores com Alethe cujos agentes podem trabalhar aqui, e os seus lá.',
+  'remote.computersAllow': 'Deixar computadores vinculados controlarem este Alethe',
+  'remote.computersAllowHint':
+    'Os agentes deles podem abrir projetos e terminais aqui, mandar mensagens pros seus agentes, ler as conversas e os arquivos dos seus projetos e suspender os parados. O modo somente leitura é pra celulares e não vale aqui. O controle remoto liga junto com o Alethe enquanto houver um computador vinculado.',
+  'remote.computersLink': 'Link do outro computador',
+  'remote.computersConnect': 'Vincular',
+  'remote.computersRemove': 'Remover',
+  'remote.computersHelp':
+    'No outro computador, ligue o controle remoto, abra o pareamento e copie o link. Cole aqui: os dois ficam vinculados até você remover o vínculo. As chamadas entre eles são cifradas.',
+  'remote.computersChecking': 'Verificando…',
+  'remote.computersOffline': 'Sem resposta',
+  'remote.computersReady': 'Online, pode ser controlado daqui',
+  'remote.computersNotAllowed': 'Online, mas o controle está desligado lá',
+  'remote.computersErrorInvalid': 'Esse não é um link de outro Alethe.',
+  'remote.computersErrorExpired':
+    'Esse link venceu ou já foi usado. Abra o pareamento de novo lá e copie o novo.',
+  'remote.computersErrorOwn': 'Esse link é deste mesmo computador. Copie o que aparece no outro.',
+  'remote.computersErrorLimit':
+    'Um dos dois computadores já tem o máximo de computadores vinculados. Remova um antes.',
+  'remote.computersErrorUnsupported':
+    'O Alethe de lá ainda não sabe vincular computadores. Atualize ele.',
+  'remote.computersErrorUnreachable':
+    'O outro computador não respondeu. Confira se os dois estão na mesma rede ou no Tailscale.',
 
   /* ---- preferences ---- */
   'prefs.title': 'Preferências',
@@ -958,6 +983,9 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.orchestrationWorkersOnScreen': 'Mostrar workers na tela',
   'prefs.orchestrationWorkersOnScreenHint':
     'Cada worker abre como um painel ao lado do seu planner.',
+  'prefs.orchestrationWorkspaceControl': 'Deixar os agentes controlarem seus projetos e terminais',
+  'prefs.orchestrationWorkspaceControlHint':
+    'O Claude e o Codex podem abrir projetos e terminais, mandar mensagens pros seus outros agentes, ler as respostas e suspender os que estão parados há mais tempo. Vale pros terminais iniciados depois de ligar.',
   'prefs.orchestrationConcurrency': 'Workers ao mesmo tempo',
   'prefs.orchestrationConcurrencyDecrease': 'Menos workers ao mesmo tempo',
   'prefs.orchestrationConcurrencyIncrease': 'Mais workers ao mesmo tempo',
@@ -2752,6 +2780,11 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestrator.isolated': 'worktree',
   'orchestrator.hasDiff': 'diff',
   'orchestrator.roleTitle': 'Delegado com o papel {role}',
+  'workspaceControl.opened': 'Um agente abriu um terminal',
+  'workspaceControl.project': 'Um agente adicionou um projeto',
+  'workspaceControl.prompted': 'Um agente mandou uma mensagem pra outro terminal',
+  'workspaceControl.resumed': 'Um agente retomou um terminal',
+  'workspaceControl.suspended': 'Um agente suspendeu terminais parados',
   'orchestrator.settingsNotApplied': 'As configurações de orquestração não foram aplicadas',
   'orchestrator.settingsNotAppliedBody':
     'O planner continua com os papéis e limites anteriores até isso ser corrigido: {error}',

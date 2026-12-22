@@ -509,7 +509,7 @@ export const en = {
   'remote.startFailedToastBody':
     'Alethe was unable to open the listener — check the selected reach mode and try again.',
   'remote.startupNote':
-    'Remote control never starts on its own. Alethe only opens the LAN listener while this setting is on.',
+    'Remote control is off every time Alethe opens. The exception is when you let linked computers control this Alethe and at least one is linked.',
   'remote.reachTitle': 'Reach',
   'remote.reachDesc': 'Choose which network paired devices can reach this listener from.',
   'remote.reachLan': 'Local network',
@@ -565,6 +565,32 @@ export const en = {
   'remote.revokeDevice': 'Revoke',
   'remote.revokeAll': 'Revoke all devices',
   'remote.noDevices': 'No devices are currently connected.',
+  'remote.computersTitle': 'Linked computers',
+  'remote.computersDesc':
+    'Other computers with Alethe whose agents can work here, and yours there.',
+  'remote.computersAllow': 'Let linked computers control this Alethe',
+  'remote.computersAllowHint':
+    'Agents on them can open projects and terminals here, send messages to your agents, read their conversations and the files of your projects, and suspend idle ones. Read-only mode is for phones and does not apply. Remote control turns on with Alethe while a computer is linked.',
+  'remote.computersLink': 'Link from the other computer',
+  'remote.computersConnect': 'Connect',
+  'remote.computersRemove': 'Remove',
+  'remote.computersHelp':
+    'On the other computer, turn on remote control, start pairing and copy the link. Paste it here: the two stay linked until you remove one. Calls between them are encrypted.',
+  'remote.computersChecking': 'Checking…',
+  'remote.computersOffline': 'Not answering',
+  'remote.computersReady': 'Online, can be controlled from here',
+  'remote.computersNotAllowed': 'Online, but control is off there',
+  'remote.computersErrorInvalid': 'That is not a link from another Alethe.',
+  'remote.computersErrorExpired':
+    'That link expired or was already used. Start pairing again there and copy the new one.',
+  'remote.computersErrorOwn':
+    'That link is from this same computer. Copy the one shown on the other computer.',
+  'remote.computersErrorLimit':
+    'One of the two computers already has as many linked computers as it can. Remove one first.',
+  'remote.computersErrorUnsupported':
+    'The Alethe there does not know how to link computers yet. Update it.',
+  'remote.computersErrorUnreachable':
+    'The other computer did not answer. Check that both are on the same network or on Tailscale.',
 
   /* ---- preferences ---- */
   'prefs.title': 'Preferences',
@@ -937,6 +963,9 @@ export const en = {
     'Preview. The final providers and models are shown before a plan runs.',
   'prefs.orchestrationWorkersOnScreen': 'Show workers on screen',
   'prefs.orchestrationWorkersOnScreenHint': 'Each worker opens as a pane next to its planner.',
+  'prefs.orchestrationWorkspaceControl': 'Let agents control your projects and terminals',
+  'prefs.orchestrationWorkspaceControlHint':
+    'Claude and Codex can open projects and terminals, send messages to your other agents, read their answers and suspend the ones idle the longest. Applies to terminals started after you turn it on.',
   'prefs.orchestrationConcurrency': 'Workers at once',
   'prefs.orchestrationConcurrencyDecrease': 'Fewer workers at once',
   'prefs.orchestrationConcurrencyIncrease': 'More workers at once',
@@ -2710,6 +2739,11 @@ export const en = {
   'orchestrator.isolated': 'worktree',
   'orchestrator.hasDiff': 'diff',
   'orchestrator.roleTitle': 'Delegated with the {role} role',
+  'workspaceControl.opened': 'An agent opened a terminal',
+  'workspaceControl.project': 'An agent added a project',
+  'workspaceControl.prompted': 'An agent sent a message to another terminal',
+  'workspaceControl.resumed': 'An agent resumed a terminal',
+  'workspaceControl.suspended': 'An agent suspended idle terminals',
   'orchestrator.settingsNotApplied': 'Orchestration settings were not applied',
   'orchestrator.settingsNotAppliedBody':
     'Planners keep the previous roles and limits until this is fixed: {error}',

@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::pty::PtySessions;
 
 use super::appearance::{projects_document, remote_appearance, selected_brand_icon};
+use super::computers::{linked, AppLinks, LinkedCalls, LinkedComputers};
 use super::pty_bridge::{read_pty_size, read_scrollback, write_remote};
 use super::util::{query_value, sanitize_remote_message};
 use super::workspace::{
@@ -28,8 +29,11 @@ use super::{
 mod api;
 mod respond;
 use api::*;
+#[cfg(test)]
+pub(super) use respond::read_request;
 use respond::*;
 
+const COMPUTERS_ROUTE: &str = "/api/computers/";
 const MAX_TRANSCRIPT_EVENTS: usize = 160;
 const CACHE_NO_STORE: &str = "no-store";
 const CACHE_IMMUTABLE: &str = "public, max-age=31536000, immutable";
@@ -45,7 +49,7 @@ pub(crate) fn run_http(
         let stream = match listener.accept() {
             Ok((stream, _)) => stream,
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                if hub.is_idle(IDLE_DISABLE_SECS) {
+                if hub.is_idle(IDLE_DISABLE_SECS) && !linked().has_any() {
                     if super::stop_generation(&hub, generation) {
                         eprintln!(
                             "[remote] auto-disabled after {}s with no paired device",
@@ -124,6 +128,26 @@ fn handle_http(
     let method = parts.next().unwrap_or("");
     let target = parts.next().unwrap_or("/");
     let path = target.split('?').next().unwrap_or("/");
+
+    if path.starts_with(COMPUTERS_ROUTE) {
+        let computers = linked();
+        computers
+            .store
+            .open(&crate::system::paths::computers_file_path(app)?)?;
+        let request = ComputerRequest {
+            method,
+            path,
+            body: &body,
+            address: &address,
+        };
+        return answer_computer(
+            stream,
+            &request,
+            hub,
+            &computers,
+            &AppLinks::new(app.clone()),
+        );
+    }
 
     if path == "/api/pair" && method == "POST" {
         let payload: PairRequest = serde_json::from_slice(&body).map_err(|e| e.to_string())?;
@@ -299,6 +323,27 @@ fn handle_http(
             include_bytes!("../../../../src/assets/open-white.png"),
         ),
         _ => respond(stream, 404, "text/plain", "Not found"),
+    }
+}
+
+pub(super) struct ComputerRequest<'a> {
+    pub method: &'a str,
+    pub path: &'a str,
+    pub body: &'a [u8],
+    pub address: &'a str,
+}
+
+/// Answers a request another computer sent, on whatever socket it came in.
+pub(super) fn answer_computer(
+    stream: &mut TcpStream,
+    request: &ComputerRequest<'_>,
+    hub: &RemoteHub,
+    computers: &LinkedComputers,
+    calls: &dyn LinkedCalls,
+) -> Result<(), String> {
+    match computers.answer(request, hub, calls) {
+        Some(answer) => respond_large(stream, answer.status, "application/json", &answer.body),
+        None => respond(stream, 404, "application/json", r#"{"error":"Not found"}"#),
     }
 }
 

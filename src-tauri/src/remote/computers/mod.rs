@@ -1,0 +1,146 @@
+//! Computers linked to this one. Each can run the workspace tools on the other, over the remote
+//! control server, once the person linked them and allowed it. The contract is
+//! `docs/COMPUTER_LINK.md`; the macOS app implements the same one.
+//!
+//! [`server`] answers `/api/computers/*`, [`client`] calls another computer, [`link_box`] encrypts
+//! both, [`store`] keeps the links, [`presence`] tells the others where this computer answers, and
+//! [`app`] connects them to the running app.
+
+mod app;
+mod client;
+mod commands;
+mod link_box;
+mod presence;
+mod server;
+mod store;
+#[cfg(test)]
+mod tests;
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::Serialize;
+
+pub(crate) use app::AppLinks;
+pub(crate) use client::Client;
+pub use commands::*;
+pub(crate) use presence::{stay_known, Presence, HELLO_EVERY};
+pub(crate) use server::LinkedCalls;
+pub(crate) use store::{ComputerStore, LinkedComputer};
+
+const HELLO: &str = "hello";
+const GOODBYE: &str = "goodbye";
+const LINK_ID_LENGTH: usize = 21;
+const SECRET_LENGTH: usize = 43;
+
+/// What this computer calls itself to the others.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Identity {
+    pub name: String,
+    pub platform: &'static str,
+}
+
+impl Identity {
+    fn of_this_computer() -> Self {
+        let platform = if cfg!(target_os = "windows") {
+            "windows"
+        } else if cfg!(target_os = "macos") {
+            "macos"
+        } else {
+            "linux"
+        };
+        Self {
+            name: store::clean_name(&sysinfo::System::host_name().unwrap_or_default()),
+            platform,
+        }
+    }
+}
+
+/// Why a link or a call did not work. The kinds are the ones Settings has a sentence for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LinkErrorKind {
+    InvalidLink,
+    ExpiredLink,
+    OwnLink,
+    LimitReached,
+    Unsupported,
+    Unreachable,
+    Refused,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct LinkError {
+    pub kind: LinkErrorKind,
+    pub message: String,
+}
+
+impl LinkError {
+    fn new(kind: LinkErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+        }
+    }
+}
+
+#[derive(Default)]
+struct Traffic {
+    /// Nonces answered lately, with when, so a recorded call cannot be sent again.
+    nonces: HashMap<String, u64>,
+    /// When each link called in the last minute.
+    calls: HashMap<String, Vec<u64>>,
+}
+
+pub(crate) struct LinkedComputers {
+    pub(crate) store: ComputerStore,
+    identity: Identity,
+    /// "Let linked computers control this Alethe". Off until the app says otherwise.
+    allowed: AtomicBool,
+    traffic: Mutex<Traffic>,
+}
+
+impl LinkedComputers {
+    fn new(identity: Identity) -> Self {
+        Self {
+            store: ComputerStore::default(),
+            identity,
+            allowed: AtomicBool::new(false),
+            traffic: Mutex::default(),
+        }
+    }
+
+    pub(crate) fn identity(&self) -> &Identity {
+        &self.identity
+    }
+
+    fn set_allowed(&self, allowed: bool) {
+        self.allowed.store(allowed, Ordering::SeqCst);
+    }
+
+    fn is_allowed(&self) -> bool {
+        self.allowed.load(Ordering::SeqCst)
+    }
+
+    /// While one is linked, remote control stays on however long nobody calls.
+    pub(crate) fn has_any(&self) -> bool {
+        !self.store.computers().is_empty()
+    }
+}
+
+static LINKED: OnceLock<Arc<LinkedComputers>> = OnceLock::new();
+
+pub(crate) fn linked() -> Arc<LinkedComputers> {
+    LINKED
+        .get_or_init(|| Arc::new(LinkedComputers::new(Identity::of_this_computer())))
+        .clone()
+}
+
+fn unix_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or_default()
+}

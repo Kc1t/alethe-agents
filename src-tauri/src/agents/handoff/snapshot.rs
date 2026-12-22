@@ -139,6 +139,41 @@ pub(crate) fn transcript_snapshot(
     })
 }
 
+/// The transcript of exactly this session. `transcript_snapshot` falls back to the latest one of the
+/// folder, which can belong to another terminal.
+fn saved_session(provider: &str, cwd: &str, session_id: &str) -> Option<(Provider, PathBuf)> {
+    if session_id.trim().is_empty() {
+        return None;
+    }
+    let provider = Provider::parse(provider).ok()?;
+    let (_, path, _) = resolve_source_file(provider, cwd, Some(session_id)).ok()?;
+    Some((provider, path))
+}
+
+pub(crate) fn session_is_saved(provider: &str, cwd: &str, session_id: &str) -> bool {
+    saved_session(provider, cwd, session_id).is_some()
+}
+
+/// Role and text of every event of exactly this session; none when it is not on disk.
+pub(crate) fn session_events(
+    provider: &str,
+    cwd: &str,
+    session_id: &str,
+) -> Vec<(&'static str, String)> {
+    let Some((provider, path)) = saved_session(provider, cwd, session_id) else {
+        return Vec::new();
+    };
+    let events = match provider {
+        Provider::Claude => claude_events(&path, false),
+        Provider::Codex => codex_events(&path, false),
+    };
+    events
+        .unwrap_or_default()
+        .into_iter()
+        .map(|event| (event.role, event.text))
+        .collect()
+}
+
 pub(super) fn tail<T>(mut items: Vec<T>, limit: usize) -> (usize, Vec<T>) {
     let dropped = items.len().saturating_sub(limit);
     items.drain(..dropped);

@@ -55,7 +55,15 @@ const pickPreferences = (preferences: Preferences | Record<string, unknown>) => 
   for (const key of SYNCED_PREFERENCE_KEYS) {
     if (source[key] !== undefined) out[key] = source[key]
   }
+  if (isRecord(out.orchestration)) out.orchestration = withoutWorkspaceControl(out.orchestration)
   return out
+}
+
+/** Whether agents may control a computer is decided on that computer, never by another one. */
+function withoutWorkspaceControl(orchestration: Record<string, unknown>): Record<string, unknown> {
+  const shared = { ...orchestration }
+  delete shared.workspaceControl
+  return shared
 }
 
 export const settingsScope: ScopeAdapter<SettingsPayload> = {
@@ -108,6 +116,10 @@ export const settingsScope: ScopeAdapter<SettingsPayload> = {
     const themeSync = merged.preferences.themeSync ?? local.preferences.themeSync
     // A device that follows its OS mode picks its own theme, so a synced uiTheme is ignored
     if (isRecord(themeSync) && themeSync.followSystem === true) delete patch.uiTheme
+    const { workspaceControl } = ctx.host.preferences().orchestration ?? {}
+    if (workspaceControl && isRecord(patch.orchestration)) {
+      patch.orchestration = { ...patch.orchestration, workspaceControl }
+    }
     const preferences = Object.keys(patch).length
     if (preferences > 0) ctx.host.setPreferences(patch as Partial<Preferences>)
 
