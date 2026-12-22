@@ -85,6 +85,9 @@ pub struct RemoteHub {
     pairing_token: Mutex<String>,
     pairing_until: Mutex<Option<Instant>>,
     host: Mutex<String>,
+    /// Tests answer on the loopback, whatever network this computer is on.
+    #[cfg(test)]
+    fixed_host: Mutex<Option<String>>,
     running: AtomicBool,
     generation: AtomicU64,
     latest_control_request_id: AtomicU64,
@@ -111,6 +114,8 @@ impl RemoteHub {
             pairing_token: Mutex::new(nanoid::nanoid!(32)),
             pairing_until: Mutex::new(None),
             host: Mutex::new(local_ip()),
+            #[cfg(test)]
+            fixed_host: Mutex::default(),
             running: AtomicBool::new(false),
             generation: AtomicU64::new(0),
             latest_control_request_id: AtomicU64::new(0),
@@ -284,9 +289,14 @@ impl RemoteHub {
         if let Ok(mut host) = self.host.lock() {
             *host = value.to_string();
         }
+        *self.fixed_host.lock().expect("host") = Some(value.to_string());
     }
 
     fn detected_host(&self) -> String {
+        #[cfg(test)]
+        if let Some(host) = self.fixed_host.lock().expect("host").clone() {
+            return host;
+        }
         // Fail closed: when Tailscale is requested but not detected,
         // `tailscale_ip()` returns `None` and this resolves to an empty
         // string, which fails `IpAddr` parsing in `bind_listener` — the
@@ -301,11 +311,9 @@ impl RemoteHub {
 
     /// Whether the listeners sit on an address this computer lost, and it has another one.
     pub(crate) fn has_moved(&self) -> bool {
-        if is_own_address(&self.host()) {
-            return false;
-        }
-        let host = self.detected_host();
-        host != self.host() && host != LOOPBACK && is_own_address(&host)
+        let bound = self.host();
+        is_left_behind(&bound, is_own_address)
+            && is_better_than(&bound, &self.detected_host(), is_own_address)
     }
 
     pub(crate) fn refresh_host(&self) {
@@ -491,3 +499,12 @@ fn idle_expired(now_secs: u64, last_active_secs: u64, threshold_secs: u64) -> bo
 
 #[cfg(test)]
 mod tests;
+
+/// An app that opened before the network did listens on the loopback, where nobody else reaches it.
+fn is_left_behind(bound: &str, is_own: impl Fn(&str) -> bool) -> bool {
+    bound == LOOPBACK || !is_own(bound)
+}
+
+fn is_better_than(bound: &str, host: &str, is_own: impl Fn(&str) -> bool) -> bool {
+    host != bound && host != LOOPBACK && is_own(host)
+}

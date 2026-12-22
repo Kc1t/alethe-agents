@@ -72,6 +72,7 @@ impl ComputerLinks for AppLinks {
                 platform: status.platform,
                 online: status.online,
                 allows_control: status.allows_control,
+                problem: status.problem,
             })
             .collect()
     }

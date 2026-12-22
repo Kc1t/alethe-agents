@@ -22,8 +22,8 @@ use super::workspace::{
     workspace_snapshot,
 };
 use super::{
-    ConnectionGuard, RemoteHub, IDLE_DISABLE_SECS, MAX_BODY, MAX_MESSAGE, MAX_REQUEST,
-    MAX_SCROLLBACK, MAX_STATIC_ASSET, SOCKET_TIMEOUT,
+    ConnectionGuard, RemoteHub, ACCEPT_FAILURES, ACCEPT_PAUSE, IDLE_DISABLE_SECS, MAX_BODY,
+    MAX_MESSAGE, MAX_REQUEST, MAX_SCROLLBACK, MAX_STATIC_ASSET, SOCKET_TIMEOUT,
 };
 
 mod api;
@@ -45,9 +45,13 @@ pub(crate) fn run_http(
     sessions: PtySessions,
     generation: u64,
 ) {
+    let mut failures = 0;
     while hub.is_active(generation) {
         let stream = match listener.accept() {
-            Ok((stream, _)) => stream,
+            Ok((stream, _)) => {
+                failures = 0;
+                stream
+            }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 if hub.is_idle(IDLE_DISABLE_SECS) && !linked().has_any() {
                     if super::stop_generation(&hub, generation) {
@@ -60,6 +64,11 @@ pub(crate) fn run_http(
                     break;
                 }
                 thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+            Err(_) if failures < ACCEPT_FAILURES => {
+                failures += 1;
+                thread::sleep(ACCEPT_PAUSE);
                 continue;
             }
             Err(_) => break,

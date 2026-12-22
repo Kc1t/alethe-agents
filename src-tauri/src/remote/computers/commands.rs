@@ -35,6 +35,8 @@ pub struct LinkedComputerStatus {
     pub platform: String,
     pub online: bool,
     pub allows_control: Option<bool>,
+    /// What it answered instead, when it was reached and refused.
+    pub problem: Option<String>,
 }
 
 /// Asks every linked computer at once, so one that is off does not hold up the others.
@@ -47,13 +49,22 @@ pub(super) async fn statuses(
         .computers()
         .into_iter()
         .map(|computer| async move {
-            let allows_control = client.allows_control(&computer).await;
+            let answer = client.allows_control(&computer).await;
+            let problem = answer
+                .as_ref()
+                .err()
+                .filter(|error| {
+                    ![LinkErrorKind::Unreachable, LinkErrorKind::Unanswered].contains(&error.kind)
+                })
+                .map(|error| error.message.clone());
+            let allows_control = answer.ok();
             LinkedComputerStatus {
                 id: computer.id,
                 name: computer.name,
                 platform: computer.platform,
                 online: allows_control.is_some(),
                 allows_control,
+                problem,
             }
         });
     futures_util::future::join_all(asked).await

@@ -42,7 +42,8 @@ pub struct TypedDraft {
 
 impl TypedDraft {
     pub fn is_open(&self, now: Instant) -> bool {
-        self.characters > 0
+        // A single key left alone answered a question, as "2" or "y" do in an agent's menu.
+        self.characters > 1
             || self
                 .typed_at
                 .is_some_and(|at| now.saturating_duration_since(at) < PAUSE)
@@ -89,14 +90,14 @@ impl TypedDraft {
                     _ => Sequence::None,
                 };
                 if self.sequence == Sequence::None {
-                    self.count(now);
+                    self.count_as_text(now);
                 }
             }
             Sequence::Control => self.read_control(letter, now),
             Sequence::Function => {
                 self.sequence = Sequence::None;
                 if recalls_a_prompt(letter) {
-                    self.count(now);
+                    self.count_as_text(now);
                 }
             }
             Sequence::Text => match letter {
@@ -125,7 +126,7 @@ impl TypedDraft {
                 self.typed_at = Some(now);
             }
             // A line break, Tab, and Ctrl+V, which pastes an image.
-            '\n' | '\t' | '\u{16}' => self.count(now),
+            '\n' | '\t' | '\u{16}' => self.count_as_text(now),
             _ if !letter.is_ascii_control() => self.count(now),
             _ => {}
         }
@@ -142,9 +143,15 @@ impl TypedDraft {
             ("201", '~') => self.is_pasting = false,
             // Ctrl+C and Ctrl+U, as terminals with the newer keyboard protocol send them.
             ("99;5", 'u') | ("117;5", 'u') => self.characters = 0,
-            _ if recalls_a_prompt(letter) => self.count(now),
+            _ if recalls_a_prompt(letter) => self.count_as_text(now),
             _ => {}
         }
+    }
+
+    /// One key that leaves more than a letter: a recalled prompt, a line break or an image.
+    fn count_as_text(&mut self, now: Instant) {
+        self.characters = self.characters.max(1);
+        self.count(now);
     }
 
     fn count(&mut self, now: Instant) {
@@ -182,7 +189,16 @@ mod tests {
         assert!(!is_open(&["fix", "\u{3}"]));
         assert!(!is_open(&["fix", "\u{1b}[99;5u"]));
         assert!(!is_open(&["ab", "\u{7f}\u{7f}"]));
-        assert!(is_open(&["ab", "\u{7f}"]));
+        assert!(is_open(&["abc", "\u{7f}"]));
+    }
+
+    #[test]
+    fn a_key_that_answered_a_menu_is_no_draft() {
+        assert!(is_open_after(&["2"], 1));
+        assert!(!is_open(&["2"]));
+        assert!(!is_open(&["y"]));
+        assert!(is_open(&["2x"]));
+        assert!(is_open(&["\u{16}"]));
     }
 
     #[test]
@@ -244,7 +260,7 @@ mod tests {
     fn the_esc_key_does_not_swallow_what_is_typed_after_it() {
         assert!(is_open_after(&["\u{1b}"], 1));
         assert!(!is_open(&["\u{1b}"]));
-        for text in ["Please", "Open it", "[x] done", "]"] {
+        for text in ["Please", "Open it", "[x] done", "] x"] {
             assert!(is_open(&["\u{1b}", text]), "{text}");
         }
     }

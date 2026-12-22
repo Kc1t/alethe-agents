@@ -26,6 +26,7 @@ impl Core {
         name: &str,
         arguments: &Arguments,
         planner: Option<&str>,
+        request: Option<&str>,
     ) -> Option<Result<Value, String>> {
         if !is_workspace_tool(name) || !self.controls_workspace() {
             return None;
@@ -43,6 +44,7 @@ impl Core {
         let caller = Caller {
             id: planner.to_string(),
             agent,
+            request: request.map(ToOwned::to_owned),
         };
         let answer = control.call(name, arguments, &caller);
         // The person may have turned the tools off while this one ran.
@@ -52,6 +54,23 @@ impl Core {
             control.stop_following();
         }
         Some(answer)
+    }
+
+    /// The planner no longer waits for the call it made with that request id.
+    pub(in crate::orchestrator_core) fn cancel_workspace_call(
+        &self,
+        planner: Option<&str>,
+        request: &str,
+    ) {
+        if let (Some(planner), Some(control)) = (planner, self.workspace_control()) {
+            control.cancel(planner, request);
+        }
+    }
+
+    pub(in crate::orchestrator_core) fn forget_cancelled_calls(&self, planner: Option<&str>) {
+        if let (Some(planner), Some(control)) = (planner, self.workspace_control()) {
+            control.forget_cancelled(planner);
+        }
     }
 
     /// Forgets what the planners were waiting for, once the person turned the tools off.

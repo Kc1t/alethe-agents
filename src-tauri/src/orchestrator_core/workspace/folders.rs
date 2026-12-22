@@ -16,7 +16,9 @@ const DEFAULT_LINES: i64 = 400;
 const MAXIMUM_LINES: i64 = 2_000;
 
 const PRIVATE_FOLDERS: [&str; 3] = [".ssh", ".aws", ".gnupg"];
-const PRIVATE_NAMES: [&str; 3] = [".npmrc", ".netrc", ".git-credentials"];
+const PRIVATE_NAMES: [&str; 4] = [".npmrc", ".netrc", ".git-credentials", ".credentials.json"];
+/// Alethe's own data, which holds the keys of the linked computers.
+const PRIVATE_FOLDER_PREFIX: &str = "com.kc1t.alethe";
 const PRIVATE_PREFIXES: [&str; 4] = [".env", "id_rsa", "id_ed25519", "id_ecdsa"];
 const PRIVATE_SUFFIXES: [&str; 4] = [".pem", ".key", ".p12", ".pfx"];
 
@@ -97,6 +99,28 @@ fn resolved(path: &Path) -> PathBuf {
     }
 }
 
+/// The computer a network path names, or the device behind a `\\.\` or `\\?\` one.
+#[cfg(windows)]
+fn network_server(path: &Path) -> Option<String> {
+    use std::path::Prefix;
+
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return None;
+    };
+    match prefix.kind() {
+        Prefix::UNC(server, _)
+        | Prefix::VerbatimUNC(server, _)
+        | Prefix::DeviceNS(server)
+        | Prefix::Verbatim(server) => Some(server.to_string_lossy().to_lowercase()),
+        Prefix::Disk(_) | Prefix::VerbatimDisk(_) => None,
+    }
+}
+
+#[cfg(not(windows))]
+fn network_server(_path: &Path) -> Option<String> {
+    None
+}
+
 fn contains(folder: &Path, path: &Path) -> bool {
     let folder = PathBuf::from(comparable(&folder.to_string_lossy()));
     PathBuf::from(comparable(&path.to_string_lossy())).starts_with(folder)
@@ -116,7 +140,10 @@ fn is_private(path: &Path) -> bool {
     };
     names
         .iter()
-        .any(|name| PRIVATE_FOLDERS.contains(&name.as_str()))
+        .any(|name| {
+            PRIVATE_FOLDERS.contains(&name.as_str()) || name.starts_with(PRIVATE_FOLDER_PREFIX)
+        })
+        || names.ends_with(&[".codex".to_string(), "auth.json".to_string()])
         || PRIVATE_NAMES.contains(&name.as_str())
         || PRIVATE_PREFIXES
             .iter()
@@ -182,7 +209,37 @@ impl Folders {
         if !Path::new(&path).is_absolute() {
             return Err(format!("pass an absolute path, not {path}"));
         }
+        if !self.may_reach(Path::new(&path)) {
+            return Err(
+                "a network folder is only opened on a computer that already holds a project"
+                    .to_string(),
+            );
+        }
         Ok(without_dots(Path::new(&path)))
+    }
+
+    /// Windows signs in to whatever computer a network path names, just by looking at it.
+    fn may_reach(&self, path: &Path) -> bool {
+        let Some(server) = network_server(path) else {
+            return true;
+        };
+        let is_wsl = WSL_SHARES
+            .iter()
+            .any(|share| share.trim_matches('\\') == server);
+        is_wsl
+            || self
+                .projects
+                .iter()
+                .chain([&self.home])
+                .any(|folder| network_server(folder).as_deref() == Some(server.as_str()))
+    }
+
+    /// Whether a planner may add it as a project. One that is the home folder, or holds it, would let
+    /// any file of the person's be read.
+    pub(super) fn may_be_project(&self, folder: &Path) -> bool {
+        let folder = resolved(folder);
+        self.projects.contains(&folder)
+            || !(contains(&folder, &self.home) || folder.parent().is_none())
     }
 
     /// The folder's own path, when there is one there.

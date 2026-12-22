@@ -1,5 +1,7 @@
 //! Projects, grids and their descriptions, and the folders behind them.
 
+use std::path::Path;
+
 use serde_json::{json, Map, Value};
 
 use super::*;
@@ -29,6 +31,9 @@ impl WorkspaceControl {
         } else {
             folders::normalized(&folders.existing(&asked)?.to_string_lossy())
         };
+        if !folders.may_be_project(Path::new(&folder)) {
+            return Err("open a project folder, not the home folder or one above it".to_string());
+        }
         let known: Vec<String> = self
             .host
             .workspace(Detail::Activity)?

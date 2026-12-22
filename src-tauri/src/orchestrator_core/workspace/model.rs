@@ -118,6 +118,14 @@ impl ControlledTerminal {
             )
     }
 
+    /// Its screen changed just now, which an agent whose turn is over has no reason to do.
+    pub(super) fn is_printing(&self) -> bool {
+        self.is_running()
+            && self
+                .quiet_seconds
+                .is_some_and(|quiet| quiet < super::QUIET_SECONDS)
+    }
+
     pub(super) fn needs_answer(&self) -> bool {
         self.is_running() && self.activity == Some(Activity::NeedsInput)
     }
@@ -156,6 +164,9 @@ impl ControlledTerminal {
         }
         if self.has_pending_message {
             object.insert("firstMessagePending".into(), json!(true));
+        }
+        if self.runs_background_command {
+            object.insert("backgroundCommand".into(), json!(true));
         }
         if let Some(report) = &self.report {
             object.insert("report".into(), report.to_json());

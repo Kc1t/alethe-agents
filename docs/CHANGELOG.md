@@ -115,6 +115,27 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Codex conversations run by its background service are found.** Newer Codex versions can hand a
+  terminal's session to a service of their own, which records it as `vscode`. Alethe took it for an
+  editor's, so the terminal stayed without its conversation: nothing to resume, no usage, and an
+  agent that had put it to work never got the answer.
+- **A lost answer no longer makes linked computers do things twice.** When the network drops after a call
+  arrived, it is sent again and gets the first answer, instead of a second agent or a repeated message.
+- **Remote control follows this computer to another network**, also when Alethe opened before the network
+  was up, and tries again by itself while a computer is linked.
+- **An agent that waits for a permission no longer looks busy** while its screen blinks, and telling
+  Alethe that it finished no longer needs one.
+- **An agent that starts again by itself no longer counts as finished**, and interrupting a planner that
+  waits no longer loses the news it waited for.
+- **An agent that waits for you no longer hides the end of the others** on the same linked computer.
+- **A message that was typed but not sent is sent**, one too long for OpenCode is refused before typing,
+  and a single key pressed to answer an agent no longer holds back messages to it.
+- **Agents no longer add your home folder as a project**, nor read the keys other tools keep in it.
+- **Codex starts in trusted folders without offering an update first.** That screen waits for an
+  answer, so an agent opened or resumed with nobody at the keyboard stopped there.
+- **Agents no longer open network folders on unknown computers.** On Windows, listing or opening a
+  `\\server\share` path signs in to that server. Agents can now do it only where a project of yours
+  already is; WSL folders keep working.
 - **Codex terminals no longer stop at "Hooks need review" for Alethe's own hooks.** Alethe tells
   Codex to trust exactly the two hooks it adds to the project to show Codex subagents. Every other
   hook in the project still asks. On Windows the question stays for a project whose path has an

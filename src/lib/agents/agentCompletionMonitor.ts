@@ -4,6 +4,7 @@ import { pathSegments } from '../platform/paths'
 import type { AgentType } from '../types'
 import { agentLabel as providerAgentLabel } from './agentProviders'
 
+const UNANSWERED_MS = 60_000
 const RESPONSE_IDLE_MS = 4500
 const MIN_RESPONSE_MS = 700
 const ECHO_GRACE_MS = 350
@@ -182,6 +183,13 @@ export class AgentCompletionMonitor {
 
   private arm(prompt: string): void {
     this.clearIdleTimer()
+    // Nothing came back: the Enter was lost, and the agent must not look busy for ever.
+    this.idleTimer = window.setTimeout(() => {
+      this.idleTimer = null
+      if (this.disposed || this.state !== 'armed') return
+      this.state = 'idle'
+      this.options.onStatusChange?.('waiting')
+    }, UNANSWERED_MS)
     this.state = 'armed'
     this.submittedPrompt = prompt
     this.submittedAt = Date.now()

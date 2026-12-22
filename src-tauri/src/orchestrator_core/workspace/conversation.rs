@@ -1,7 +1,6 @@
 //! Sending a message to another terminal and reading what it answered.
 
 use std::thread;
-use std::time::Instant;
 
 use serde_json::{json, Map, Value};
 
@@ -54,7 +53,10 @@ impl WorkspaceControl {
             if target.is_caller(&caller.id) {
                 return Err("you cannot wait for your own terminal".to_string());
             }
-            self.wait_until_settled(&id, asked_wait(arguments));
+            self.wait_until_settled(&id, asked_wait(arguments), caller);
+            if self.is_cancelled(caller) {
+                return Err(CANCELLED.to_string());
+            }
         }
         let limit = whole_number(arguments, "messages")
             .unwrap_or(DEFAULT_MESSAGES)
@@ -124,10 +126,10 @@ impl WorkspaceControl {
         false
     }
 
-    fn wait_until_settled(&self, id: &str, limit: Duration) {
+    fn wait_until_settled(&self, id: &str, limit: Duration, caller: &Caller) {
         let deadline = Instant::now() + limit;
         let mut calm_since: Option<Instant> = None;
-        while Instant::now() < deadline {
+        while Instant::now() < deadline && !self.is_cancelled(caller) {
             let Ok(current) = self.terminal(id, Detail::Activity) else {
                 return;
             };
@@ -136,7 +138,9 @@ impl WorkspaceControl {
             }
             if current.is_busy() {
                 calm_since = None;
-            } else if calm_since.get_or_insert_with(Instant::now).elapsed() >= self.pace.settle {
+            } else if calm_since.get_or_insert_with(Instant::now).elapsed() >= self.pace.settle
+                && !current.is_printing()
+            {
                 return;
             }
             thread::sleep(self.pace.poll);

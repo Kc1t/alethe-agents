@@ -15,9 +15,9 @@ computer). Absent, or this computer's own name/`"this"`: it runs here. Present: 
 
 | tool | arguments | result |
 |---|---|---|
-| `alethe_computers` | none | `{computers:[{computer:"this",name,platform},{computer:id,name,platform,online,allowsControl?}]}` |
+| `alethe_computers` | none | `{computers:[{computer:"this",name,platform},{computer:id,name,platform,online,allowsControl?,problem?}]}`. `problem`: what it said when it was reached and refused |
 | `alethe_terminals` | `project?` | `{projects:[{projectId,name,folder,description?,describedAt?,grids?:[{gridId,name,description?,describedAt?}],terminals:[T]}]}` |
-| `alethe_open_project` | `folder`, `name?`, `description?`, `create?` | `{projectId,created}`. `create:true` makes the folder when it does not exist |
+| `alethe_open_project` | `folder`, `name?`, `description?`, `create?` | `{projectId,created}`. `create:true` makes the folder when it does not exist. The home folder, one above it and a disk's root are refused unless they already are a project |
 | `alethe_open_grid` | `project`, `name`, `description?` | `{projectId,gridId,created}`. Existing name (case-insensitive) returns it with `created:false` |
 | `alethe_describe` | `project`, `grid?`, `description` | `{projectId,gridId?,description?,describedAt?}`. Empty text clears it. 2000 characters at most |
 | `alethe_open_terminal` | `project`, `grid?`, `agent?`, `message?`, `title?`, `model?` | `{terminalId,projectId,next}` |
@@ -31,7 +31,7 @@ computer). Absent, or this computer's own name/`"this"`: it runs here. Present: 
 | `alethe_create_folder` | `folder` | `{folder,created}` |
 | `alethe_read_file` | `file`, `line?` (1-based), `lines?` | `{file,text,line,totalLines,nextLine?}` |
 
-`T` = `{terminalId,title,agent,state,activity?,quietSeconds?,memoryMB?,onScreen?,liveWorkers?,firstMessagePending?,report?,gridId?,you?}`;
+`T` = `{terminalId,title,agent,state,activity?,quietSeconds?,memoryMB?,onScreen?,liveWorkers?,firstMessagePending?,backgroundCommand?,report?,gridId?,you?}`;
 `state` in running, suspended, stopped, exited, failed; `activity` in starting, idle, working, needs_input, done.
 `describedAt` is ISO 8601 UTC. `project` accepts id, name or folder; `grid` accepts id or name.
 
@@ -41,8 +41,9 @@ Folder rules (these run on the computer that owns the disk):
 - `alethe_read_file` reads only inside the folder of a project open in Alethe, checked on the resolved
   real path (symlinks followed). UTF-8 text, 2 MB at most. 400 lines by default, 2000 at most, 200 KB
   of text at most per call. Refused by name, case-insensitive: `.env*`, `*.pem`, `*.key`, `*.p12`,
-  `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `.npmrc`, `.netrc`, `.git-credentials`, and anything
-  below a `.ssh`, `.aws` or `.gnupg` folder.
+  `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `.npmrc`, `.netrc`, `.git-credentials`,
+  `.credentials.json`, `auth.json` in a `.codex` folder, and anything below a `.ssh`, `.aws`, `.gnupg` or
+  `com.kc1t.alethe*` folder.
 - `alethe_create_folder` (and `create:true`) only below the home folder, inside a project's folder, or
   beside one (same parent). No component of the new part may start with `.`.
 
@@ -74,6 +75,15 @@ an agent in a terminal of that computer can call it.
   workers, or follows other agents counts as working until its terminal has been quiet for 10 minutes.
 - A follow whose agent has not been seen working yet waits up to 2 minutes before calm counts.
 - `needs_person` is told once; the follow stays and tells the end later.
+- A question on screen gives `needs_input` even while the terminal prints: Claude blinks a dot next to its
+  permission question. A screen that keeps changing is read again at most every 5 s.
+- `alethe_report` is allowed in the settings each app gives to Claude, so a report never waits for the person.
+- `turn_over` also needs a terminal that printed nothing for 5 s (`quietSeconds`; absent counts as quiet),
+  because an agent can start again by itself. After 10 minutes of calm it counts even while printing.
+- Reading with `wait` ends the follow only when the turn is over for good: not with `needs_input`,
+  `firstMessagePending`, `backgroundCommand`, `liveWorkers` or a `quietSeconds` under 5.
+- A wait the planner gave up on (`notifications/cancelled`, or its connection closed) takes no news: they
+  are told later.
 
 The longest wait a planner may ask for is each app's own limit (macOS 600000 ms, Windows/Linux 40000 ms), and
 each app says its own in the tool's description. Calls between computers always use 15000 ms.
@@ -95,7 +105,10 @@ always opens with a blank line and `[Sent through Alethe by `; conversation titl
 `terminalIds` (required there) and `timeoutMs` 15000, one call at a time per computer, while some
 follow there has no news. The answering side keeps no state: it answers as soon as one of the
 terminals has an outcome, or lists all in `working` at the timeout. An answer with nothing new
-(a `needs_person` already told) pauses 15 s; a failure, 30 s; failing for 10 minutes gives `unreachable`.
+(a `needs_person` already told) pauses 15 s; a failure, 30 s; failing for 10 minutes, and at least 5 times
+in a row so that time asleep does not count, gives `unreachable`. The answering side holds an outcome back
+while another of the terminals is within its 3 s of calm, or one that waits for the person would hide the
+end of the others every time.
 
 ## 2. Identity and storage
 
@@ -108,6 +121,9 @@ terminals has an outcome, or lists all in `working` at the timeout. An answer wi
 - While at least one computer is linked, the 4 h idle auto-off of remote control does not apply.
 - With the toggle on and at least one computer linked, remote control turns on by itself when the app
   starts; otherwise a restart would silently end the link.
+- The listeners follow the computer: when the address they are on is no longer its own, or they started on
+  127.0.0.1 before the network was up, they start again on the new one, within a minute. If they cannot,
+  and a computer is linked, the app tries again after 5 s, 15 s, 60 s and then every 5 minutes.
 - While remote control is on, each app says `hello` to its linked computers when its own address becomes
   known or changes, and once a minute after that. That is how the other side learns a new address after a
   restart or a change of network.
@@ -145,6 +161,12 @@ Body `{"box"}`, `secret` = the pairing token from the link, `purpose` = `pair`.
 ### `POST /api/computers/call` (no bearer)
 Body `{"id":linkId,"box"}`, `secret` = the link's secret, `purpose` = `call`.
 - request: `{"from":machineId,"url":string|null,"time":<unix ms>,"nonce":<random>,"tool":name,"arguments":{}}`
+- A call that changes something (`alethe_open_project`, `alethe_open_grid`, `alethe_describe`,
+  `alethe_create_folder`, `alethe_open_terminal`, `alethe_prompt_terminal`, `alethe_suspend_terminals`,
+  `alethe_resume_terminal`) also carries `"request":<24 random characters>`, the same in every try. The
+  receiver keeps what each request of each link answered, errors included, for 5 minutes: sent again, it
+  gets that answer, or waits for it while the first is still running. It never runs twice. 128
+  characters at most.
 - reply 200 `{"box"}`: `{"nonce":<same>,"result":{}}` or `{"nonce":<same>,"error":"text"}`
 - Unknown id, or the box does not open: 401 `{"error"}`, counted as an auth failure.
 - After opening, refused with an `error`: `from` differs from the link's `machineId` (this also stops a
@@ -163,9 +185,13 @@ Body `{"id":linkId,"box"}`, `secret` = the link's secret, `purpose` = `call`.
 ### Waiting
 `alethe_read_terminal` with `wait` is never held open for long: the calling side sends `timeoutMs` of
 at most 15000 and repeats, with a new nonce, while the returned `terminal.activity` is `working` or
-`starting` and its own deadline has not passed. Every other call has a 40 s client timeout.
+`starting` and its own deadline has not passed. Every other call has 40 s, in tries of at most 20 s with
+1 s between them, each with a new nonce and time.
 
-A failed connection says: "<name> did not answer: Alethe must be open there, with remote control on".
+A connection that fails before anything was sent is not tried again, and says: "<name> did not answer:
+Alethe must be open there, with remote control on". When the call may have arrived and its answer never
+came, one that changes something says: "<name> did not answer in time, so it may have run: check with
+alethe_terminals or alethe_read_terminal there before sending it again".
 
 ### Test vector
 `secret` = `test-secret`, `purpose` = `call`, request, nonce = twelve bytes of 0x01, plaintext =

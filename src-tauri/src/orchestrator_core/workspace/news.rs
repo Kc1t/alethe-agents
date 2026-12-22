@@ -14,7 +14,6 @@ use super::*;
 /// How long a linked computer may take to answer that nothing happened.
 const REMOTE_WAIT_MS: u64 = 15_000;
 const PAUSE_AFTER_NOTHING_NEW: Duration = Duration::from_secs(15);
-const PAUSE_AFTER_FAILURE: Duration = Duration::from_secs(30);
 
 impl WorkspaceControl {
     /// Follows the agents in the background until there is nothing left to find out or to tell.
@@ -148,7 +147,7 @@ impl WorkspaceControl {
             }
             Err(_) => {
                 let mut followed = self.followed();
-                if followed.failed(computer, PAUSE_AFTER_FAILURE).elapsed() < self.pace.outage {
+                if !followed.failed(computer, self.pace.retry, self.pace.outage) {
                     return;
                 }
                 for (id, terminal) in asked {

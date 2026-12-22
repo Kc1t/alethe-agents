@@ -2,7 +2,6 @@
 //! `alethe_report`. What counts as the end of a turn is decided here too.
 
 use std::thread;
-use std::time::Instant;
 
 use serde_json::{json, Map, Value};
 
@@ -16,6 +15,8 @@ use super::*;
 const OWN_WORK_QUIET_SECONDS: u64 = 600;
 /// How long an agent has to begin before a calm terminal can be the end of its turn.
 const BEGIN_LIMIT: Duration = Duration::from_secs(120);
+/// A terminal that never stops printing is over once nothing else said it works for this long.
+const PRINTING_LIMIT: Duration = Duration::from_secs(600);
 const CLOSED_PLACE: &str = "a closed terminal";
 
 /// How a terminal stands, if it is not working.
@@ -75,6 +76,9 @@ impl WorkspaceControl {
         let planner = self.follow_unknown(ids.unwrap_or_default(), caller)?;
         loop {
             self.refresh_news();
+            if self.is_cancelled(caller) {
+                return Err(CANCELLED.to_string());
+            }
             let (news, working) = {
                 let mut followed = self.followed();
                 let news = followed.take_news(&planner, ids);
@@ -82,7 +86,12 @@ impl WorkspaceControl {
                 (news, working)
             };
             if !news.is_empty() || working.is_empty() || Instant::now() >= deadline {
-                return self.tell(&planner, news, working);
+                let told = news.clone();
+                let answer = self.tell(&planner, news, working);
+                if self.is_cancelled(caller) {
+                    self.followed().give_back(told);
+                }
+                return answer;
             }
             thread::sleep(self.pace.poll);
         }
@@ -168,7 +177,13 @@ impl WorkspaceControl {
                 }
             }
             let left = deadline.saturating_duration_since(Instant::now());
-            if !news.is_empty() || left.is_zero() {
+            // Another one is about to be over. Without it, an agent that waits for the person would
+            // answer for all of them, every time.
+            let is_settling = calm
+                .iter()
+                .flatten()
+                .any(|at| at.elapsed() < self.pace.settle);
+            if (!news.is_empty() && !is_settling) || left.is_zero() {
                 let workspace = if news.is_empty() {
                     workspace
                 } else {
@@ -211,13 +226,16 @@ impl WorkspaceControl {
         let standing = self.standing(current);
         let mut followed = self.followed();
         followed.take_news(planner, Some(std::slice::from_ref(&current.id)));
-        if !waited || standing.is_none() {
+        let Some(standing) = standing.filter(|_| waited) else {
+            return;
+        };
+        if standing.outcome != Outcome::NeedsPerson {
+            if !current.is_printing() {
+                followed.remove(planner, &current.id);
+            }
             return;
         }
-        if !current.needs_answer() {
-            followed.remove(planner, &current.id);
-            return;
-        }
+        // A question can blink, and the planner knows of it all the same.
         let open = followed
             .of(planner, None)
             .find(|f| f.terminal == current.id);
@@ -281,7 +299,13 @@ impl WorkspaceControl {
         if standing.is_certain {
             return Some(standing.outcome);
         }
-        if calm_since.get_or_insert_with(Instant::now).elapsed() < self.pace.settle {
+        let calm_for = calm_since.get_or_insert_with(Instant::now).elapsed();
+        if calm_for < self.pace.settle {
+            return None;
+        }
+        // It can start again by itself, which nothing but its screen tells.
+        let may_go_on = standing.outcome == Outcome::TurnOver && current.is_printing();
+        if may_go_on && calm_for < PRINTING_LIMIT {
             return None;
         }
         // Reading the processes is expensive, so it waits until nothing else says it still works.

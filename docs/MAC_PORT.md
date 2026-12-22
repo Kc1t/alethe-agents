@@ -36,6 +36,14 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (the macOS app does not look at where a Codex conversation was started) · `platform` · fix(codex): find conversations run by the Codex background service
+  - Files: `src-tauri/src/sessions/codex.rs`
+- `skip` (made on the macOS app at the same time) · `contract` · fix(computers): survive a lost answer, a new address and an interrupted wait
+  - Files: `docs/COMPUTER_LINK.md`, `src-tauri/src/remote/computers/`, `src-tauri/src/orchestrator_core/workspace/`, `src-tauri/src/pty/typed_draft.rs`
+- `skip` (made on the macOS app at the same time) · `contract` · fix(codex): start in trusted folders without the offer to update
+  - Files: `src-tauri/src/agents/folder_trust/codex.rs`
+- `skip` (network paths that sign in by themselves exist only on Windows) · `platform` · fix(orchestrator): keep agents off network folders of unknown computers
+  - Files: `src-tauri/src/orchestrator_core/workspace/folders.rs`
 - `skip` (the macOS app never used PowerShell for Codex and already has the same signature text) · `platform` · fix(codex): give Codex on Linux and macOS the Alethe tools
   - Files: `src-tauri/src/agents/events/codex_unix_bridge.rs`, `src-tauri/src/agents/events/codex_unix_bridge.sh`, `src-tauri/src/orchestrator_core/workspace/outcome.rs`
 - `skip` (built together with the macOS app) · `contract` · feat(orchestrator): let agents control projects and terminals here and on linked computers

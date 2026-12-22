@@ -13,6 +13,7 @@ mod computers;
 mod conversation;
 mod folders;
 mod following;
+mod interruptions;
 mod places;
 mod suspension;
 mod tools;
@@ -249,6 +250,7 @@ pub(super) fn control(host: &Arc<FakeHost>) -> WorkspaceControl {
         settle: Duration::from_millis(5),
         start: Duration::from_millis(40),
         follow: Duration::from_millis(5),
+        retry: Duration::from_millis(1),
         outage: Duration::from_secs(600),
     };
     control
@@ -271,6 +273,7 @@ pub(super) fn call_by(
     let caller = Caller {
         id: caller.into(),
         agent: None,
+        request: None,
     };
     let arguments = arguments.as_object().cloned().unwrap_or_default();
     control.call(name, &arguments, &caller)

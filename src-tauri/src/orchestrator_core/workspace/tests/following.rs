@@ -22,13 +22,13 @@ fn offices() -> Workspace {
     }))
 }
 
-struct Office {
-    host: Arc<FakeHost>,
-    control: WorkspaceControl,
+pub(super) struct Office {
+    pub(super) host: Arc<FakeHost>,
+    pub(super) control: WorkspaceControl,
 }
 
 impl Office {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let host = Arc::new(FakeHost::new(offices()));
         let mut control = control(&host);
         // Long enough to see the agent begin, however slow this computer is.
@@ -37,7 +37,7 @@ impl Office {
     }
 
     /// Sends a message to an agent that begins on it at once.
-    fn prompt(&self, id: &str, by: &str) {
+    pub(super) fn prompt(&self, id: &str, by: &str) {
         self.set(id, Activity::Idle);
         let host = Arc::clone(&self.host);
         let id = id.to_string();
@@ -65,7 +65,7 @@ impl Office {
         self.host.calls.lock().expect("log").clear();
     }
 
-    fn set(&self, id: &str, activity: Activity) {
+    pub(super) fn set(&self, id: &str, activity: Activity) {
         self.host.change(id, |t| t.activity = Some(activity));
     }
 
@@ -78,7 +78,7 @@ impl Office {
         )
     }
 
-    fn wait(&self, timeout: u64) -> Value {
+    pub(super) fn wait(&self, timeout: u64) -> Value {
         call(
             &self.control,
             "alethe_wait",
@@ -87,7 +87,7 @@ impl Office {
         .expect("waited")
     }
 
-    fn pass(&self, count: usize) {
+    pub(super) fn pass(&self, count: usize) {
         for _ in 0..count {
             self.control.refresh_news();
             self.control.wake_planners();
@@ -95,7 +95,7 @@ impl Office {
         }
     }
 
-    fn pass_until(&self, is_done: impl Fn() -> bool) {
+    pub(super) fn pass_until(&self, is_done: impl Fn() -> bool) {
         let deadline = Instant::now() + Duration::from_secs(10);
         while !is_done() {
             assert!(Instant::now() < deadline, "it never happened");
@@ -107,7 +107,7 @@ impl Office {
         self.host.notices.lock().expect("notices").clone()
     }
 
-    fn is_told(&self) -> bool {
+    pub(super) fn is_told(&self) -> bool {
         !self.notices().is_empty()
     }
 
@@ -520,7 +520,7 @@ fn the_app_follows_only_while_the_person_allows_the_tools() {
     core.apply_settings(settings(true));
     office.prompt("a", "pty-me");
     // Any call of a planner starts the loop.
-    core.call_workspace_tool("alethe_terminals", &Arguments::new(), Some("pty-me"))
+    core.call_workspace_tool("alethe_terminals", &Arguments::new(), Some("pty-me"), None)
         .expect("a tool")
         .expect("listed");
     assert!(office.control.followed().is_watched);

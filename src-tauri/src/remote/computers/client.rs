@@ -2,16 +2,19 @@
 
 use std::net::IpAddr;
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 
 use super::link_box::{Direction, LinkBox, Purpose};
 use super::store::{clean_name, now_iso, LinkedComputer};
-use super::{unix_ms, LinkError, LinkErrorKind, LinkedComputers, GOODBYE, HELLO};
+use super::{unix_ms, LinkError, LinkErrorKind, LinkedComputers, CHANGING_TOOLS, GOODBYE, HELLO};
 use crate::remote::MAX_BODY;
 
 pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(40);
+/// One try at a call. The other side keeps the answer, so a later try gets it.
+const TRY_TIMEOUT: Duration = Duration::from_secs(20);
+const RETRY_PAUSE: Duration = Duration::from_secs(1);
 const HELLO_TIMEOUT: Duration = Duration::from_secs(4);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const NONCE_LENGTH: usize = 24;
@@ -101,7 +104,7 @@ impl Client {
         if let Err(error) = store.add(computer.clone()) {
             // The other side already keeps a link this one could not.
             let _ = self
-                .ask(&computer, GOODBYE, &Asked::new(), HELLO_TIMEOUT)
+                .ask(&computer, GOODBYE, &Asked::new(), None, HELLO_TIMEOUT)
                 .await;
             return Err(error);
         }
@@ -114,16 +117,65 @@ impl Client {
         tool: &str,
         arguments: &Asked,
     ) -> Result<Value, LinkError> {
-        self.ask(computer, tool, arguments, CALL_TIMEOUT).await
+        self.call_within(computer, tool, arguments, CALL_TIMEOUT, TRY_TIMEOUT)
+            .await
     }
 
-    /// Whether it lets this computer control it, or `None` when it does not answer.
-    pub(crate) async fn allows_control(&self, computer: &LinkedComputer) -> Option<bool> {
+    /// Tries again while the call may have arrived and only its answer was lost. Nothing runs twice:
+    /// every try carries the same `request`.
+    pub(super) async fn call_within(
+        &self,
+        computer: &LinkedComputer,
+        tool: &str,
+        arguments: &Asked,
+        limit: Duration,
+        one_try: Duration,
+    ) -> Result<Value, LinkError> {
+        let changes = CHANGING_TOOLS.contains(&tool);
+        let request = changes.then(|| nanoid::nanoid!(NONCE_LENGTH));
+        let deadline = Instant::now() + limit;
+        let mut has_arrived = false;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            let answer = self
+                .ask(
+                    computer,
+                    tool,
+                    arguments,
+                    request.as_deref(),
+                    left.min(one_try),
+                )
+                .await;
+            let Err(error) = answer else {
+                return answer;
+            };
+            has_arrived |= error.kind == LinkErrorKind::Unanswered;
+            let is_lost =
+                [LinkErrorKind::Unanswered, LinkErrorKind::Unreachable].contains(&error.kind);
+            if !is_lost || !has_arrived {
+                return Err(error);
+            }
+            if Instant::now() + RETRY_PAUSE >= deadline {
+                return Err(if changes {
+                    may_have_run(&computer.name)
+                } else {
+                    error
+                });
+            }
+            tokio::time::sleep(RETRY_PAUSE).await;
+        }
+    }
+
+    /// Whether it lets this computer control it. An `Unreachable` one is off; any other error is
+    /// what it answered instead.
+    pub(crate) async fn allows_control(
+        &self,
+        computer: &LinkedComputer,
+    ) -> Result<bool, LinkError> {
         let reply = self
-            .ask(computer, HELLO, &Asked::new(), HELLO_TIMEOUT)
-            .await
-            .ok()?;
-        Some(reply["allowsControl"].as_bool().unwrap_or(false))
+            .ask(computer, HELLO, &Asked::new(), None, HELLO_TIMEOUT)
+            .await?;
+        Ok(reply["allowsControl"].as_bool().unwrap_or(false))
     }
 
     /// Removes the link here at once, then tells the other side if it can be reached.
@@ -133,7 +185,7 @@ impl Client {
         };
         self.linked.store.remove(id)?;
         let _ = self
-            .ask(&computer, GOODBYE, &Asked::new(), HELLO_TIMEOUT)
+            .ask(&computer, GOODBYE, &Asked::new(), None, HELLO_TIMEOUT)
             .await;
         Ok(())
     }
@@ -143,6 +195,7 @@ impl Client {
         computer: &LinkedComputer,
         tool: &str,
         arguments: &Asked,
+        request: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, LinkError> {
         let address = computer.url.as_deref().ok_or_else(|| {
@@ -162,6 +215,9 @@ impl Client {
         asked.insert("nonce".into(), json!(nonce));
         asked.insert("tool".into(), json!(tool));
         asked.insert("arguments".into(), json!(arguments));
+        if let Some(request) = request {
+            asked.insert("request".into(), json!(request));
+        }
         let post = Post {
             url: format!("{address}/api/computers/call"),
             name: &computer.name,
@@ -202,9 +258,13 @@ impl Client {
                 "that is too long to send to another computer".to_string(),
             ));
         }
-        let unreachable = |_: reqwest::Error| {
+        let silent = |error: reqwest::Error| {
             LinkError::new(
-                LinkErrorKind::Unreachable,
+                if error.is_connect() {
+                    LinkErrorKind::Unreachable
+                } else {
+                    LinkErrorKind::Unanswered
+                },
                 format!(
                     "{} did not answer: Alethe must be open there, with remote control on",
                     post.name
@@ -218,10 +278,10 @@ impl Client {
             .body(body)
             .send()
             .await
-            .map_err(unreachable)?;
+            .map_err(silent)?;
         let status = response.status().as_u16();
         let mut received = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(unreachable)? {
+        while let Some(chunk) = response.chunk().await.map_err(silent)? {
             if received.len() + chunk.len() > LONGEST_ANSWER {
                 return Err(refused(format!(
                     "the answer from {} is too large",
@@ -244,6 +304,15 @@ impl Client {
                 ))
             })
     }
+}
+
+fn may_have_run(name: &str) -> LinkError {
+    LinkError::new(
+        LinkErrorKind::Unanswered,
+        format!(
+            "{name} did not answer in time, so it may have run: check with alethe_terminals or alethe_read_terminal there before sending it again"
+        ),
+    )
 }
 
 fn link_box(secret: &str, purpose: Purpose) -> Result<LinkBox, LinkError> {

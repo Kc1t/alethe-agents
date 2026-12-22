@@ -66,8 +66,13 @@ struct SessionMetaPayload {
     id: Option<String>,
     cwd: Option<String>,
     source: Option<SessionSource>,
+    originator: Option<String>,
     timestamp: Option<String>,
 }
+
+/// The program a person types in when Codex runs in a terminal.
+const TERMINAL_ORIGINATOR: &str = "codex-tui";
+const TERMINAL_SOURCE: &str = "cli";
 
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -92,6 +97,13 @@ fn parse_session_meta(first_line: &str) -> Option<CodexSessionMeta> {
         id: payload.id?,
         cwd: payload.cwd?,
         source: match payload.source {
+            // Codex may hand a terminal's session to its background service, which signs it with
+            // its own source (`vscode`). Only the originator still tells where it was started.
+            Some(SessionSource::Surface(_))
+                if payload.originator.as_deref() == Some(TERMINAL_ORIGINATOR) =>
+            {
+                Some(TERMINAL_SOURCE.to_string())
+            }
             Some(SessionSource::Surface(name)) => Some(name),
             _ => None,
         },
@@ -376,6 +388,20 @@ mod session_meta_tests {
         assert_eq!(meta.source.as_deref(), Some("cli"));
         assert!(!meta.is_subagent);
         assert_eq!(meta.started_at.as_deref(), Some("2026-10-07T12:00:00.000Z"));
+    }
+
+    #[test]
+    fn a_terminal_session_run_by_the_codex_service_still_comes_from_the_terminal() {
+        let source_of = |originator: &str| {
+            let line = format!(
+                r#"{{"type":"session_meta","payload":{{"id":"abc","cwd":"/work/shop","originator":"{originator}","source":"vscode"}}}}"#
+            );
+            parse_session_meta(&line).expect("session_meta line").source
+        };
+
+        assert_eq!(source_of("codex-tui").as_deref(), Some("cli"));
+        assert_eq!(source_of("codex_vscode").as_deref(), Some("vscode"));
+        assert_eq!(source_of("alethe-orchestrator").as_deref(), Some("vscode"));
     }
 
     #[test]

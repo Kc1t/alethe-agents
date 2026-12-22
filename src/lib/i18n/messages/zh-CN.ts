@@ -516,6 +516,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'remote.computersHelp':
     '在另一台电脑上开启远程控制，开始配对并复制链接，然后粘贴到这里：两台电脑会一直保持链接，直到你移除其中一台。它们之间的调用是加密的。',
   'remote.computersChecking': '正在检查…',
+  'remote.computersRefused': '已响应但被拒绝：请检查两台电脑的时钟，或重新链接',
   'remote.computersOffline': '没有响应',
   'remote.computersReady': '在线，可从这里控制',
   'remote.computersNotAllowed': '在线，但那边未允许控制',

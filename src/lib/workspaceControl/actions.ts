@@ -55,7 +55,9 @@ const CODEX_AUTO_REVIEW = [
   "approvals_reviewer='auto_review'",
 ]
 const LAUNCH_WAIT_MS = 20_000
-const TYPING_DEADLINE_MS = 15_000
+const TYPING_DEADLINE_MS = 20_000
+/** OpenCode takes a message a few letters at a time, and a longer one runs out of time. */
+const OPENCODE_CHARACTERS = 2_800
 
 type Located = { project: Project; terminal: Terminal; tab: SubTab }
 
@@ -243,6 +245,11 @@ async function typeInto(
     onTyped()
   }
   if (agent === 'opencode') {
+    if (message.length > OPENCODE_CHARACTERS) {
+      throw new Error(
+        'that is too long to type into OpenCode: write it to a file and send the path of the file',
+      )
+    }
     const wasTyped = await deliverOpenCodePrompt(message, Date.now() + TYPING_DEADLINE_MS, {
       readScreenText: () => screenText(ptyId),
       write,
@@ -262,6 +269,8 @@ async function typeInto(
       armAgentSubmit(ptyId, message)
       if (agent === 'codex') noteCodexPaneInput(ptyId)
     },
+    readScreenText: () => screenText(ptyId),
+    isAsking: () => isAskingThePerson(ptyId),
   })
 }
 

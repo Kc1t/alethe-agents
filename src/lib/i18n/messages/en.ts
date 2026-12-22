@@ -577,6 +577,8 @@ export const en = {
   'remote.computersHelp':
     'On the other computer, turn on remote control, start pairing and copy the link. Paste it here: the two stay linked until you remove one. Calls between them are encrypted.',
   'remote.computersChecking': 'Checking…',
+  'remote.computersRefused':
+    'It answered, but refused: check that both clocks are right, or link it again',
   'remote.computersOffline': 'Not answering',
   'remote.computersReady': 'Online, can be controlled from here',
   'remote.computersNotAllowed': 'Online, but control is off there',

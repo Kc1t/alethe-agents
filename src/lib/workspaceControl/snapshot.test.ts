@@ -112,13 +112,19 @@ describe('what agents are told about the workspace', () => {
   it('tells one that works from one that waits, is done or was never read', async () => {
     run(600, 1, 'working')
     expect(await onlyTerminal()).toMatchObject({ state: 'running', activity: 'working' })
-    // One that is printing is not waiting at a question, so its screen is not read.
-    expect(mocks.asking).not.toHaveBeenCalled()
+    // The screen of one that is printing is not read every time.
+    expect(mocks.asking).toHaveBeenLastCalledWith(expect.any(String), 5_000)
 
     run(600, 60)
     expect(await onlyTerminal()).toMatchObject({ activity: 'idle', quietSeconds: 60 })
     const unread = tabOf('tab-1', { ptyId: PTY, completionUnread: true })
     expect(await onlyTerminal(unread)).toMatchObject({ activity: 'done' })
+  })
+
+  it('knows one that waits at a question while something on its screen blinks', async () => {
+    run(100, 0, 'working')
+    mocks.asking.mockResolvedValue(true)
+    expect(await onlyTerminal()).toMatchObject({ activity: 'needs_input' })
   })
 
   it('knows one that was suspended, ended or never started', async () => {

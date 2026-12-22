@@ -20,6 +20,7 @@ import { FOLDER, loadedStore, projectOf, tabOf, terminalOf } from './testUtils'
 import type { OpenTerminalRequest } from './types'
 
 const mocks = vi.hoisted(() => ({
+  screens: [] as string[],
   asking: vi.fn(async () => false),
   launcher: vi.fn<() => Promise<string | null>>(async () => '/bin/agent'),
   notify: vi.fn(async () => undefined),
@@ -32,7 +33,7 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('./screens', () => ({
   isAskingThePerson: mocks.asking,
-  screenText: async () => 'the screen\n',
+  screenText: async () => mocks.screens.shift() ?? 'the screen\n',
   takesBracketedPaste: async () => true,
 }))
 vi.mock('../platform/notifications', async (importOriginal) => ({
@@ -232,7 +233,15 @@ describe('opening a terminal', () => {
 })
 
 describe('sending a message', () => {
+  it('presses Enter once more when nothing changed on the screen', async () => {
+    load(tabOf('tab-1', { ptyId: PTY }))
+    terminals().registerPty(PTY)
+    await send('Fix the cart')
+    expect(mocks.written.slice(-2)).toEqual(['\r', '\r'])
+  })
+
   it('types it into an agent that is idle and presses Enter', async () => {
+    mocks.screens = ['> Fix the cart', 'Working']
     load(tabOf('tab-1', { ptyId: PTY }))
     terminals().registerPty(PTY)
     await send('Fix the cart')

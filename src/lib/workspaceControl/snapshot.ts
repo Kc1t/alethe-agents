@@ -20,6 +20,7 @@ import type {
 
 const BOOT_SECONDS = 10
 const QUIET_AFTER_TURN_SECONDS = 4
+const PRINTING_SCREEN_AGE_MS = 5_000
 // Prompts are typed into agents that take no first message, once they are ready for one.
 const TYPED_PROMPT_SECONDS = 130
 
@@ -74,10 +75,10 @@ async function activityOf(
   ages: { age: number; quiet: number },
 ): Promise<TerminalActivity> {
   const isBusy = runtime.status === 'working'
-  // One that is printing is not waiting at a question, and reading its screen would be wasted.
-  if (!isBusy || ages.quiet >= QUIET_AFTER_TURN_SECONDS) {
-    if (await isAskingThePerson(ptyId).catch(() => false)) return 'needs_input'
-  }
+  // Claude blinks a dot while a question waits, so output alone does not mean it works.
+  const isPrinting = isBusy && ages.quiet < QUIET_AFTER_TURN_SECONDS
+  const maximumAge = isPrinting ? PRINTING_SCREEN_AGE_MS : 0
+  if (await isAskingThePerson(ptyId, maximumAge).catch(() => false)) return 'needs_input'
   if (isBusy) return 'working'
   if (tab.initialInput && ages.age < TYPED_PROMPT_SECONDS) return 'starting'
   const isBooting = ages.age < BOOT_SECONDS || ages.quiet < QUIET_AFTER_TURN_SECONDS

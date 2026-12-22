@@ -11,6 +11,7 @@ mod client;
 mod commands;
 mod link_box;
 mod presence;
+mod repeats;
 mod server;
 mod store;
 #[cfg(test)]
@@ -27,6 +28,7 @@ pub(crate) use app::AppLinks;
 pub(crate) use client::Client;
 pub use commands::*;
 pub(crate) use presence::{stay_known, Presence, HELLO_EVERY};
+use repeats::Repeats;
 pub(crate) use server::LinkedCalls;
 pub(crate) use store::{ComputerStore, LinkedComputer};
 
@@ -34,6 +36,18 @@ const HELLO: &str = "hello";
 const GOODBYE: &str = "goodbye";
 const LINK_ID_LENGTH: usize = 21;
 const SECRET_LENGTH: usize = 43;
+/// The tools that change something. A call to one carries a `request`, the same however many times
+/// it is sent, so an answer lost on the way never runs it twice.
+const CHANGING_TOOLS: [&str; 8] = [
+    "alethe_open_project",
+    "alethe_open_grid",
+    "alethe_describe",
+    "alethe_create_folder",
+    "alethe_open_terminal",
+    "alethe_prompt_terminal",
+    "alethe_suspend_terminals",
+    "alethe_resume_terminal",
+];
 
 /// What this computer calls itself to the others.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +82,8 @@ pub enum LinkErrorKind {
     LimitReached,
     Unsupported,
     Unreachable,
+    /// It was reached, but its answer never came.
+    Unanswered,
     Refused,
 }
 
@@ -100,6 +116,7 @@ pub(crate) struct LinkedComputers {
     /// "Let linked computers control this Alethe". Off until the app says otherwise.
     allowed: AtomicBool,
     traffic: Mutex<Traffic>,
+    repeats: Repeats,
 }
 
 impl LinkedComputers {
@@ -109,6 +126,7 @@ impl LinkedComputers {
             identity,
             allowed: AtomicBool::new(false),
             traffic: Mutex::default(),
+            repeats: Repeats::default(),
         }
     }
 

@@ -17,6 +17,8 @@ export type LinkedComputerStatus = {
   online: boolean
   /** Null while it does not answer; false when it does not let linked computers control it. */
   allowsControl: boolean | null
+  /** What it said when it was reached and refused this computer. */
+  problem: string | null
 }
 
 export type LinkErrorKind =
@@ -26,6 +28,7 @@ export type LinkErrorKind =
   | 'limitReached'
   | 'unsupported'
   | 'unreachable'
+  | 'unanswered'
   | 'refused'
 
 export type LinkError = { kind: LinkErrorKind; message: string }

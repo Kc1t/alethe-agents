@@ -263,6 +263,31 @@ mod windows {
     use super::*;
 
     #[test]
+    fn reaches_only_network_computers_that_already_hold_a_project() {
+        let shared = [r"\\127.0.0.1\no-such-share\shop"];
+        let folders = Folders::new(Path::new(r"C:\Users\me"), shared.into_iter());
+        for known in [
+            r"C:\Work\Shop",
+            r"\\?\C:\Work\Shop",
+            r"\\127.0.0.1\no-such-share\other",
+            r"\\wsl.localhost\Ubuntu\home\me",
+            r"\\WSL$\Ubuntu\home\me",
+        ] {
+            assert!(folders.absolute(known).is_ok(), "{known}");
+        }
+        for unknown in [
+            r"\\203.0.113.7\share",
+            "//203.0.113.7/share",
+            r"\\?\UNC\203.0.113.7\share",
+            r"\\203.0.113.7@SSL\DavWWWRoot",
+            r"\\.\pipe\anything",
+            r"\\?\GLOBALROOT\Device\anything",
+        ] {
+            assert!(folders.absolute(unknown).is_err(), "{unknown}");
+        }
+    }
+
+    #[test]
     fn one_folder_written_in_several_ways_is_the_same() {
         for (one, other) in [
             (r"C:\Work\Shop", "c:/work/shop/"),
@@ -303,4 +328,19 @@ mod windows {
             assert!(folders.read(&file, None, None).is_err(), "{name}");
         }
     }
+}
+
+#[test]
+fn the_home_folder_and_those_above_it_are_no_project() {
+    let disk = Disk::new();
+    let home = disk.root.join("home");
+    let folders = disk.folders();
+    assert!(!folders.may_be_project(&home));
+    assert!(!folders.may_be_project(&disk.root));
+    assert!(folders.may_be_project(&home.join("shop")));
+    assert!(folders.may_be_project(&disk.root.join("other")));
+    // Someone who already works there keeps working there.
+    let known = home.to_string_lossy().into_owned();
+    let folders = Folders::new(&home, [known.as_str()].into_iter());
+    assert!(folders.may_be_project(&home));
 }

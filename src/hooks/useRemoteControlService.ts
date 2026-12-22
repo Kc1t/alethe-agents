@@ -31,11 +31,35 @@ function nextRemoteControlRequestId(): number {
 }
 
 /** The person already agreed to this by linking a computer and allowing its calls. */
-async function turnOnForLinkedComputers(): Promise<void> {
+async function turnOnForLinkedComputers(): Promise<boolean> {
   const linked = await linkedComputers().catch(() => [])
   const store = useProjectsStore.getState()
-  if (linked.length === 0 || !store.preferences.remoteAllowComputerControl) return
+  if (linked.length === 0 || !store.preferences.remoteAllowComputerControl) return false
   store.setPreferences({ remoteEnabled: true })
+  return true
+}
+
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000]
+let retries = 0
+let retryTimer: number | undefined
+
+/**
+ * With another computer linked, a network that was not ready must not leave this one out of reach
+ * until somebody notices.
+ */
+function retryForLinkedComputers(): void {
+  const delay = RETRY_DELAYS_MS[Math.min(retries, RETRY_DELAYS_MS.length - 1)]
+  window.clearTimeout(retryTimer)
+  retryTimer = window.setTimeout(() => {
+    void turnOnForLinkedComputers().then((isTrying) => {
+      if (isTrying) retries += 1
+    })
+  }, delay)
+}
+
+function stopRetrying(): void {
+  retries = 0
+  window.clearTimeout(retryTimer)
 }
 
 export function useRemoteControlService() {
@@ -103,6 +127,7 @@ export function useRemoteControlService() {
         if (!status.enabled) {
           throw new Error('Remote control did not report active listeners.')
         }
+        stopRetrying()
       } catch (error) {
         if (sequence !== syncSequence.current) return
         const store = useProjectsStore.getState()
@@ -130,6 +155,9 @@ export function useRemoteControlService() {
           })
           return
         }
+        retryForLinkedComputers()
+        // The person already read it once.
+        if (retries > 0) return
         useUiStore.getState().pushToast({
           title: translate(locale, 'remote.enableFailedTitle'),
           body: translate(locale, 'remote.enableFailedBody', { error: String(error) }),
@@ -155,6 +183,9 @@ export function useRemoteControlService() {
       listenRemoteStartFailed(() => {
         const locale = useProjectsStore.getState().preferences.language
         useProjectsStore.getState().setPreferences({ remoteEnabled: false })
+        retryForLinkedComputers()
+        // The person already read it once.
+        if (retries > 0) return
         useUiStore.getState().pushToast({
           title: translate(locale, 'remote.startFailedToastTitle'),
           body: translate(locale, 'remote.startFailedToastBody'),

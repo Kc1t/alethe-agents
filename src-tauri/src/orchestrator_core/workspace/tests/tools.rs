@@ -145,7 +145,8 @@ fn a_new_terminal_runs_the_callers_agent_unless_told_otherwise() {
                 "fix it",
                 &Caller {
                     id: "pty-me".into(),
-                    agent: None
+                    agent: None,
+                    request: None
                 }
             )),
             title: None,
@@ -215,7 +216,7 @@ fn a_chat_planner_gets_its_own_agent_and_a_linked_computer_gets_claude() {
     });
     let arguments = json!({ "project": "p1" });
     let arguments = arguments.as_object().expect("arguments");
-    core.call_workspace_tool("alethe_open_terminal", arguments, Some("chat-1"))
+    core.call_workspace_tool("alethe_open_terminal", arguments, Some("chat-1"), None)
         .expect("handled")
         .expect("opened");
     let agent = |host: &FakeHost| {

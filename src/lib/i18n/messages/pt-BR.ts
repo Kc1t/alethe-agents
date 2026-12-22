@@ -589,6 +589,8 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.computersHelp':
     'No outro computador, ligue o controle remoto, abra o pareamento e copie o link. Cole aqui: os dois ficam vinculados até você remover o vínculo. As chamadas entre eles são cifradas.',
   'remote.computersChecking': 'Verificando…',
+  'remote.computersRefused':
+    'Respondeu, mas recusou: confira o relógio dos dois ou vincule de novo',
   'remote.computersOffline': 'Sem resposta',
   'remote.computersReady': 'Online, pode ser controlado daqui',
   'remote.computersNotAllowed': 'Online, mas o controle está desligado lá',

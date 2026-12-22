@@ -24,6 +24,7 @@ impl ComputerLinks for FakeComputers {
             platform: "windows".into(),
             online: true,
             allows_control: Some(true),
+            problem: None,
         }]
     }
 

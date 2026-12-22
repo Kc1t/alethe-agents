@@ -1,7 +1,6 @@
 //! Running a tool on a linked computer instead of this one.
 
 use std::thread;
-use std::time::Instant;
 
 use serde_json::{json, Map, Value};
 
@@ -21,6 +20,8 @@ pub struct ComputerStatus {
     pub online: bool,
     /// None when it did not answer.
     pub allows_control: Option<bool>,
+    /// Why it refuses this computer, when it was reached.
+    pub problem: Option<String>,
 }
 
 impl ComputerStatus {
@@ -32,6 +33,9 @@ impl ComputerStatus {
         object.insert("online".into(), json!(self.online));
         if let Some(allows) = self.allows_control {
             object.insert("allowsControl".into(), json!(allows));
+        }
+        if let Some(problem) = &self.problem {
+            object.insert("problem".into(), json!(problem));
         }
         Value::Object(object)
     }
@@ -73,6 +77,9 @@ impl WorkspaceControl {
             ));
         }
         let reply = self.relay(tool, arguments, computer)?;
+        if tool == READ_TOOL && self.is_cancelled(caller) {
+            return Err(CANCELLED.to_string());
+        }
         self.track(tool, arguments, &reply, computer, caller);
         Ok(reply)
     }
@@ -106,8 +113,7 @@ impl WorkspaceControl {
             return;
         };
         followed.take_news(&planner, Some(std::slice::from_ref(&terminal)));
-        let is_asking = reply["terminal"]["activity"] == Activity::NeedsInput.as_str();
-        if is_set(arguments, "wait") && !is_asking {
+        if is_set(arguments, "wait") && is_over(&reply["terminal"]) {
             followed.remove(&planner, &terminal);
         }
     }
@@ -137,6 +143,17 @@ impl WorkspaceControl {
             thread::sleep(self.pace.poll.saturating_sub(asked_at.elapsed()));
         }
     }
+}
+
+/// Whether a terminal that is not working has nothing left to do or to be asked.
+fn is_over(terminal: &Value) -> bool {
+    let is_set = |key: &str| terminal[key].as_bool().unwrap_or(false);
+    let count = |key: &str| terminal[key].as_u64();
+    terminal["activity"] != Activity::NeedsInput.as_str()
+        && !is_set("firstMessagePending")
+        && !is_set("backgroundCommand")
+        && count("liveWorkers").unwrap_or(0) == 0
+        && count("quietSeconds").is_none_or(|quiet| quiet >= QUIET_SECONDS)
 }
 
 fn is_still_working(reply: &Value) -> bool {

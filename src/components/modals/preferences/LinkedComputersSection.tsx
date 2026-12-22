@@ -32,6 +32,7 @@ const ERROR_KEYS: Partial<Record<LinkErrorKind, MessageKey>> = {
   limitReached: 'remote.computersErrorLimit',
   unsupported: 'remote.computersErrorUnsupported',
   unreachable: 'remote.computersErrorUnreachable',
+  unanswered: 'remote.computersErrorUnreachable',
 }
 
 function isLinkError(value: unknown): value is LinkError {
@@ -40,6 +41,7 @@ function isLinkError(value: unknown): value is LinkError {
 
 function statusKey(status: LinkedComputerStatus | undefined): MessageKey {
   if (!status) return 'remote.computersChecking'
+  if (status.problem) return 'remote.computersRefused'
   if (!status.online) return 'remote.computersOffline'
   return status.allowsControl ? 'remote.computersReady' : 'remote.computersNotAllowed'
 }

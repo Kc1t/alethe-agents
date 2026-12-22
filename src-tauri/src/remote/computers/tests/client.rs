@@ -1,6 +1,7 @@
 use super::super::client::{base_address, pairing_link};
 use super::super::LinkErrorKind;
 use super::*;
+use std::io::{Read, Write};
 
 /// `asker` linked to `target`, both answering on real sockets.
 fn linked_pair() -> (Computer, Computer, LinkedComputer) {
@@ -35,9 +36,9 @@ fn links_over_the_network_and_each_side_can_call_the_other() {
         .expect_err("not allowed")
         .message
         .starts_with("Asker: that computer does not let linked computers control it"));
-    assert_eq!(wait(target.client().allows_control(&back)), Some(false));
+    assert_eq!(wait(target.client().allows_control(&back)), Ok(false));
     asker.linked.set_allowed(true);
-    assert_eq!(wait(target.client().allows_control(&back)), Some(true));
+    assert_eq!(wait(target.client().allows_control(&back)), Ok(true));
 }
 
 #[test]
@@ -69,7 +70,10 @@ fn a_computer_that_is_off_is_said_to_be_off_and_can_still_be_removed() {
         error.message,
         "Target did not answer: Alethe must be open there, with remote control on"
     );
-    assert_eq!(wait(asker.client().allows_control(&link)), None);
+    assert_eq!(
+        wait(asker.client().allows_control(&link)).map_err(|error| error.kind),
+        Err(LinkErrorKind::Unreachable)
+    );
     wait(asker.client().remove(&link.id)).expect("removed");
     assert!(!asker.linked.has_any());
 }
@@ -175,4 +179,59 @@ fn reads_only_links_an_alethe_shows() {
         base_address("http://[::1]:9340/x").map(|(address, _)| address),
         Some("http://[::1]:9340".into())
     );
+}
+
+/// Lets the first `lost` calls arrive and hangs up before their answer.
+fn losing_answers(target: &Computer, link: &mut LinkedComputer, lost: usize) {
+    let address = target.hub.http_url().expect("address");
+    let real = address.trim_start_matches("http://").to_string();
+    let relay = TcpListener::bind("127.0.0.1:0").expect("bind");
+    link.url = Some(format!("http://{}", relay.local_addr().expect("address")));
+    thread::spawn(move || {
+        for (count, stream) in relay.incoming().enumerate() {
+            let mut stream = stream.expect("stream");
+            let _ = stream.set_read_timeout(Some(SOCKET_TIMEOUT));
+            let Ok((head, body)) = read_request(&mut stream) else {
+                continue;
+            };
+            let mut there = std::net::TcpStream::connect(&real).expect("connect");
+            let _ = there.write_all(format!("{}\r\n\r\n", head.trim_end()).as_bytes());
+            let _ = there.write_all(&body);
+            let mut answer = Vec::new();
+            let _ = there.read_to_end(&mut answer);
+            if count >= lost {
+                let _ = stream.write_all(&answer);
+            }
+        }
+    });
+}
+
+#[test]
+fn an_answer_lost_on_the_way_is_asked_for_again_without_running_twice() {
+    let (asker, target, mut link) = linked_pair();
+    losing_answers(&target, &mut link, 1);
+    let reply = wait(
+        asker
+            .client()
+            .call(&link, "alethe_open_terminal", &Map::new()),
+    );
+    assert_eq!(reply, Ok(json!({ "ran": "alethe_open_terminal" })));
+    assert_eq!(target.asked().len(), 1);
+}
+
+#[test]
+fn a_call_that_may_have_run_says_so() {
+    let (asker, target, mut link) = linked_pair();
+    losing_answers(&target, &mut link, usize::MAX);
+    let limit = Duration::from_millis(1_500);
+    let error =
+        wait(
+            asker
+                .client()
+                .call_within(&link, "alethe_open_terminal", &Map::new(), limit, limit),
+        )
+        .expect_err("lost");
+    assert_eq!(error.kind, LinkErrorKind::Unanswered);
+    assert!(error.message.contains("so it may have run"));
+    assert_eq!(target.asked().len(), 1);
 }

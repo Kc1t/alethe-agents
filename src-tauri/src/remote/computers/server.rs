@@ -4,6 +4,7 @@
 use serde_json::{json, Map, Value};
 
 use super::link_box::{Direction, LinkBox, Purpose};
+use super::repeats::REQUEST_BYTES;
 use super::store::{clean_name, now_iso, LinkedComputer};
 use super::{unix_ms, LinkedComputers, GOODBYE, HELLO, LINK_ID_LENGTH, SECRET_LENGTH};
 use crate::remote::http::ComputerRequest;
@@ -165,7 +166,7 @@ impl LinkedComputers {
                 // Not worth failing the call over: the next one tries again.
                 let _ = self.store.move_to(&link.id, &url);
             }
-            self.run(&asked, &link, calls)
+            self.run(&asked, &link, calls, now)
         });
         let answer = Answer::sealed(&link_box, &reply_to(&nonce, result));
         if answer.body.len() <= REPLY_BYTES {
@@ -226,6 +227,7 @@ impl LinkedComputers {
         asked: &Map<String, Value>,
         link: &LinkedComputer,
         calls: &dyn LinkedCalls,
+        now: u64,
     ) -> Result<Value, String> {
         let tool = string(asked, "tool").unwrap_or_default();
         match tool.as_str() {
@@ -246,7 +248,14 @@ impl LinkedComputers {
                     .get("arguments")
                     .and_then(Value::as_object)
                     .unwrap_or(&empty);
-                calls.call(&link.id, &tool, arguments)
+                let run = || calls.call(&link.id, &tool, arguments);
+                match string(asked, "request") {
+                    Some(request) if request.len() > REQUEST_BYTES => {
+                        Err("that call has too long a request".to_string())
+                    }
+                    Some(request) => self.repeats.once(&link.id, &request, now, run),
+                    None => run(),
+                }
             }
         }
     }

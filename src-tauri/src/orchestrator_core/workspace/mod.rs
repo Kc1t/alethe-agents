@@ -4,9 +4,10 @@
 //! Tauri-free like the rest of the core: the app supplies a `WorkspaceHost`, which reads and changes
 //! the workspace, and a `ComputerLinks`, which reaches the linked computers.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 
@@ -51,6 +52,11 @@ const AGENTS_WITH_MODEL: [&str; 2] = ["claude", "codex"];
 /// What a planner does after sending work: nothing, because Alethe follows it.
 const NEXT_STEP: &str = "you get a message when it is done, asks something or stops: end your turn, or call alethe_wait if you have nothing else to do";
 const LINKED_CALLER: &str = "computer:";
+const CANCELLED: &str = "that call was cancelled";
+/// Longer than any call waits.
+const CANCELLED_KEPT: Duration = Duration::from_secs(120);
+/// An agent that works changes its screen more often than this.
+const QUIET_SECONDS: u64 = 5;
 
 type Arguments = Map<String, Value>;
 
@@ -103,6 +109,8 @@ pub trait ComputerLinks: Send + Sync {
 pub struct Caller {
     pub id: String,
     pub agent: Option<String>,
+    /// The id of the MCP request this call came in, which is how a planner cancels it.
+    pub request: Option<String>,
 }
 
 impl Caller {
@@ -110,6 +118,7 @@ impl Caller {
         Self {
             id: format!("{LINKED_CALLER}{link}"),
             agent: None,
+            request: None,
         }
     }
 
@@ -128,6 +137,8 @@ struct Pace {
     start: Duration,
     /// Between two looks at the agents planners put to work.
     follow: Duration,
+    /// Between two questions to a linked computer that did not answer.
+    retry: Duration,
     /// How long a linked computer may fail before its agents count as out of reach.
     outage: Duration,
 }
@@ -139,6 +150,7 @@ impl Default for Pace {
             settle: Duration::from_secs(3),
             start: Duration::from_secs(15),
             follow: Duration::from_secs(2),
+            retry: Duration::from_secs(30),
             outage: Duration::from_secs(600),
         }
     }
@@ -152,6 +164,8 @@ pub struct WorkspaceControl {
     followed: Arc<Mutex<Followed>>,
     /// Held by whoever is finding out how the followed agents are doing.
     refreshing: Arc<Mutex<()>>,
+    /// The requests planners gave up on lately, with when.
+    cancelled: Arc<Mutex<HashMap<(String, String), Instant>>>,
 }
 
 /// The definitions both apps list, in the order both list them.
@@ -171,7 +185,26 @@ impl WorkspaceControl {
             pace: Pace::default(),
             followed: Arc::default(),
             refreshing: Arc::default(),
+            cancelled: Arc::default(),
         }
+    }
+
+    /// The person interrupted the planner, or it stopped waiting for that request.
+    pub fn cancel(&self, planner: &str, request: &str) {
+        let mut cancelled = guard(&self.cancelled);
+        cancelled.retain(|_, at| at.elapsed() < CANCELLED_KEPT);
+        cancelled.insert((planner.to_string(), request.to_string()), Instant::now());
+    }
+
+    /// It started again and numbers its requests from the beginning.
+    pub fn forget_cancelled(&self, planner: &str) {
+        guard(&self.cancelled).retain(|(of, _), _| of != planner);
+    }
+
+    fn is_cancelled(&self, caller: &Caller) -> bool {
+        caller.request.as_ref().is_some_and(|request| {
+            guard(&self.cancelled).contains_key(&(caller.id.clone(), request.clone()))
+        })
     }
 
     fn call(&self, name: &str, arguments: &Arguments, caller: &Caller) -> Result<Value, String> {

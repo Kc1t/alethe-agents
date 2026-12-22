@@ -15,7 +15,8 @@ use crate::pty::PtySessions;
 
 use super::pty_bridge::{read_pty_size, read_scrollback};
 use super::{
-    ConnectionGuard, RemoteHub, MAX_MESSAGE, MAX_SCROLLBACK, SOCKET_TIMEOUT, WS_AUTH_TIMEOUT,
+    ConnectionGuard, RemoteHub, ACCEPT_FAILURES, ACCEPT_PAUSE, MAX_MESSAGE, MAX_SCROLLBACK,
+    SOCKET_TIMEOUT, WS_AUTH_TIMEOUT,
 };
 
 pub(crate) fn run_websocket(
@@ -25,11 +26,20 @@ pub(crate) fn run_websocket(
     sessions: PtySessions,
     generation: u64,
 ) {
+    let mut failures = 0;
     while hub.is_active(generation) {
         let stream = match listener.accept() {
-            Ok((stream, _)) => stream,
+            Ok((stream, _)) => {
+                failures = 0;
+                stream
+            }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+            Err(_) if failures < ACCEPT_FAILURES => {
+                failures += 1;
+                thread::sleep(ACCEPT_PAUSE);
                 continue;
             }
             Err(_) => break,

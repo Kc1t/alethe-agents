@@ -16,7 +16,7 @@ const DEFAULT_SIZE = { cols: 120, rows: 40 }
 
 type Screen = { text: string; bracketedPaste: boolean }
 
-const questions = new Map<string, { at: number | undefined; isOpen: boolean }>()
+const questions = new Map<string, { at: number | undefined; readAt: number; isOpen: boolean }>()
 onPtyForgotten((ptyId) => questions.delete(ptyId))
 
 /** Draws the PTY's saved output out of sight, because a pane nobody sees gets none. */
@@ -54,13 +54,18 @@ export async function takesBracketedPaste(ptyId: string): Promise<boolean> {
   return (await replayedScreen(ptyId)).bracketedPaste
 }
 
-/** Whether the agent stopped at a question that only the person answers. */
-export async function isAskingThePerson(ptyId: string): Promise<boolean> {
+/**
+ * Whether the agent stopped at a question that only the person answers. While it prints, an answer
+ * up to `maximumAge` ms old will do.
+ */
+export async function isAskingThePerson(ptyId: string, maximumAge = 0): Promise<boolean> {
   const at = ptyLastIoAt(ptyId)
+  const readAt = Date.now()
   const known = questions.get(ptyId)
   if (known && at !== undefined && known.at === at) return known.isOpen
+  if (known && readAt - known.readAt < maximumAge) return known.isOpen
   const text = await screenText(ptyId)
-  const isOpen = looksLikeChoicePrompt(text) || claudeDialogOpen(text)
-  questions.set(ptyId, { at, isOpen })
+  const isOpen = looksLikeChoicePrompt(text, true) || claudeDialogOpen(text)
+  questions.set(ptyId, { at, readAt, isOpen })
   return isOpen
 }

@@ -210,6 +210,29 @@ describe('useRemoteControlService', () => {
     expect(mocks.setPreferences).toHaveBeenCalledTimes(1)
   })
 
+  it('tries again by itself while another computer is linked', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const view = await mountAndEnable(() => {
+        mocks.setRemoteControlEnabled.mockRejectedValueOnce(new Error('no network yet'))
+        mocks.linkedComputers.mockResolvedValue([{ id: 'l1' }])
+        preferences().remoteAllowComputerControl = true
+      })
+      await waitFor(() => expect(mocks.pushToast).toHaveBeenCalledTimes(1))
+      expect(preferences().remoteEnabled).toBe(false)
+      view.rerender()
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(preferences().remoteEnabled).toBe(true)
+      mocks.setRemoteControlEnabled.mockResolvedValue({ enabled: true })
+      view.rerender()
+      await waitFor(() => expect(enableCalls()).toHaveLength(2))
+      expect(preferences().remoteEnabled).toBe(true)
+      expect(mocks.pushToast).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('fails closed when a security setting cannot be applied', async () => {
     mocks.setRemoteControlReadOnly.mockRejectedValueOnce(new Error('read-only sync failed'))
 

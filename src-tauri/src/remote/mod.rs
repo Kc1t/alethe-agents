@@ -62,6 +62,10 @@ const AUTH_LOCKOUT: Duration = Duration::from_secs(300);
 /// compromised session token, not normal use.
 const MESSAGE_RATE_LIMIT: u32 = 20;
 const MESSAGE_RATE_WINDOW: Duration = Duration::from_secs(60);
+/// A listener that failed this many times in a row is gone; fewer is one connection that broke, or a
+/// moment without descriptors.
+const ACCEPT_FAILURES: u32 = 20;
+const ACCEPT_PAUSE: Duration = Duration::from_millis(500);
 /// Auto-disables the listeners after this long with zero paired devices, so
 /// remote control can never be left silently exposed indefinitely. A linked computer is a reason to
 /// stay on, so none of this applies while there is one.

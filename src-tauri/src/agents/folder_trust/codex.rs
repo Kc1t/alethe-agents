@@ -8,6 +8,9 @@ use toml_edit::{DocumentMut, Item};
 
 use crate::agents::events::codex_trust::{quoted, CodexSystem};
 
+/// The offer to update waits for an answer before Codex starts, as the trust question does.
+pub(super) const NO_UPDATE_OFFER: &str = "check_for_update_on_startup=false";
+
 /// Empty for a folder whose name cannot be passed safely, where Codex asks as usual.
 pub(super) fn trust_args(folder: &str) -> Vec<String> {
     let system = if cfg!(windows) {
@@ -23,6 +26,8 @@ pub(super) fn trust_args_on(folder: &str, system: CodexSystem) -> Vec<String> {
         Some(key) => vec![
             "-c".to_string(),
             format!("projects={{{key}={{trust_level='trusted'}}}}"),
+            "-c".to_string(),
+            NO_UPDATE_OFFER.to_string(),
         ],
         None => Vec::new(),
     }

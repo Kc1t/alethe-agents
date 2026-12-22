@@ -384,7 +384,7 @@ fn codex_gets_the_folder_as_a_key_its_launcher_leaves_whole() {
         let args = codex::trust_args_on(folder, system);
         match value {
             Some(value) => {
-                assert_eq!(args, ["-c", value]);
+                assert_eq!(args, ["-c", value, "-c", codex::NO_UPDATE_OFFER]);
                 let parsed = value.parse::<toml_edit::DocumentMut>().expect("valid TOML");
                 assert_eq!(
                     parsed["projects"][folder]["trust_level"].as_str(),
@@ -409,7 +409,7 @@ fn a_launch_settles_only_its_own_agent_and_only_inside_the_list() {
 
     let args = launch_args_in("codex", &inside, &listed, &home);
     assert_eq!(args, codex::trust_args(&app));
-    assert_eq!(args.len(), 2);
+    assert_eq!(args.len(), 4);
     for (command, cwd) in [
         ("claude", disk.text("other")),
         ("codex", disk.text("other")),

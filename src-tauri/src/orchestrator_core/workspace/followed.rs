@@ -38,6 +38,9 @@ pub(super) struct Follow {
     pub is_waiting_for_person: bool,
 }
 
+/// Failures in a row before a computer counts as out of reach.
+const FAILURES_OF_AN_OUTAGE: u32 = 5;
+
 /// The follows one question to a linked computer is about: their ids and terminals.
 pub(super) type Asked = Vec<(u64, String)>;
 
@@ -49,7 +52,8 @@ pub(super) struct Followed {
     /// Linked computers with a question on its way.
     asking: HashSet<String>,
     next_question: HashMap<String, Instant>,
-    failing_since: HashMap<String, Instant>,
+    /// Since when, and how many times in a row.
+    failing: HashMap<String, (Instant, u32)>,
     /// Since when each planner with news has had nothing to do.
     pub calm_planners: HashMap<String, Instant>,
     notices: HashMap<String, Vec<Instant>>,
@@ -85,7 +89,7 @@ impl Followed {
                 .unread()
                 .any(|open| open.computer.as_deref() == Some(computer));
             if !is_asked {
-                self.failing_since.remove(computer);
+                self.failing.remove(computer);
                 self.next_question.remove(computer);
             }
         }
@@ -156,6 +160,28 @@ impl Followed {
             told == Some(Outcome::NeedsPerson)
         });
         taken
+    }
+
+    /// They never reached the planner, so they are news again.
+    pub fn give_back(&mut self, told: Vec<Follow>) {
+        for follow in told {
+            let open = self
+                .follows
+                .iter_mut()
+                .find(|open| open.planner == follow.planner && open.terminal == follow.terminal);
+            match open {
+                Some(open) if open.id == follow.id && open.news.is_none() => {
+                    open.news = follow.news;
+                    open.is_waiting_for_person = false;
+                }
+                // The planner put it to work again since.
+                Some(_) => {}
+                None => self.follows.push(Follow {
+                    is_announced: false,
+                    ..follow
+                }),
+            }
+        }
     }
 
     /// Planners with news they were not told about.
@@ -242,18 +268,21 @@ impl Followed {
     /// `pause` is how long to leave that computer alone.
     pub fn answered(&mut self, computer: &str, pause: Duration) {
         self.asking.remove(computer);
-        self.failing_since.remove(computer);
+        self.failing.remove(computer);
         self.pause(computer, pause);
     }
 
-    /// Returns since when it has not answered.
-    pub fn failed(&mut self, computer: &str, pause: Duration) -> Instant {
+    /// Whether it has been out of reach for `outage`. The time this computer slept passes on some
+    /// systems, so it takes a few failures too.
+    pub fn failed(&mut self, computer: &str, pause: Duration, outage: Duration) -> bool {
         self.asking.remove(computer);
         self.pause(computer, pause);
-        *self
-            .failing_since
+        let (since, times) = self
+            .failing
             .entry(computer.to_string())
-            .or_insert_with(Instant::now)
+            .or_insert_with(|| (Instant::now(), 0));
+        *times += 1;
+        *times >= FAILURES_OF_AN_OUTAGE && since.elapsed() >= outage
     }
 
     fn pause(&mut self, computer: &str, pause: Duration) {

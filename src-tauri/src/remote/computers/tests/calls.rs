@@ -167,3 +167,34 @@ fn follows_a_linked_computer_only_to_where_it_calls_from() {
         assert_eq!(here.linked.store.computers()[0].url.as_deref(), kept);
     }
 }
+
+#[test]
+fn a_call_sent_again_runs_once_and_gets_the_same_answer() {
+    let computer = Computer::new("Target");
+    computer.linked.set_allowed(true);
+    let link = link_to(&computer, "link", "caller");
+    let ask = |request: Option<&str>, nonce: &str| {
+        let mut asked = object(json!({
+            "from": "caller", "time": unix_ms(), "nonce": nonce,
+            "tool": "alethe_open_terminal", "arguments": {}
+        }));
+        if let Some(request) = request {
+            asked.insert("request".into(), json!(request));
+        }
+        let sealed = LinkBox::new(&link.secret, Purpose::Call)
+            .expect("key")
+            .seal(&asked, Direction::Request)
+            .expect("sealed");
+        let body = json!({ "id": link.id, "box": sealed });
+        let answer = computer.post("/api/computers/call", &body, HERE);
+        open_reply(&answer, &link.secret, Purpose::Call)["result"].clone()
+    };
+    *computer.calls.reply.lock().expect("reply") = Some(Ok(json!({ "terminalId": "t1" })));
+    assert_eq!(ask(Some("r1"), "n1"), json!({ "terminalId": "t1" }));
+    *computer.calls.reply.lock().expect("reply") = Some(Ok(json!({ "terminalId": "t2" })));
+    assert_eq!(ask(Some("r1"), "n2"), json!({ "terminalId": "t1" }));
+    assert_eq!(computer.asked().len(), 1);
+    assert_eq!(ask(Some("r2"), "n3"), json!({ "terminalId": "t2" }));
+    assert_eq!(ask(None, "n4"), json!({ "terminalId": "t2" }));
+    assert_eq!(computer.asked().len(), 3);
+}
