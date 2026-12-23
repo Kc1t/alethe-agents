@@ -19,6 +19,9 @@ export const AddContentModal = lazyNamed(() =>
 export const AiUsageModal = lazyNamed(() =>
   import('./usage/AiUsageModal').then((m) => m.AiUsageModal),
 )
+export const CrashResumeModal = lazyNamed(() =>
+  import('../CrashResumeModal').then((m) => m.CrashResumeModal),
+)
 export const EditGroupModal = lazyNamed(() =>
   import('./group/EditGroupModal').then((m) => m.EditGroupModal),
 )

@@ -42,6 +42,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `backend` · fix: write the opencode bridge plugin in the opencode 2.x format
   - Files: `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`, and its cleanup disposes the tool hook. opencode 2.x refuses the old named-export format, and 1.x can't load the 2.x one, so when `opencode --version` reports 1.x write the named-export `AletheBridgePlugin` instead, also sending `X-Alethe-Token`.
+- `pending` · `ui` · feat(crash): offer to resume the agents that were working when Alethe crashed
+  - Files: `src/lib/crashResume/workingAgents.ts`, `src/lib/crashResume/resumeAgents.ts`, `src/components/CrashResumeModal/index.tsx`
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
   - Files: `src/components/XTermView/useXtermSession.ts`
 

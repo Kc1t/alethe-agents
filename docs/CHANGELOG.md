@@ -12,6 +12,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Resume agents after a crash.** When Alethe closes unexpectedly (a crash, a power cut, a forced
+  shutdown) while agents are working, the next launch opens a list of the interrupted agents with
+  their project and folder, and the message they will get. Resume sends it to each one in turn,
+  showing whether each agent was notified or failed, and ends with a summary. Idle agents are left
+  alone, and nothing is sent until you choose Resume.
 - **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
   own name, such as a tab that brings together chats from two projects. The name stays when chats
   are added to the tab; clear it to go back to the automatic name.

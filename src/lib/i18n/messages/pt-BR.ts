@@ -3096,6 +3096,24 @@ export const ptBR: Record<MessageKey, string> = {
   'crash.uncleanBody': 'Última leitura antes de cair: {total} MB · {procs} processos · {time}',
   'crash.uncleanBodyWithOrphans':
     'Última leitura antes de cair: {total} MB · {procs} processos · {time}. Limpamos {orphans} processo(s) órfão(s) que ficaram rodando.',
+  'crash.resumeAgentsTitle': 'Retomar agentes interrompidos',
+  'crash.resumeStatusFailed': 'Falhou',
+  'crash.resumeStatusSent': 'Avisado',
+  'crash.resumeStatusSending': 'Enviando',
+  'crash.resumeStatusQueued': 'Na fila',
+  'crash.resumeAgentsRunning': 'Retomando agentes: {done} de {total} concluídos.',
+  'crash.resumeAgentsIntro':
+    'O Alethe fechou enquanto estes agentes trabalhavam. Retomar envia a mensagem abaixo para cada um, um de cada vez: o Alethe abre o agente, espera a conversa carregar e envia. Leva alguns segundos por agente.',
+  'crash.resumeAgentsActionOne': 'Retomar {count} agente',
+  'crash.resumeAgentsActionOther': 'Retomar {count} agentes',
+  'crash.resumeAgentsDismiss': 'Agora não',
+  'crash.resumeAgentsMessage':
+    'O Alethe fechou de repente enquanto você trabalhava. Continue a tarefa de onde parou.',
+  'crash.resumeAgentsDoneTitle': 'Agentes retomados',
+  'crash.resumeAgentsDoneBodyOne': 'Mensagem de retomada enviada a {sent} agente.',
+  'crash.resumeAgentsDoneBodyOther': 'Mensagem de retomada enviada a {sent} agentes.',
+  'crash.resumeAgentsPartialBody':
+    'Mensagem de retomada enviada a {sent} de {total} agentes. Abra os outros para continuar manualmente.',
   /* ---- voice engine ---- */
   'voiceEngine.downloadingTitle': 'Baixando o motor de voz',
   'voiceEngine.downloadingBody':
