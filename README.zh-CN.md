@@ -311,6 +311,17 @@ _暂无条目。_ 用 Alethe 做出了什么？把它加到 [`SHOWCASE.md`](SHOW
 
 https://github.com/user-attachments/assets/ae3aed75-2ead-43c4-a9ca-fd29d83b7e1d
 
+## 赞助商
+
+由 [Neon](https://neon.com) 通过 Neon Open Source Program 赞助。
+
+<a href="https://neon.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sponsors/neon-logo-dark-color.svg">
+    <img src="./docs/assets/sponsors/neon-logo-light-color.svg" height="40" alt="Sponsored by Neon">
+  </picture>
+</a>
+
 ## 贡献者
 
 感谢每一位帮助塑造 Alethe 的人。

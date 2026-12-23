@@ -2673,6 +2673,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'update.installing': '下载中… {percent}%',
   'update.later': '稍后',
   'update.error': '更新失败：{error}',
+  'update.copyNotReplaced':
+    '新版本已安装，但无法替换当前打开的 Alethe 副本（{path}）。请从 /usr/bin/alethe 打开 Alethe 以使用新版本。',
   'update.checkFailedTitle': '无法检查更新',
   'update.checkFailedBody': 'Alethe 无法连接更新服务。请检查您的连接并重试。',
   'update.checkingAgain': '再次检查…',

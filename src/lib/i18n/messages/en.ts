@@ -3112,6 +3112,8 @@ export const en = {
   'update.installing': 'Downloading… {percent}%',
   'update.later': 'Later',
   'update.error': 'Update failed: {error}',
+  'update.copyNotReplaced':
+    'the new version was installed, but the copy of Alethe you have open ({path}) could not be replaced. Open Alethe from /usr/bin/alethe to use it.',
   'update.checkFailedTitle': 'Could not check for updates',
   'update.checkFailedBody':
     'Alethe could not reach the update service. Check your connection and try again.',
