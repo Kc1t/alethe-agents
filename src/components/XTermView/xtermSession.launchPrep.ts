@@ -4,6 +4,7 @@ import {
   type PreparedRuntimeLaunch,
   preparePtyRuntimeLaunch,
 } from '../../lib/agents/agentRuntimeAdapter'
+import { opencodeBridgeEnv } from '../../lib/agents/opencodeBridgeEnv'
 import { getLocale, translate } from '../../lib/i18n'
 import type { ClaudeLaunchExtras } from '../../lib/mcp/claudeMcpConfigs'
 import { claudeLaunchExtras } from '../../lib/mcp/claudeMcpConfigs'
@@ -296,9 +297,12 @@ export async function prepareAgentLaunch(
     routeThroughRouter9 && command ? router9KeyEnvFor(command, router9Config) : []
   // The Codex hook forwarder and MCP bridge are shared per port, so they read the terminal
   // they belong to from here instead of from a path Codex would ask to trust again.
+  const bridgeEnv = await opencodeBridgeEnv(command, Boolean(wslTarget))
+  if (state.disposed) return null
   const launchEnv = {
     ...(preparedRuntime.env ?? {}),
     ...router9Env,
+    ...bridgeEnv,
     ALETHE_PLANNER: ptyId,
   }
 
