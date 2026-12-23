@@ -43,6 +43,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/components/TitleBar/WorkspaceTabStrip.tsx`, `src/stores/projectsStore.workspaceSlices.tabs.ts`, `src/stores/projectsStore.migrations.ts`, `src/lib/workspace.types.ts`
   - Contract: a `projects.json` workspace tab (in `tabs` and `closedTabs`) gains an optional `customLabel` string, trimmed; it is dropped on load when blank or not a string. `label` keeps following the tab's contents.
   - Mac port: "Rename tab" in the tab menu and a double-click on the tab edit the name inline (Enter or blur saves, Escape cancels); the tab shows `customLabel` when present, else `label`; saving a blank name removes `customLabel`.
+- `pending` · `ui` · feat(workspace): pick sidebar chats and open them together
+  - Files: `src/components/ProjectSidebar/usePickableRow.ts`, `src/components/ProjectSidebar/sidebarPickMenu.tsx`, `src/stores/sidebarPickStore.ts`, `src/stores/projectsStore.workspaceSlices.together.ts`
+  - Mac port: Cmd+click a sidebar chat toggles it in a picked list (not persisted) and highlights the row; a plain click clears the list and opens the chat as before. Right-clicking a picked chat while 2+ are picked shows "Open N chats together in a new tab" (a new composition tab, one container per project in pick order, flat so the chats share one grid) and "Add N chats to the current view" (adds each one, as Add to current view does), plus "Clear selection".
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.

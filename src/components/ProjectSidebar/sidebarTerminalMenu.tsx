@@ -20,6 +20,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
 import { type MenuItem } from './ContextMenu'
 import type { SidebarMenuDeps } from './sidebarMenus.types'
+import { pickedChatsMenu } from './sidebarPickMenu'
 
 export function createTerminalMenu(
   deps: SidebarMenuDeps,
@@ -98,6 +99,8 @@ export function createTerminalMenu(
   }
 
   const terminalMenu = (projectId: string, term: Terminal): MenuItem[] => {
+    const pickedMenu = pickedChatsMenu(deps, projectId, term.id)
+    if (pickedMenu) return pickedMenu
     const project = useProjectsStore.getState().projects.find((item) => item.id === projectId)
     const inSplit = openPaneSets[projectId]?.has(term.id) ?? false
     const activeTab = activeTerminalTab(term)

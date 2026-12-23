@@ -15,6 +15,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
   own name, such as a tab that brings together chats from two projects. The name stays when chats
   are added to the tab; clear it to go back to the automatic name.
+- **Open chats from several projects together.** Ctrl+click (Cmd+click on a Mac keyboard) chats in
+  the sidebar to pick them, from any project, then right-click one of them to open them together in
+  a new tab, with just those chats in one grid, or to add them to the current view. A plain click
+  clears the picks.
 - **Message outline in chat.** A long chat shows one short line per message you sent along its right
   edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
   scrolls straight to it. It hides in narrow panes.
