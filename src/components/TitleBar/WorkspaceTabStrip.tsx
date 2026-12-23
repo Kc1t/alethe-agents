@@ -7,6 +7,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import type { MenuItem } from '../ProjectSidebar/ContextMenu'
 import { GridTabsToggle } from './GridTabsToggle'
+import { useTabReorder } from './useTabReorder'
 import styles from './WorkspaceTabStrip.module.css'
 
 type Props = {
@@ -25,6 +26,8 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
   const historyLength = useProjectsStore((s) => s.workspace.history.length)
   const toggleWorkspaceTabPinned = useProjectsStore((s) => s.toggleWorkspaceTabPinned)
   const closeSavedWorkspaceTab = useProjectsStore((s) => s.closeSavedWorkspaceTab)
+  const moveWorkspaceTab = useProjectsStore((s) => s.moveWorkspaceTab)
+  const tabReorder = useTabReorder(workspaceTabs, moveWorkspaceTab)
   const addWorkspaceTabToCurrent = useProjectsStore((s) => s.addWorkspaceTabToCurrent)
   const activateWorkspaceTab = useProjectsStore((s) => s.activateWorkspaceTab)
   const navigateWorkspaceHistory = useProjectsStore((s) => s.navigateWorkspaceHistory)
@@ -69,13 +72,16 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
           <ArrowRight size={13} />
         </button>
       </div>
-      {workspaceTabs.map((tab) => {
+      {workspaceTabs.map((tab, index) => {
         const active = activeWorkspaceTabId === tab.id
         const name = workspaceTabLabel(tab)
         return (
           <div
             key={tab.id}
-            className={`${styles.groupTab} ${active ? styles.groupTabActive : ''} ${tab.pinned ? styles.groupTabPinned : ''}`}
+            ref={tabReorder.register(tab.id)}
+            className={`${styles.groupTab} ${active ? styles.groupTabActive : ''} ${tab.pinned ? styles.groupTabPinned : ''} ${tabReorder.draggingId === tab.id ? styles.groupTabDragging : ''}`}
+            style={tabReorder.styleFor(tab.id, index)}
+            {...tabReorder.handlers(tab.id)}
             onAuxClick={(event) => {
               // Middle-click closes the tab, matching browser tab-strip convention.
               if (event.button === 1) closeSavedWorkspaceTab(tab.id)
@@ -126,6 +132,17 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
                   { kind: 'separator' },
                   {
                     kind: 'item',
+                    label: t('ui.titlebar.moveTabLeft'),
+                    onClick: () => moveWorkspaceTab(tab.id, index - 1),
+                  },
+                  {
+                    kind: 'item',
+                    label: t('ui.titlebar.moveTabRight'),
+                    onClick: () => moveWorkspaceTab(tab.id, index + 1),
+                  },
+                  { kind: 'separator' },
+                  {
+                    kind: 'item',
                     label: t('ui.titlebar.renameTab'),
                     icon: <Pencil size={13} />,
                     onClick: () => setRenaming(tab.id),
@@ -149,6 +166,7 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
             {renaming === tab.id ? (
               <input
                 className={styles.groupTabRename}
+                data-tab-no-drag
                 defaultValue={name}
                 size={Math.max(4, name.length)}
                 aria-label={t('ui.titlebar.renameTab')}
@@ -194,6 +212,7 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
             <button
               type="button"
               className={styles.groupTabClose}
+              data-tab-no-drag
               onClick={(event) => {
                 event.stopPropagation()
                 closeSavedWorkspaceTab(tab.id)

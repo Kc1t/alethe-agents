@@ -1,10 +1,11 @@
-/** Workspace-tab activation, pinning, closing and history navigation actions. */
+/** Workspace-tab activation, pinning, reordering, renaming, closing and history navigation actions. */
 import type { WorkspaceTab } from '../lib/types'
 import {
   cloneWorkspaceSnapshot,
   MAX_WORKSPACE_TABS,
   sanitizeWorkspaceSnapshot,
 } from '../lib/workspace/workspaceNavigation'
+import { moveWorkspaceTab as reorderWorkspaceTabs } from '../lib/workspace/workspaceTabOrder'
 import type { ProjectsState } from './projectsStore'
 import type { WorkspaceSliceCtx } from './projectsStore.workspaceSlices'
 
@@ -12,6 +13,7 @@ type WorkspaceTabsSlice = Pick<
   ProjectsState,
   | 'activateWorkspaceTab'
   | 'toggleWorkspaceTabPinned'
+  | 'moveWorkspaceTab'
   | 'renameWorkspaceTab'
   | 'closeSavedWorkspaceTab'
   | 'reopenClosedWorkspaceTab'
@@ -38,6 +40,13 @@ export function createWorkspaceTabsSlice({
 
         const ordered = [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)]
         return { workspace: { ...state.workspace, tabs: ordered } }
+      }),
+
+    moveWorkspaceTab: (tabId, toIndex) =>
+      navigationUpdate((state) => {
+        const tabs = reorderWorkspaceTabs(state.workspace.tabs, tabId, toIndex)
+        if (tabs === state.workspace.tabs) return
+        return { workspace: { ...state.workspace, tabs } }
       }),
 
     renameWorkspaceTab: (tabId, name) =>

@@ -82,6 +82,7 @@ type WorkspaceSlice = Pick<
   | 'focusWorkspaceTerminal'
   | 'activateWorkspaceTab'
   | 'toggleWorkspaceTabPinned'
+  | 'moveWorkspaceTab'
   | 'renameWorkspaceTab'
   | 'closeSavedWorkspaceTab'
   | 'reopenClosedWorkspaceTab'

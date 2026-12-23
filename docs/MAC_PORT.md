@@ -121,6 +121,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `backend` · `9ad1aaba` fix(profiles): delete a profile's credentials only after the profile is gone
   - Files: `src-tauri/src/projects/profiles/mod.rs`, `src-tauri/src/projects/profiles/deletion.rs`
   - Mac port: move the profile folder aside and update the index first; delete the keychain secrets and the moved folder only after that succeeds, so a failed deletion keeps the profile signed in.
+- `pending` · `ui` · feat: reorder top bar tabs by drag, keyboard and context menu
+  - Files: `src/lib/workspace/workspaceTabOrder.ts`, `src/components/TitleBar/useTabReorder.ts`, `src/components/TitleBar/WorkspaceTabStrip.tsx`, `src/stores/projectsStore.ts`, `src/stores/projectsStore.workspaceSlices.tabs.ts`
+  - Behavior: new store action `moveWorkspaceTab(tabId, toIndex)`, clamped so pinned tabs stay before unpinned ones. Dragging a tab past a neighbour's centre slides that neighbour aside; dropping settles the tab into its slot (instant under reduced motion). Ctrl+Shift+Left/Right and context menu items Move left / Move right move the focused tab one slot. Reopening a tab already in `workspace.tabs` now keeps its index instead of moving it to the end, so when the bar passes its 10-tab limit the tab dropped is the unpinned one whose last visit in the tab history is oldest (never visited first, then the leftmost), not the leftmost. No change to the persisted shape.
 - `pending` · `contract` · fix: keep a tab's earlier chats and reopen them on a claim conflict
   - Files: `src/lib/sessions/sessionLineage.ts`, `src/stores/projectsStore.slices.ts`, `src/components/XTermView/useXtermSession.ts`, `src/components/modals/sessions/RecentChatsModal.tsx`
   - Also: fix: show the terminal chat lineage in Recent chats

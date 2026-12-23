@@ -2318,6 +2318,8 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.pinTab': 'Fixar tab',
   'ui.titlebar.renameTab': 'Renomear tab',
   'ui.titlebar.unpinTab': 'Desafixar tab',
+  'ui.titlebar.moveTabLeft': 'Mover para a esquerda',
+  'ui.titlebar.moveTabRight': 'Mover para a direita',
   'ui.titlebar.pinnedTab': 'Fixada',
   'ui.titlebar.openMemoryAnalytics': 'Abrir analytics de memória',
   'ui.titlebar.stallPill': 'Travou {seconds} s',

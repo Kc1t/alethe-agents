@@ -153,6 +153,7 @@ export type ProjectsState = ProjectsFile & {
   focusWorkspaceTerminal: (projectId: string, terminalId: string) => void
   activateWorkspaceTab: (tabId: string) => void
   toggleWorkspaceTabPinned: (tabId: string) => void
+  moveWorkspaceTab: (tabId: string, toIndex: number) => void
   /** A blank name clears the custom one, so the tab follows its contents again. */
   renameWorkspaceTab: (tabId: string, name: string) => void
   closeSavedWorkspaceTab: (tabId: string) => void
