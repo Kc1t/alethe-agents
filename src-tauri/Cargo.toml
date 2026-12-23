@@ -39,7 +39,7 @@ tokio-tungstenite = "0.26"
 futures-util = "0.3"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 which = "6"
-zip = "0.6"
+zip = "4.6"
 tar = "0.4"
 flate2 = "1"
 sha2 = "0.10"

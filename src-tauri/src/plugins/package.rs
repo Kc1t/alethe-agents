@@ -247,7 +247,7 @@ mod tests {
         let mut buffer = Vec::new();
         {
             let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buffer));
-            let options: zip::write::FileOptions = Default::default();
+            let options: zip::write::SimpleFileOptions = Default::default();
             for (name, body) in entries {
                 use std::io::Write;
                 writer.start_file(*name, options).unwrap();
