@@ -258,7 +258,7 @@ export type Preferences = {
   workersOnScreen: boolean
   // Gives the focused pane more room in the grid when five or more panes are on screen.
   expandFocusedPane: boolean
-  /** Suspends Claude Code and Codex tabs quiet this long, outside the focused pane; 0 is off. */
+  /** Suspends Claude Code and Codex tabs quiet this long and not on screen; 0 is off. */
   idleAgentSuspendMinutes: number
   /** Playwright MCP: attach to the shared/pane browser, or launch its own. */
   playwrightBrowserMode: 'shared' | 'dedicated'

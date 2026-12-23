@@ -890,7 +890,7 @@ export const ptBR: Record<MessageKey, string> = {
     'O Alethe apenas mede o consumo. Ele nunca fecha abas, estaciona runtimes nem pausa novos processos automaticamente, a menos que você ligue Suspender agentes ociosos abaixo.',
   'prefs.idleAgentSuspend': 'Suspender agentes ociosos',
   'prefs.idleAgentSuspendHint':
-    'Encerra abas do Claude Code e do Codex que ficaram um tempo sem imprimir nada, fora do painel em que você está, para liberar a memória delas (muitas vezes 300–600 MB cada). Retomar continua a mesma conversa; uma tarefa que o agente deixou rodando em segundo plano para. Shells, agentes trabalhando e planners com workers rodando nunca são afetados. Com a memória baixa, vale o limite de 5 minutos.',
+    'Encerra abas do Claude Code e do Codex que ficaram um tempo sem imprimir nada e não estão na tela, para liberar a memória delas (muitas vezes 300–600 MB cada). Suspender encerra toda a árvore de processos do agente, então servidores de desenvolvimento ou shells em segundo plano que ele iniciou também param. Retomar continua a mesma conversa. Shells, agentes trabalhando, agentes esperando uma permissão e planners com workers rodando ou bloqueados nunca são afetados. Com a memória baixa, vale o limite de 5 minutos.',
   'prefs.idleAgentSuspendAfter': 'Sem saída por (minutos)',
   'prefs.idleAgentSuspendDecrease': 'Suspender antes',
   'prefs.idleAgentSuspendIncrease': 'Suspender depois',

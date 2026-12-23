@@ -15,8 +15,9 @@ function idleClaude(overrides: Partial<IdleSuspendCandidate> = {}): IdleSuspendC
     ptyId: 'pty-1',
     agentType: 'claude',
     sessionId: 'aaa-1',
-    focused: false,
+    visible: false,
     plannerBusy: false,
+    awaitingChoice: false,
     status: 'waiting',
     alive: true,
     parked: false,
@@ -37,7 +38,8 @@ describe('pickIdleAgentsToSuspend', () => {
 
   it.each<[string, Partial<IdleSuspendCandidate>]>([
     ['printed output within the limit', { lastIoAt: NOW - 10 * MINUTE }],
-    ['is the focused pane', { focused: true }],
+    ['is on screen', { visible: true }],
+    ['waits on a permission prompt', { awaitingChoice: true }],
     ['is working', { status: 'working' }],
     ['is a planner whose workers still run', { plannerBusy: true }],
     ['has no conversation to resume', { sessionId: undefined }],

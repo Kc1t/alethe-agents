@@ -143,7 +143,9 @@ export function createXtermSessionStart(
         await attachExistingPty(ptyId)
         return
       }
-      if (existingRuntime?.parked && !resumeParked) {
+      // Idle suspend parked it to free memory: showing it again must not bring the agent back.
+      // Panes parked for other reasons (an archived grid, a profile switch) still wake here.
+      if (existingRuntime?.parked && existingRuntime.parkReason === 'idle' && !resumeParked) {
         setBootPhase('ready')
         return
       }

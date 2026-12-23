@@ -7,6 +7,7 @@ import {
   type IdleSuspendCandidate,
   pickIdleAgentsToSuspend,
 } from '../lib/pty/idleAgentSuspend'
+import { ptyAwaitingChoice } from '../lib/pty/ptyChoicePrompt'
 import { ptyLastIoAt } from '../lib/pty/ptyIoClock'
 import { computeVisibleFocusedPtyIds } from '../lib/pty/ptyVisibility'
 import { listenMemoryRelief, suspendPty } from '../lib/tauri'
@@ -15,7 +16,12 @@ import { useOrchestratorFeedStore } from '../stores/orchestratorFeedStore'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 
-const BUSY_JOB_STATUSES: ReadonlySet<OrchestratorJobStatus> = new Set(['queued', 'running'])
+// A blocked worker waits on a person, and its planner waits on it.
+const BUSY_JOB_STATUSES: ReadonlySet<OrchestratorJobStatus> = new Set([
+  'queued',
+  'running',
+  'blocked',
+])
 
 function busyPlannerPtyIds(): Set<string> {
   const jobs = useOrchestratorFeedStore.getState().snapshot?.jobs ?? []
@@ -27,7 +33,7 @@ function busyPlannerPtyIds(): Set<string> {
 }
 
 export function collectIdleSuspendCandidates(): IdleSuspendCandidate[] {
-  const { focused } = computeVisibleFocusedPtyIds()
+  const { visible, focused } = computeVisibleFocusedPtyIds()
   const busyPlanners = busyPlannerPtyIds()
   const runtimes = useTerminalsStore.getState().byPtyId
   const candidates: IdleSuspendCandidate[] = []
@@ -41,8 +47,9 @@ export function collectIdleSuspendCandidates(): IdleSuspendCandidate[] {
           ptyId: tab.ptyId,
           agentType: tab.type,
           sessionId: tab.sessionId,
-          focused: focused.has(tab.ptyId),
+          visible: visible.has(tab.ptyId) || focused.has(tab.ptyId),
           plannerBusy: busyPlanners.has(tab.ptyId),
+          awaitingChoice: ptyAwaitingChoice(tab.ptyId),
           status: runtime.status,
           alive: runtime.alive,
           parked: runtime.parked,
@@ -55,12 +62,19 @@ export function collectIdleSuspendCandidates(): IdleSuspendCandidate[] {
   return candidates
 }
 
+// Marked here too: no pane may be mounted to hear the exit, and the reason keeps a remount from
+// waking it (see xtermSession.start).
+async function suspendIdlePty(ptyId: string): Promise<void> {
+  const suspended = await suspendPty(ptyId).catch(() => false)
+  if (suspended) useTerminalsStore.getState().markSuspended(ptyId, 'idle')
+}
+
 /** Suspends the agents the rule picks; under memory pressure the shortest limit applies. */
 export function suspendIdleAgents(options: { underPressure?: boolean } = {}): string[] {
   const minutes = useProjectsStore.getState().preferences.idleAgentSuspendMinutes
   const limit = options.underPressure ? Math.min(minutes, IDLE_SUSPEND_MINUTES.min) : minutes
   const ptyIds = pickIdleAgentsToSuspend(collectIdleSuspendCandidates(), Date.now(), limit)
-  for (const ptyId of ptyIds) void suspendPty(ptyId).catch(() => false)
+  for (const ptyId of ptyIds) void suspendIdlePty(ptyId)
   return ptyIds
 }
 

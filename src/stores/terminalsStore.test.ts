@@ -56,4 +56,17 @@ describe('terminals runtime activity', () => {
     store.unregister('pty-1')
     expect(ptyLastIoAt('pty-1')).toBeUndefined()
   })
+
+  it('drops the idle park reason once the pane is resumed', () => {
+    const store = useTerminalsStore.getState()
+    store.registerPty('pty-1')
+    store.markSuspended('pty-1', 'idle')
+    expect(useTerminalsStore.getState().byPtyId['pty-1']?.parkReason).toBe('idle')
+
+    store.beginRestart('pty-1')
+    expect(useTerminalsStore.getState().byPtyId['pty-1']?.parkReason).toBeUndefined()
+
+    store.markSuspended('pty-1')
+    expect(useTerminalsStore.getState().byPtyId['pty-1']?.parkReason).toBeUndefined()
+  })
 })

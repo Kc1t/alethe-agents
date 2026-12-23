@@ -750,7 +750,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
     'Alethe 只测量使用情况。除非你在下方开启“挂起空闲代理”，否则它从不自动关闭标签页、暂停运行时或暂停新生成的进程。',
   'prefs.idleAgentSuspend': '挂起空闲代理',
   'prefs.idleAgentSuspendHint':
-    '结束一段时间没有任何输出、且不在当前窗格中的 Claude Code 和 Codex 标签页，以释放其内存（通常每个 300–600 MB）。恢复后会继续同一对话；代理留在后台运行的任务会停止。Shell、正在工作的代理以及仍有工作进程运行的规划器永远不会受影响。内存不足时，按 5 分钟的限制处理。',
+    '结束一段时间没有任何输出、且不在屏幕上的 Claude Code 和 Codex 标签页，以释放其内存（通常每个 300–600 MB）。挂起会结束代理的整个进程树，因此它启动的开发服务器或后台 Shell 也会停止。恢复后会继续同一对话。Shell、正在工作的代理、正在等待权限确认的代理，以及仍有工作进程运行或被阻塞的规划器永远不会受影响。内存不足时，按 5 分钟的限制处理。',
   'prefs.idleAgentSuspendAfter': '无输出时长（分钟）',
   'prefs.idleAgentSuspendDecrease': '更早挂起',
   'prefs.idleAgentSuspendIncrease': '更晚挂起',

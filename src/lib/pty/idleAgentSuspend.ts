@@ -12,10 +12,15 @@ export type IdleSuspendCandidate = {
   ptyId: string
   agentType: string
   sessionId?: string
-  /** The pane the user is in; it is never suspended under them. */
-  focused: boolean
-  /** A planner waits while its workers run, so it looks idle without being idle. */
+  /**
+   * On screen, focused, or kept streaming in a hidden workspace tab (the resource supervisor's
+   * notion of visible); such a pane is never suspended under the user.
+   */
+  visible: boolean
+  /** A planner waits on its running or blocked workers, so it looks idle without being idle. */
   plannerBusy: boolean
+  /** Its output ends on a menu waiting for the user, like a permission prompt. */
+  awaitingChoice: boolean
   status?: PtyStatus
   alive: boolean
   parked: boolean
@@ -45,8 +50,9 @@ export function pickIdleAgentsToSuspend(
         Boolean(candidate.sessionId) &&
         candidate.alive &&
         !candidate.parked &&
-        !candidate.focused &&
+        !candidate.visible &&
         !candidate.plannerBusy &&
+        !candidate.awaitingChoice &&
         candidate.status !== 'working' &&
         now - candidate.spawnedAt >= IDLE_SUSPEND_SPAWN_GRACE_MS &&
         now - (candidate.lastIoAt ?? candidate.spawnedAt) >= idleMs,

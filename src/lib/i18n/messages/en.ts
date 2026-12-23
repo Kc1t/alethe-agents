@@ -871,7 +871,7 @@ export const en = {
     'Alethe only measures usage. It never closes tabs, parks runtimes or pauses new spawns automatically, unless you turn on Suspend idle agents below.',
   'prefs.idleAgentSuspend': 'Suspend idle agents',
   'prefs.idleAgentSuspendHint':
-    'Ends Claude Code and Codex tabs that printed nothing for a while, outside the pane you are in, to free their memory (often 300–600 MB each). Resume picks up the same conversation; a task the agent left running in the background stops. Shells, working agents and planners with running workers are never touched. When memory runs low, the 5-minute limit applies.',
+    "Ends Claude Code and Codex tabs that printed nothing for a while and are not on screen, to free their memory (often 300–600 MB each). Suspending ends the agent's whole process tree, so dev servers or background shells it started stop too. Resume picks up the same conversation. Shells, working agents, agents waiting on a permission prompt and planners with running or blocked workers are never touched. When memory runs low, the 5-minute limit applies.",
   'prefs.idleAgentSuspendAfter': 'Quiet for (minutes)',
   'prefs.idleAgentSuspendDecrease': 'Suspend sooner',
   'prefs.idleAgentSuspendIncrease': 'Suspend later',
