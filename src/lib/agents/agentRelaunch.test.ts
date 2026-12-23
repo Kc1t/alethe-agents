@@ -13,6 +13,8 @@ vi.mock('../tauri', async (importOriginal) => ({
   orchestratorMcpConfigPath: vi.fn(async () => 'C:\\Temp\\orchestrator-mcp.json'),
   playwrightMcpConfigPath: vi.fn(async () => 'C:\\Temp\\playwright-mcp.json'),
   aiMemoryDetect: vi.fn(async () => ({ installed: false })),
+  agentHooksEndpoint: vi.fn(async () => 'http://127.0.0.1:4100'),
+  agentHooksToken: vi.fn(async () => 'tok'),
 }))
 
 beforeEach(() => {
@@ -103,5 +105,30 @@ describe('relaunchAgentPty', () => {
     ).rejects.toThrow('spawn failed')
 
     expect(hasOrchestratorTools('pty-1')).toBe(false)
+  })
+
+  it('passes an OpenCode relaunch the bridge endpoint, but not inside WSL', async () => {
+    const { preferences } = useProjectsStore.getState()
+    useProjectsStore.setState({
+      preferences: {
+        ...preferences,
+        enabledFeatures: { ...preferences.enabledFeatures, wsl: true },
+      },
+    })
+
+    await relaunchAgentPty({ ptyId: 'pty-1', agent: 'opencode', cwd: 'C:\\repo' })
+    expect(vi.mocked(restartPty).mock.calls[0][0].env).toMatchObject({
+      ALETHE_BRIDGE_ENDPOINT: 'http://127.0.0.1:4100',
+      ALETHE_BRIDGE_TOKEN: 'tok',
+    })
+
+    await relaunchAgentPty({
+      ptyId: 'pty-1',
+      agent: 'opencode',
+      cwd: '\\\\wsl.localhost\\Ubuntu\\home\\dev\\repo',
+    })
+    const env = vi.mocked(restartPty).mock.calls[1][0].env ?? {}
+    expect(env).not.toHaveProperty('ALETHE_BRIDGE_ENDPOINT')
+    expect(env).not.toHaveProperty('ALETHE_BRIDGE_TOKEN')
   })
 })

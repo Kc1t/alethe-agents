@@ -1,6 +1,7 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { claudeLaunchExtras, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
+import { wslTargetFor } from '../platform/wsl'
 import { ptyLaunchTarget } from '../pty/ptyLaunchTarget'
 import { type AgentLaunch, buildAgentLaunch } from '../sessions/sessionLaunch'
 import { claudeSessionExists, restartPty } from '../tauri'
@@ -15,6 +16,11 @@ import { opencodeBridgeEnv } from './opencodeBridgeEnv'
  */
 async function isUnsavedClaudeSession(cwd: string, sessionId: string): Promise<boolean> {
   return !(await claudeSessionExists(cwd, sessionId).catch(() => true))
+}
+
+/** The bridge listener binds to 127.0.0.1, which a WSL terminal can't reach. */
+function inWsl(cwd: string | undefined): boolean {
+  return wslTargetFor(cwd, useProjectsStore.getState().preferences.enabledFeatures.wsl) !== null
 }
 
 /**
@@ -68,7 +74,11 @@ export async function relaunchAgentPty({
     cwd: cwd || undefined,
     extraArgs: launch.args,
     runAsAdmin: agent === 'shell' && runAsAdmin,
-    env: { ...(prepared.env ?? {}), ...(await opencodeBridgeEnv(agent)), ALETHE_PLANNER: ptyId },
+    env: {
+      ...(prepared.env ?? {}),
+      ...(await opencodeBridgeEnv(agent, inWsl(cwd))),
+      ALETHE_PLANNER: ptyId,
+    },
   })
   if (extras) recordClaudeLaunch(ptyId, extras.orchestrator)
   return launch
