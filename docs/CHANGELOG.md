@@ -26,6 +26,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   the tabs pick up their chats there. A longer copy already on that computer is kept, and a
   transcript that cannot be written (for example, one an agent has open) is skipped instead of
   stopping the import. Projects must sit at the same paths on both computers.
+- **OpenCode Go usage.** AI usage, the home usage strip and an optional topbar pill show the
+  OpenCode Go rolling 5-hour, weekly and monthly limits, read from the local `opencode api`. The
+  reading needs an OpenCode account sign-in (`opencode auth login`, provider OpenCode, method
+  OpenCode account); the Go API key alone gives no limits, and the card says so. Like every usage
+  reading it is off until you turn it on, also for profiles saved before it existed.
 - **Message outline in chat.** A long chat shows one short line per message you sent along its right
   edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
   scrolls straight to it. It hides in narrow panes.

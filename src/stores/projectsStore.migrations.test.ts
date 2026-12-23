@@ -99,6 +99,7 @@ describe('projects file migration', () => {
       codex: false,
       antigravity: false,
       kimi: false,
+      opencode: false,
       openrouter: false,
     }
     expect(EMPTY_PROJECTS_FILE.preferences.usageAccess).toEqual(off)
@@ -107,7 +108,14 @@ describe('projects file migration', () => {
 
   it('keeps every usage provider on for a file saved before the usage consent existed', () => {
     const { usageAccess: _usageAccess, ...savedBeforeConsent } = DEFAULT_PREFERENCES
-    const on = { claude: true, codex: true, antigravity: true, kimi: true, openrouter: false }
+    const on = {
+      claude: true,
+      codex: true,
+      antigravity: true,
+      kimi: true,
+      opencode: false,
+      openrouter: false,
+    }
 
     for (const version of [6, 8, 9]) {
       const migrated = migrate({ ...EMPTY_PROJECTS_FILE, version, preferences: savedBeforeConsent })
@@ -129,6 +137,7 @@ describe('projects file migration', () => {
       codex: false,
       antigravity: false,
       kimi: false,
+      opencode: false,
       openrouter: false,
     })
     expect(saved({ claude: true, codex: false, antigravity: true })).toEqual({
@@ -136,6 +145,7 @@ describe('projects file migration', () => {
       codex: false,
       antigravity: true,
       kimi: false,
+      opencode: false,
       openrouter: false,
     })
     expect(saved({ codex: true })).toEqual({
@@ -143,6 +153,7 @@ describe('projects file migration', () => {
       codex: true,
       antigravity: false,
       kimi: false,
+      opencode: false,
       openrouter: false,
     })
   })
@@ -164,6 +175,7 @@ describe('projects file migration', () => {
       codex: false,
       antigravity: true,
       kimi: true,
+      opencode: false,
       openrouter: false,
     })
   })

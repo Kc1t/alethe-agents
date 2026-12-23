@@ -3655,6 +3655,12 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'pluginPane.removing': '正在卸载…',
   'pluginPane.bundledHint': '此插件为 Alethe 内置。你可以停用它，但无法卸载。',
   'widget.kimiUsageHint': '使用 kimi login 登录，然后刷新以查看实时配额。',
+  'widget.opencodeUsageHint':
+    '使用 opencode auth login 登录（提供商选 OpenCode，方式选 OpenCode account），然后刷新以查看 OpenCode Go 限额。',
+  'widget.opencodeNotSignedIn': '未登录 OpenCode 账户',
+  'widget.opencodeNoGo': '已登录的 OpenCode 工作区没有 OpenCode Go 订阅',
+  'widget.opencodeNotInstalled': '未安装 opencode',
+  'widget.opencodeMonthly': '月',
   'widget.kimiNotSignedIn': '未登录 Kimi',
   'widget.kimiMonthlyCode': '每月代码',
   'widget.kimiMonthlyTotal': '每月总计',
@@ -3662,6 +3668,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'term.runAsAdminDescription':
     'Windows UAC 会请求确认。需要 gsudo 或以内联模式启用的 Windows Sudo。',
   'ui.titlebar.itemKimi': 'Kimi 用量',
+  'ui.titlebar.itemOpenCode': 'OpenCode 用量',
 
   /* ---- playbooks ---- */
   'playbooks.crumb': '编排',

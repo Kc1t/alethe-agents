@@ -60,6 +60,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
   - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
 
+- `pending` · `ui` · feat: show OpenCode Go usage limits
+  - Files: `src-tauri/src/usage/opencode.rs`, `src/components/HomeView/ProviderUsageCards.tsx`, `src/lib/usage/usageProviders.ts`
+  - Contract: preferences gain `usageAccess.opencode`, `usageShowOpenCode` and `topbarShowOpenCodeUsage` (synced in the settings scope); a profile saved before them keeps OpenCode usage off.
+  - Mac port: read OpenCode Go limits with `opencode api GET /api/experimental/usage/limits` (`data.go.rolling|weekly|monthly` with `percent`, `limited`, `resetsAt` in ms; `data: null` means no OpenCode account sign-in, a workspace without `go` means no Go subscription, and a `limited` window shows as 100%) and show them as an OpenCode Go usage card and an optional topbar pill.
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.
