@@ -244,7 +244,11 @@ export const ptBR: Record<MessageKey, string> = {
   'backup.embeddedImages': 'Imagens linkadas salvas dentro do backup: {count}.',
   'backup.linksKept':
     'Imagens linkadas que não puderam ser baixadas e continuam como link: {count}.',
+  'backup.agentSessions':
+    'Conversas de agentes dentro do backup: {count}. Elas podem conter conteúdo de arquivos, saída de comandos e chaves coladas, então compartilhe este arquivo com cuidado.',
   'menu.backupFilter': 'Alethe backup',
+  'menu.confirmIncludeAgentSessions':
+    'Incluir também as conversas do Claude Code e do Codex que suas abas retomam? Elas deixam as abas continuarem os chats em outro computador, mas podem conter conteúdo de arquivos, saída de comandos e chaves ou tokens colados. OK inclui; Cancelar exporta sem elas.',
   'menu.confirmReset':
     'Apagar TODO o estado do app (projetos, scrollback, configs)? Não dá pra desfazer.',
   'menu.confirmFactoryReset':
@@ -651,6 +655,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.settingsLabel': 'Configurações',
   'prefs.searchPlaceholder': 'Buscar configurações',
   'prefs.clearSearch': 'Limpar busca',
+  'prefs.maximizeWindow': 'Maximizar janela',
+  'prefs.restoreWindowSize': 'Restaurar tamanho da janela',
   'prefs.noSearchResults': 'Nenhuma configuração encontrada.',
   'prefs.editProfile': 'Editar perfil',
   'prefs.profile': 'Perfil',
@@ -1507,6 +1513,10 @@ export const ptBR: Record<MessageKey, string> = {
   'pluginPane.removing': 'Desinstalando…',
   'pluginPane.bundledHint':
     'Este plugin faz parte da Alethe. Você pode desativá-lo, mas não desinstalá-lo.',
+  'pluginsTab.searchShort': 'Buscar plugins',
+  'pluginsTab.explore': 'Explorar',
+  'pluginsTab.exploreEmpty': 'Todos os plugins do catálogo já estão instalados.',
+  'pluginsTab.installedEmpty': 'Nenhum plugin instalado ainda. Encontre alguns em Explorar.',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchPlaceholder': 'Pesquisar nome, autor, descrição ou permissões',
   'pluginsTab.refresh': 'Atualizar a lista de plugins',
@@ -1554,6 +1564,20 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1710.note1':
+    'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
+  'whatsNew.v1710.note2':
+    'Todos os comandos do Claude aparecem no menu / do chat. Os que só existem no terminal (/doctor, /hooks, /plugin...) abrem um terminal que roda o comando.',
+  'whatsNew.v1710.note3':
+    'Reconecte ou ligue e desligue servidores MCP pelo chat, e use o Claude in Chrome nos chats do Claude.',
+  'whatsNew.v1710.note4':
+    'Rode !comandos direto no campo do chat e recarregue plugins com /reload-plugins.',
+  'whatsNew.v1710.note5':
+    'As conversas do chat agora aparecem no /resume do terminal do Claude, e o cabeçalho do chat ganhou um menu ⋯ como o dos terminais.',
+  'whatsNew.v1710.note6':
+    'A voz virou um download separado, usado só pelos plugins de voz, então o Alethe ficou menor e mais leve.',
+  'whatsNew.v1710.note7':
+    'Correções: o seletor de effort não some mais do chat, e uma ferramenta de clipboard travada não congela mais a janela no Linux.',
   'whatsNew.v179.note1':
     'As atualizações no Windows voltaram a instalar. Depois de instalar esta versão manualmente uma vez, as próximas se instalam sozinhas.',
   'whatsNew.v179.note2':
@@ -1932,6 +1956,12 @@ export const ptBR: Record<MessageKey, string> = {
   'openrouter.alert.pace': 'No ritmo desta semana, dura cerca de {days} dias.',
   'widget.usageUnavailable': 'uso indisponível',
   'widget.kimiUsageHint': 'Faça login com kimi login e atualize para ver suas quotas ao vivo.',
+  'widget.opencodeUsageHint':
+    'Faça login com opencode auth login, provedor OpenCode, método OpenCode account, e atualize para ver os limites do OpenCode Go.',
+  'widget.opencodeNotSignedIn': 'sem login numa conta OpenCode',
+  'widget.opencodeNoGo': 'o workspace OpenCode conectado não tem assinatura do OpenCode Go',
+  'widget.opencodeNotInstalled': 'opencode não está instalado',
+  'widget.opencodeMonthly': 'mês',
   'widget.kimiNotSignedIn': 'sem login no Kimi',
   'widget.kimiMonthlyCode': 'código mensal',
   'widget.kimiMonthlyTotal': 'total mensal',
@@ -2271,6 +2301,8 @@ export const ptBR: Record<MessageKey, string> = {
   'mod.noSessionsMatchFilter': 'Nenhuma sessão bate com esse filtro.',
   'mod.sessionFallback': 'Sessão {id}',
   'mod.msgsCount': '{count} msgs',
+  'mod.tabSessionCurrent': 'Este terminal',
+  'mod.tabSessionPrevious': 'Antes neste terminal',
   'mod.resumeHereTooltip': 'Mata o PTY atual e respawna esta sessão neste pane',
   'mod.resumeHere': 'Continuar aqui',
   'ui.titlebar.menu': 'Menu',
@@ -2284,6 +2316,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.removeFromTopbar': 'Remover da topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remover {name} da topbar',
   'ui.titlebar.pinTab': 'Fixar tab',
+  'ui.titlebar.renameTab': 'Renomear tab',
   'ui.titlebar.unpinTab': 'Desafixar tab',
   'ui.titlebar.moveTabLeft': 'Mover para a esquerda',
   'ui.titlebar.moveTabRight': 'Mover para a direita',
@@ -2324,6 +2357,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.itemCodex': 'Uso do Codex',
   'ui.titlebar.itemAntigravity': 'Status do Antigravity',
   'ui.titlebar.itemKimi': 'Uso do Kimi',
+  'ui.titlebar.itemOpenCode': 'Uso do OpenCode',
   'ui.titlebar.itemOpenRouter': 'Saldo do OpenRouter',
   'ui.titlebar.itemSync': 'Sincronização na nuvem',
   'ui.titlebar.itemProfile': 'Perfil local',
@@ -2474,6 +2508,33 @@ export const ptBR: Record<MessageKey, string> = {
   'files.git.renamed': 'Renomeado',
   'files.git.conflict': 'Conflito de mesclagem',
   'files.git.folderHasChanges': 'Contém alterações não confirmadas',
+  'git.commit.placeholderOn': "Mensagem (Ctrl+Enter para commitar em '{branch}')",
+  'git.commit.all': 'Commitar todas as mudanças',
+  'git.sync.changes': 'Sincronizar ↓{behind} ↑{ahead}',
+  'git.files.goTo': 'Abrir arquivo',
+  'git.suggest.with': 'Gerar mensagem de commit com {engine}',
+  'git.suggest.engine': 'Modelo das mensagens de commit: {engine}',
+  'git.suggest.settings': 'Gerar mensagens de commit com',
+  'git.suggest.model': 'Modelo',
+  'git.suggest.effort': 'Esforço',
+  'git.suggest.cliDefault': 'Padrão do CLI',
+  'git.suggest.costNote':
+    'Só roda quando você aperta o ✨, na sua própria assinatura. Modelos menores gastam menos.',
+  'git.suggest.noCodex': 'O Codex não foi encontrado. Instale-o ou troque para o Claude.',
+  'git.suggest.invalidModel': 'Esse nome de modelo não é válido.',
+  'git.bar.repository': 'Repositório atual',
+  'git.bar.branch': 'Branch atual',
+  'git.bar.switched': 'Agora em {branch}',
+  'git.bar.noRepositories': 'Nenhum repositório encontrado',
+  'git.bar.noBranches': 'Nenhuma branch',
+  'git.files.more': 'mais {count} arquivos não exibidos',
+  'git.commit.shortcut': 'Ctrl+Enter',
+  'git.suggest.action': 'Sugerir mensagem de commit',
+  'git.suggest.failed': 'Não deu para sugerir a mensagem',
+  'git.suggest.noClaude':
+    'O Claude Code não foi encontrado. Instale-o para sugerir mensagens de commit.',
+  'git.suggest.nothing': 'Não há mudanças para descrever.',
+  'git.suggest.timeout': 'O Claude demorou demais para responder. Tente de novo.',
   'git.loading': 'Lendo repositório...',
   'git.refresh': 'Atualizar repositório',
   'git.detached': 'desanexado',
@@ -2597,6 +2658,9 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.sidebar.confirmDeleteGroupCascade':
     'Apagar grupo "{name}" e os {count} projeto(s) dentro? Não dá pra desfazer.',
   'ui.sidebar.rename': 'Renomear',
+  'ui.sidebar.openPickedTogether': 'Abrir os {count} chats juntos numa nova tab',
+  'ui.sidebar.addPickedToCurrent': 'Adicionar os {count} chats à tela atual',
+  'ui.sidebar.clearPicked': 'Limpar seleção',
   'ui.sidebar.hideFromSplit': 'Fechar split e parar PTY',
   'ui.sidebar.showInSplit': 'Mostrar no split',
   'ui.sidebar.minimizeTerminal': 'Minimizar (continua rodando em segundo plano)',
@@ -3050,6 +3114,8 @@ export const ptBR: Record<MessageKey, string> = {
   'update.installing': 'Baixando… {percent}%',
   'update.later': 'Depois',
   'update.error': 'Falha ao atualizar: {error}',
+  'update.copyNotReplaced':
+    'a nova versão foi instalada, mas não foi possível substituir a cópia do Alethe que está aberta ({path}). Abra o Alethe por /usr/bin/alethe para usá-la.',
   'update.checkFailedTitle': 'Não foi possível buscar atualizações',
   'update.checkFailedBody':
     'O Alethe não conseguiu acessar o serviço de atualização. Verifique sua conexão e tente novamente.',
@@ -4770,6 +4836,18 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestration.badge.running': '{count} rodando',
   'orchestration.badge.waiting': '{count} esperando você',
   'orchestration.badge.settled': 'tudo pronto',
+  'orchestration.history.earlier': 'Tentativas anteriores neste chat',
+  'orchestration.history.earlierShort': 'tentativas anteriores · {count}',
+  'orchestration.history.reason.limit': 'limite de uso',
+  'orchestration.history.reason.error': 'falhou',
+  'orchestration.history.reason.stopped': 'parado',
+  'orchestration.history.notRetried': 'não refeito',
+  'orchestration.history.laterRun': 'refeito com {model}',
+  'orchestration.history.redelegated': 'redelegado',
+  'orchestration.history.retryAsk': '{count} workers não terminaram ({reason}). Delegar de novo?',
+  'orchestration.history.retryTo': 'Para o {agent}',
+  'orchestration.pinned.show': 'Mostrar os workers e o diagrama',
+  'orchestration.pinned.hide': 'Esconder os workers',
   'orchestration.badge.open': 'Ver atividade',
   'orchestration.badge.title':
     'Orquestração: {done}/{total} prontos, {status}. Clique para ver o que cada worker está fazendo.',
@@ -4781,6 +4859,11 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestration.chat.failedToStart': 'Não foi possível iniciar os workers',
   'orchestration.chat.progress': '{done}/{total} prontos',
   'orchestration.chat.checks': 'verificou {count}×',
+  'orchestration.chat.defaultModel': 'modelo padrão',
+  'orchestration.chat.now': 'agora',
+  'orchestration.chat.files': '{count} arquivos',
+  'orchestration.chat.showActivity': 'Ver atividade completa',
+  'orchestration.chat.hideActivity': 'Esconder atividade completa',
   'orchestration.chat.worktree': 'worktree',
   'orchestration.chat.phase.queued': 'na fila',
   'orchestration.chat.phase.running': 'trabalhando',
@@ -4942,6 +5025,9 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.rewind': 'Desfazer sua última mensagem e voltar ela pro campo',
   'chatMode.slash.compact': 'Resumir a conversa para liberar contexto',
   'chatMode.slash.login': 'Entrar no {agent} por um terminal',
+  'chatMode.slash.copied': 'Última resposta copiada',
+  'chatMode.slash.exit': 'Encerrar a sessão deste chat',
+  'chatMode.slash.inTerminal': '{description} (abre em um terminal)',
   'chatMode.slash.noOption': 'Nada encontrado',
   'chatMode.slash.noMatch': 'Nada corresponde a "{value}" em /{command}',
   'chatMode.approval.title': 'Pedido de permissão',
@@ -4955,6 +5041,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.context.compact': 'clique para compactar a conversa',
   'chatMode.queue.add': 'Enfileirar, vai quando a resposta terminar',
   'chatMode.queue.title': 'Na fila ({count})',
+  'chatMode.outline': 'Mensagens desta conversa',
+  'chatMode.queue.sendNow': 'Enviar agora',
   'chatMode.queue.remove': 'Tirar da fila',
   'chatMode.mention.loading': 'Lendo os arquivos do projeto…',
   'chatMode.mention.empty': 'Nenhum arquivo encontrado',
@@ -5032,6 +5120,12 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.tools.mcpFailed': 'falhou',
   'chatMode.tools.mcpNeedsAuth': 'precisa login',
   'chatMode.tools.mcpPending': 'conectando',
+  'chatMode.tools.mcpDisabled': 'desativado',
+  'chatMode.mcp.reconnect': 'Reconectar {name}',
+  'chatMode.mcp.enable': 'Ativar {name}',
+  'chatMode.mcp.disable': 'Desativar {name}',
+  'chatMode.mcp.liveHint':
+    'Mande uma mensagem para iniciar o chat; aí dá para reconectar ou ligar e desligar servidores aqui.',
   'chatMode.mcp.codexNote':
     'O Codex lê os servidores MCP de ~/.codex/config.toml e não informa o status deles ao chat.',
   'chatMode.tools.subagents': 'Subagentes',
@@ -5067,6 +5161,9 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.width.narrow': 'Usar largura de leitura',
   'chatMode.split': 'Dividir chat',
   'chatMode.closePane': 'Fechar este lado',
+  'chatMode.pane.close': 'Fechar painel de chat',
+  'chatMode.pane.confirmClose':
+    'Fechar o painel de chat "{name}"? A conversa continua no seu histórico de chats.',
   'chatMode.recent.heading': 'Continuar uma sessão do terminal',
   'chatMode.inTerminal':
     'Esta conversa foi pro terminal. Feche lá antes de continuar aqui, senão os dois escrevem na mesma sessão.',

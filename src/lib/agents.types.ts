@@ -24,7 +24,8 @@ export type BuiltinAgentType =
 export type AgentType = BuiltinAgentType | (string & {})
 
 /** Providers whose subscription usage Alethe can read. */
-export type UsageProviderId = 'claude' | 'codex' | 'antigravity' | 'kimi' | 'openrouter'
+export type UsageProviderId =
+  'claude' | 'codex' | 'antigravity' | 'kimi' | 'opencode' | 'openrouter'
 
 export const AGENT_TYPE_LABELS: Record<BuiltinAgentType, string> = {
   claude: 'Claude Code',

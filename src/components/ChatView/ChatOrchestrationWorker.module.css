@@ -1,0 +1,269 @@
+.worker {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.workerOpen {
+  background: var(--bg-sunken);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-muted);
+  font: 12px var(--font-sans);
+  text-align: left;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--panel-hover);
+}
+
+.mark,
+.logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.mark {
+  width: 12px;
+  height: 12px;
+}
+
+.logo {
+  width: 16px;
+  height: 16px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-idle);
+}
+
+.blocked {
+  background: var(--status-waiting);
+}
+
+.stopped {
+  background: var(--status-stopped);
+}
+
+.failed {
+  background: var(--status-offline);
+}
+
+.queued {
+  background: var(--status-idle);
+}
+
+.spec {
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 60px;
+  max-width: 45%;
+}
+
+.workerOpen .spec {
+  max-width: none;
+  flex: 1 1 auto;
+}
+
+.live {
+  font: 11px var(--font-mono);
+  color: var(--fg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rowRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-faint);
+  white-space: nowrap;
+  flex: none;
+}
+
+.model {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-muted);
+}
+
+.stats > span {
+  padding: 1px 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.task {
+  margin: 0;
+  font: 12px/1.5 var(--font-sans);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  margin-right: 6px;
+  font: 10px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-faint);
+}
+
+.now {
+  margin: 0;
+  font: 11.5px/1.5 var(--font-mono);
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.file {
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-hover);
+  font: 11px var(--font-mono);
+  color: var(--fg-muted);
+}
+
+.more {
+  font: 11px var(--font-mono);
+  color: var(--fg-faint);
+}
+
+.fullBtn {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-faint);
+  font: 11px var(--font-sans);
+  cursor: pointer;
+}
+
+.fullBtn:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.outcome.outcomeFailed {
+  border-left-color: var(--status-offline);
+}
+
+.label_running {
+  color: var(--status-working);
+}
+
+.label_blocked {
+  color: var(--status-waiting);
+}
+
+.label_done {
+  color: var(--status-active);
+}
+
+.label_failed {
+  color: var(--status-offline);
+}
+
+.chev {
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.chevOpen {
+  flex: none;
+  color: var(--fg-muted);
+  transform: rotate(90deg);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 6px 8px 26px;
+  min-width: 0;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  min-width: 0;
+}
+
+.brief {
+  margin: 0 0 6px;
+  font: 11.5px/1.5 var(--font-sans);
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  font: 11px var(--font-mono);
+  color: var(--fg-faint);
+}
+
+.outcome {
+  padding: 6px 10px;
+  border-left: 2px solid var(--status-active);
+  font-size: 12.5px;
+  min-width: 0;
+}
+
+@container (max-width: 460px) {
+  .live,
+  .model {
+    display: none;
+  }
+
+  .spec {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .detail {
+    padding-left: 6px;
+  }
+}

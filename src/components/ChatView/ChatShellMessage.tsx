@@ -10,6 +10,7 @@ import {
 import { type MessageKey, useT } from '../../lib/i18n'
 import { ShellIcon } from '../icons/AgentIcons'
 import styles from './ChatShellMessage.module.css'
+import { ChatSpinner } from './ChatSpinner'
 import { formatSeconds } from './chatThreadTools'
 import { formatStamp } from './format'
 
@@ -71,7 +72,7 @@ export function ChatShellMessage({
           <ShellIcon size={13} />
           <code className={styles.command}>{command}</code>
           <span className={`${styles.outcome} ${tone}`}>
-            {status === 'running' ? <span className={styles.spin} /> : null}
+            {status === 'running' ? <ChatSpinner size={11} /> : null}
             {outcome}
             {shell.durationMs !== undefined && status !== 'running'
               ? ` · ${formatSeconds(shell.durationMs)}`

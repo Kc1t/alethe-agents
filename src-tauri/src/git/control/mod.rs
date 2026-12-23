@@ -2,7 +2,10 @@ use crate::agents::provider_common::run_blocking;
 use serde::Serialize;
 use std::path::Path;
 
+pub(crate) mod branch_switch;
+pub(crate) mod commit_suggest;
 mod diff_summary;
+pub(crate) mod discover;
 mod log_graph;
 mod porcelain;
 mod process;

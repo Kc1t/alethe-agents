@@ -353,7 +353,6 @@ export function NormalProjectSidebar() {
         <SidebarToolbar activeProjectId={activeProject?.id ?? null} />
       ) : (
         <NormalSidebarNav
-          activeView={activeView}
           sidebarTab={sidebarTab}
           setSidebarTab={setSidebarTab}
           setActiveView={setActiveView}

@@ -7,6 +7,8 @@ export const GIT_CONTROL_PLUGIN_ID = 'alethe.git-control'
 export const TODOS_PLUGIN_ID = 'alethe.todos'
 export const JEV_PLUGIN_ID = 'alethe.jev'
 const JEV_KEYCHAIN_VERSION = [1, 1, 0]
+const GIT_DEFAULTS_KEY = 'defaultsVersion'
+const GIT_DEFAULTS_VERSION = 1
 
 /** Preference keys the voice features used before Jev moved to its own plugin. */
 export const LEGACY_VOICE_PREFERENCE_KEYS = [
@@ -115,4 +117,13 @@ export async function applyLegacyPluginMigrations(): Promise<void> {
   await moveJevKeyToKeychain().catch((error) => {
     console.error('[plugins] could not move the Jev key to the keychain', error)
   })
+}
+
+// Source Control is on and in the left sidebar for everyone once, then each person's choice holds
+export async function applyGitControlDefaults(placeOnLeft: () => void): Promise<void> {
+  const storage = createPluginStorage(GIT_CONTROL_PLUGIN_ID)
+  if ((await storage.get(GIT_DEFAULTS_KEY, 0)) >= GIT_DEFAULTS_VERSION) return
+  await setPluginEnabled(GIT_CONTROL_PLUGIN_ID, true)
+  placeOnLeft()
+  await storage.set(GIT_DEFAULTS_KEY, GIT_DEFAULTS_VERSION)
 }

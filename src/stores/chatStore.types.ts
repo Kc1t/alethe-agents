@@ -87,6 +87,7 @@ export type ChatState = {
   loadCodexSkills: () => Promise<void>
   loadFiles: (cwd: string) => Promise<void>
   unqueue: (conversationId: string, queuedId: string) => void
+  sendQueued: (conversationId: string) => void
   answerApproval: (
     conversationId: string,
     requestId: string | number,

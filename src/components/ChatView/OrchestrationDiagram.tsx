@@ -1,13 +1,14 @@
-import { Bot } from 'lucide-react'
 import { createContext, useContext, useId } from 'react'
 
 import type { DiagramStyle } from '../../lib/chat/chatOrchestration'
+import type { EarlierAttempt } from '../../lib/chat/orchestrationHistory'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation } from '../../lib/types'
-import { ChatAgentIcon } from './ChatAgentIcon'
 import { agentName } from './chatOptions'
+import { ChatWorkerIcon } from './ChatWorkerIcon'
 import styles from './OrchestrationDiagram.module.css'
+import { workerModelText } from './workerModel'
 
 export type DiagramPhase = 'queued' | 'running' | 'blocked' | 'done' | 'stopped' | 'failed'
 
@@ -15,6 +16,8 @@ export type DiagramWorker = {
   key: string
   job: OrchestratorJob | null
   agent: string
+  model: string | null
+  effort: string | null
   spec: string
   phase: DiagramPhase
 }
@@ -25,6 +28,7 @@ const WIDTH = 1000
 const WAVE = { x: 560, y: 96, w: 290, card: 84, gap: 12 }
 const LEAD = { x: 250, w: 230, h: 170 }
 const REPORT = { x: 240, w: 250, h: 110 }
+const EARLIER = { x: 20, w: 190, row: 22, max: 4 }
 
 function jitter(seed: number): number {
   const value = Math.sin(seed * 12.9898) * 43758.5453
@@ -169,13 +173,15 @@ export function OrchestrationDiagram({
   prompt,
   settled,
   onOpen,
+  attempts,
   look,
 }: {
   workers: DiagramWorker[]
   conv: ChatConversation
   prompt: string
   settled: boolean
-  onOpen: () => void
+  onOpen: (key: string) => void
+  attempts: EarlierAttempt[]
   look: DiagramStyle
 }) {
   const t = useT()
@@ -189,7 +195,11 @@ export function OrchestrationDiagram({
   const leadY = Math.max(120, waveMid - LEAD.h / 2)
   const leadMid = leadY + LEAD.h / 2
   const reportY = leadY + LEAD.h + 70
-  const height = Math.max(WAVE.y + waveH, reportY + REPORT.h) + 24
+  const shownAttempts = attempts.slice(-EARLIER.max)
+  const earlierY = leadMid + 60
+  const earlierH = shownAttempts.length > 0 ? 40 + shownAttempts.length * EARLIER.row : 0
+  const gapY = leadY + LEAD.h + 35
+  const height = Math.max(WAVE.y + waveH, reportY + REPORT.h, earlierY + earlierH) + 24
   const running = workers.some((worker) => worker.phase === 'running' || worker.phase === 'queued')
   const done = workers.filter((worker) => worker.phase === 'done').length
   const hasDiff = workers.some((worker) => worker.job?.hasDiff)
@@ -239,6 +249,50 @@ export function OrchestrationDiagram({
           className={styles.quote}
           lines={wrap(`"${prompt || t('orchestration.diagram.promptFallback')}"`, 24, 2)}
         />
+        {shownAttempts.length > 0 ? (
+          <g>
+            <SketchBox
+              x={EARLIER.x}
+              y={earlierY}
+              w={EARLIER.w}
+              h={earlierH}
+              seed={7}
+              tone="tone_other"
+              dashed
+            />
+            <text x={EARLIER.x + 12} y={earlierY + 22} className={styles.label}>
+              {t('orchestration.history.earlierShort', { count: attempts.length })}
+            </text>
+            {shownAttempts.map(({ job, reason }, index) => {
+              const rowY = earlierY + 32 + index * EARLIER.row
+              return (
+                <g key={job.id}>
+                  <foreignObject x={EARLIER.x + 12} y={rowY} width={14} height={14}>
+                    <div className={styles.icon}>
+                      <ChatWorkerIcon agent={job.agent} size={13} />
+                    </div>
+                  </foreignObject>
+                  <text x={EARLIER.x + 32} y={rowY + 11} className={styles.note}>
+                    {
+                      wrap(
+                        `${workerModelText(t, job)} · ${t(`orchestration.history.reason.${reason}`)}`,
+                        24,
+                        1,
+                      )[0]
+                    }
+                  </text>
+                </g>
+              )
+            })}
+            <Arrow
+              marker={marker}
+              d={`M${EARLIER.x + EARLIER.w + 4} ${earlierY + 24} L230 ${earlierY + 24} L230 ${gapY} L520 ${gapY} L${WAVE.x - 8} ${waveMid + 30}`}
+              label={t('orchestration.history.redelegated')}
+              lx={380}
+              ly={gapY - 6}
+            />
+          </g>
+        ) : null}
         <Arrow marker={marker} d={`M214 ${leadMid} L${LEAD.x - 8} ${leadMid}`} />
 
         <SketchBox
@@ -284,15 +338,11 @@ export function OrchestrationDiagram({
           const cx = WAVE.x + 20
           const tone = toneOf(worker.agent)
           const meta = [
-            worker.job?.model,
-            worker.job?.readOnly ? t('orchestration.diagram.readOnly') : null,
-            worker.job?.worktree ? t('orchestration.chat.worktree') : null,
+            workerModelText(t, worker),
             t(`orchestration.chat.phase.${worker.phase}`),
-          ]
-            .filter(Boolean)
-            .join(' · ')
+          ].join(' · ')
           return (
-            <g key={worker.key} className={styles.node} onClick={onOpen}>
+            <g key={worker.key} className={styles.node} onClick={() => onOpen(worker.key)}>
               <SketchBox
                 x={cx}
                 y={y}
@@ -312,11 +362,7 @@ export function OrchestrationDiagram({
               />
               <foreignObject x={cx + 19} y={y + 27} width={24} height={24}>
                 <div className={styles.icon}>
-                  {worker.agent === 'claude' || worker.agent === 'codex' ? (
-                    <ChatAgentIcon agent={worker.agent} size={22} />
-                  ) : (
-                    <Bot size={20} />
-                  )}
+                  <ChatWorkerIcon agent={worker.agent} size={22} />
                 </div>
               </foreignObject>
               <text x={cx + 62} y={y + 26} className={styles.title}>
@@ -325,7 +371,7 @@ export function OrchestrationDiagram({
                   : worker.agent}
               </text>
               <text x={cx + 62} y={y + 46} className={styles.label}>
-                {wrap(meta, 26, 1)[0]}
+                {wrap(meta, 30, 1)[0]}
               </text>
               <text x={cx + 62} y={y + 66} className={styles.note}>
                 {wrap(worker.spec, 28, 1)[0]}
@@ -345,7 +391,6 @@ export function OrchestrationDiagram({
           active={done > 0}
           d={`M${WAVE.x + WAVE.w + 8} ${waveMid + 8} L${stackX - 8} ${waveMid - 6}`}
         />
-        <SketchBox x={stackX + 10} y={stackY - 8} w={104} h={104} seed={51} tone="tone_other" />
         <SketchBox
           x={stackX}
           y={stackY}

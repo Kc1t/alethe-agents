@@ -12,6 +12,28 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
+  own name, such as a tab that brings together chats from two projects. The name stays when chats
+  are added to the tab; clear it to go back to the automatic name.
+- **Open chats from several projects together.** Ctrl+click (Cmd+click on a Mac keyboard) chats in
+  the sidebar to pick them, from any project, then right-click one of them to open them together in
+  a new tab, with just those chats in one grid, or to add them to the current view. A plain click
+  clears the picks.
+- **Backups can carry agent conversations.** Export backup… asks whether to include the Claude
+  Code and Codex transcripts the profile's tabs resume from (off unless you accept), and the saved
+  notice says when the file holds them, since they can contain file contents, command output and
+  pasted keys. Importing it on another computer puts them back where each agent looks for them, so
+  the tabs pick up their chats there. A longer copy already on that computer is kept, and a
+  transcript that cannot be written (for example, one an agent has open) is skipped instead of
+  stopping the import. Projects must sit at the same paths on both computers.
+- **OpenCode Go usage.** AI usage, the home usage strip and an optional topbar pill show the
+  OpenCode Go rolling 5-hour, weekly and monthly limits, read from the local `opencode api`. The
+  reading needs an OpenCode account sign-in (`opencode auth login`, provider OpenCode, method
+  OpenCode account); the Go API key alone gives no limits, and the card says so. Like every usage
+  reading it is off until you turn it on, also for profiles saved before it existed.
+- **Message outline in chat.** A long chat shows one short line per message you sent along its right
+  edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
+  scrolls straight to it. It hides in narrow panes.
 - **Shell commands in the chat with `!`.** In a chat, a message that starts with `!` (such as
   `!git status`) runs as a terminal command in the chat's folder instead of going to the agent,
   with the same shell a new terminal would start. The thread shows the command, how it ended and
@@ -26,12 +48,37 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   others slide aside and the tab settles where it is dropped. Ctrl+Shift+Left/Right and the tab's
   context menu (Move left / Move right) do the same from the keyboard. Pinned tabs stay before the
   others. Opening a project that is already in the bar keeps its place instead of moving it last.
+- **Terminal chat history.** Each agent tab remembers the chats it held before the current one.
+  Recent chats lists this terminal's current chat first, then its earlier ones, each tagged, and
+  shows the full date and time on hover.
+
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
+- **Larger Settings on big screens.** Settings opens large when it starts on Playbooks, and on
+  screens wider than 1440px or taller than 900px a button next to Close maximizes or restores any
+  page. Your choice is kept across pages and the next time Settings opens.
 
 ### Changed
 
+- **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
+  next to the version, instead of the old white knight mark, which is gone from the app.
+- **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,
+  so it is reachable with the sidebar closed, and the sidebar keeps only project and tool tabs.
+- **Source Control on by default.** Source Control is turned on and placed in the left sidebar for
+  everyone once; turning it off or moving it afterwards sticks.
+- **Plugins panel, redesigned.** The Plugins sidebar now matches the macOS app: one row with search,
+  a status filter menu and refresh, Installed and Explore tabs, and compact rows with the version,
+  an update tag and a switch to turn each installed plugin on or off. Clicking a plugin still opens
+  its profile.
+- **Source Control, redesigned.** The panel follows VS Code: a compact bar with the repository and
+  branch pickers (switch branch from the list) and sync, the commit message box with its Commit
+  button, then collapsible Merge Changes, Staged Changes and Changes groups. Clicking a file opens
+  its diff, and each file and group has open file, discard and stage or unstage actions. The ✨ in
+  the message box writes a commit message from the diff only when pressed, with the subscription
+  (Claude or Codex), model and effort you pick next to it. Repositories inside subfolders are found
+  on their own, with each one's change count in the repository picker. The commit graph starts
+  collapsed and stops at 500 commits.
 - **VS Code icon in the chat.** The chat header and the chat tools panel show the VS Code icon on
   their Open in VS Code buttons instead of a generic code icon.
 - **Voice is now a separate download, used only by voice plugins.** Speech recognition, text to
@@ -44,9 +91,50 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Links in chat.** Links in chat replies now stand out in the theme's accent color with a hover
   highlight and an arrow on web links. Clicking one opens the same actions menu as terminal links
   (open in grid, open in app, open in browser, copy); Ctrl+click opens it straight in the browser.
+- **Orchestration card in chat.** Every worker shows its agent's logo and model (with effort), in
+  the list and in the diagram, and the header stacks the logos of the agents taking part. Clicking a
+  worker opens a short summary right in the chat: model, time, tokens and cost, what it is doing now,
+  the files it touched and its report, with the full activity one click away. The orchestration bar
+  pinned above the composer opens the latest run's workers and diagram in place, so a long wait no
+  longer buries them. Following a run no longer needs the right sidebar (a sidebar button is still
+  there). The card and the diagram keep the history of the chat's earlier attempts: workers that
+  hit a usage limit or failed, and the agent and model that took their tasks over. When a run ends
+  with tasks nobody took over, the card asks whether to delegate them again to Claude or Codex.
+- **More actions in the chat header.** Chat panes now have a "⋯" menu like terminal panes: continue
+  in the other agent, open in terminal, find, export, rename, open the folder in VS Code or
+  Explorer, and, for chats in the workspace grid, move to another grid or close the pane. Actions
+  hidden from the header in narrow panes stay reachable there.
+- **MCP servers in chat.** The chat's MCP card now shows the live state of the running conversation
+  and can reconnect a server or turn it on and off, like `/mcp` in the terminal. Claude chats start
+  with Claude in Chrome enabled, so its tools are available when the extension is connected.
+- **Every Claude command in chat.** The chat's `/` menu now lists all of Claude's commands. Commands
+  that only work in a terminal (such as `/doctor`, `/hooks`, `/plugin` or `/memory`) open a Claude
+  terminal that runs them, and the ones about the conversation itself (`/status`, `/diff`, `/btw`...)
+  move the conversation to a terminal first. `/copy` copies the last reply and `/exit` stops the chat
+  session.
+- **Chat conversations in `/resume`.** Claude chats now show up in the terminal's `/resume` list.
+  Claude hides sessions it ran headless, so after each turn Alethe marks the chat's session as a
+  regular one; older chats appear after their next message.
+- **Chat loaders.** Thinking, running tools, retries and in-progress todos in the chat use the same
+  dot-matrix loader as the sidebar instead of a spinning ring.
 
 ### Fixed
 
+- **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
+  breaks the Plugins panel and leaves the whole window black.
+- **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source
+  Control stays on the current screen instead of switching to the workspace, which reopened the
+  project's terminals.
+- **Queued chat messages survive a restart.** Messages waiting in a chat's queue are saved right
+  away and come back after Alethe closes or crashes. A queue left from an interrupted turn shows a
+  **Send now** button, and a new message sent while a queue waits goes after it instead of jumping
+  ahead.
+- **Effort picker in chat.** The effort picker no longer disappears from the chat composer while
+  Claude's model list reloads, after it fails to load, or when the model carries a context suffix
+  such as `[1m]`.
+- Updating on Linux now also replaces the copy of Alethe you have open when it runs from outside
+  `/usr/bin` (for example from `~/.local`). Before, the deb or rpm update was installed but Alethe
+  closed and reopened in the old version. If that copy cannot be replaced, the update says so.
 - Copying a terminal selection on Linux (right-click or Ctrl+C) no longer freezes the window when
   the clipboard tool (`wl-copy`, `xclip`) hangs. Copying runs in the background and every clipboard
   tool gives up after 3 seconds, falling back to the web view's clipboard.
@@ -59,6 +147,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - A profile deletion that fails (for example on Windows, while a file in the profile's folder is
   still open) now leaves the profile as it was. Before, it signed the profile out of GitHub sync,
   Cloud sync, Spotify and the voice providers but kept it in the list.
+- **A tab no longer loses its chat when another tab holds the same one.** Opening a chat from
+  another tab with `/resume` left both tabs on it; on the next start one of them opened an empty chat.
+  That tab now reopens the chat it had before.
 - Restarting a Claude terminal that was stopped before its first message no longer fails with
   "No conversation found with session ID"; it opens again as an empty conversation.
 - Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,
@@ -67,6 +158,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   instead of on top of it.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
+- **An existing empty graph no longer reports a false timeout.** Generating the Graphify
+  knowledge graph for a repository whose graph file already exists but has zero nodes now shows
+  that graph immediately, instead of polling for a minute and failing with a generation timeout
+  ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
+- **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
+  WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
 
 ## [1.7.9] — 2026-12-13
 
@@ -1360,6 +1457,9 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
 
 ### Fixed
 
+- **Clickable agent links.** Links that agents print as terminal hyperlinks (OSC 8, shown with a
+  dashed underline, as Claude Code now does) open the link actions menu again; clicking them used
+  to do nothing.
 - **Claude planners survive the folder trust prompt.** A Claude terminal started with a goal in a
   folder Claude has not trusted yet no longer has its goal submitted into the trust prompt, which
   picked "No, exit" and closed Claude; the goal is sent once the prompt is answered.

@@ -61,6 +61,23 @@ export function paneConversation(
   return (typeof pane === 'number' ? state.panes[pane] : state.gridPanes[pane]) ?? null
 }
 
+export function paneOfConversation(
+  state: Pick<ChatState, 'panes' | 'gridPanes'>,
+  conversationId: string,
+): ChatPaneKey | null {
+  const index = state.panes.indexOf(conversationId)
+  if (index >= 0) return index
+  const grid = Object.entries(state.gridPanes).find(([, id]) => id === conversationId)
+  return grid ? grid[0] : null
+}
+
+export function lastTurnStopped(conversations: ChatConversation[], id: string): boolean {
+  const last = conversations.find((item) => item.id === id)?.messages.at(-1)
+  return Boolean(
+    last?.role === 'assistant' ? last.interrupted : last?.shell?.status === 'cancelled',
+  )
+}
+
 export function newId(): string {
   return `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }

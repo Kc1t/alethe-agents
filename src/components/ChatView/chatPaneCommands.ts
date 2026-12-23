@@ -13,8 +13,10 @@ import type { MenuOption, SlashCommand } from './ChatComposer'
 import { agentName } from './chatOptions'
 import { quickShellTarget } from './chatPane.helpers'
 import { reloadPluginsCommand } from './reloadPluginsCommand'
-import { agentSlashCommands, matchOptions } from './slashCommands'
+import { agentSlashCommands, matchOptions, type TerminalRunner } from './slashCommands'
 import type { ChatPaneActions, ChatPaneState } from './useChatPaneStore'
+
+const PARAGRAPH_BREAK = '\n\n'
 
 export type ChatPaneCommandsInput = {
   t: TFunction
@@ -39,6 +41,7 @@ export type ChatPaneCommandsInput = {
   signIn: () => void
   openFolder: (opener: (path: string) => Promise<void>) => void
   openInTerminal: () => Promise<void>
+  runInTerminal: TerminalRunner | null
 }
 
 /** The pane's slash commands: local ones first, then the agent's own and Codex skills. */
@@ -65,6 +68,7 @@ export function chatPaneCommands({
   signIn,
   openFolder,
   openInTerminal,
+  runInTerminal,
 }: ChatPaneCommandsInput): SlashCommand[] {
   const runOption = (
     command: string,
@@ -87,6 +91,17 @@ export function chatPaneCommands({
   const lastUserMessage = [...(conv?.messages ?? [])]
     .reverse()
     .find((message) => message.role === 'user')
+
+  const lastReply = [...(conv?.messages ?? [])]
+    .reverse()
+    .find((message) => message.role === 'assistant')
+  const lastReplyText =
+    lastReply?.role === 'assistant'
+      ? lastReply.blocks
+          .flatMap((block) => (block.kind === 'text' ? [block.text] : []))
+          .join(PARAGRAPH_BREAK)
+          .trim()
+      : ''
 
   const localCommands: SlashCommand[] = [
     {
@@ -215,6 +230,28 @@ export function chatPaneCommands({
           },
         ]
       : []),
+    ...(lastReplyText
+      ? [
+          {
+            name: 'copy',
+            description: t('chatMode.copyReply'),
+            run: () =>
+              void navigator.clipboard
+                .writeText(lastReplyText)
+                .then(() => pushToast({ title: t('chatMode.slash.copied'), body: '' })),
+          },
+        ]
+      : []),
+    ...(conv
+      ? [
+          {
+            name: 'exit',
+            aliases: ['quit'],
+            description: t('chatMode.slash.exit'),
+            run: () => void actions.release(conv.id),
+          },
+        ]
+      : []),
     ...(conv?.sessionId && conv.projectId
       ? [
           {
@@ -229,7 +266,11 @@ export function chatPaneCommands({
     localCommands.flatMap((command) => [command.name, ...(command.aliases ?? [])]),
   )
   const agentCommands: SlashCommand[] =
-    catalog && typeof catalog === 'object' ? agentSlashCommands(catalog.commands, localNames) : []
+    catalog && typeof catalog === 'object'
+      ? agentSlashCommands(catalog.commands, localNames, runInTerminal, (description) =>
+          t('chatMode.slash.inTerminal', { description }),
+        )
+      : []
   const codexCommands: SlashCommand[] =
     agent === 'codex'
       ? (state.codexSkills ?? []).map((skill) => ({

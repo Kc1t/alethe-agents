@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import type { ChatTodo } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
+import { ChatSpinner } from './ChatSpinner'
 import styles from './ChatTodos.module.css'
 
 export function ChatTodos({ todos }: { todos: ChatTodo[] }) {
@@ -33,7 +34,7 @@ export function ChatTodos({ todos }: { todos: ChatTodo[] }) {
               {todo.status === 'completed' ? (
                 <Check size={12} />
               ) : todo.status === 'inProgress' ? (
-                <span className={styles.spin} />
+                <ChatSpinner size={14} className={styles.spin} />
               ) : (
                 <Circle size={11} />
               )}

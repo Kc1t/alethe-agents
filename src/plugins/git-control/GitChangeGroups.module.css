@@ -1,0 +1,179 @@
+.groups {
+  display: flex;
+  flex-direction: column;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px 0 4px;
+  color: var(--fg-muted);
+  font: 600 11px var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+}
+
+.groupHead:hover {
+  background: var(--panel-hover);
+}
+
+.chev,
+.chevOpen {
+  flex: none;
+  color: var(--fg-faint);
+  transition: transform 120ms ease;
+}
+
+.chevOpen {
+  transform: rotate(90deg);
+}
+
+.groupLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--panel-hover);
+  color: var(--fg-muted);
+  font: 600 10.5px/17px var(--font-mono);
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.groupActions,
+.rowActions {
+  display: none;
+  flex: none;
+  gap: 1px;
+}
+
+.groupHead:hover .groupActions,
+.groupHead:focus-within .groupActions,
+.row:hover .rowActions,
+.row:focus-within .rowActions {
+  display: inline-flex;
+}
+
+.groupActions button,
+.rowActions button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.groupActions button:hover:not(:disabled),
+.rowActions button:hover:not(:disabled) {
+  background: var(--bg-sunken);
+  color: var(--fg);
+}
+
+.groupActions button:disabled,
+.rowActions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px 0 24px;
+  font: 12.5px var(--font-sans);
+  cursor: pointer;
+}
+
+.row:hover,
+.row:focus-visible {
+  background: var(--panel-hover);
+  outline: none;
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dir {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.letter {
+  flex: none;
+  width: 14px;
+  margin-left: auto;
+  font: 700 11px var(--font-mono);
+  text-align: center;
+}
+
+.added .letter,
+.untracked .letter {
+  color: var(--status-active);
+}
+
+.modified .letter {
+  color: var(--status-waiting);
+}
+
+.deleted .letter,
+.conflict .letter {
+  color: var(--status-offline);
+}
+
+.deleted .name {
+  text-decoration: line-through;
+  text-decoration-color: var(--fg-faint);
+}
+
+.renamed .letter {
+  color: var(--accent);
+}
+
+.conflict .name {
+  color: var(--status-offline);
+}
+
+.more {
+  margin: 0;
+  padding: 6px 8px 6px 24px;
+  color: var(--fg-faint);
+  font-size: 11.5px;
+}

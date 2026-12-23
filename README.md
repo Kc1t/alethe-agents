@@ -440,6 +440,17 @@ See Alethe in real development workflows and learn how to orchestrate coding age
 
 https://github.com/user-attachments/assets/ae3aed75-2ead-43c4-a9ca-fd29d83b7e1d
 
+## Sponsors
+
+Sponsored by [Neon](https://neon.com) through the Neon Open Source Program.
+
+<a href="https://neon.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sponsors/neon-logo-dark-color.svg">
+    <img src="./docs/assets/sponsors/neon-logo-light-color.svg" height="40" alt="Sponsored by Neon">
+  </picture>
+</a>
+
 ## Contributors
 
 Thanks to everyone helping shape Alethe.

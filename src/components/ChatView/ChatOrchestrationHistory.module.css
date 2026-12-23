@@ -1,0 +1,125 @@
+.earlier {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 12px 8px;
+  padding: 6px 8px;
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.heading {
+  margin-bottom: 2px;
+  font: 10px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-faint);
+}
+
+.attempt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+  font: 11.5px var(--font-sans);
+  color: var(--fg-muted);
+  min-width: 0;
+}
+
+.attempt > svg,
+.attempt > img {
+  flex: none;
+  opacity: 0.7;
+}
+
+.spec {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: line-through;
+  text-decoration-color: var(--fg-faint);
+}
+
+.reason {
+  flex: none;
+  font: 10.5px var(--font-mono);
+}
+
+.reason_limit {
+  color: var(--status-waiting);
+}
+
+.reason_error,
+.reason_stopped {
+  color: var(--status-offline);
+}
+
+.handoff {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-muted);
+}
+
+.notRetried {
+  flex: none;
+  font: 10.5px var(--font-mono);
+  color: var(--fg-faint);
+}
+
+.retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--status-waiting);
+  border-radius: var(--radius-sm);
+  font: 12px var(--font-sans);
+  color: var(--fg);
+}
+
+.retryIcon {
+  flex: none;
+  color: var(--status-waiting);
+}
+
+.retryText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.retryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: 11.5px var(--font-sans);
+  cursor: pointer;
+}
+
+.retryBtn:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.retryBtnSuggested {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+@container (max-width: 460px) {
+  .spec {
+    display: none;
+  }
+}

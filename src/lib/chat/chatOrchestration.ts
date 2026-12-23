@@ -12,6 +12,11 @@ export function aletheAction(name: string): string | null {
   return ALETHE_TOOL.exec(name)?.[1] ?? null
 }
 
+export function firstLine(text: string, max: number): string {
+  const line = text.trim().split('\n')[0] ?? ''
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line
+}
+
 // Check/status calls after a delegate are counted on its card instead of listed as steps
 export function foldOrchestration(tools: ChatToolBlock[]) {
   const checks = new Map<string, number>()

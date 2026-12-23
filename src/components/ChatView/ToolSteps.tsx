@@ -7,6 +7,7 @@ import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ChatImage } from './ChatMedia'
 import { openFile, relativePath } from './chatPaths'
+import { ChatSpinner } from './ChatSpinner'
 import styles from './ChatThread.module.css'
 import {
   AGENT_TOOLS,
@@ -94,7 +95,7 @@ export function ToolStep({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string;
                 <span className={styles.stepProgress}>{progress}</span>
               ) : null}
               {formatSeconds(now - tool.startedAt)}
-              <span className={styles.spin} />
+              <ChatSpinner />
             </>
           ) : (
             <>

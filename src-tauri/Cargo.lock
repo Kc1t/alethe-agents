@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "alethe"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "alethe-voice-common",
  "base64 0.22.1",

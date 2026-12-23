@@ -16,6 +16,7 @@ import { ChatMarkdown } from './ChatMarkdown'
 import { ChatOfferCard } from './ChatOfferCard'
 import { agentName } from './chatOptions'
 import { OrchestrationStep } from './ChatOrchestration'
+import { ChatSpinner } from './ChatSpinner'
 import styles from './ChatThread.module.css'
 import { formatSeconds } from './chatThreadTools'
 import chatViewStyles from './ChatView.module.css'
@@ -152,7 +153,7 @@ export const AssistantMessage = memo(function AssistantMessage({
             onClick={() => live.thinking && setThoughtsOpen((value) => !value)}
             aria-expanded={live.thinking ? thoughtsOpen : undefined}
           >
-            <span className={styles.spin} />
+            <ChatSpinner />
             <span>{t('chatMode.thinking')}</span>
             <span className={styles.thinkingTime}>
               {formatSeconds(now - (live.thinkingSince ?? now))}
@@ -166,7 +167,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       {streaming && live.draft ? <ChatMarkdown content={live.draft} streaming /> : null}
       {streaming && live.retry ? (
         <div className={styles.retryNote} role="status">
-          <span className={styles.spin} />
+          <ChatSpinner />
           {live.retry.max
             ? t('chatMode.retrying', { attempt: live.retry.attempt, max: live.retry.max })
             : t('chatMode.retryingOnce')}

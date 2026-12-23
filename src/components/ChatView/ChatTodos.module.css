@@ -76,7 +76,7 @@
 .list li > svg,
 .list li > .spin {
   flex: none;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .pending {
@@ -95,19 +95,4 @@
 
 .completed svg {
   color: var(--status-working);
-}
-
-.spin {
-  width: 11px;
-  height: 11px;
-  border: 1.5px solid var(--panel-hover);
-  border-top-color: var(--status-working);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }

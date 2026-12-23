@@ -1,19 +1,22 @@
-import { Bot, Network, Workflow } from 'lucide-react'
+import { Network, PanelRight, Workflow } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { openPlannerActivity } from '../../hooks/usePlannerJobs'
-import { DIAGRAM_STYLES, type DiagramStyle } from '../../lib/chat/chatOrchestration'
+import { DIAGRAM_STYLES, type DiagramStyle, firstLine } from '../../lib/chat/chatOrchestration'
+import { earlierAttempts, retryCandidates } from '../../lib/chat/orchestrationHistory'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation, ChatToolBlock } from '../../lib/types'
 import { chatPlannerId } from '../../stores/chatStore'
 import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
-import { DotmCircular2 } from '../ui/DotmCircular2'
-import { useWorkerActivity } from '../WorkerPane/useWorkerActivity'
-import { ChatAgentIcon } from './ChatAgentIcon'
 import styles from './ChatOrchestration.module.css'
+import { EarlierAttempts, RetryOffer } from './ChatOrchestrationHistory'
+import { WorkerRow } from './ChatOrchestrationWorker'
+import { ChatSpinner } from './ChatSpinner'
+import { ChatWorkerIcon } from './ChatWorkerIcon'
 import { type DiagramPhase, type DiagramWorker, OrchestrationDiagram } from './OrchestrationDiagram'
+import { workerModelText } from './workerModel'
 
 type Phase = DiagramPhase
 type Worker = DiagramWorker
@@ -38,55 +41,25 @@ function phaseOf(job: OrchestratorJob): Phase {
   }
 }
 
-function firstLine(text: string, max: number): string {
-  const line = text.trim().split('\n')[0] ?? ''
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line
-}
-
-function useRunJobs(conversationId: string, runId: string | null): OrchestratorJob[] {
-  useEffect(() => (runId ? retainOrchestratorFeed() : undefined), [runId])
+function usePlannerFeed(conversationId: string, active: boolean): OrchestratorJob[] {
+  useEffect(() => (active ? retainOrchestratorFeed() : undefined), [active])
   const filter = useMemo(() => {
-    if (!runId) return null
+    if (!active) return null
     const planner = chatPlannerId(conversationId)
-    return (job: OrchestratorJob) =>
-      job.runId === runId && job.plannerId === planner && !job.supersededBy
-  }, [runId, conversationId])
+    return (job: OrchestratorJob) => job.plannerId === planner
+  }, [active, conversationId])
   return useFeedJobs(filter)
 }
 
-function WorkerIcon({ agent }: { agent: string }) {
-  return agent === 'claude' || agent === 'codex' ? (
-    <ChatAgentIcon agent={agent} size={13} />
-  ) : (
-    <Bot size={13} />
-  )
-}
-
-function LiveLine({ jobId }: { jobId: string }) {
-  const { items } = useWorkerActivity(jobId)
-  const last = [...items].reverse().find((item) => item.kind !== 'reasoning' && item.text.trim())
-  return last ? <span className={styles.live}>{firstLine(last.text, 90)}</span> : null
-}
-
-function WorkerRow({ worker, onOpen }: { worker: Worker; onOpen: () => void }) {
-  const t = useT()
-  const { job, phase } = worker
-  const outcome = job && phase !== 'running' ? job.summary || job.outcome || '' : ''
+function AgentStack({ agents }: { agents: string[] }) {
   return (
-    <button type="button" className={styles.row} onClick={onOpen}>
-      <span className={`${styles.dot} ${styles[phase]}`} />
-      <WorkerIcon agent={worker.agent} />
-      <span className={styles.spec}>{firstLine(worker.spec, 80)}</span>
-      {job && phase === 'running' ? <LiveLine jobId={job.id} /> : null}
-      {outcome ? <span className={styles.live}>{firstLine(outcome, 90)}</span> : null}
-      <span className={styles.rowRight}>
-        {job?.worktree ? (
-          <span className={styles.tag}>{t('orchestration.chat.worktree')}</span>
-        ) : null}
-        <span className={styles[`label_${phase}`]}>{t(`orchestration.chat.phase.${phase}`)}</span>
-        {job?.seconds ? <span>{Math.round(job.seconds)}s</span> : null}
-      </span>
-    </button>
+    <span className={styles.stack}>
+      {agents.map((agent) => (
+        <span key={agent} className={styles.stackItem} title={agent}>
+          <ChatWorkerIcon agent={agent} size={14} />
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -135,10 +108,18 @@ export function OrchestrationStep({
     }
   }
   const runId = tool.result ? (RUN_ID.exec(tool.result)?.[1] ?? null) : null
-  const jobs = useRunJobs(conv.id, runId)
+  const plannerJobs = usePlannerFeed(conv.id, runId !== null)
+  const jobs = useMemo(
+    () => plannerJobs.filter((job) => job.runId === runId && !job.supersededBy),
+    [plannerJobs, runId],
+  )
+  const attempts = runId ? earlierAttempts(plannerJobs, runId) : []
+  const retry = runId ? retryCandidates(jobs, plannerJobs) : []
   const tasks = Array.isArray(tool.input.tasks) ? tool.input.tasks.map(String) : []
   const label = typeof tool.input.label === 'string' ? tool.input.label : ''
   const requestedAgent = typeof tool.input.agent === 'string' ? tool.input.agent : 'codex'
+  const requestedModel = typeof tool.input.model === 'string' ? tool.input.model : null
+  const requestedEffort = typeof tool.input.effort === 'string' ? tool.input.effort : null
   const starting = tool.endedAt === undefined
   const workers: Worker[] =
     jobs.length > 0
@@ -146,6 +127,8 @@ export function OrchestrationStep({
           key: job.id,
           job,
           agent: job.agent,
+          model: job.model ?? requestedModel,
+          effort: job.effort ?? requestedEffort,
           spec: job.spec,
           phase: phaseOf(job),
         }))
@@ -153,12 +136,22 @@ export function OrchestrationStep({
           key: `task-${index}`,
           job: null,
           agent: requestedAgent,
+          model: requestedModel,
+          effort: requestedEffort,
           spec,
           phase: tool.isError ? 'failed' : 'queued',
         }))
   const done = workers.filter((worker) => worker.phase === 'done').length
   const busy = starting || workers.some((w) => w.phase === 'running' || w.phase === 'queued')
   const settled = !starting && workers.length > 0 && !busy
+  const agents = [...new Set(workers.map((worker) => worker.agent))]
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
+  const toggle = (key: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   const plannerIds = [chatPlannerId(conv.id)]
   const open = () => openPlannerActivity(plannerIds, `chat-${conv.id}`)
 
@@ -166,13 +159,10 @@ export function OrchestrationStep({
     <div className={styles.card}>
       <div className={styles.head}>
         <span className={styles.icon}>
-          {busy && !tool.isError ? (
-            <DotmCircular2 size={13} dotSize={2} cellPadding={1} speed={1.2} bloom />
-          ) : (
-            <Network size={14} />
-          )}
+          {busy && !tool.isError ? <ChatSpinner /> : <Network size={14} />}
         </span>
         <span className={styles.title}>{t('orchestration.badge.label')}</span>
+        {agents.length > 0 && !tool.isError ? <AgentStack agents={agents} /> : null}
         {label ? <span className={styles.runLabel}>{label}</span> : null}
         <span className={styles.headRight}>
           <span>
@@ -200,8 +190,14 @@ export function OrchestrationStep({
             </button>
           ) : null}
           {jobs.length > 0 ? (
-            <button type="button" className={styles.headBtn} onClick={open}>
-              {t('orchestration.badge.open')}
+            <button
+              type="button"
+              className={styles.headBtn}
+              onClick={open}
+              title={t('orchestration.badge.open')}
+              aria-label={t('orchestration.badge.open')}
+            >
+              <PanelRight size={12} />
             </button>
           ) : null}
         </span>
@@ -209,13 +205,29 @@ export function OrchestrationStep({
       {tool.isError && tool.result ? (
         <div className={styles.error}>{firstLine(tool.result, 200)}</div>
       ) : null}
+      {!tool.isError ? (
+        <EarlierAttempts
+          attempts={attempts}
+          nextRun={
+            workers[0]
+              ? t('orchestration.history.laterRun', { model: workerModelText(t, workers[0]) })
+              : null
+          }
+        />
+      ) : null}
       {!tool.isError && workers.length > 0 ? (
         <div className={styles.rows}>
           {workers.map((worker) => (
-            <WorkerRow key={worker.key} worker={worker} onOpen={open} />
+            <WorkerRow
+              key={worker.key}
+              worker={worker}
+              expanded={expanded.has(worker.key)}
+              onToggle={() => toggle(worker.key)}
+            />
           ))}
         </div>
       ) : null}
+      <RetryOffer conversationId={conv.id} failed={retry} />
       {diagram && !tool.isError && workers.length > 0 ? (
         <div
           className={styles.styleBar}
@@ -243,7 +255,8 @@ export function OrchestrationStep({
           conv={conv}
           prompt={promptBefore(conv, tool.id)}
           settled={settled}
-          onOpen={open}
+          attempts={attempts}
+          onOpen={(key) => setExpanded((prev) => new Set(prev).add(key))}
         />
       ) : null}
     </div>
