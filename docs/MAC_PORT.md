@@ -46,6 +46,20 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · feat(workspace): pick sidebar chats and open them together
   - Files: `src/components/ProjectSidebar/usePickableRow.ts`, `src/components/ProjectSidebar/sidebarPickMenu.tsx`, `src/stores/sidebarPickStore.ts`, `src/stores/projectsStore.workspaceSlices.together.ts`
   - Mac port: Cmd+click a sidebar chat toggles it in a picked list (not persisted) and highlights the row; a plain click clears the list and opens the chat as before. Right-clicking a picked chat while 2+ are picked shows "Open N chats together in a new tab" (a new composition tab, one container per project in pick order, flat so the chats share one grid) and "Add N chats to the current view" (adds each one, as Add to current view does), plus "Clear selection".
+- `pending` · `contract` · feat(backup): carry agent transcripts in profile backups
+  - Files: `src-tauri/src/projects/backup/mod.rs`, `src-tauri/src/projects/backup/sessions.rs`
+  - Contract: with `extras.includeAgentSessions` (default false) the backup zip gains
+    `agent-sessions/claude/<project-dir>/<id>.jsonl` and
+    `agent-sessions/codex/<yyyy>/<mm>/<dd>/<file>.jsonl` for every `sessionId` and
+    `previousSessionIds` entry in `projects.json`. Import writes them under `~/.claude/projects`
+    and `~/.codex/sessions` (never into the profile), skips any name that could leave those roots,
+    keeps a local copy that is the same size or longer, and records a failed write in
+    `agentSessionsSkipped` instead of aborting. Reports gain `agentSessions`,
+    `agentSessionsRestored` and `agentSessionsSkipped`.
+- `pending` · `ui` · fix(backup): make agent transcripts opt-in and skip ones that cannot be restored
+  - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
+  - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
+
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.
