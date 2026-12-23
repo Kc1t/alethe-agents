@@ -294,6 +294,15 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     expect(orchestration().roles[0].fallback ?? null).toBeNull()
   })
 
+  it('lets a role serve only Antigravity planners', () => {
+    withRoles([reviewer])
+    render(<OrchestrationPage />)
+
+    edit('reviewer')
+    choose('Planner for reviewer', 'Antigravity')
+    expect(orchestration().roles[0]).toMatchObject({ orchestrator: 'antigravity' })
+  })
+
   // A role row for one orchestrator (#276).
   it('gives a role one row per orchestrator under the same name', () => {
     withRoles([

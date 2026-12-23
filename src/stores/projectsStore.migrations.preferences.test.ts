@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_PREFERENCES, DEFAULT_TERMINAL_FONT_FAMILY } from '../lib/types'
+import {
+  DEFAULT_PREFERENCES,
+  DEFAULT_TERMINAL_FONT_FAMILY,
+  type OrchestrationPlanner,
+} from '../lib/types'
 import { normalizePreferences } from './projectsStore.migrations'
 
 describe('preference normalization', () => {
@@ -242,7 +246,7 @@ describe('preference normalization', () => {
   it('keeps a fallback the row reaches for its own orchestrator', () => {
     const row = (
       name: string,
-      orchestrator: 'claude' | 'codex' | undefined,
+      orchestrator: OrchestrationPlanner | undefined,
       fallback?: string,
     ) => ({
       name,
@@ -263,6 +267,7 @@ describe('preference normalization', () => {
           row('from-claude', 'claude', 'spare'),
           // A Codex planner never reaches the Claude row of spare.
           row('from-codex', 'codex', 'spare'),
+          row('from-antigravity', 'antigravity', 'spare'),
           // A row for any orchestrator serves a Claude planner too.
           row('from-any', undefined, 'spare'),
         ],
@@ -273,6 +278,7 @@ describe('preference normalization', () => {
       ['spare', undefined],
       ['from-claude', 'spare'],
       ['from-codex', undefined],
+      ['from-antigravity', undefined],
       ['from-any', 'spare'],
     ])
   })

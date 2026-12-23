@@ -10,6 +10,7 @@ import {
   type RoutingRule,
   type RoutingSettings,
 } from '../types'
+import { PLANNER_AGENTS } from './plannerAgents'
 
 const DEFAULTS = DEFAULT_PREFERENCES.orchestration
 
@@ -42,7 +43,7 @@ const wholeSeconds = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_TIMEOUT_SECONDS
 
 /** A row's orchestrator: absent or null serves any planner. */
-const ORCHESTRATORS: readonly unknown[] = [undefined, null, 'claude', 'codex']
+const ORCHESTRATORS: readonly unknown[] = [undefined, null, ...PLANNER_AGENTS]
 const SKILL_BACKENDS: readonly unknown[] = ['auto', 'skill', 'mcp']
 const SKILL_STRATEGIES: readonly unknown[] = [
   'auto',
