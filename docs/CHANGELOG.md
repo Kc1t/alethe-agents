@@ -116,6 +116,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **WSL tab no longer asks to install WSL.** Opening a WSL session reported "not installed" even
+  with WSL present, because the launcher lookup searched for `wsl.exe.exe`. It now finds `wsl.exe`
+  as written.
+
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source
@@ -1452,10 +1456,6 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
   out of logs, and temporary Claude hook settings are removed on exit.
 
 ### Fixed
-
-- **WSL tab no longer asks to install WSL.** Opening a WSL session reported "not installed" even
-  with WSL present, because the launcher lookup searched for `wsl.exe.exe`. It now finds `wsl.exe`
-  as written.
 
 - **Clickable agent links.** Links that agents print as terminal hyperlinks (OSC 8, shown with a
   dashed underline, as Claude Code now does) open the link actions menu again; clicking them used
