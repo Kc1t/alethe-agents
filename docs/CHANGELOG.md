@@ -61,6 +61,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
+- **Suspend idle agents (opt-in).** Preferences › Terminal › Memory monitoring can end Claude Code
+  and Codex tabs that printed nothing for a set time (15 minutes by default) and are not on screen,
+  freeing the 300–600 MB each one holds. Suspending ends the agent's whole process tree, so dev
+  servers or background shells it started stop too. The pane says it was suspended to free memory,
+  and Resume picks up the same conversation; switching back to its project or tab leaves it
+  suspended until you press Resume. Shells, working agents, agents waiting on a permission prompt
+  and planners with running or blocked workers are never touched; when memory runs low, the
+  5-minute limit applies. Off unless you turn it on.
 - **Larger Settings on big screens.** Settings opens large when it starts on Playbooks, and on
   screens wider than 1440px or taller than 900px a button next to Close maximizes or restores any
   page. Your choice is kept across pages and the next time Settings opens.

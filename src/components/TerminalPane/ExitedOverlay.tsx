@@ -17,9 +17,9 @@ export function ExitedOverlay({
   return (
     <div className={styles.exitedOverlay}>
       <RefreshCw size={24} style={{ opacity: 0.5 }} />
-      {!ptyParked ? (
-        <span className={styles.exitedLabel}>{t('ui.terminal.processEnded')}</span>
-      ) : null}
+      <span className={styles.exitedLabel}>
+        {ptyParked ? t('ui.terminal.parked') : t('ui.terminal.processEnded')}
+      </span>
       <button
         type="button"
         className={styles.restartBtn}

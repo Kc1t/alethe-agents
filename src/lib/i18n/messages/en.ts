@@ -868,7 +868,13 @@ export const en = {
   'prefs.resourcePolicySmartHint':
     'Visible, focused, recently spawned and working runtimes are always protected. Parked agents resume from their saved session.',
   'prefs.resourcePolicyManualHint':
-    'Alethe only measures usage. It never closes tabs, parks runtimes or pauses new spawns automatically.',
+    'Alethe only measures usage. It never closes tabs, parks runtimes or pauses new spawns automatically, unless you turn on Suspend idle agents below.',
+  'prefs.idleAgentSuspend': 'Suspend idle agents',
+  'prefs.idleAgentSuspendHint':
+    "Ends Claude Code and Codex tabs that printed nothing for a while and are not on screen, to free their memory (often 300–600 MB each). Suspending ends the agent's whole process tree, so dev servers or background shells it started stop too. Resume picks up the same conversation. Shells, working agents, agents waiting on a permission prompt and planners with running or blocked workers are never touched. When memory runs low, the 5-minute limit applies.",
+  'prefs.idleAgentSuspendAfter': 'Quiet for (minutes)',
+  'prefs.idleAgentSuspendDecrease': 'Suspend sooner',
+  'prefs.idleAgentSuspendIncrease': 'Suspend later',
   'prefs.spawnConcurrency': 'Parallel spawns',
   'prefs.spawnConcurrencyDesc':
     'How many terminals start at once. Lower if opening big groups freezes the app; higher to start faster.',
@@ -2405,6 +2411,7 @@ export const en = {
   'ui.terminal.processEnded': 'Process ended',
   'ui.terminal.restart': 'Restart',
   'ui.terminal.resume': 'Resume',
+  'ui.terminal.parked': 'Suspended to free memory. Resume picks up the same conversation.',
   'ui.terminal.resuming': 'Resuming…',
   'ui.terminal.resumeFailed': 'Failed to resume terminal',
   'ui.terminal.noTab': 'No tab',

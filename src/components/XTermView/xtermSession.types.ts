@@ -28,6 +28,8 @@ export type UseXtermSessionParams = {
   trustSessionId?: boolean
 
   readOnly?: boolean
+  /** Resume was pressed; without it a remount keeps an idle-suspended pane parked. */
+  resumeParked?: boolean
   runtimeProfile: AgentRuntimeProfile
   useRouter9?: boolean
   terminalTheme: Theme

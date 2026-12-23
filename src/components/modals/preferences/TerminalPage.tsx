@@ -22,6 +22,7 @@ import { Field, FieldHint, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Pill, PillGroup } from '../../ui/Pill'
 import { CustomAgentsSection } from './CustomAgentsSection'
+import { IdleAgentSuspendSetting } from './IdleAgentSuspendSetting'
 import preferencesModalStyles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
 import styles from './TerminalPage.module.css'
@@ -160,6 +161,7 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
       >
         <div className={styles.resourceControls}>
           <p className={styles.resourceHint}>{t('prefs.resourcePolicyManualHint')}</p>
+          <IdleAgentSuspendSetting />
           <button
             type="button"
             className={preferencesModalStyles.secondaryButton}

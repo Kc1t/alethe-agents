@@ -747,7 +747,13 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.resourcePolicySmartHint':
     '可见、专注、最近生成并正在运行的运行时始终受到保护。已停放的代理将从其保存的会话中恢复。',
   'prefs.resourcePolicyManualHint':
-    'Alethe 只测量使用情况。它从不自动关闭标签页、暂停运行时或暂停新生成的进程。',
+    'Alethe 只测量使用情况。除非你在下方开启“挂起空闲代理”，否则它从不自动关闭标签页、暂停运行时或暂停新生成的进程。',
+  'prefs.idleAgentSuspend': '挂起空闲代理',
+  'prefs.idleAgentSuspendHint':
+    '结束一段时间没有任何输出、且不在屏幕上的 Claude Code 和 Codex 标签页，以释放其内存（通常每个 300–600 MB）。挂起会结束代理的整个进程树，因此它启动的开发服务器或后台 Shell 也会停止。恢复后会继续同一对话。Shell、正在工作的代理、正在等待权限确认的代理，以及仍有工作进程运行或被阻塞的规划器永远不会受影响。内存不足时，按 5 分钟的限制处理。',
+  'prefs.idleAgentSuspendAfter': '无输出时长（分钟）',
+  'prefs.idleAgentSuspendDecrease': '更早挂起',
+  'prefs.idleAgentSuspendIncrease': '更晚挂起',
   'prefs.spawnConcurrency': '并行生成',
   'prefs.spawnConcurrencyDesc':
     '同时启动多少个终端。如果打开大组会导致应用冻结，就降低数量；想要更快启动，就提高数量。',
@@ -2049,6 +2055,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.terminal.processEnded': '进程已结束',
   'ui.terminal.restart': '重启',
   'ui.terminal.resume': '简历',
+  'ui.terminal.parked': '已挂起以释放内存。恢复后会继续同一对话。',
   'ui.terminal.resuming': '继续…',
   'ui.terminal.resumeFailed': '未能恢复终端',
   'ui.terminal.noTab': '无标签',
