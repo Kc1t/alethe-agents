@@ -108,6 +108,7 @@ pub fn claude_chat_args(
         "stream-json",
         "--verbose",
         "--include-partial-messages",
+        "--replay-user-messages",
         "--permission-prompt-tool",
         "stdio",
         "--chrome",

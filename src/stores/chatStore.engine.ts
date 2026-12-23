@@ -18,8 +18,6 @@ import { getLocale, translate } from '../lib/i18n'
 import { notifyAgentDone } from '../lib/platform/notifications'
 import {
   type ChatExit,
-  chatReadImage,
-  chatSend,
   chatStart,
   chatStop,
   chatWrite,
@@ -36,18 +34,17 @@ import {
   switchesLive,
   text,
 } from './chatStore.approvals'
-import { API_IMAGE_LIMIT, CANCELLED, THREAD_REQUEST_ID } from './chatStore.constants'
+import { CANCELLED, THREAD_REQUEST_ID } from './chatStore.constants'
+import { type ChatDeliver, createDeliver } from './chatStore.deliver'
 import {
   chatHooksSettings,
   chatMcpConfigs,
-  codexApprovalPolicy,
   codexPlanner,
   codexThreadParams,
-  lastTurnStopped,
   liveOf,
-  mentionedSkills,
   newCodexLink,
 } from './chatStore.helpers'
+import { createQueue } from './chatStore.queue'
 import { codexLinks, detach, listeners, processes, starting } from './chatStore.runtime'
 import { createShellRunner } from './chatStore.shell'
 import { isStreamDelta, type StreamQueue } from './chatStore.streamQueue'
@@ -78,12 +75,13 @@ export type ChatEngine = {
   syncCommands: (cwd: string, raw: unknown) => void
   claudeControl: (id: string, request: Record<string, unknown>) => Promise<boolean>
   flushQueue: (id: string, resume?: boolean) => void
+  sendQueuedNow: (id: string, queuedId: string) => Promise<void>
   failTurn: (id: string, reason: string) => void
   setPaneError: (pane: ChatPaneKey, error: string | null) => void
   openInFocused: (id: string | null) => void
   onCodexMessage: (id: string, message: Record<string, unknown>) => void
   ensureProcess: (conv: ChatConversation) => Promise<void>
-  deliver: (conv: ChatConversation, prompt: string, attachments: ChatAttachment[]) => Promise<void>
+  deliver: ChatDeliver
 }
 
 /** Everything an action slice reaches through the store closure. */
@@ -91,6 +89,7 @@ export type ChatSliceCtx = ChatEngineCtx & ChatEngine & { scheduleSave: () => vo
 
 export function createChatEngine({ set, get, update, updateStream }: ChatEngineCtx): ChatEngine {
   const runShell = createShellRunner({ get, update })
+  const deliver = createDeliver(get)
   const deliverTurn = async (
     conversationId: string,
     prompt: string,
@@ -245,13 +244,14 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     }
   }
 
-  const flushQueue = (id: string, resume = false) => {
-    const [first, ...rest] = get().queued[id] ?? []
-    if (!first || liveOf(get(), id).busy) return
-    if (!resume && lastTurnStopped(get().conversations, id)) return
-    set((state) => ({ queued: { ...state.queued, [id]: rest } }))
-    void deliverTurn(id, first.text, first.attachments)
-  }
+  const { flushQueue, sendQueuedNow, onSteerEvent, hasSteering } = createQueue({
+    set,
+    get,
+    update,
+    deliverTurn,
+    deliver,
+    claudeControl,
+  })
 
   const failTurn = (id: string, reason: string) =>
     update(id, (conv, live) =>
@@ -446,13 +446,18 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
         dropApproval(conv.id, text(event.request_id))
         return
       }
+      if (onSteerEvent(conv.id, event)) return
       if (event.type === 'system' && event.subtype === 'commands_changed') {
         syncCommands(conv.cwd, event.commands)
         return
       }
       const wasBusy = liveOf(get(), conv.id).busy
       const apply = isStreamDelta('claude', event) ? updateStream : update
-      apply(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
+      const goesOn = event.type === 'result' && hasSteering(conv.id)
+      apply(conv.id, (current, live) => {
+        const next = applyClaudeEvent(current, live, event, Date.now())
+        return goesOn ? { ...next, live: { ...next.live, busy: true } } : next
+      })
       const running = processes.get(conv.id)
       const mode = get().conversations.find((item) => item.id === conv.id)?.permissionMode
       if (running && mode && switchesLive(mode) && event.type === 'system')
@@ -515,69 +520,6 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     })
   }
 
-  const deliver = async (conv: ChatConversation, prompt: string, attachments: ChatAttachment[]) => {
-    const images: { attachment: ChatAttachment; data?: { mime: string; data: string } }[] = []
-    const listed: ChatAttachment[] = []
-    for (const attachment of attachments) {
-      if (!attachment.image) continue
-      if (conv.agent === 'codex') {
-        images.push({ attachment })
-        continue
-      }
-      try {
-        const data = await chatReadImage(attachment.path)
-        // The API caps an image at 5 MB of base64; bigger ones go as a path the agent reads itself
-        if (data.data.length > API_IMAGE_LIMIT) listed.push(attachment)
-        else images.push({ attachment, data })
-      } catch {
-        listed.push(attachment)
-      }
-    }
-    const paths = [...attachments.filter((item) => !item.image), ...listed].map((item) => item.path)
-    const text =
-      paths.length > 0
-        ? `${prompt}\n\nAttached files (read them from disk):\n${paths.map((path) => `- ${path}`).join('\n')}`
-        : prompt
-    if (conv.agent !== 'codex') {
-      await chatSend(conv.id, [
-        { type: 'text', text },
-        ...images.flatMap(({ data }) =>
-          data
-            ? [
-                {
-                  type: 'image',
-                  source: { type: 'base64', media_type: data.mime, data: data.data },
-                },
-              ]
-            : [],
-        ),
-      ])
-      return
-    }
-    const link = codexLinks.get(conv.id)
-    if (!link) throw new Error('codex is not running')
-    const threadId = await link.ready
-    link.nextRequest += 1
-    await chatWrite(conv.id, {
-      id: link.nextRequest,
-      method: 'turn/start',
-      params: {
-        threadId,
-        input: [
-          { type: 'text', text },
-          ...images.map(({ attachment }) => ({ type: 'localImage', path: attachment.path })),
-          ...mentionedSkills(prompt, get().codexSkills ?? []).map((skill) => ({
-            type: 'skill',
-            name: skill.name,
-            path: skill.path,
-          })),
-        ],
-        approvalPolicy: codexApprovalPolicy(conv),
-        ...(conv.effort ? { effort: conv.effort } : {}),
-      },
-    })
-  }
-
   return {
     deliverTurn,
     paneShowing,
@@ -588,6 +530,7 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     syncCommands,
     claudeControl,
     flushQueue,
+    sendQueuedNow,
     failTurn,
     setPaneError,
     openInFocused,

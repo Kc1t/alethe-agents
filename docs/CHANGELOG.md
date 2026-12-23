@@ -31,6 +31,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   reading needs an OpenCode account sign-in (`opencode auth login`, provider OpenCode, method
   OpenCode account); the Go API key alone gives no limits, and the card says so. Like every usage
   reading it is off until you turn it on, also for profiles saved before it existed.
+- **Send a queued chat message now.** Each message queued while the agent works has a **Send now**
+  button. The agent reads it right away instead of only when the reply ends: in Claude chats it
+  stops writing to read it and then carries on with the task, and a command that is running moves to
+  the background. A web search in progress finishes first. Slash commands and `!` commands still
+  wait for the reply to end.
 - **Message outline in chat.** A long chat shows one short line per message you sent along its right
   edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
   scrolls straight to it. It hides in narrow panes.
