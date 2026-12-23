@@ -239,7 +239,11 @@ export const en = {
   'backup.skipped': 'Files in use that were left out ({count}): {files}.',
   'backup.embeddedImages': 'Linked images saved inside the backup: {count}.',
   'backup.linksKept': 'Linked images that could not be downloaded and stay as links: {count}.',
+  'backup.agentSessions':
+    'Agent conversations inside the backup: {count}. They can hold file contents, command output and pasted keys, so share this file with care.',
   'menu.backupFilter': 'Alethe backup',
+  'menu.confirmIncludeAgentSessions':
+    'Also include the Claude Code and Codex conversations your tabs resume from? They let the tabs pick up their chats on another computer, but they can hold file contents, command output and pasted keys or tokens. OK includes them; Cancel exports without them.',
   'menu.confirmReset':
     'Erase ALL app state (projects, scrollback, settings)? This cannot be undone.',
   'menu.confirmFactoryReset':
@@ -636,6 +640,8 @@ export const en = {
   'prefs.settingsLabel': 'Settings',
   'prefs.searchPlaceholder': 'Search settings',
   'prefs.clearSearch': 'Clear search',
+  'prefs.maximizeWindow': 'Maximize window',
+  'prefs.restoreWindowSize': 'Restore window size',
   'prefs.noSearchResults': 'No settings found.',
   'prefs.editProfile': 'Edit profile',
   'prefs.profile': 'Profile',
@@ -1922,6 +1928,12 @@ export const en = {
   'openrouter.alert.pace': "At this week's pace it lasts about {days} days.",
   'widget.usageUnavailable': 'usage unavailable',
   'widget.kimiUsageHint': 'Sign in with kimi login, then refresh to see your live quotas.',
+  'widget.opencodeUsageHint':
+    'Sign in with opencode auth login, provider OpenCode, method OpenCode account, then refresh to see your OpenCode Go limits.',
+  'widget.opencodeNotSignedIn': 'not signed in to an OpenCode account',
+  'widget.opencodeNoGo': 'the signed-in OpenCode workspace has no OpenCode Go subscription',
+  'widget.opencodeNotInstalled': 'opencode is not installed',
+  'widget.opencodeMonthly': 'month',
   'widget.kimiNotSignedIn': 'not signed in to Kimi',
   'widget.kimiMonthlyCode': 'monthly code',
   'widget.kimiMonthlyTotal': 'monthly total',
@@ -2257,6 +2269,8 @@ export const en = {
   'mod.noSessionsMatchFilter': 'No session matches this filter.',
   'mod.sessionFallback': 'Session {id}',
   'mod.msgsCount': '{count} msgs',
+  'mod.tabSessionCurrent': 'This terminal',
+  'mod.tabSessionPrevious': 'Earlier in this terminal',
   'mod.resumeHereTooltip': 'Kills the current PTY and respawns this session in this pane',
   'mod.resumeHere': 'Resume here',
   'ui.titlebar.menu': 'Menu',
@@ -2270,6 +2284,7 @@ export const en = {
   'ui.titlebar.removeFromTopbar': 'Remove from topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remove {name} from topbar',
   'ui.titlebar.pinTab': 'Pin tab',
+  'ui.titlebar.renameTab': 'Rename tab',
   'ui.titlebar.unpinTab': 'Unpin tab',
   'ui.titlebar.pinnedTab': 'Pinned',
   'ui.titlebar.openMemoryAnalytics': 'Open memory analytics',
@@ -2308,6 +2323,7 @@ export const en = {
   'ui.titlebar.itemCodex': 'Codex usage',
   'ui.titlebar.itemAntigravity': 'Antigravity status',
   'ui.titlebar.itemKimi': 'Kimi usage',
+  'ui.titlebar.itemOpenCode': 'OpenCode usage',
   'ui.titlebar.itemOpenRouter': 'OpenRouter balance',
   'ui.titlebar.itemSync': 'Cloud sync',
   'ui.titlebar.itemProfile': 'Local profile',
@@ -2657,6 +2673,9 @@ export const en = {
   'ui.sidebar.confirmDeleteGroupCascade':
     'Delete group "{name}" and the {count} project(s) inside? This can\'t be undone.',
   'ui.sidebar.rename': 'Rename',
+  'ui.sidebar.openPickedTogether': 'Open {count} chats together in a new tab',
+  'ui.sidebar.addPickedToCurrent': 'Add {count} chats to the current view',
+  'ui.sidebar.clearPicked': 'Clear selection',
   'ui.sidebar.hideFromSplit': 'Close split and stop PTY',
   'ui.sidebar.showInSplit': 'Show in split',
   'ui.sidebar.minimizeTerminal': 'Minimize (keep running in the background)',

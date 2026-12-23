@@ -226,12 +226,14 @@ export type Preferences = {
   usageShowCodex: boolean
   usageShowAntigravity: boolean
   usageShowKimi: boolean
+  usageShowOpenCode: boolean
   usageShowOpenRouter: boolean
   /** Optional items shown on the right side of the topbar. */
   topbarShowClaudeUsage: boolean
   topbarShowCodexUsage: boolean
   topbarShowAntigravityUsage: boolean
   topbarShowKimiUsage: boolean
+  topbarShowOpenCodeUsage: boolean
   topbarShowOpenRouterUsage: boolean
   topbarShowSync: boolean
   topbarShowProfile: boolean
@@ -434,16 +436,25 @@ export const DEFAULT_PREFERENCES: Preferences = {
   spotifyClientId: '',
   spotifyClientSecret: '',
   discordRichPresenceEnabled: false,
-  usageAccess: { claude: false, codex: false, antigravity: false, kimi: false, openrouter: false },
+  usageAccess: {
+    claude: false,
+    codex: false,
+    antigravity: false,
+    kimi: false,
+    opencode: false,
+    openrouter: false,
+  },
   usageShowClaude: true,
   usageShowCodex: true,
   usageShowAntigravity: true,
   usageShowKimi: true,
+  usageShowOpenCode: true,
   usageShowOpenRouter: true,
   topbarShowClaudeUsage: true,
   topbarShowCodexUsage: true,
   topbarShowAntigravityUsage: true,
   topbarShowKimiUsage: false,
+  topbarShowOpenCodeUsage: false,
   topbarShowOpenRouterUsage: true,
   topbarShowSync: true,
   topbarShowProfile: true,

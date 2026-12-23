@@ -62,7 +62,7 @@ function normalizeUsageAccess(raw: unknown): Preferences['usageAccess'] {
 }
 
 /** Providers added after the usage consent; a file from before it never ran their meters. */
-const PROVIDERS_AFTER_CONSENT: readonly UsageProviderId[] = ['openrouter']
+const PROVIDERS_AFTER_CONSENT: readonly UsageProviderId[] = ['opencode', 'openrouter']
 
 /**
  * A file saved before the usage consent existed belongs to someone who already had the meters

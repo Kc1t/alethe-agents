@@ -38,6 +38,7 @@ import { IntegrationsPage } from './IntegrationsPage'
 import { OrganizationPage } from './OrganizationPage'
 import type { PlaybooksGuard } from './playbooks/context'
 import type { Category, CategoryId, SearchItem } from './preferences.types'
+import { PreferencesHeaderActions } from './PreferencesHeaderActions'
 import styles from './PreferencesModal.module.css'
 import { buildSearchItems } from './preferencesSearchItems'
 import { Avatar } from './primitives'
@@ -45,6 +46,7 @@ import { RemoteControlPage } from './RemoteControlPage'
 import { ShortcutsPage } from './ShortcutsPage'
 import { TerminalPage } from './TerminalPage'
 import { TutorialsPage } from './TutorialsPage'
+import { usePreferencesWindowSize } from './usePreferencesWindowSize'
 import { useScrollToSettingTarget } from './useSettingTarget'
 import { VoicePage } from './voice/VoicePage'
 
@@ -78,6 +80,7 @@ function OpenPreferencesModal() {
   const closeModal = useUiStore((state) => state.closeModal)
   const openModal = useUiStore((state) => state.openModal_)
   const modalContext = useUiStore((state) => state.modalContext)
+  const windowSize = usePreferencesWindowSize(modalContext?.category)
   const language = useProjectsStore((state) => state.preferences.language)
   const avatarUrl = useProjectsStore((state) => getProfileImageUrl(state.preferences))
   const profileName = useProjectsStore((state) => state.preferences.displayName)
@@ -366,7 +369,7 @@ function OpenPreferencesModal() {
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           ref={dialogRef}
-          className={styles.dialog}
+          className={`${styles.dialog} ${windowSize.expanded ? styles.dialogExpanded : ''}`}
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => {
             if (document.querySelector('[data-alethe-dropdown-menu]')) {
@@ -479,11 +482,7 @@ function OpenPreferencesModal() {
                   <h1>{activeCategory.label}</h1>
                   <p>{activeCategory.description}</p>
                 </div>
-                <Dialog.Close asChild>
-                  <button type="button" className={styles.close} aria-label={t('common.close')}>
-                    <X size={18} />
-                  </button>
-                </Dialog.Close>
+                <PreferencesHeaderActions windowSize={windowSize} />
               </div>
             </header>
 

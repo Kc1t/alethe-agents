@@ -7,8 +7,11 @@ import {
   hasCodexWindow,
 } from '../../lib/tauri'
 import { getCachedKimiUsage } from '../../lib/usage/kimiUsageCache'
+import { getCachedOpenCodeUsage } from '../../lib/usage/opencodeUsageCache'
 import { useUiStore } from '../../stores/uiStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
+import { OpenCodeUsageIcon } from './OpenCodeUsageIcon'
+import { opencodeWindowLabel } from './opencodeUsageLabel'
 import { CardFoot, CardHead, Hero, Meter, StatCell } from './UsageCard'
 import {
   formatResetMs,
@@ -423,6 +426,79 @@ export function KimiCard() {
               : t('widget.usageUnavailable')}
           </span>
           <span className={styles.usageEmptyHint}>{t('widget.kimiUsageHint')}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function OpenCodeCard() {
+  const t = useT()
+  const usage = useUiStore((s) => s.opencodeUsage)
+  const setUsage = useUiStore((s) => s.setOpenCodeUsage)
+  const accent = 'var(--agent-opencode)'
+  const ready = usage?.status === 'ready' && usage.windows.length > 0
+  const refresh = async () => {
+    try {
+      setUsage(await getCachedOpenCodeUsage(true))
+    } catch {
+      setUsage(null)
+    }
+  }
+  return (
+    <div className={usageCardStyles.usageCard}>
+      <CardHead
+        badgeClass={styles.badgeOpenCode}
+        icon={<OpenCodeUsageIcon size={16} />}
+        name="OpenCode Go"
+        accent={accent}
+        hasData={ready}
+        onRefresh={refresh}
+      />
+      {ready ? (
+        <>
+          <Hero
+            percent={usage.windows[0].limited ? 100 : usage.windows[0].used_percent}
+            reset={formatResetTime(usage.windows[0].resets_at)}
+            critical={usage.windows[0].limited || usage.windows[0].used_percent >= 80}
+            sub={opencodeWindowLabel(t, usage.windows[0].label)}
+          />
+          <div className={styles.cardBody}>
+            <div className={styles.meterList}>
+              {usage.windows.map((window) => (
+                <Meter
+                  key={window.label}
+                  label={opencodeWindowLabel(t, window.label)}
+                  reset={formatResetTime(window.resets_at)}
+                  value={`${pctNum(window.limited ? 100 : window.used_percent)}%`}
+                  util={window.limited ? 100 : window.used_percent}
+                  base={accent}
+                />
+              ))}
+            </div>
+          </div>
+          <CardFoot
+            accent={accent}
+            left={usage.workspace ?? t('widget.live')}
+            right={t('widget.peak', {
+              v: `${pctNum(Math.max(...usage.windows.map((w) => w.used_percent)))}%`,
+            })}
+          />
+        </>
+      ) : (
+        <div className={styles.usageEmpty}>
+          <span className={styles.usageEmptyTitle}>
+            {usage?.status === 'no_auth'
+              ? t('widget.opencodeNotSignedIn')
+              : usage?.status === 'no_go'
+                ? t('widget.opencodeNoGo')
+                : usage?.status === 'not_installed'
+                  ? t('widget.opencodeNotInstalled')
+                  : t('widget.usageUnavailable')}
+          </span>
+          {usage?.status === 'no_go' ? null : (
+            <span className={styles.usageEmptyHint}>{t('widget.opencodeUsageHint')}</span>
+          )}
         </div>
       )}
     </div>

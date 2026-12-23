@@ -244,7 +244,11 @@ export const ptBR: Record<MessageKey, string> = {
   'backup.embeddedImages': 'Imagens linkadas salvas dentro do backup: {count}.',
   'backup.linksKept':
     'Imagens linkadas que não puderam ser baixadas e continuam como link: {count}.',
+  'backup.agentSessions':
+    'Conversas de agentes dentro do backup: {count}. Elas podem conter conteúdo de arquivos, saída de comandos e chaves coladas, então compartilhe este arquivo com cuidado.',
   'menu.backupFilter': 'Alethe backup',
+  'menu.confirmIncludeAgentSessions':
+    'Incluir também as conversas do Claude Code e do Codex que suas abas retomam? Elas deixam as abas continuarem os chats em outro computador, mas podem conter conteúdo de arquivos, saída de comandos e chaves ou tokens colados. OK inclui; Cancelar exporta sem elas.',
   'menu.confirmReset':
     'Apagar TODO o estado do app (projetos, scrollback, configs)? Não dá pra desfazer.',
   'menu.confirmFactoryReset':
@@ -651,6 +655,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.settingsLabel': 'Configurações',
   'prefs.searchPlaceholder': 'Buscar configurações',
   'prefs.clearSearch': 'Limpar busca',
+  'prefs.maximizeWindow': 'Maximizar janela',
+  'prefs.restoreWindowSize': 'Restaurar tamanho da janela',
   'prefs.noSearchResults': 'Nenhuma configuração encontrada.',
   'prefs.editProfile': 'Editar perfil',
   'prefs.profile': 'Perfil',
@@ -1955,6 +1961,12 @@ export const ptBR: Record<MessageKey, string> = {
   'openrouter.alert.pace': 'No ritmo desta semana, dura cerca de {days} dias.',
   'widget.usageUnavailable': 'uso indisponível',
   'widget.kimiUsageHint': 'Faça login com kimi login e atualize para ver suas quotas ao vivo.',
+  'widget.opencodeUsageHint':
+    'Faça login com opencode auth login, provedor OpenCode, método OpenCode account, e atualize para ver os limites do OpenCode Go.',
+  'widget.opencodeNotSignedIn': 'sem login numa conta OpenCode',
+  'widget.opencodeNoGo': 'o workspace OpenCode conectado não tem assinatura do OpenCode Go',
+  'widget.opencodeNotInstalled': 'opencode não está instalado',
+  'widget.opencodeMonthly': 'mês',
   'widget.kimiNotSignedIn': 'sem login no Kimi',
   'widget.kimiMonthlyCode': 'código mensal',
   'widget.kimiMonthlyTotal': 'total mensal',
@@ -2295,6 +2307,8 @@ export const ptBR: Record<MessageKey, string> = {
   'mod.noSessionsMatchFilter': 'Nenhuma sessão bate com esse filtro.',
   'mod.sessionFallback': 'Sessão {id}',
   'mod.msgsCount': '{count} msgs',
+  'mod.tabSessionCurrent': 'Este terminal',
+  'mod.tabSessionPrevious': 'Antes neste terminal',
   'mod.resumeHereTooltip': 'Mata o PTY atual e respawna esta sessão neste pane',
   'mod.resumeHere': 'Continuar aqui',
   'ui.titlebar.menu': 'Menu',
@@ -2308,6 +2322,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.removeFromTopbar': 'Remover da topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remover {name} da topbar',
   'ui.titlebar.pinTab': 'Fixar tab',
+  'ui.titlebar.renameTab': 'Renomear tab',
   'ui.titlebar.unpinTab': 'Desafixar tab',
   'ui.titlebar.pinnedTab': 'Fixada',
   'ui.titlebar.openMemoryAnalytics': 'Abrir analytics de memória',
@@ -2346,6 +2361,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.itemCodex': 'Uso do Codex',
   'ui.titlebar.itemAntigravity': 'Status do Antigravity',
   'ui.titlebar.itemKimi': 'Uso do Kimi',
+  'ui.titlebar.itemOpenCode': 'Uso do OpenCode',
   'ui.titlebar.itemOpenRouter': 'Saldo do OpenRouter',
   'ui.titlebar.itemSync': 'Sincronização na nuvem',
   'ui.titlebar.itemProfile': 'Perfil local',
@@ -2699,6 +2715,9 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.sidebar.confirmDeleteGroupCascade':
     'Apagar grupo "{name}" e os {count} projeto(s) dentro? Não dá pra desfazer.',
   'ui.sidebar.rename': 'Renomear',
+  'ui.sidebar.openPickedTogether': 'Abrir os {count} chats juntos numa nova tab',
+  'ui.sidebar.addPickedToCurrent': 'Adicionar os {count} chats à tela atual',
+  'ui.sidebar.clearPicked': 'Limpar seleção',
   'ui.sidebar.hideFromSplit': 'Fechar split e parar PTY',
   'ui.sidebar.showInSplit': 'Mostrar no split',
   'ui.sidebar.minimizeTerminal': 'Minimizar (continua rodando em segundo plano)',

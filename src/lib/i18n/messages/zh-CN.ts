@@ -205,7 +205,11 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'backup.skipped': '未包含的正在使用的文件（{count} 个）：{files}。',
   'backup.embeddedImages': '已保存到备份中的链接图片：{count} 张。',
   'backup.linksKept': '无法下载、仍保留为链接的图片：{count} 张。',
+  'backup.agentSessions':
+    '备份中包含的代理对话：{count} 个。其中可能包含文件内容、命令输出和粘贴的密钥，请谨慎分享此文件。',
   'menu.backupFilter': 'Alethe 备份',
+  'menu.confirmIncludeAgentSessions':
+    '是否同时包含标签页用于恢复的 Claude Code 和 Codex 对话？它们能让标签页在另一台电脑上继续聊天，但可能包含文件内容、命令输出以及粘贴的密钥或令牌。“确定”表示包含；“取消”表示不包含它们导出。',
   'menu.confirmReset': '清除所有应用状态（项目、回滚、设置）？此操作无法撤销。',
   'menu.confirmFactoryReset':
     '删除所有内容——所有资料、账户、项目、回滚、设置和日志——以便应用像全新安装一样启动？此操作无法撤销。如果想保留任何内容，请先导出备份。',
@@ -569,6 +573,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.settingsLabel': '设置',
   'prefs.searchPlaceholder': '搜索设置',
   'prefs.clearSearch': '清除搜索',
+  'prefs.maximizeWindow': '最大化窗口',
+  'prefs.restoreWindowSize': '还原窗口大小',
   'prefs.noSearchResults': '未找到设置。',
   'prefs.editProfile': '编辑资料',
   'prefs.profile': '个人资料',
@@ -1916,6 +1922,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'mod.noSessionsMatchFilter': '没有会话符合此筛选条件。',
   'mod.sessionFallback': '会话 {id}',
   'mod.msgsCount': '{count} 条消息',
+  'mod.tabSessionCurrent': '当前终端',
+  'mod.tabSessionPrevious': '此终端之前的会话',
   'mod.resumeHereTooltip': '终止当前 PTY 并在此窗格中重新生成此会话',
   'mod.resumeHere': '在此恢复',
   'ui.titlebar.menu': '菜单',
@@ -1929,6 +1937,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.titlebar.removeFromTopbar': '从顶部栏移除',
   'ui.titlebar.removeNameFromTopbar': '从顶部栏移除 {name}',
   'ui.titlebar.pinTab': '固定标签',
+  'ui.titlebar.renameTab': '重命名标签',
   'ui.titlebar.unpinTab': '取消固定标签',
   'ui.titlebar.pinnedTab': '已固定',
   'ui.titlebar.openMemoryAnalytics': '打开内存分析',
@@ -2276,6 +2285,9 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.sidebar.confirmDeleteGroupCascade':
     '是否删除群组“{name}”及其中的{count}个项目？此操作不可撤销。',
   'ui.sidebar.rename': '重命名',
+  'ui.sidebar.openPickedTogether': '在新标签中一起打开这 {count} 个聊天',
+  'ui.sidebar.addPickedToCurrent': '将这 {count} 个聊天添加到当前视图',
+  'ui.sidebar.clearPicked': '清除选择',
   'ui.sidebar.hideFromSplit': '关闭拆分并停止伪终端',
   'ui.sidebar.showInSplit': '以分屏显示',
   'ui.sidebar.minimizeTerminal': '最小化（在后台继续运行）',
@@ -3702,6 +3714,12 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'pluginPane.removing': '正在卸载…',
   'pluginPane.bundledHint': '此插件为 Alethe 内置。你可以停用它，但无法卸载。',
   'widget.kimiUsageHint': '使用 kimi login 登录，然后刷新以查看实时配额。',
+  'widget.opencodeUsageHint':
+    '使用 opencode auth login 登录（提供商选 OpenCode，方式选 OpenCode account），然后刷新以查看 OpenCode Go 限额。',
+  'widget.opencodeNotSignedIn': '未登录 OpenCode 账户',
+  'widget.opencodeNoGo': '已登录的 OpenCode 工作区没有 OpenCode Go 订阅',
+  'widget.opencodeNotInstalled': '未安装 opencode',
+  'widget.opencodeMonthly': '月',
   'widget.kimiNotSignedIn': '未登录 Kimi',
   'widget.kimiMonthlyCode': '每月代码',
   'widget.kimiMonthlyTotal': '每月总计',
@@ -3709,6 +3727,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'term.runAsAdminDescription':
     'Windows UAC 会请求确认。需要 gsudo 或以内联模式启用的 Windows Sudo。',
   'ui.titlebar.itemKimi': 'Kimi 用量',
+  'ui.titlebar.itemOpenCode': 'OpenCode 用量',
 
   /* ---- playbooks ---- */
   'playbooks.crumb': '编排',

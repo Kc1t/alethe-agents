@@ -21,6 +21,7 @@ import type {
   Terminal,
   Theme,
   ToolingManifest,
+  WorkspacePaneRef,
   WorkspaceRecentTab,
 } from '../lib/types'
 
@@ -147,6 +148,7 @@ export type ProjectsState = ProjectsFile & {
   openGroupWorkspace: (groupId: string, mode?: 'append' | 'only') => void
   openTerminalWorkspace: (projectId: string, terminalId: string) => void
   addTerminalToWorkspace: (projectId: string, terminalId: string) => void
+  openTerminalsTogether: (panes: WorkspacePaneRef[]) => void
   addWorkspaceTabToCurrent: (tabId: string) => void
   focusWorkspaceTerminal: (projectId: string, terminalId: string) => void
   /** Shows the pane in its project's tab (reused or created) and switches to that tab. */
@@ -161,6 +163,8 @@ export type ProjectsState = ProjectsFile & {
   moveFocusedPaneToPreviousTab: (paneId?: string) => boolean
   activateWorkspaceTab: (tabId: string) => void
   toggleWorkspaceTabPinned: (tabId: string) => void
+  /** A blank name clears the custom one, so the tab follows its contents again. */
+  renameWorkspaceTab: (tabId: string, name: string) => void
   closeSavedWorkspaceTab: (tabId: string) => void
   reopenClosedWorkspaceTab: () => void
   navigateWorkspaceHistory: (direction: -1 | 1) => void

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
 import { trackCodexRollout } from '../../lib/sessions/codexSessionTracking'
+import { registerSessionClaim } from '../../lib/sessions/sessionDiscovery'
 import { peekSession, saveSession } from '../../lib/sessions/sessionResume'
 import * as tauri from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -104,6 +105,29 @@ describe('Claude terminal session lifecycle', () => {
     expect(peekSession('tab-0')?.claudeSessionId).toBe('new-chat')
   })
 
+  it('reopens the earlier chat of the tab when another pane already holds the saved one', async () => {
+    registerSessionClaim('claude', 'D:/repo', 'bananas', 'tab-other')
+    registerSessionClaim('claude', 'D:/repo', 'held-too', 'tab-third')
+    const input = params()
+    input.previousSessionIdsRef.current = ['held-too', 'earlier-chat']
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    const args = vi.mocked(tauri.spawnPty).mock.calls[0][0].extraArgs ?? []
+    expect(args).toEqual(expect.arrayContaining(['--resume', 'earlier-chat']))
+    expect(input.onSessionIdRef.current).toHaveBeenCalledWith('earlier-chat')
+    expect(peekSession('tab-0')?.claudeSessionId).toBe('earlier-chat')
+  })
+
+  it('starts a fresh chat when another pane holds the saved one and the tab has no other', async () => {
+    registerSessionClaim('claude', 'D:/repo', 'bananas', 'tab-other')
+    const input = params()
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    const args = vi.mocked(tauri.spawnPty).mock.calls[0][0].extraArgs ?? []
+    expect(args).not.toContain('--resume')
+    expect(input.onSessionIdRef.current).toHaveBeenCalledWith(undefined)
+  })
+
   it('starts a fresh conversation only when the saved transcript no longer exists', async () => {
     vi.mocked(tauri.claudeSessionExists).mockResolvedValueOnce(false)
     const input = params()
@@ -182,6 +206,26 @@ describe('Codex terminal session lifecycle', () => {
 
     act(() => trackCodexRollout({ ...rollout('exec-run'), source: 'exec' }))
     expect(peekSession(tabId)?.codexSessionId).toBe('first-chat')
+  })
+})
+
+describe('OSC 8 hyperlinks', () => {
+  it('opens the link actions menu instead of the webview default', async () => {
+    const input = params()
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    const terminal = input.terminalRef.current as unknown as {
+      linkHandler?: { activate: (event: MouseEvent, uri: string) => void }
+    }
+    const event = new MouseEvent('click')
+    const uri = 'https://github.com/zaqueu-1/exonous/pull/90'
+
+    terminal.linkHandler?.activate(event, uri)
+
+    expect(input.showLinkActionsMenu).toHaveBeenCalledWith(
+      event,
+      expect.objectContaining({ text: uri, target: uri, kind: 'url' }),
+    )
   })
 })
 
