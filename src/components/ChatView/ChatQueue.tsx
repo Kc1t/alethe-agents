@@ -9,7 +9,7 @@ type ChatQueueProps = {
   queued: QueuedMessage[]
   busy: boolean
   onUnqueue: (id: string) => void
-  /** Null while a `!` command runs: nothing can join it. */
+  /** Null while nothing can join: a `!` command runs, or the agent takes no message mid-turn. */
   onSendQueued: ((id: string) => void) | null
 }
 

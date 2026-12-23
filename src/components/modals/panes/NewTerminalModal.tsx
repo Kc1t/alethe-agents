@@ -16,6 +16,7 @@ import {
   resolveUnrestrictedFlag,
   useAgentTypes,
 } from '../../../lib/agents/agentProviders'
+import { isChatAgent } from '../../../lib/chat/chatAgents'
 import { useT } from '../../../lib/i18n'
 import {
   DEFAULT_GRID_ID,
@@ -34,7 +35,7 @@ import type { AgentType } from '../../../lib/types'
 import { useChatStore } from '../../../stores/chatStore'
 import { getProjectDefaultCwd, useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import { startPermissionMode } from '../../ChatView/chatOptions'
+import { modeHint, startPermissionMode } from '../../ChatView/chatOptions'
 import { AgentIcon } from '../../icons/AgentIcons'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
@@ -46,8 +47,6 @@ import styles from './NewTerminalModal.module.css'
 import { RowSelect, type RowSelectOption } from './RowSelect'
 import { SubmitError } from './SubmitError'
 import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
-
-const CHAT_AGENTS: AgentType[] = ['claude', 'codex']
 
 const BROWSE_OPTION = '__browse__'
 
@@ -113,7 +112,7 @@ export function NewTerminalModal() {
     (agent) => isAgentEnabled(enabled, agent.type) && (!only || only.includes(agent.type)),
   )
   const plannerAgents = visibleAgents.filter((a) => isPlannerAgent(a.type))
-  const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.includes(a.type))
+  const chatAgents = visibleAgents.filter((a) => isChatAgent(a.type))
   const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
   const canChat = !isPlannerContext && !only && chatAgents.length > 0
   const orchestrating = canOrchestrate && mode === 'orchestration'
@@ -250,7 +249,7 @@ export function NewTerminalModal() {
     }
     setPreferences({ lastSessionMode: chatting ? 'chat' : 'terminal' })
     if (chatting) {
-      const chatAgent = type === 'codex' ? 'codex' : 'claude'
+      const chatAgent = isChatAgent(type) ? type : 'claude'
       if (useChatStore.getState().draftAgent !== chatAgent) {
         useChatStore.getState().setDraftAgent(chatAgent)
       }
@@ -369,7 +368,7 @@ export function NewTerminalModal() {
   const showUnrestricted = chatting || Boolean(resolveUnrestrictedFlag(type))
   const unrestrictedTitle = chatting ? t('chatMode.mode.bypass') : t('term.unrestricted')
   const unrestrictedHint = chatting
-    ? t(type === 'codex' ? 'chatMode.mode.bypassCodexHint' : 'chatMode.mode.bypassHint')
+    ? modeHint(t, isChatAgent(type) ? type : 'claude', 'bypassPermissions')
     : t('term.unrestrictedDescription')
   const showAdmin = isWindows() && type === 'shell' && !orchestrating && !chatting
   const showRouting = routingAvailable && !chatting

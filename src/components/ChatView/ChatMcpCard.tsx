@@ -42,6 +42,8 @@ export function ChatMcpCard({ agent, cwd, conversationId, onClose }: ChatMcpCard
   const subagents = loaded?.agents ?? []
 
   const renderBody = () => {
+    if (agent === 'antigravity')
+      return <p className={styles.note}>{t('chatMode.mcp.antigravityNote')}</p>
     if (agent === 'codex') return <p className={styles.note}>{t('chatMode.mcp.codexNote')}</p>
     if (catalog === 'failed' && !live.servers)
       return <p className={styles.note}>{t('chatMode.tools.failed')}</p>
