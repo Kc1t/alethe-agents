@@ -59,6 +59,9 @@ export const DEFAULT_ROUTER9_PREFERENCES: Router9Preferences = {
   defaultForNewAgents: false,
 }
 
+/** The agents that can plan: their terminals get the orchestrator tools. */
+export type OrchestrationPlanner = 'claude' | 'codex' | 'antigravity'
+
 /** A named preset for delegated workers. A delegate call that names it gets exactly these values. */
 export type OrchestrationRole = {
   name: string
@@ -80,7 +83,7 @@ export type OrchestrationRole = {
    * The planner agent this row is for; absent serves any planner. A row for the planner's own agent
    * wins over the row for any with the same name.
    */
-  orchestrator?: 'claude' | 'codex'
+  orchestrator?: OrchestrationPlanner
 }
 
 export type OrchestrationStrategy =

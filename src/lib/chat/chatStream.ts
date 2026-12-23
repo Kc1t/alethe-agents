@@ -1,3 +1,10 @@
+export {
+  antigravityTool,
+  applyAntigravityUpdate,
+  finishAntigravityTurn,
+  isAntigravityDelta,
+  isAntigravityMcpTool,
+} from './chatStream.antigravity'
 export { applyClaudeEvent } from './chatStream.claude'
 export { applyCodexEvent, codexCommandText } from './chatStream.codex'
 export {

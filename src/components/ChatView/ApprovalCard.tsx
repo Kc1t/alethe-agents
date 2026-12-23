@@ -106,7 +106,7 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
   if (approval.tool === 'ExitPlanMode') {
     return <PlanForm approval={approval} waiting={waiting} onAnswer={onAnswer} />
   }
-  const diffs = approval.agent === 'claude' ? inputDiffs(approval.tool, approval.input) : undefined
+  const diffs = approval.agent !== 'codex' ? inputDiffs(approval.tool, approval.input) : undefined
   return (
     <div className={styles.approval} role="alertdialog" aria-label={t('chatMode.approval.title')}>
       <div className={styles.approvalHead}>

@@ -703,7 +703,7 @@ export const en = {
   'features.graphify.keywords': 'graph code dependencies map',
   'features.mcp.keywords': 'mcp skills servers tools context protocol',
   'features.playwright.keywords': 'playwright browser automation e2e testing',
-  'features.orchestrator.keywords': 'orchestration workers parallel codex claude swarm',
+  'features.orchestrator.keywords': 'orchestration workers parallel codex claude antigravity swarm',
   'features.aiMemory.keywords': 'memory recall long term context shared',
   'features.gsdSync.keywords': 'gsd sync opencode child session planning watcher',
   'features.todos.title': 'Todo list',
@@ -734,7 +734,7 @@ export const en = {
   'features.playwright.headless.label': 'Run the dedicated browser headless (no visible window)',
   'features.orchestrator.title': 'Agent orchestration',
   'features.orchestrator.description':
-    'Gives Claude Code a set of Alethe tools for handing work to Codex workers that run in parallel. Alethe owns the sandbox, the concurrency limit and the workers themselves, and can steer or cancel one mid-run.',
+    'Gives Claude Code, Codex and Antigravity terminals a set of Alethe tools for handing work to Claude and Codex workers that run in parallel. Alethe owns the sandbox, the concurrency limit and the workers themselves, and can steer or cancel one mid-run.',
   'features.prs.title': 'Open PRs',
   'features.prs.description':
     'Shows GitHub pull requests you are involved in as author or reviewer, across every repo, with a one-click way to send one to your TODO list.',
@@ -2948,7 +2948,7 @@ export const en = {
   'ui.terminal.openOrchestration': 'Open orchestration',
   'ui.terminal.orchestrationRestartTitle': 'Restart Claude for orchestration?',
   'ui.terminal.orchestrationRestartBody':
-    'This conversation was started without the orchestrator tools. Claude restarts on the same conversation to get them, and Agent orchestration stays on for the Claude and Codex terminals you open next.',
+    'This conversation was started without the orchestrator tools. Claude restarts on the same conversation to get them, and Agent orchestration stays on for the Claude, Codex and Antigravity terminals you open next.',
   'git.initOffer.title': 'Not a Git repository yet',
   'git.initOffer.body':
     'Agent isolation, worktrees and merges all need this folder to be a Git repository. Initialize one now?',
@@ -4849,6 +4849,15 @@ export const en = {
   'chatMode.copyReply': 'Copy reply',
   'chatMode.agent.claude': 'Claude Code',
   'chatMode.agent.codex': 'Codex',
+  'chatMode.agent.antigravity': 'Antigravity',
+  'chatMode.agent.antigravityHint': 'Google, uses your Antigravity login',
+  'chatMode.model.antigravityDefaultHint': 'The model set in Antigravity',
+  'chatMode.mode.askAntigravityHint': 'Asks before what your Antigravity permissions do not allow',
+  'chatMode.mode.acceptEditsAntigravityHint':
+    'Edits files in the project freely, asks before commands',
+  'chatMode.mcp.antigravityNote':
+    'Antigravity loads its own MCP servers and skills from ~/.gemini and does not report their status to the chat. Type / and a skill name to use one.',
+  'chatMode.error.antigravitySession': 'Antigravity did not open the conversation.',
   'chatMode.model.codexDefault': 'Default',
   'chatMode.model.codexDefaultHint': 'The model set in your Codex config',
   'chatMode.mode.acceptEditsCodexHint': 'Writes inside the project folder, runs without asking',

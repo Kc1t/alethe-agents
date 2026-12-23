@@ -77,7 +77,7 @@ export function ChatToolsPanel() {
 
   useEffect(() => {
     if (agent === 'claude') void loadCatalog(cwd)
-    else void loadCodexSkills()
+    else if (agent === 'codex') void loadCodexSkills()
   }, [agent, cwd, loadCatalog, loadCodexSkills])
 
   const catalog = typeof chat.catalog === 'object' ? chat.catalog : null
@@ -190,6 +190,8 @@ export function ChatToolsPanel() {
             {renderCommands()}
             <p className={styles.note}>{t('chatMode.tools.codexNote')}</p>
           </>
+        ) : agent === 'antigravity' ? (
+          <p className={styles.note}>{t('chatMode.mcp.antigravityNote')}</p>
         ) : chat.catalog === 'failed' ? (
           <p className={styles.note}>{t('chatMode.tools.failed')}</p>
         ) : !catalog ? (

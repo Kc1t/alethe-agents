@@ -133,8 +133,10 @@ pub(super) fn dispatch_tool(
                 return Err("title and brief must not be empty".to_string());
             }
             if let Some(agent) = arguments.get("agent").and_then(Value::as_str) {
-                if agent != "claude" && agent != "codex" {
-                    return Err(format!("unknown agent {agent}: use claude or codex"));
+                if !matches!(agent, "claude" | "codex" | "antigravity") {
+                    return Err(format!(
+                        "unknown agent {agent}: use claude, codex or antigravity"
+                    ));
                 }
             }
             Ok(json!({

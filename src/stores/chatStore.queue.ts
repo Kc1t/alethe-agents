@@ -85,6 +85,8 @@ export function createQueue({
       return
     }
     if (!processes.has(id) || !joinsRunningTurn(item.text)) return
+    // The Agent Client Protocol has no way to add to a running prompt
+    if (conv.agent === 'antigravity') return
     const steerTurnId = conv.agent === 'codex' ? live.turnId : undefined
     if (conv.agent === 'codex' && !steerTurnId) return
     const uuid = crypto.randomUUID()

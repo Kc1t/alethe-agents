@@ -26,6 +26,7 @@ import {
 import { shellsForBoard } from '../../lib/orchestrator/orchestratorShells'
 import { resolveShortcuts } from '../../lib/orchestrator/orchestratorShortcuts'
 import { nativeSubagentJobs } from '../../lib/orchestrator/orchestratorSubagents'
+import { PLANNER_AGENTS } from '../../lib/orchestrator/plannerAgents'
 import { orchestratorRestart, type OrchestratorSnapshot } from '../../lib/tauri'
 import type { Terminal } from '../../lib/types'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
@@ -117,7 +118,7 @@ export const OrchestratorPane = memo(function OrchestratorPane({
   const addPlanner = useCallback(() => {
     openModal('newTerminal', {
       projectId,
-      only: ['claude'],
+      only: [...PLANNER_AGENTS],
       titleKey: 'term.newPlannerTitle',
     })
   }, [openModal, projectId])

@@ -720,7 +720,7 @@ export const ptBR: Record<MessageKey, string> = {
   'features.graphify.keywords': 'grafo codigo dependencias mapa',
   'features.mcp.keywords': 'mcp skills servidores ferramentas contexto',
   'features.playwright.keywords': 'playwright navegador automacao teste e2e',
-  'features.orchestrator.keywords': 'orquestracao workers paralelo codex claude',
+  'features.orchestrator.keywords': 'orquestracao workers paralelo codex claude antigravity',
   'features.aiMemory.keywords': 'memoria longo prazo contexto compartilhada',
   'features.gsdSync.keywords': 'gsd sync opencode sessao filha planejamento watcher',
   'features.todos.title': 'Lista de tarefas',
@@ -751,7 +751,7 @@ export const ptBR: Record<MessageKey, string> = {
   'features.playwright.headless.label': 'Rodar o navegador dedicado headless (sem janela visível)',
   'features.orchestrator.title': 'Orquestração de agentes',
   'features.orchestrator.description':
-    'Dá ao Claude Code um conjunto de ferramentas do Alethe para repassar trabalho a workers Codex que rodam em paralelo. O Alethe é dono do sandbox, do limite de concorrência e dos workers, e consegue corrigir ou cancelar um deles no meio da execução.',
+    'Dá aos terminais do Claude Code, Codex e Antigravity um conjunto de ferramentas do Alethe para repassar trabalho a workers Claude e Codex que rodam em paralelo. O Alethe é dono do sandbox, do limite de concorrência e dos workers, e consegue corrigir ou cancelar um deles no meio da execução.',
   'features.prs.title': 'PRs abertos',
   'features.prs.description':
     'Mostra os Pull Requests do GitHub em que você está envolvido como autor ou revisor, em todos os repositórios, com um jeito rápido de enviar um pra sua lista de TODO.',
@@ -2990,7 +2990,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.terminal.openOrchestration': 'Abrir orquestração',
   'ui.terminal.orchestrationRestartTitle': 'Reiniciar o Claude para a orquestração?',
   'ui.terminal.orchestrationRestartBody':
-    'Esta conversa foi iniciada sem as ferramentas do orquestrador. O Claude reinicia na mesma conversa para recebê-las, e a orquestração de agentes fica ligada para os próximos terminais Claude e Codex.',
+    'Esta conversa foi iniciada sem as ferramentas do orquestrador. O Claude reinicia na mesma conversa para recebê-las, e a orquestração de agentes fica ligada para os próximos terminais Claude, Codex e Antigravity.',
   'git.initOffer.title': 'Ainda não é um repositório Git',
   'git.initOffer.body':
     'Isolamento de agentes, worktrees e merges precisam que esta pasta seja um repositório Git. Inicializar agora?',
@@ -4907,6 +4907,16 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.copyReply': 'Copiar resposta',
   'chatMode.agent.claude': 'Claude Code',
   'chatMode.agent.codex': 'Codex',
+  'chatMode.agent.antigravity': 'Antigravity',
+  'chatMode.agent.antigravityHint': 'Google, usa o seu login do Antigravity',
+  'chatMode.model.antigravityDefaultHint': 'O modelo definido no Antigravity',
+  'chatMode.mode.askAntigravityHint':
+    'Pergunta antes do que as suas permissões do Antigravity não liberam',
+  'chatMode.mode.acceptEditsAntigravityHint':
+    'Edita arquivos do projeto livremente, pergunta antes de comandos',
+  'chatMode.mcp.antigravityNote':
+    'O Antigravity carrega os próprios servidores MCP e skills de ~/.gemini e não informa o estado deles ao chat. Digite / e o nome de uma skill para usá-la.',
+  'chatMode.error.antigravitySession': 'O Antigravity não abriu a conversa.',
   'chatMode.model.codexDefault': 'Padrão',
   'chatMode.model.codexDefaultHint': 'O modelo configurado no seu Codex',
   'chatMode.mode.acceptEditsCodexHint': 'Escreve dentro da pasta do projeto, roda sem perguntar',

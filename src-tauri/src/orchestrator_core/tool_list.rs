@@ -13,7 +13,7 @@ pub(super) fn offer_chat_tool() -> Value {
                 "role": { "type": "string", "description": "What kind of agent the new chat is, in one or two lowercase words in the person's language (frontend, database, tests). Shown as: start a <role> agent in another chat." },
                 "reason": { "type": "string", "description": "One sentence the person reads on why a separate chat is better." },
                 "brief": { "type": "string", "description": "The new chat's first message: self-contained, with the goal, the decisions made so far, the files involved and what is still open. The new chat sees nothing else." },
-                "agent": { "type": "string", "enum": ["claude", "codex"], "description": "The agent for the new chat. Defaults to this chat's agent." }
+                "agent": { "type": "string", "enum": ["claude", "codex", "antigravity"], "description": "The agent for the new chat. Defaults to this chat's agent." }
             },
             "required": ["title", "brief"]
         }

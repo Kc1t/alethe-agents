@@ -1,3 +1,4 @@
+import type { AntigravityModel } from '../lib/chat/antigravityModels'
 import type { ChatLive } from '../lib/chat/chatStream'
 import { type ChatModelInfo, type ClaudeCatalog, type CodexModelOption } from '../lib/tauri'
 import type {
@@ -41,6 +42,23 @@ export type CodexLink = {
   waiting: Map<number, { resolve: () => void; reject: (error: Error) => void }>
 }
 
+/** One option of an Agent Client Protocol permission request. */
+export type AntigravityPermissionOption = { optionId: string; kind: string }
+
+/** The Agent Client Protocol session behind an Antigravity chat. */
+export type AntigravityLink = {
+  sessionId: string | null
+  nextRequest: number
+  waiting: Map<
+    number,
+    { resolve: (result: Record<string, unknown>) => void; reject: (error: Error) => void }
+  >
+  /** What each open permission request accepts as an answer. */
+  permissions: Map<string | number, AntigravityPermissionOption[]>
+  /** Tools the person allowed for as long as this process runs. */
+  allowedTools: Set<string>
+}
+
 export type ChatPaneKey = number | string
 
 export type ChatOffer = {
@@ -73,6 +91,7 @@ export type ChatState = {
   wide: boolean
   codexModels: CodexModelOption[] | null
   claudeModels: ChatModelInfo[] | null
+  antigravityModels: AntigravityModel[] | null
   catalogs: Record<string, ClaudeCatalog | 'loading' | 'failed'>
   composerInsert: { pane: ChatPaneKey; text: string; nonce: number } | null
   codexSkills: CodexSkill[] | null
@@ -84,6 +103,7 @@ export type ChatState = {
   load: () => Promise<void>
   loadCodexModels: () => Promise<void>
   loadClaudeModels: () => Promise<void>
+  loadAntigravityModels: () => Promise<void>
   loadCatalog: (cwd: string, force?: boolean) => Promise<void>
   insertIntoComposer: (text: string) => void
   loadCodexSkills: () => Promise<void>

@@ -1,5 +1,6 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
+import { antigravityPlannerArgs } from '../mcp/antigravityPlanner'
 import { claudeLaunchExtras, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import { ptyLaunchTarget } from '../pty/ptyLaunchTarget'
 import { type AgentLaunch, buildAgentLaunch } from '../sessions/sessionLaunch'
@@ -51,7 +52,7 @@ export async function relaunchAgentPty({
   // claim all stay valid.
   const launch = buildAgentLaunch(
     agent,
-    prepared.args,
+    [...prepared.args, ...(await antigravityPlannerArgs({ agent, ptyId, cwd }))],
     unsaved ? undefined : sessionId,
     unsaved && sessionId ? () => sessionId : undefined,
     extras?.mcpConfigPaths,

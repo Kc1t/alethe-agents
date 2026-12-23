@@ -4,6 +4,7 @@
 //! lives next to the UI instead of in a sidecar.
 
 mod board;
+mod planner_config;
 pub(crate) mod setup;
 pub(crate) mod shell_host;
 mod skill_playbooks;
@@ -14,13 +15,14 @@ mod tests;
 use std::sync::{atomic::AtomicBool, Arc};
 
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 use crate::agents::cli_resolver;
-use crate::orchestrator_core::{Core, Launcher, OrchestrationSettings, Planner};
+use crate::orchestrator_core::{Core, Launcher, OrchestrationSettings};
 use skill_policy::write_skill_policy;
 
 pub use board::*;
+pub use planner_config::*;
 pub use skill_playbooks::*;
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
@@ -102,50 +104,6 @@ pub fn handle_mcp_body(
         prepare(app, state);
     }
     crate::orchestrator_core::handle_mcp_body(&state.core, body, planner)
-}
-
-#[tauri::command(async)]
-pub fn orchestrator_mcp_config_path(
-    app: AppHandle,
-    planner_id: String,
-    planner_label: String,
-    planner_agent: String,
-    planner_cwd: Option<String>,
-) -> Result<String, String> {
-    let state = app.state::<OrchestratorState>();
-    prepare(&app, &state);
-    state.core.register_planner(Planner {
-        id: planner_id.clone(),
-        label: planner_label,
-        agent: planner_agent,
-        cwd: planner_cwd,
-    });
-    let endpoint = crate::agents::events::agent_hooks_endpoint()?;
-    let token = crate::agents::events::agent_hooks_token();
-    let config = json!({
-        "mcpServers": {
-            "alethe": {
-                "type": "http",
-                "url": format!("{endpoint}/mcp"),
-                "headers": {
-                    "X-Alethe-Token": token,
-                    // One config per terminal, so a request says which session it came from.
-                    "X-Alethe-Planner": planner_id
-                }
-            }
-        }
-    });
-    // Namespaced by port, like the agent hooks file: two instances writing one shared path would
-    // leave whichever started last owning it, pointing the other one's terminals at the wrong app.
-    let port = endpoint.rsplit(':').next().unwrap_or("0");
-    let safe: String = planner_id
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
-    let path = std::env::temp_dir().join(format!("alethe-orchestrator-mcp-{port}-{safe}.json"));
-    let body = serde_json::to_string_pretty(&config).map_err(|error| error.to_string())?;
-    std::fs::write(&path, body).map_err(|error| format!("write_failed:{error}"))?;
-    Ok(path.to_string_lossy().into_owned())
 }
 
 #[tauri::command]

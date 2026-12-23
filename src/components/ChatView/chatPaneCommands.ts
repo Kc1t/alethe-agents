@@ -184,7 +184,7 @@ export function chatPaneCommands({
           },
         ]
       : []),
-    ...(lastUserMessage && !live.busy
+    ...(lastUserMessage && !live.busy && agent !== 'antigravity'
       ? [
           {
             name: 'rewind',

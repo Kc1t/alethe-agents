@@ -20,9 +20,18 @@ export type ChatDeliver = (
   options?: DeliverOptions,
 ) => Promise<void>
 
-export function createDeliver(get: () => ChatState): ChatDeliver {
+export type OutgoingImage = { attachment: ChatAttachment; data?: { mime: string; data: string } }
+
+export function createDeliver(
+  get: () => ChatState,
+  deliverAntigravity: (
+    conv: ChatConversation,
+    text: string,
+    images: OutgoingImage[],
+  ) => Promise<void>,
+): ChatDeliver {
   return async (conv, prompt, attachments, options = {}) => {
-    const images: { attachment: ChatAttachment; data?: { mime: string; data: string } }[] = []
+    const images: OutgoingImage[] = []
     const listed: ChatAttachment[] = []
     for (const attachment of attachments) {
       if (!attachment.image) continue
@@ -44,6 +53,7 @@ export function createDeliver(get: () => ChatState): ChatDeliver {
       paths.length > 0
         ? `${prompt}\n\nAttached files (read them from disk):\n${paths.map((path) => `- ${path}`).join('\n')}`
         : prompt
+    if (conv.agent === 'antigravity') return deliverAntigravity(conv, text, images)
     if (conv.agent !== 'codex') {
       const content = [
         { type: 'text', text },

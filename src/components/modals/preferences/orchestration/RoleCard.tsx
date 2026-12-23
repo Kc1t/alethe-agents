@@ -9,7 +9,8 @@ import {
   isOrchestrationName,
   MAX_TIMEOUT_SECONDS,
 } from '../../../../lib/orchestrator/orchestrationSettings'
-import type { OrchestrationRole, Theme } from '../../../../lib/types'
+import { PLANNER_AGENTS } from '../../../../lib/orchestrator/plannerAgents'
+import type { OrchestrationPlanner, OrchestrationRole, Theme } from '../../../../lib/types'
 import { AgentIcon } from '../../../icons/AgentIcons'
 import { Dropdown } from '../../../ui/Dropdown'
 import { IconButton } from '../../../ui/IconButton'
@@ -21,7 +22,6 @@ import type { useCodexModels } from './useCodexModels'
 import { secondsFrom } from './useOrchestrationSettings'
 
 const AGENTS: readonly OrchestrationRole['agent'][] = ['codex', 'claude']
-const PLANNERS: readonly NonNullable<OrchestrationRole['orchestrator']>[] = ['claude', 'codex']
 
 type Props = {
   role: OrchestrationRole
@@ -38,7 +38,7 @@ type Props = {
   onRemove: () => void
 }
 
-function agentOption(agent: OrchestrationRole['agent'], theme: Theme) {
+function agentOption(agent: OrchestrationRole['agent'] | OrchestrationPlanner, theme: Theme) {
   return (
     <IconLabel>
       <AgentIcon type={agent} size={14} theme={theme} />
@@ -98,7 +98,7 @@ export function RoleCard({
 
   const plannerOptions = [
     { value: '', label: t('prefs.orchestrationOrchestratorAny') },
-    ...PLANNERS.map((agent) => ({ value: agent, label: agentOption(agent, theme) })),
+    ...PLANNER_AGENTS.map((agent) => ({ value: agent, label: agentOption(agent, theme) })),
   ].map((option) => ({
     ...option,
     // One row per name and planner.
@@ -256,7 +256,7 @@ export function RoleCard({
               ariaLabel={t('prefs.orchestrationOrchestratorFor', { name: label })}
               options={plannerOptions}
               onChange={(value) =>
-                onChange({ orchestrator: PLANNERS.find((agent) => agent === value) })
+                onChange({ orchestrator: PLANNER_AGENTS.find((agent) => agent === value) })
               }
             />
             <span className={styles.fieldHint}>{t('prefs.orchestrationOrchestratorHint')}</span>

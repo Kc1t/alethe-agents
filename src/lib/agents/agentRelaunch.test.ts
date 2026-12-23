@@ -10,6 +10,7 @@ vi.mock('../tauri', async (importOriginal) => ({
   agentHooksSettingsPath: vi.fn(async () => 'C:\\Temp\\hooks.json'),
   claudeSessionExists: vi.fn(async () => true),
   restartPty: vi.fn(async ({ id }: { id: string }) => ({ id })),
+  orchestratorAntigravityDir: vi.fn(async () => 'C:\\Temp\\alethe-antigravity'),
   orchestratorMcpConfigPath: vi.fn(async () => 'C:\\Temp\\orchestrator-mcp.json'),
   playwrightMcpConfigPath: vi.fn(async () => 'C:\\Temp\\playwright-mcp.json'),
   aiMemoryDetect: vi.fn(async () => ({ installed: false })),
@@ -54,6 +55,22 @@ describe('relaunchAgentPty', () => {
     )
     expect(args).toEqual(expect.arrayContaining(['--settings', '/mnt/c/Temp/hooks.json']))
     expect(args.some((arg) => arg.includes('C:\\'))).toBe(false)
+  })
+
+  it('resumes an Antigravity planner with the orchestrator tools', async () => {
+    await relaunchAgentPty({
+      ptyId: 'pty-1',
+      agent: 'antigravity',
+      sessionId: 'session-1',
+      cwd: 'C:\\repo',
+    })
+
+    expect(vi.mocked(restartPty).mock.calls[0][0].extraArgs).toEqual([
+      '--conversation',
+      'session-1',
+      '--add-dir',
+      'C:\\Temp\\alethe-antigravity',
+    ])
   })
 
   it('resumes a Claude conversation that is saved on disk', async () => {

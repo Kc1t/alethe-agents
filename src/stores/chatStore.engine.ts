@@ -26,6 +26,7 @@ import {
 } from '../lib/tauri'
 import type { ChatApproval, ChatAttachment, ChatConversation } from '../lib/types'
 import { loadClaudeUsage } from '../lib/usage/claudeUsageCache'
+import { createAntigravityEngine } from './chatStore.antigravity'
 import {
   approvalDetail,
   claudeQuestions,
@@ -89,7 +90,7 @@ export type ChatSliceCtx = ChatEngineCtx & ChatEngine & { scheduleSave: () => vo
 
 export function createChatEngine({ set, get, update, updateStream }: ChatEngineCtx): ChatEngine {
   const runShell = createShellRunner({ get, update })
-  const deliver = createDeliver(get)
+  const deliver = createDeliver(get, (...args) => antigravity.deliver(...args))
   const deliverTurn = async (
     conversationId: string,
     prompt: string,
@@ -382,6 +383,11 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     apply(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
   }
 
+  const antigravity = createAntigravityEngine({
+    ...{ set, get, update, updateStream },
+    ...{ addApproval, failTurn },
+  })
+
   const ensureProcess = async (conv: ChatConversation) => {
     const running = processes.get(conv.id)
     if (
@@ -398,6 +404,7 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
       await chatStop(conv.id)
     }
     const isCodex = conv.agent === 'codex'
+    const isClaude = conv.agent === 'claude'
     if (isCodex) codexLinks.set(conv.id, newCodexLink())
     let pid: number | null = null
     let earlyExit: ChatExit | null = null
@@ -406,8 +413,9 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
       update(conv.id, (current, live) => applyProcessExit(current, live, code, Date.now()))
     }
     const unlistenEvent = await listenChatEvents(conv.id, (event) => {
-      if (isCodex) {
-        onCodexMessage(conv.id, event)
+      if (!isClaude) {
+        const onMessage = isCodex ? onCodexMessage : antigravity.onMessage
+        onMessage(conv.id, event)
         return
       }
       if (event.type === 'control_request') {
@@ -477,12 +485,12 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
         cwd: conv.cwd,
         model: conv.model || null,
         permissionMode: conv.permissionMode,
-        resumeSessionId: isCodex ? null : conv.sessionId,
-        resumeAt: isCodex ? null : (conv.resumeAt ?? null),
-        effort: isCodex ? null : conv.effort || null,
-        mcpConfigs: isCodex ? [] : await chatMcpConfigs(conv),
+        resumeSessionId: isClaude ? conv.sessionId : null,
+        resumeAt: isClaude ? (conv.resumeAt ?? null) : null,
+        effort: isClaude ? conv.effort || null : null,
+        mcpConfigs: isClaude ? await chatMcpConfigs(conv) : [],
         plannerId: isCodex ? await codexPlanner(conv) : null,
-        settingsPath: isCodex ? null : await chatHooksSettings(conv),
+        settingsPath: isClaude ? await chatHooksSettings(conv) : null,
       })
       const exited = earlyExit as ChatExit | null
       if (exited && (exited.pid === undefined || exited.pid === pid)) {
@@ -490,6 +498,10 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
         throw new Error('process ended')
       }
       if (token.cancelled) throw new Error(CANCELLED)
+      if (conv.agent === 'antigravity') {
+        await antigravity.open(conv)
+        if (token.cancelled) throw new Error(CANCELLED)
+      }
       if (isCodex) {
         await chatWrite(conv.id, {
           id: 1,
@@ -508,7 +520,7 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
       }
     } catch (error) {
       detach(conv.id)
-      if (token.cancelled) void chatStop(conv.id)
+      if (token.cancelled || conv.agent === 'antigravity') void chatStop(conv.id)
       throw error
     } finally {
       if (starting.get(conv.id) === token) starting.delete(conv.id)

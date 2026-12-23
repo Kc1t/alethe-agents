@@ -21,7 +21,8 @@ pub struct Role {
     /// The role to run instead while this one's provider is running out of quota (#268).
     #[serde(default)]
     pub fallback: Option<String>,
-    /// The planner agent this row is for ("claude" or "codex"); None serves any planner (#276).
+    /// The planner agent this row is for ("claude", "codex" or "antigravity"); None serves any
+    /// planner (#276).
     #[serde(default)]
     pub orchestrator: Option<String>,
 }

@@ -1,6 +1,7 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { paneLaunchEnv } from '../agents/agentRuntimeAdapter'
+import { antigravityPlannerArgs } from '../mcp/antigravityPlanner'
 import { claudeLaunchExtras, graphifyRepoOf, recordClaudeLaunch } from '../mcp/claudeMcpConfigs'
 import {
   getPtyCwd,
@@ -196,6 +197,7 @@ export async function resetLastSession(): Promise<ResetLastSessionResult> {
       const extraArgs = [
         ...buildResumeArgs(target.agent, target.extraArgs, sessionId),
         ...claudeLaunchFlags(claudeExtras?.mcpConfigPaths, claudeExtras?.hooksSettingsPath),
+        ...(await antigravityPlannerArgs({ agent: target.agent, ptyId: target.ptyId, cwd })),
       ]
 
       useTerminalsStore.getState().beginRestart(target.ptyId)

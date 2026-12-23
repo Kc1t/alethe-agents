@@ -36,6 +36,24 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(orchestration): let a role row serve only Antigravity planners
+  - Files: `src/lib/orchestration.types.ts`, `src/lib/orchestrator/plannerAgents.ts`, `src/lib/orchestrator/orchestrationSettings.ts`
+  - Contract: `preferences.orchestration.roles[].orchestrator` in `projects.json` also takes `"antigravity"`, next to `"claude"` and `"codex"`. An app that does not know the value drops that role row on load.
+- `pending` · `backend` · feat(orchestrator): write the planner folder an Antigravity terminal loads
+  - Files: `src-tauri/src/orchestrator/planner_config.rs`
+  - Mac port: per terminal, write `<temp>/alethe-antigravity-<port>-<id>/.agents/plugins/alethe/` with `plugin.json` (`{"name":"alethe"}`), `mcp_config.json` (the `alethe` HTTP server with the `X-Alethe-Token` and `X-Alethe-Planner` headers, same shape as the Claude config) and `rules/AGENTS.md` (the planner instructions), and register the terminal as an `antigravity` planner.
+- `pending` · `ui` · feat(orchestrator): open Antigravity terminals as planners
+  - Files: `src/lib/mcp/antigravityPlanner.ts`, `src/components/XTermView/xtermSession.launchPrep.ts`, `src/components/modals/panes/NewTerminalModal.tsx`
+  - Mac port: with orchestration on, every launch, restart and resume of an Antigravity terminal adds `--add-dir <that folder>`; New session's orchestration mode and the board's add-planner button offer Claude, Codex and Antigravity.
+- `pending` · `contract` · feat(chat): run Antigravity chats over the Agent Client Protocol
+  - Files: `src-tauri/src/chat/mod.rs`, `src/stores/chatStore.antigravity.ts`, `src/lib/chat/chatStream.antigravity.ts`
+  - Contract: `agent` of a saved chat conversation (and `handoff.fromAgent`) also takes `"antigravity"`. Its `sessionId` is the Antigravity conversation id, the one `agy --conversation` takes.
+  - Mac port: start `agy acp` and speak JSON-RPC over stdio: `initialize`, `session/new` or `session/resume` with the `alethe` server in `mcpServers` and the planner instructions in `_meta.antigravity.systemPrompt.append`, `session/set_mode` (`default`, `accept-edits`, `plan`, `auto`), `session/set_config_option` (`model`, `thought_level`), `session/prompt`, `session/cancel`; answer `session/request_permission`.
+- `pending` · `backend` · fix(sessions): resume an Antigravity conversation its index does not list yet
+  - Files: `src-tauri/src/sessions/antigravity.rs`, `src/components/XTermView/xtermSession.launchPrep.ts`
+  - Mac port: before dropping a saved id as gone, look for `~/.gemini/antigravity-cli/conversations/<id>.db`; `cache/conversation_metadata.json` lags behind.
+- `pending` · `ui` · feat(chat): offer Antigravity in the chat pickers
+  - Files: `src/components/ChatView/chatOptions.ts`, `src/components/ChatView/ChatPane.tsx`, `src/components/modals/panes/NewTerminalModal.tsx`
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
   - Files: `src/components/XTermView/useXtermSession.ts`
 

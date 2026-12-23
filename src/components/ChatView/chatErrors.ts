@@ -5,11 +5,15 @@ import { agentName } from './chatOptions'
 const KNOWN: [RegExp, MessageKey][] = [
   [/^error_max_turns$/, 'chatMode.error.maxTurns'],
   [/^process ended$/, 'chatMode.error.processEnded'],
-  [/^(chat_not_running|codex is not running|process stopped)$/, 'chatMode.error.notRunning'],
+  [
+    /^(chat_not_running|(?:codex|antigravity) is not running|process stopped)$/,
+    'chatMode.error.notRunning',
+  ],
   [/^failed$/, 'chatMode.error.failed'],
   [/^folder_not_found$/, 'chatMode.error.folderMissing'],
   [/^mcp config not found/, 'chatMode.error.mcpConfig'],
   [/^invalid session id$/, 'chatMode.error.session'],
+  [/^antigravity did not return a session$/, 'chatMode.error.antigravitySession'],
   [/^codex did not (return|open) (a|the) thread$/, 'chatMode.error.codexThread'],
 ]
 

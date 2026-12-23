@@ -12,6 +12,10 @@ export async function snapshotAntigravitySessions(
   return invoke<AntigravitySessionSnapshot[]>('snapshot_antigravity_sessions', { cwd })
 }
 
+export async function antigravitySessionExists(cwd: string, sessionId: string): Promise<boolean> {
+  return invoke<boolean>('antigravity_session_exists', { cwd, sessionId })
+}
+
 /**
  * Opens an empty Cursor chat and returns its ID. Cursor keeps its conversations in an opaque
  * store, so this is the only way a pane can know which chat to `--resume` later.

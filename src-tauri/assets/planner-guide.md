@@ -42,8 +42,9 @@ fullscreen; flat mode mixes panes from several projects.
 ## Orchestration
 
 - Turn it on in **Preferences -> Features -> Agent orchestration** (off by default), or choose
-  **Open as: Orchestration** in New session, which turns it on. The planner is a Claude Code or
-  Codex terminal; the optional **Goal** becomes its first message.
+  **Open as: Orchestration** in New session, which turns it on. The planner is a Claude Code,
+  Codex or Antigravity terminal; the optional **Goal** becomes its first message. Once it is on, a
+  chat with any of the three can hand out work too.
 - The **orchestration board** sits next to the planner. It shows each planner as a tab, every run
   and worker as a card, and Claude's own subagents and any shell the planner leaves running in
   the background.

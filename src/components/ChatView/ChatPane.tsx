@@ -84,7 +84,8 @@ export function ChatPane({
   const otherAgent: ChatAgent = agent === 'claude' ? 'codex' : 'claude'
   const currentModel = conv?.model ?? state.draftModel
   const usage = useUsagePercent(agent)
-  const { loadCodexModels, loadClaudeModels, loadCatalog, loadCodexSkills, loadFiles } = actions
+  const { loadCodexModels, loadClaudeModels, loadAntigravityModels } = actions
+  const { loadCatalog, loadCodexSkills, loadFiles } = actions
   const workCwd =
     conv?.cwd ??
     (state.draftTarget && !('scratch' in state.draftTarget) ? state.draftTarget.cwd : '')
@@ -105,8 +106,9 @@ export function ChatPane({
 
   useEffect(() => {
     if (agent === 'claude') void loadCatalog(workCwd)
-    else void loadCodexSkills()
-  }, [agent, workCwd, loadCatalog, loadCodexSkills])
+    else if (agent === 'codex') void loadCodexSkills()
+    else void loadAntigravityModels()
+  }, [agent, workCwd, loadCatalog, loadCodexSkills, loadAntigravityModels])
 
   useEffect(() => {
     void loadClaudeModels()
@@ -158,7 +160,14 @@ export function ChatPane({
   ]
   const draftFolder = folderOptions.find((option) => option.key === targetKey(state.draftTarget))
 
-  const models = modelOptions(t, agent, state.claudeModels, state.codexModels, currentModel)
+  const models = modelOptions(
+    t,
+    agent,
+    state.claudeModels,
+    state.codexModels,
+    state.antigravityModels,
+    currentModel,
+  )
   const modelName =
     models.find((option) => option.value === currentModel)?.label ??
     (modelLabel(currentModel) || agentName(t, agent))
@@ -248,6 +257,7 @@ export function ChatPane({
     currentModel,
     catalog && typeof catalog === 'object' ? catalog : null,
     state.codexModels,
+    state.antigravityModels,
   )
   const modes = modeOptions(t, agent)
   const effortChoices = effortOptions(t, levels)
@@ -302,6 +312,7 @@ export function ChatPane({
 
   const lastMessage = conv?.messages.at(-1)
   const shellRunning = lastMessage?.role === 'user' && lastMessage.shell?.status === 'running'
+  const canSendQueued = !shellRunning && !(live.busy && conv?.agent === 'antigravity')
 
   const composer = (
     <ChatComposer
@@ -325,16 +336,16 @@ export function ChatPane({
       context={conv?.context ?? null}
       onCompact={
         conv && conv.sessionId
-          ? conv.agent === 'claude'
-            ? () => void actions.send(pane, '/compact')
-            : compactCodex
+          ? conv.agent === 'codex'
+            ? compactCodex
+            : () => void actions.send(pane, '/compact')
           : null
       }
       onUnqueue={(queuedId) => {
         if (conv) actions.unqueue(conv.id, queuedId)
       }}
       onSendQueued={
-        conv && !shellRunning ? (queuedId) => void actions.sendQueued(conv.id, queuedId) : null
+        conv && canSendQueued ? (queuedId) => void actions.sendQueued(conv.id, queuedId) : null
       }
       insertRequest={state.composerInsert}
       effortMenu={

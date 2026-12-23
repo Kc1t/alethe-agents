@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IDLE_LIVE } from '../lib/chat/chatStream'
-import type { ChatConversation } from '../lib/types'
+import type { ChatAgent, ChatConversation } from '../lib/types'
 import type { ChatEngineCtx } from './chatStore.engine'
 import { createQueue } from './chatStore.queue'
 import { processes } from './chatStore.runtime'
@@ -9,7 +9,7 @@ import type { ChatState } from './chatStore.types'
 
 const ID = 'c'
 
-function setup(agent: 'claude' | 'codex' = 'claude', text = 'also this') {
+function setup(agent: ChatAgent = 'claude', text = 'also this') {
   const conv: ChatConversation = {
     id: ID,
     agent,
@@ -50,6 +50,16 @@ describe('sending a queued message now', () => {
   beforeEach(() => {
     processes.clear()
     processes.set(ID, { model: 'opus', permissionMode: 'default', effort: '' })
+  })
+
+  it('waits for the end of an Antigravity turn, which takes no message meanwhile', async () => {
+    const { queue, deliver, deliverTurn, idle, get } = setup('antigravity')
+    await queue.sendQueuedNow(ID, 'q-1')
+    expect(deliver).not.toHaveBeenCalled()
+    expect(get().queued[ID]).toHaveLength(1)
+    idle()
+    await queue.sendQueuedNow(ID, 'q-1')
+    expect(deliverTurn).toHaveBeenCalledWith(ID, 'also this', [])
   })
 
   it('stays queued until Claude reports reading it, then joins the thread', async () => {
