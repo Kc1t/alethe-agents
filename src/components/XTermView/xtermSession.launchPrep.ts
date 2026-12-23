@@ -10,11 +10,13 @@ import { claudeLaunchExtras } from '../../lib/mcp/claudeMcpConfigs'
 import { wslTargetFor, type WslUncPath } from '../../lib/platform/wsl'
 import { ptyLaunchTarget } from '../../lib/pty/ptyLaunchTarget'
 import { router9ArgsFor, router9EnvFor, router9KeyEnvFor } from '../../lib/router9'
+import { shortSessionId } from '../../lib/sessions/claudeSessionTracking'
 import {
   claimMostRecentSession,
   isSessionClaimed,
   registerSessionClaim,
 } from '../../lib/sessions/sessionDiscovery'
+import { firstUnclaimedSession } from '../../lib/sessions/sessionLineage'
 import {
   peekSession,
   removeSession,
@@ -27,6 +29,7 @@ import {
   findWslCli,
   gsdOpenCodePluginWrite,
   readGsdChildSession,
+  recordAppEvent,
   snapshotAntigravitySessions,
   snapshotCodexSessions,
   snapshotOpenCodeSessions,
@@ -36,7 +39,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { writeRepoAgentConfigs } from './repoAgentConfigs'
-import { RESUMABLE_AGENTS } from './xtermSession.constants'
+import { RESUMABLE_AGENTS, SESSION_FALLBACK_EVENT } from './xtermSession.constants'
 import type { XtermSessionIdentity } from './xtermSession.identity'
 import type { XtermSessionScope } from './xtermSession.types'
 
@@ -125,8 +128,15 @@ export async function resolveResumeId(
   scope: XtermSessionScope,
   recordSessionDrop: XtermSessionIdentity['recordSessionDrop'],
 ): Promise<ResolvedResumeId | null> {
-  const { command, cwd, sessionId, trustSessionId, sessionPersistenceKey, forceFreshRef } =
-    scope.params
+  const {
+    command,
+    cwd,
+    sessionId,
+    trustSessionId,
+    sessionPersistenceKey,
+    forceFreshRef,
+    previousSessionIdsRef,
+  } = scope.params
   const { state, emitSessionId } = scope
   const savedSession =
     command && RESUMABLE_AGENTS.includes(command) ? peekSession(sessionPersistenceKey) : null
@@ -147,13 +157,26 @@ export async function resolveResumeId(
     command &&
     isSessionClaimed(command, cwd, resumeId, sessionPersistenceKey)
   ) {
-    console.warn(
-      `[pty-launch] ${command} session ${resumeId} is already claimed; starting a fresh writer`,
-    )
     recordSessionDrop('claimed', resumeId)
-    resumeId = undefined
-    removeSession(sessionPersistenceKey)
-    emitSessionId?.(undefined)
+    // Another pane holds this chat (e.g. after /resume): reopen this tab's own previous chat.
+    const claimedCwd = cwd
+    const claimedCommand = command
+    const fallbackId = firstUnclaimedSession(previousSessionIdsRef.current, (id) =>
+      isSessionClaimed(claimedCommand, claimedCwd, id, sessionPersistenceKey),
+    )
+    console.warn(
+      `[pty-launch] ${command} session ${resumeId} is already claimed; ${fallbackId ? `resuming previous ${fallbackId}` : 'starting a fresh writer'}`,
+    )
+    if (fallbackId) {
+      void recordAppEvent(
+        SESSION_FALLBACK_EVENT,
+        `agent=${command} from=${shortSessionId(resumeId)} to=${shortSessionId(fallbackId)}`,
+      )
+    } else {
+      removeSession(sessionPersistenceKey)
+    }
+    resumeId = fallbackId
+    emitSessionId?.(fallbackId)
   }
   // Reserve the resume ID before creating the PTY. Without this early
   // claim, two panes can pass the check above at the same time and both
