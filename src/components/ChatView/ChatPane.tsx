@@ -300,6 +300,9 @@ export function ChatPane({
     />
   )
 
+  const lastMessage = conv?.messages.at(-1)
+  const shellRunning = lastMessage?.role === 'user' && lastMessage.shell?.status === 'running'
+
   const composer = (
     <ChatComposer
       busy={live.busy}
@@ -330,9 +333,9 @@ export function ChatPane({
       onUnqueue={(queuedId) => {
         if (conv) actions.unqueue(conv.id, queuedId)
       }}
-      onSendQueued={() => {
-        if (conv) actions.sendQueued(conv.id)
-      }}
+      onSendQueued={
+        conv && !shellRunning ? (queuedId) => void actions.sendQueued(conv.id, queuedId) : null
+      }
       insertRequest={state.composerInsert}
       effortMenu={
         levels.length > 0

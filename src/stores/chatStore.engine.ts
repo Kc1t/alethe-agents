@@ -41,10 +41,10 @@ import {
   chatMcpConfigs,
   codexPlanner,
   codexThreadParams,
-  lastTurnStopped,
   liveOf,
   newCodexLink,
 } from './chatStore.helpers'
+import { createQueue } from './chatStore.queue'
 import { codexLinks, detach, listeners, processes, starting } from './chatStore.runtime'
 import { createShellRunner } from './chatStore.shell'
 import { isStreamDelta, type StreamQueue } from './chatStore.streamQueue'
@@ -75,6 +75,7 @@ export type ChatEngine = {
   syncCommands: (cwd: string, raw: unknown) => void
   claudeControl: (id: string, request: Record<string, unknown>) => Promise<boolean>
   flushQueue: (id: string, resume?: boolean) => void
+  sendQueuedNow: (id: string, queuedId: string) => Promise<void>
   failTurn: (id: string, reason: string) => void
   setPaneError: (pane: ChatPaneKey, error: string | null) => void
   openInFocused: (id: string | null) => void
@@ -243,13 +244,14 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     }
   }
 
-  const flushQueue = (id: string, resume = false) => {
-    const [first, ...rest] = get().queued[id] ?? []
-    if (!first || liveOf(get(), id).busy) return
-    if (!resume && lastTurnStopped(get().conversations, id)) return
-    set((state) => ({ queued: { ...state.queued, [id]: rest } }))
-    void deliverTurn(id, first.text, first.attachments)
-  }
+  const { flushQueue, sendQueuedNow, onSteerEvent, hasSteering } = createQueue({
+    set,
+    get,
+    update,
+    deliverTurn,
+    deliver,
+    claudeControl,
+  })
 
   const failTurn = (id: string, reason: string) =>
     update(id, (conv, live) =>
@@ -444,13 +446,18 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
         dropApproval(conv.id, text(event.request_id))
         return
       }
+      if (onSteerEvent(conv.id, event)) return
       if (event.type === 'system' && event.subtype === 'commands_changed') {
         syncCommands(conv.cwd, event.commands)
         return
       }
       const wasBusy = liveOf(get(), conv.id).busy
       const apply = isStreamDelta('claude', event) ? updateStream : update
-      apply(conv.id, (current, live) => applyClaudeEvent(current, live, event, Date.now()))
+      const goesOn = event.type === 'result' && hasSteering(conv.id)
+      apply(conv.id, (current, live) => {
+        const next = applyClaudeEvent(current, live, event, Date.now())
+        return goesOn ? { ...next, live: { ...next.live, busy: true } } : next
+      })
       const running = processes.get(conv.id)
       const mode = get().conversations.find((item) => item.id === conv.id)?.permissionMode
       if (running && mode && switchesLive(mode) && event.type === 'system')
@@ -523,6 +530,7 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     syncCommands,
     claudeControl,
     flushQueue,
+    sendQueuedNow,
     failTurn,
     setPaneError,
     openInFocused,

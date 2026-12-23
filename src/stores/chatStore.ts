@@ -134,6 +134,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     codexSkills: null,
     fileIndex: {},
     queued: {},
+    steering: {},
     approvals: {},
 
     load: () => {

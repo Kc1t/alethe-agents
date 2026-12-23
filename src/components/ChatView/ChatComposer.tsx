@@ -185,7 +185,7 @@ export function ChatComposer({
   context: { used: number; window?: number } | null
   onCompact: (() => void) | null
   onUnqueue: (id: string) => void
-  onSendQueued: () => void
+  onSendQueued: ((id: string) => void) | null
   onNeedFiles: () => void
   insertRequest: { text: string; nonce: number } | null
   permissionMode: ChatPermissionMode
