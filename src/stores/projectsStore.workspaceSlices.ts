@@ -28,6 +28,7 @@ import type { SliceCtx } from './projectsStore.slices'
 import { createProjectGridsSlice } from './projectsStore.workspaceSlices.grids'
 import { createWorkspaceLayoutSlice } from './projectsStore.workspaceSlices.layout'
 import { createWorkspaceTabsSlice } from './projectsStore.workspaceSlices.tabs'
+import { createOpenTogetherSlice } from './projectsStore.workspaceSlices.together'
 
 export type WorkspaceSliceCtx = SliceCtx & {
   navigationUpdate: (mutator: (state: ProjectsState) => Partial<ProjectsState> | void) => void
@@ -76,10 +77,12 @@ type WorkspaceSlice = Pick<
   | 'openGroupWorkspace'
   | 'openTerminalWorkspace'
   | 'addTerminalToWorkspace'
+  | 'openTerminalsTogether'
   | 'addWorkspaceTabToCurrent'
   | 'focusWorkspaceTerminal'
   | 'activateWorkspaceTab'
   | 'toggleWorkspaceTabPinned'
+  | 'renameWorkspaceTab'
   | 'closeSavedWorkspaceTab'
   | 'reopenClosedWorkspaceTab'
   | 'navigateWorkspaceHistory'
@@ -104,6 +107,7 @@ export function createWorkspaceSlice(ctx: WorkspaceSliceCtx): WorkspaceSlice {
     ...createProjectGridsSlice(ctx),
     ...createWorkspaceTabsSlice(ctx),
     ...createWorkspaceLayoutSlice(ctx),
+    ...createOpenTogetherSlice(ctx),
 
     setActiveProject: (id) =>
       update((state) => {

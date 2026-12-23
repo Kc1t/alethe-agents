@@ -1,0 +1,28 @@
+.headerActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+.button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--fg-muted);
+  border-radius: 50%;
+}
+.button:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+.button.sizeToggle {
+  display: none;
+}
+
+/* Same query as .dialogExpanded in PreferencesModal.module.css. */
+@media (min-width: 1441px), (min-height: 901px) {
+  .button.sizeToggle {
+    display: grid;
+  }
+}

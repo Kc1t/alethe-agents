@@ -26,6 +26,9 @@ vi.mock('@xterm/addon-webgl', () => ({
   },
 }))
 
+const platform = vi.hoisted(() => ({ linux: false }))
+vi.mock('../../lib/platform/platform', () => ({ isLinux: () => platform.linux }))
+
 import {
   activeWebglTerminalCount,
   createTerminalWebglRenderer,
@@ -58,7 +61,38 @@ describe('terminal WebGL renderer', () => {
   afterEach(() => {
     renderers.splice(0).forEach((renderer) => renderer.dispose())
     addons.length = 0
+    platform.linux = false
     vi.useRealTimers()
+  })
+
+  it('keeps Linux terminals on the DOM renderer', () => {
+    platform.linux = true
+    const terminal = terminalLoading()
+    track(createTerminalWebglRenderer(terminal)).setActive(true)
+
+    expect(terminal.loadAddon).not.toHaveBeenCalled()
+    expect(activeWebglTerminalCount()).toBe(0)
+  })
+
+  it('never queues or schedules timers for a Linux terminal', () => {
+    // Every slot is taken first, so a terminal that asked for one would have to wait in line.
+    Array.from({ length: MAX_WEBGL_TERMINALS }, () =>
+      track(createTerminalWebglRenderer(terminalLoading())),
+    ).forEach((renderer) => renderer.setActive(true))
+    platform.linux = true
+    const renderer = track(createTerminalWebglRenderer(terminalLoading()))
+
+    renderer.setActive(true)
+    expect(waitingWebglTerminalCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+
+    renderer.setActive(false)
+    expect(waitingWebglTerminalCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+
+    renderer.dispose()
+    expect(waitingWebglTerminalCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('attaches WebGL while on screen and releases it a little after it leaves', () => {
