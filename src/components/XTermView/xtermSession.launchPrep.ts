@@ -226,6 +226,8 @@ export type PreparedAgentLaunch = {
   preparedRuntime: PreparedRuntimeLaunch
   router9Args: string[]
   router9KeyEnv: string[]
+  /** What the config files written in the project call for on the command line. */
+  repoConfigArgs: string[]
   launchEnv: Record<string, string>
   mcpConfigPaths: string[]
   hooksSettingsPath: string | undefined
@@ -299,7 +301,7 @@ export async function prepareAgentLaunch(
   }
 
   // Codex and OpenCode read in-repo config files instead, written once here.
-  const configsWritten = await writeRepoAgentConfigs({
+  const repoConfigArgs = await writeRepoAgentConfigs({
     command,
     cwd,
     ptyId,
@@ -308,7 +310,7 @@ export async function prepareAgentLaunch(
     isDisposed: () => state.disposed,
     onAiMemoryMissing: warnAiMemoryMissing,
   })
-  if (!configsWritten) return null
+  if (!repoConfigArgs) return null
 
   const { preferences } = useProjectsStore.getState()
   if (
@@ -329,6 +331,7 @@ export async function prepareAgentLaunch(
     preparedRuntime,
     router9Args,
     router9KeyEnv,
+    repoConfigArgs,
     launchEnv,
     mcpConfigPaths,
     hooksSettingsPath,

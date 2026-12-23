@@ -86,10 +86,11 @@ export async function agentCanvasMirror(): Promise<string | null> {
 /**
  * Writes the `[hooks]` block that reports this Codex terminal's own subagents back to Alethe,
  * tagged with `plannerId` (agent_events.rs). Codex has no http hook handler, so this points its
- * SubagentStart/Stop hooks at a small generated PowerShell forwarder instead.
+ * SubagentStart/Stop hooks at a small generated PowerShell forwarder instead. Resolves to the
+ * launch arguments that keep Codex from asking to review those two hooks.
  */
-export async function codexHooksConfigWrite(repo: string, plannerId: string): Promise<void> {
-  await invoke('codex_hooks_config_write', { repo, plannerId })
+export async function codexHooksConfigWrite(repo: string, plannerId: string): Promise<string[]> {
+  return invoke<string[]>('codex_hooks_config_write', { repo, plannerId })
 }
 
 /** Registers this Codex terminal as an orchestrator planner via a generated stdio-to-http bridge. */

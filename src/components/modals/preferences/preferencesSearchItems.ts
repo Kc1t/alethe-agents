@@ -44,6 +44,14 @@ export function buildSearchItems(
       keywords: 'remote control lan security qr device mobile celular segurança pareamento',
     },
     {
+      category: 'remoteControl',
+      target: 'remote-computers',
+      label: t('remote.computersTitle'),
+      description: t('remote.computersDesc'),
+      keywords:
+        'linked computers control pc mac computador vinculado vincular controlar 电脑 链接 控制',
+    },
+    {
       category: 'organization',
       target: 'archived-groups',
       label: t('prefs.categoryOrganization'),
@@ -159,6 +167,22 @@ export function buildSearchItems(
       label: t('prefs.orchestrationWorkersOnScreen'),
       description: t('prefs.orchestrationWorkersOnScreenHint'),
       keywords: 'workers on screen panes painéis tela grid tile live ao vivo 工作者 上屏 面板',
+    },
+    {
+      category: 'orchestration',
+      target: 'orchestration-workers',
+      label: t('prefs.orchestrationWorkspaceControl'),
+      description: t('prefs.orchestrationWorkspaceControlHint'),
+      keywords:
+        'agents control projects terminals controle projetos terminais agentes 控制 项目 终端',
+    },
+    {
+      category: 'orchestration',
+      target: 'orchestration-workers',
+      label: t('prefs.trustedFolders'),
+      description: t('prefs.trustedFoldersHint'),
+      keywords:
+        'trusted folders trust permission approval pastas liberadas confiança permissão aprovação 信任 文件夹 权限',
     },
     {
       category: 'orchestration',

@@ -100,6 +100,16 @@ export type OrchestrationSkillSettings = {
 }
 
 export type OrchestrationSettings = {
+  /**
+   * Lets agents use the workspace tools: open projects and terminals, talk to other agents, and
+   * reach linked computers. Absent means off, as the macOS app writes it. Never synced.
+   */
+  workspaceControl?: boolean
+  /**
+   * Folders where agents start without asking whether the person trusts them. Only the person edits
+   * it, in Preferences. Absent when empty, as the macOS app writes it. Never synced.
+   */
+  trustedFolders?: string[]
   roles: OrchestrationRole[]
   /** Workers running at the same time. */
   maxConcurrent: number

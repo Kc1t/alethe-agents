@@ -1,10 +1,12 @@
 import {
   claudeDialogOpen,
   deliverOpenCodePrompt,
-  waitForClaudeDialogsToClose,
+  looksLikeChoicePrompt,
+  waitForDialogsToClose,
 } from '../../lib/agents/agentPromptDelivery'
 import { ptyLastIoAt } from '../../lib/pty/ptyIoClock'
 import { writePty } from '../../lib/tauri'
+import { isBackgroundLaunch } from '../../lib/terminals/agentLaunches'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { writePtyChunked } from './terminalWrite'
 import type { XtermAttach } from './xtermSession.attach'
@@ -17,7 +19,8 @@ export async function sendInitialInput(
   response: { id: string },
   prompt: string,
 ): Promise<void> {
-  const { command, onInitialInputSentRef } = scope.params
+  const { command, onInitialInputSentRef, sessionPersistenceKey } = scope.params
+  const isInBackground = isBackgroundLaunch(sessionPersistenceKey)
   const { terminal, state } = scope
   const { readVisibleScreenText, deliverCodexInitialPrompt } = deps
   // "Quiet output for 700ms" is the WRONG signal for OpenCode —
@@ -59,7 +62,7 @@ export async function sendInitialInput(
   if (state.disposed || !readyToSend) return
   try {
     try {
-      terminal.focus()
+      if (!isInBackground) terminal.focus()
     } catch {
       /* pane may already be unmounting — ignore */
     }
@@ -95,9 +98,13 @@ export async function sendInitialInput(
         return
       }
     } else {
-      const isClaude = command === 'claude'
-      if (isClaude) {
-        const ready = await waitForClaudeDialogsToClose(deadline, {
+      // Nobody chose to type into a terminal opened by an agent, so there any question waits for
+      // the person, not only the ones Claude is known to open with.
+      const asksFirst = (screen: string) =>
+        (command === 'claude' && claudeDialogOpen(screen)) ||
+        (isInBackground && (claudeDialogOpen(screen) || looksLikeChoicePrompt(screen)))
+      if (command === 'claude' || isInBackground) {
+        const ready = await waitForDialogsToClose(asksFirst, deadline, {
           readScreenText: () => readVisibleScreenText(terminal.rows),
           sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
           isCancelled: () => state.disposed,
@@ -112,7 +119,7 @@ export async function sendInitialInput(
       for (const delay of [1_200, 3_000, 6_000]) {
         window.setTimeout(() => {
           if (state.disposed) return
-          if (isClaude && claudeDialogOpen(readVisibleScreenText(terminal.rows))) return
+          if (asksFirst(readVisibleScreenText(terminal.rows))) return
           void writePty(response.id, '\r').catch(() => {})
         }, delay)
       }

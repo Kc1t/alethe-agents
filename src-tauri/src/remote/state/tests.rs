@@ -316,3 +316,16 @@ fn hub_is_idle_only_once_the_threshold_elapses_with_nobody_connected() {
     assert!(!hub.is_idle(0));
     assert!(!hub.is_idle(3600));
 }
+
+#[test]
+fn the_listeners_follow_the_computer_to_the_address_it_has_now() {
+    use super::{is_better_than, is_left_behind};
+    let own = |host: &str| ["192.0.2.7", "127.0.0.1"].contains(&host);
+    assert!(!is_left_behind("192.0.2.7", own));
+    assert!(is_left_behind("192.0.2.9", own));
+    // It opened before the network was up.
+    assert!(is_left_behind("127.0.0.1", own));
+    assert!(is_better_than("127.0.0.1", "192.0.2.7", own));
+    assert!(!is_better_than("192.0.2.9", "127.0.0.1", own));
+    assert!(!is_better_than("127.0.0.1", "127.0.0.1", own));
+}

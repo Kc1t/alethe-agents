@@ -14,6 +14,7 @@ import {
   setRemoteControlSessionExpiry,
   setRemoteControlShellInput,
 } from '../lib/tauri'
+import { linkedComputers, setLinkedComputersAllowed } from '../lib/tauri/linkedComputers'
 import { listenerCleanup } from '../lib/tauri/listeners'
 import { flushProjectsState, useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
@@ -29,6 +30,38 @@ function nextRemoteControlRequestId(): number {
   return remoteControlRequestId
 }
 
+/** The person already agreed to this by linking a computer and allowing its calls. */
+async function turnOnForLinkedComputers(): Promise<boolean> {
+  const linked = await linkedComputers().catch(() => [])
+  const store = useProjectsStore.getState()
+  if (linked.length === 0 || !store.preferences.remoteAllowComputerControl) return false
+  store.setPreferences({ remoteEnabled: true })
+  return true
+}
+
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000]
+let retries = 0
+let retryTimer: number | undefined
+
+/**
+ * With another computer linked, a network that was not ready must not leave this one out of reach
+ * until somebody notices.
+ */
+function retryForLinkedComputers(): void {
+  const delay = RETRY_DELAYS_MS[Math.min(retries, RETRY_DELAYS_MS.length - 1)]
+  window.clearTimeout(retryTimer)
+  retryTimer = window.setTimeout(() => {
+    void turnOnForLinkedComputers().then((isTrying) => {
+      if (isTrying) retries += 1
+    })
+  }, delay)
+}
+
+function stopRetrying(): void {
+  retries = 0
+  window.clearTimeout(retryTimer)
+}
+
 export function useRemoteControlService() {
   const startupSyncedRef = useRef(false)
   const syncSequence = useRef(0)
@@ -39,6 +72,7 @@ export function useRemoteControlService() {
   const expiry = useProjectsStore((store) => store.preferences.remoteSessionExpirySecs)
   const readOnly = useProjectsStore((store) => store.preferences.remoteReadOnly)
   const allowShellInput = useProjectsStore((store) => store.preferences.remoteAllowShellInput)
+  const allowComputers = useProjectsStore((store) => store.preferences.remoteAllowComputerControl)
   const useTailscale = useProjectsStore((store) => store.preferences.remoteUseTailscale)
 
   useEffect(() => {
@@ -46,8 +80,8 @@ export function useRemoteControlService() {
     const sequence = ++syncSequence.current
     const requestId = nextRemoteControlRequestId()
 
-    // Remote Control is intentionally session-scoped. A saved preference must
-    // not silently reopen a network listener after the app is restarted.
+    // Remote control is off every time the app opens: a saved preference must not silently reopen a
+    // network listener.
     let wanted = enabled
     if (!startupSyncedRef.current) {
       startupSyncedRef.current = true
@@ -55,6 +89,8 @@ export function useRemoteControlService() {
         useProjectsStore.getState().setPreferences({ remoteEnabled: false })
         wanted = false
       }
+      // The exception: a restart would otherwise end the link with other computers in silence.
+      if (allowComputers) void turnOnForLinkedComputers()
     }
 
     if (!wanted) {
@@ -80,6 +116,7 @@ export function useRemoteControlService() {
           setRemoteControlSessionExpiry(expiry),
           setRemoteControlReadOnly(readOnly),
           setRemoteControlShellInput(allowShellInput),
+          setLinkedComputersAllowed(allowComputers),
         ])
         if (sequence !== syncSequence.current) return
         await setRemoteControlReachMode(useTailscale)
@@ -90,6 +127,7 @@ export function useRemoteControlService() {
         if (!status.enabled) {
           throw new Error('Remote control did not report active listeners.')
         }
+        stopRetrying()
       } catch (error) {
         if (sequence !== syncSequence.current) return
         const store = useProjectsStore.getState()
@@ -117,6 +155,9 @@ export function useRemoteControlService() {
           })
           return
         }
+        retryForLinkedComputers()
+        // The person already read it once.
+        if (retries > 0) return
         useUiStore.getState().pushToast({
           title: translate(locale, 'remote.enableFailedTitle'),
           body: translate(locale, 'remote.enableFailedBody', { error: String(error) }),
@@ -125,7 +166,16 @@ export function useRemoteControlService() {
     }
 
     syncQueue.current = syncQueue.current.catch(() => undefined).then(sync)
-  }, [allowShellInput, enabled, expiry, hydrated, maxDevices, readOnly, useTailscale])
+  }, [
+    allowComputers,
+    allowShellInput,
+    enabled,
+    expiry,
+    hydrated,
+    maxDevices,
+    readOnly,
+    useTailscale,
+  ])
 
   useEffect(() => {
     if (!hydrated) return
@@ -133,6 +183,9 @@ export function useRemoteControlService() {
       listenRemoteStartFailed(() => {
         const locale = useProjectsStore.getState().preferences.language
         useProjectsStore.getState().setPreferences({ remoteEnabled: false })
+        retryForLinkedComputers()
+        // The person already read it once.
+        if (retries > 0) return
         useUiStore.getState().pushToast({
           title: translate(locale, 'remote.startFailedToastTitle'),
           body: translate(locale, 'remote.startFailedToastBody'),

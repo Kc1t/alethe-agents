@@ -82,17 +82,17 @@ export function createProjectGridsSlice({
         return { ...applyTabNavigation(base, tab, { addTab: true }), projects }
       }),
 
-    createProjectGrid: (projectId, rawName) => {
+    createProjectGrid: (projectId, rawName, options) => {
       const project = get().projects.find((item) => item.id === projectId)
       const name = rawName.trim()
       if (!project || project.mode === 'agentSandbox' || !validGridName(project, name)) return null
       const id = nanoid()
       updateProject(projectId, (item) => ({
         ...item,
-        collapsed: false,
+        collapsed: options?.background ? item.collapsed : false,
         grids: [...(item.grids ?? []), { id, name, collapsed: false, layoutMode: 'auto' }],
       }))
-      get().openProjectGrid(projectId, id)
+      if (!options?.background) get().openProjectGrid(projectId, id)
       return id
     },
 

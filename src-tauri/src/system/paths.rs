@@ -85,6 +85,11 @@ pub fn orchestrator_store_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(profile_data_dir(app)?.join("orchestrator-jobs.json"))
 }
 
+/// The computers linked to this one, with the secret each link is encrypted with.
+pub fn computers_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(profile_data_dir(app)?.join("computers.json"))
+}
+
 pub fn scrollback_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(scrollback_dir_in(&profile_data_dir(app)?))
 }

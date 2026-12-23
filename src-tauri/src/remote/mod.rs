@@ -1,12 +1,16 @@
 //! LAN-only remote control for existing Alethe terminal sessions.
 //!
-//! The listener is off until the user turns it on. Pairing happens inside a
+//! The listener is off until the user turns it on, and off again every time the app opens. The
+//! exception is an app with linked computers that may control it. Pairing happens inside a
 //! short-lived window: the QR carries a pairing token that is exchanged once
 //! for a device-bound session token, and every later HTTP request and
 //! WebSocket frame is authorized against that session. The remote surface is
 //! read-mostly: it exposes workspace metadata and terminal output, and accepts
 //! one complete prompt at a time. It never creates, deletes, or edits
 //! workspace entities.
+//!
+//! The same HTTP server also carries the calls of linked computers ([`computers`]), which are
+//! encrypted, never use a device session, and have a permission of their own.
 //!
 //! Layout: [`state`] owns pairing/session state, [`http`] and [`websocket`]
 //! run the two LAN listeners, [`commands`] is the Tauri command surface, and
@@ -15,6 +19,7 @@
 
 mod appearance;
 mod commands;
+pub(crate) mod computers;
 mod http;
 mod pty_bridge;
 mod state;
@@ -27,7 +32,7 @@ use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::Duration;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::pty::PtySessions;
 
@@ -57,8 +62,13 @@ const AUTH_LOCKOUT: Duration = Duration::from_secs(300);
 /// compromised session token, not normal use.
 const MESSAGE_RATE_LIMIT: u32 = 20;
 const MESSAGE_RATE_WINDOW: Duration = Duration::from_secs(60);
+/// A listener that failed this many times in a row is gone; fewer is one connection that broke, or a
+/// moment without descriptors.
+const ACCEPT_FAILURES: u32 = 20;
+const ACCEPT_PAUSE: Duration = Duration::from_millis(500);
 /// Auto-disables the listeners after this long with zero paired devices, so
-/// remote control can never be left silently exposed indefinitely.
+/// remote control can never be left silently exposed indefinitely. A linked computer is a reason to
+/// stay on, so none of this applies while there is one.
 const IDLE_DISABLE_SECS: u64 = 4 * 60 * 60;
 
 static HUB: OnceLock<Arc<RemoteHub>> = OnceLock::new();
@@ -166,16 +176,40 @@ where
         .port();
     let generation = hub.activate(http_port, ws_port);
     let BoundListeners { http, websocket } = listeners;
+    // Read now, so the idle timer knows about linked computers before one calls.
+    if let Err(error) = crate::system::paths::computers_file_path(&app)
+        .and_then(|path| computers::linked().store.open(&path))
+    {
+        eprintln!("[remote] {error}");
+    }
 
     let http_hub = Arc::clone(hub);
     let http_sessions = Arc::clone(&sessions);
     let http_app = app.clone();
     thread::spawn(move || http::run_http(http, http_app, http_hub, http_sessions, generation));
 
+    let hello_hub = Arc::clone(hub);
+    let (hello_app, hello_sessions) = (app.clone(), Arc::clone(&sessions));
+    thread::spawn(move || keep_linked(hello_app, hello_sessions, &hello_hub, generation));
+
     let ws_hub = Arc::clone(hub);
     thread::spawn(move || websocket::run_websocket(websocket, app, ws_hub, sessions, generation));
     eprintln!("[remote] LAN client available at http://{host}:{http_port}");
     Ok(())
+}
+
+/// Keeps the linked computers knowing where this one answers, following it to another network.
+fn keep_linked(app: AppHandle, sessions: PtySessions, hub: &RemoteHub, generation: u64) {
+    let linked = computers::linked();
+    let ended = computers::stay_known(&linked, hub, generation, computers::HELLO_EVERY);
+    if ended == computers::Presence::Over {
+        return;
+    }
+    eprintln!("[remote] this computer's address changed: starting the listeners again");
+    if let Err(error) = restart(app.clone(), sessions) {
+        eprintln!("[remote] {error}");
+        let _ = app.emit("remote://start-failed", ());
+    }
 }
 
 struct BoundListeners {

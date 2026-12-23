@@ -50,6 +50,23 @@ pub fn pty_exists(sessions: State<'_, PtySessions>, id: String) -> Result<bool, 
     Ok(lock_sessions(&sessions)?.contains_key(&id))
 }
 
+/// The PTYs whose process has not ended. One that ended on its own can stay registered, because its
+/// reader sees no end of file while this process holds the writer.
+pub(crate) fn running_ptys(sessions: &PtySessions) -> std::collections::HashSet<String> {
+    let Ok(sessions) = lock_sessions(sessions) else {
+        return Default::default();
+    };
+    sessions
+        .iter()
+        // A child that is busy being waited on or killed is not known to have ended.
+        .filter(|(_, session)| match session.child.try_lock() {
+            Ok(mut child) => child.try_wait().is_ok_and(|status| status.is_none()),
+            Err(_) => true,
+        })
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
 #[tauri::command(async)]
 pub fn set_pty_read_state(
     sessions: State<'_, PtySessions>,

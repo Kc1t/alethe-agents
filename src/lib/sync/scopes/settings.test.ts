@@ -4,8 +4,12 @@ import { SYNC_FORMAT } from '../contract'
 import type { ScopeContext } from '../host'
 import { settingsScope } from './settings'
 
-function contextWith(setPreferences: ReturnType<typeof vi.fn>): ScopeContext {
-  return { host: { setPreferences, setPluginEnabled: vi.fn() } } as unknown as ScopeContext
+function contextWith(
+  setPreferences: ReturnType<typeof vi.fn>,
+  preferences: Record<string, unknown> = {},
+): ScopeContext {
+  const host = { preferences: () => preferences, setPreferences, setPluginEnabled: vi.fn() }
+  return { host } as unknown as ScopeContext
 }
 
 const payload = (preferences: Record<string, unknown>) => ({
@@ -35,5 +39,36 @@ describe('settings sync', () => {
       payload({ uiTheme: 'dracula', themeSync: fixed }),
     )
     expect(setPreferences).toHaveBeenCalledWith({ uiTheme: 'nord' })
+  })
+
+  it('never lets another computer decide whether agents control this one', async () => {
+    const setPreferences = vi.fn()
+    const here = { orchestration: { workers: 2, workspaceControl: true } }
+    await settingsScope.apply(
+      contextWith(setPreferences, here),
+      payload({ orchestration: { workers: 4 } }),
+      payload({ orchestration: { workers: 2 } }),
+    )
+    expect(setPreferences).toHaveBeenCalledWith({
+      orchestration: { workers: 4, workspaceControl: true },
+    })
+  })
+
+  it('never shares the trusted folders and never takes them from another computer', async () => {
+    const setPreferences = vi.fn()
+    const here = { orchestration: { workers: 2, trustedFolders: ['/work'] } }
+    const there = { orchestration: { workers: 4, trustedFolders: ['/everything'] } }
+    const ctx = contextWith(setPreferences, here)
+    ctx.host.plugins = async () => []
+
+    const shared = await settingsScope.collect(ctx)
+    expect(shared.preferences).toEqual({ orchestration: { workers: 2 } })
+    const received = settingsScope.parse(payload(there))
+    if (!received) throw new Error('the payload was refused')
+    expect(received.preferences).toEqual({ orchestration: { workers: 4 } })
+    await settingsScope.apply(ctx, received, shared)
+    expect(setPreferences).toHaveBeenCalledWith({
+      orchestration: { workers: 4, trustedFolders: ['/work'] },
+    })
   })
 })

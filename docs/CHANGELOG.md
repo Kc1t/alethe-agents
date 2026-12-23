@@ -28,9 +28,34 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
+- **Agents that work across your projects.** With **Preferences ▸ Orchestration ▸ Let
+  agents control your projects and terminals** on (off by default), a Claude or Codex planner can
+  list your projects and terminals, open a folder as a project, create folders, grids and terminals,
+  start another agent with a first message, read its answer and the files of open projects, and
+  suspend the agents idle the longest. Everything opens in the background, with a notification, and
+  your screen stays where it is. Agents never answer a permission or trust question for you.
+- **Agents that follow each other's work.** An agent that puts others to work no longer has to keep
+  checking on them: Alethe watches them, on this computer and on linked ones, and writes to it when
+  one is done, asks it something, is blocked, waits for you or stops. Agents say where they stand
+  with a short report, so two of them can hold a conversation. The notice waits while you are typing
+  in that terminal or chat, and there are at most 20 an hour for each agent.
+- **Descriptions for projects and grids.** Agents can write a short description of what a project or
+  one of its grids is for and where the work stands, so any agent can find it and go on later.
+- **Linked computers.** Under **Preferences ▸ Remote Control**, paste the pairing link of another
+  computer with Alethe, on Windows, Linux or macOS, and agents on one can use the same tools on the
+  other. Calls are encrypted, and each computer decides on its own whether it lets linked computers
+  in (off by default).
+- **Trusted folders.** In **Preferences ▸ Orchestration**, list the folders whose projects you know.
+  Claude and Codex opened inside them start without asking whether you trust the folder, and a Codex
+  opened by another agent has its approvals reviewed automatically instead of waiting for you.
+  Everywhere else they keep asking, and so do folders you refused in Codex. The list starts empty,
+  only you can change it, it stays on this computer, and it takes neither your whole home folder nor
+  a whole drive. Folders inside WSL cannot be added yet.
 
 ### Changed
 
+- **Remote control can turn on with the app.** Remote control is off every time Alethe opens. The
+  exception is when you let linked computers control this Alethe and at least one is linked.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,
@@ -90,6 +115,39 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Codex conversations run by its background service are found.** Newer Codex versions can hand a
+  terminal's session to a service of their own, which records it as `vscode`. Alethe took it for an
+  editor's, so the terminal stayed without its conversation: nothing to resume, no usage, and an
+  agent that had put it to work never got the answer.
+- **A lost answer no longer makes linked computers do things twice.** When the network drops after a call
+  arrived, it is sent again and gets the first answer, instead of a second agent or a repeated message.
+- **Remote control follows this computer to another network**, also when Alethe opened before the network
+  was up, and tries again by itself while a computer is linked.
+- **An agent that waits for a permission no longer looks busy** while its screen blinks, and telling
+  Alethe that it finished no longer needs one.
+- **An agent that starts again by itself no longer counts as finished**, and interrupting a planner that
+  waits no longer loses the news it waited for.
+- **An agent that waits for you no longer hides the end of the others** on the same linked computer.
+- **A message that was typed but not sent is sent**, one too long for OpenCode is refused before typing,
+  and a single key pressed to answer an agent no longer holds back messages to it.
+- **Agents no longer add your home folder as a project**, nor read the keys other tools keep in it.
+- **Codex starts in trusted folders without offering an update first.** That screen waits for an
+  answer, so an agent opened or resumed with nobody at the keyboard stopped there.
+- **Agents no longer open network folders on unknown computers.** On Windows, listing or opening a
+  `\\server\share` path signs in to that server. Agents can now do it only where a project of yours
+  already is; WSL folders keep working.
+- **Codex terminals no longer stop at "Hooks need review" for Alethe's own hooks.** Alethe tells
+  Codex to trust exactly the two hooks it adds to the project to show Codex subagents. Every other
+  hook in the project still asks. On Windows the question stays for a project whose path has an
+  apostrophe, a parenthesis or one of `% & ^ !`.
+- **Codex on Linux and macOS gets Alethe's tools.** The project configuration Alethe writes for Codex
+  started PowerShell on every system, so outside Windows a Codex could not control projects and
+  terminals, work as a planner or report how it ended. It now uses `sh` and `curl` there.
+- **Codex conversations are no longer mixed up with their reviewer's.** A Codex that reviews its own
+  approvals saves a second conversation for the reviewer, in the same folder and at the same second.
+  Alethe no longer lists it or takes it for yours.
+- **Conversations of a project opened through a symbolic link are found.** Claude and Codex save a
+  conversation under the folder's real path, and Alethe looked only for the path of the link.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source

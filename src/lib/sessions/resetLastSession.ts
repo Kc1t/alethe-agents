@@ -198,6 +198,7 @@ export async function resetLastSession(): Promise<ResetLastSessionResult> {
         ...claudeLaunchFlags(claudeExtras?.mcpConfigPaths, claudeExtras?.hooksSettingsPath),
       ]
 
+      const { claudeFullscreen, orchestration } = useProjectsStore.getState().preferences
       useTerminalsStore.getState().beginRestart(target.ptyId)
       await restartPty({
         id: target.ptyId,
@@ -206,9 +207,8 @@ export async function resetLastSession(): Promise<ResetLastSessionResult> {
         command: target.agent,
         cwd: cwd || undefined,
         extraArgs,
-        env: paneLaunchEnv(target.agent, useProjectsStore.getState().preferences.claudeFullscreen, {
-          ALETHE_PLANNER: target.ptyId,
-        }),
+        env: paneLaunchEnv(target.agent, claudeFullscreen, { ALETHE_PLANNER: target.ptyId }),
+        trustedFolders: orchestration.trustedFolders,
       })
       if (claudeExtras) recordClaudeLaunch(target.ptyId, claudeExtras.orchestrator)
       window.dispatchEvent(

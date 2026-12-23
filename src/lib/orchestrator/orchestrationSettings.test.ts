@@ -65,4 +65,12 @@ describe('normalizeOrchestrationSettings', () => {
     expect(result.routing.rules).toEqual([validRule])
     expect(result.routing.criticalThreshold).toBe(90)
   })
+
+  it('trusts no folder until the person lists one', () => {
+    const listed = (trustedFolders: unknown) =>
+      normalizeOrchestrationSettings({ trustedFolders }).trustedFolders
+    for (const none of [undefined, [], '/work', [1, null, ' ']])
+      expect(listed(none)).toBeUndefined()
+    expect(listed(['/work', '/work', 'D:\\Dev'])).toEqual(['/work', 'D:\\Dev'])
+  })
 })

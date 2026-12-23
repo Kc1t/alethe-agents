@@ -92,6 +92,8 @@ impl ShellHost for PtyShellHost {
             None,
             Some(command_line.to_string()),
             None,
+            None,
+            None,
         ));
         if spawned.is_err() {
             self.app.unlisten(exit_listener);
@@ -123,6 +125,7 @@ impl PtyShellHost {
             self.app.state::<PtySessions>(),
             pty_id.to_string(),
             "\u{3}".to_string(),
+            None,
         ))
         .is_ok();
 

@@ -1,0 +1,33 @@
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.add {
+  align-self: flex-start;
+}
+
+.error {
+  margin: 0;
+  color: var(--status-offline);
+  font-size: 11px;
+}

@@ -27,6 +27,16 @@ export type SpawnPtyArgs = {
   commandLine?: string
   /** Env var names the backend fills with the remote 9router key from the OS keychain. */
   router9KeyEnv?: string[]
+  /**
+   * What a Claude or Codex agent starts working on, passed to it as an argument. Typing it would
+   * put an Enter into whatever question the CLI opens with.
+   */
+  firstMessage?: string
+  /**
+   * The person's list of trusted folders. Pass it for every agent: one that starts inside them does
+   * not ask whether they are trusted.
+   */
+  trustedFolders?: string[]
 }
 
 export type SpawnPtyResponse = {
@@ -51,6 +61,8 @@ export async function spawnPty(args: SpawnPtyArgs): Promise<SpawnPtyResponse> {
     env: args.env,
     commandLine: args.commandLine,
     router9KeyEnv: args.router9KeyEnv,
+    firstMessage: args.firstMessage,
+    trustedFolders: args.trustedFolders,
   })
 }
 
@@ -66,8 +78,14 @@ export async function clearPtyScrollback(id: string): Promise<void> {
   await invoke('clear_pty_scrollback', { id })
 }
 
-export async function writePty(id: string, data: string): Promise<void> {
-  await invoke('write_pty', { id, data })
+/**
+ * A piece of what Alethe types for an agent. The first one is refused while the person is typing in
+ * that terminal, or left text there.
+ */
+export type TypedByAgent = 'start' | 'rest'
+
+export async function writePty(id: string, data: string, byAgent?: TypedByAgent): Promise<void> {
+  await invoke('write_pty', { id, data, byAgent })
 }
 
 const ptySizes = new Map<string, { cols: number; rows: number }>()
@@ -160,6 +178,7 @@ export async function restartPty(args: SpawnPtyArgs & { id: string }): Promise<{
     runAsAdmin: args.runAsAdmin,
     launcherOverride: args.launcherOverride,
     env: args.env,
+    trustedFolders: args.trustedFolders,
   })
 }
 

@@ -124,6 +124,12 @@ pub(super) fn claude_hooks_settings(
             "teammateMode".to_string(),
             serde_json::Value::String("in-process".to_string()),
         );
+        // It only tells Alethe where the agent stands. Asking the person first would hold every
+        // agent that works for another at its last step.
+        settings.insert(
+            "permissions".to_string(),
+            serde_json::json!({ "allow": ["mcp__alethe__alethe_report"] }),
+        );
     }
     settings.insert("hooks".to_string(), serde_json::Value::Object(hooks));
     serde_json::Value::Object(settings)

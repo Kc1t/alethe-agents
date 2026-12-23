@@ -40,8 +40,9 @@ export async function relaunchAgentPty({
   graphifyRepo?: string | null
   runAsAdmin?: boolean
 }): Promise<AgentLaunch> {
+  const { claudeFullscreen, orchestration } = useProjectsStore.getState().preferences
   const prepared = preparePtyRuntimeLaunch(agent, runtimeProfile, extraArgs ?? [], undefined, {
-    claudeFullscreen: useProjectsStore.getState().preferences.claudeFullscreen,
+    claudeFullscreen,
   })
   const extras =
     agent === 'claude' ? await claudeLaunchExtras({ ptyId, cwd, graphifyRepo }) : undefined
@@ -68,6 +69,7 @@ export async function relaunchAgentPty({
     extraArgs: launch.args,
     runAsAdmin: agent === 'shell' && runAsAdmin,
     env: { ...(prepared.env ?? {}), ALETHE_PLANNER: ptyId },
+    trustedFolders: orchestration.trustedFolders,
   })
   if (extras) recordClaudeLaunch(ptyId, extras.orchestrator)
   return launch

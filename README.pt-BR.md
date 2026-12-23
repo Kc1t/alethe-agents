@@ -206,6 +206,8 @@ Para publicar um plugin, veja a seção *Publishing a plugin* do [README em ingl
 - **Controle remoto**: uma página web autenticada na rede local, pareada por QR code, para
   acompanhar e responder os agentes pelo celular. Vem desligado e usa HTTP/WebSocket sem criptografia
   na rede local, então só ligue numa rede confiável.
+- **Computadores vinculados**: agentes de um computador seu podem abrir e continuar o trabalho no
+  Alethe de outro, no Windows, Linux ou macOS. Vem desligado, é vinculado à mão e criptografado.
 - Spotify "tocando agora", usando as credenciais do seu próprio app do Spotify em **Preferências ▸
   Spotify**, com `http://127.0.0.1:8888/callback` como URI de redirecionamento.
 

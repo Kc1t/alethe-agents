@@ -12,7 +12,9 @@ use capsule::{handoff_title, redact, render_capsule};
 use materialize::{
     materialize_in_root, prune_in_root, validate_handoff_id, ORPHAN_HANDOFF_MIN_AGE,
 };
-pub(crate) use snapshot::{active_remote_questions, transcript_snapshot};
+pub(crate) use snapshot::{
+    active_remote_questions, session_events, session_is_saved, transcript_snapshot,
+};
 use snapshot::{resolve_source_file, VOICE_TRANSCRIPT_EVENTS};
 use transcript::{claude_events, codex_events};
 

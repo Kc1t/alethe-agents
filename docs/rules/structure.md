@@ -44,10 +44,11 @@ module.
 | `orchestrator/` | orchestrator runs, shells, graph, subagents, worker rules and display, routing presets |
 | `usage/` | per-provider usage caches, usage access, cost formatting, limit resets, activity stats |
 | `sessions/` | session discovery and polling, launch, resume, per-provider session tracking |
-| `terminals/` | terminal factory and lifecycle, spawn and mount queues, terminal usage |
+| `terminals/` | terminal factory and lifecycle, spawn and mount queues, launches asked for by agents, terminal usage |
 | `pty/` | PTY clocks, launch target, visibility, replay, forgetters |
 | `layout/` | grid layout, layout presets, panel persistence, project grids, focus emphasis |
 | `workspace/` | pane actions, pane focus, workspace navigation |
+| `workspaceControl/` | what agents see and do in the workspace through the `alethe_*` tools |
 | `sidebar/` | sidebar order, drag, panel state, view placement, group move targets |
 | `browser/` | browser URLs, resource policy, native surface geometry and overlay presence |
 | `appearance/` | built-in themes, theme switch and sync, theme icons, boot appearance |

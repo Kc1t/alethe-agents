@@ -155,7 +155,9 @@ export function claudeDialogOpen(screenText: string): boolean {
   return CLAUDE_DIALOG_FINGERPRINTS.some((fingerprint) => screenNorm.includes(fingerprint))
 }
 
-export async function waitForClaudeDialogsToClose(
+/** Resolves true once no dialog has been on screen for a moment, and false when time runs out. */
+export async function waitForDialogsToClose(
+  dialogOpen: (screenText: string) => boolean,
   deadline: number,
   io: {
     readScreenText: () => string | Promise<string>
@@ -165,7 +167,7 @@ export async function waitForClaudeDialogsToClose(
 ): Promise<boolean> {
   let clearSince: number | null = null
   while (!io.isCancelled() && Date.now() < deadline) {
-    if (claudeDialogOpen(await io.readScreenText())) {
+    if (dialogOpen(await io.readScreenText())) {
       clearSince = null
     } else {
       clearSince ??= Date.now()
@@ -299,6 +301,7 @@ export function finishCodexInitialPrompt(ptyId: string): void {
 onPtyForgotten(finishCodexInitialPrompt)
 
 export const SUBMIT_SETTLE_MS = 150
+const ENTER_CHECK_MS = 1_500
 
 export type PromptSubmitIo = {
   writeChunked: (text: string) => Promise<void>
@@ -306,29 +309,41 @@ export type PromptSubmitIo = {
   sleep: (ms: number) => Promise<void>
   // throwing leaves the pasted text unsent
   beforeEnter?: () => void
+  // given, an Enter that changed nothing on screen is pressed once more
+  readScreenText?: () => Promise<string>
+  // whether an Enter now could pick an option for the person
+  isAsking?: () => Promise<boolean>
 }
 
 export async function pasteAndSubmit(text: string, io: PromptSubmitIo): Promise<void> {
   await io.writeChunked(text)
   await io.sleep(SUBMIT_SETTLE_MS)
+  const before = await io.readScreenText?.()
   io.beforeEnter?.()
+  await io.write('\r')
+  if (before === undefined) return
+  await io.sleep(ENTER_CHECK_MS)
+  if ((await io.readScreenText?.()) !== before || (await io.isAsking?.())) return
   await io.write('\r')
 }
 
+const YES_OPTION = /^\s*[│┃]?\s*[❯›>●]?\s*1[.)]\s+(?:Yes|Allow)\b/m
+const MARKED_OPTION = /^\s*[│┃]?\s*[❯›>●]\s*\d+[.)]\s+/m
 const CHOICE_PROMPT_LINES = [
-  /^\s*[│┃]?\s*[❯›>●]?\s*1[.)]\s+(?:Yes|Allow)\b/,
   /\bAllow once\b.*\b(?:Reject|Deny)\b/i,
   /\b(?:press enter to continue|enter confirm)\b/i,
 ]
 
 // an Enter on an agent's own approval menu would pick its highlighted option
-export function looksLikeChoicePrompt(screen: string): boolean {
+// `needsMark` asks for a highlighted option too: an answer can hold a line like "1. Yes, it works"
+export function looksLikeChoicePrompt(screen: string, needsMark = false): boolean {
+  if (YES_OPTION.test(screen) && (!needsMark || MARKED_OPTION.test(screen))) return true
   if (
     screen.split('\n').some((line) => CHOICE_PROMPT_LINES.some((pattern) => pattern.test(line)))
   ) {
     return true
   }
-  return /^\s*[│┃]?\s*[❯›>●]\s*\d+[.)]\s+/m.test(screen) && /\benter to select\b/i.test(screen)
+  return MARKED_OPTION.test(screen) && /\benter to select\b/i.test(screen)
 }
 
 export type ScreenBuffer = {

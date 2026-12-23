@@ -59,6 +59,10 @@ fullscreen; flat mode mixes panes from several projects.
   stop, restart, run again, open terminal and remove appearing when the person hovers a card.
   Clicking a shell's card opens a panel with its live terminal. Closing that terminal only detaches
   from it; the command keeps running until it is stopped on the board.
+- **Let agents control your projects and terminals** (**Preferences -> Orchestration**, off
+  by default) gives planners started after it tools to open, describe, read and continue the person's
+  projects and terminals. To reach another computer, the person links it in **Preferences -> Remote
+  Control** by pasting the pairing link shown there; only the person can link or remove one.
 
 ## Preferences
 

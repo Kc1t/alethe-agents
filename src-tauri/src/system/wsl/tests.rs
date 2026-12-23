@@ -218,7 +218,12 @@ mod direct_spawn {
             .arg("-c")
             .args(&args[3..])
             .env("HOME", home)
-            .env("PATH", home.join("elsewhere").display().to_string())
+            // The system folders stay: without them Fedora's command-not-found handler, loaded by
+            // /etc/profile, calls a command it cannot find and starts itself without end.
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", home.join("elsewhere").display()),
+            )
             .output()
             .expect("the probe shell must run");
         Some(String::from_utf8_lossy(&output.stdout).to_string())

@@ -10,6 +10,7 @@ import { ptyLastIoAt } from '../../lib/pty/ptyIoClock'
 import { usePtyPanelOnScreen, usePtyPanelVisible } from '../../lib/pty/ptyVisibility'
 import { peekSession, savedConversationIdFor } from '../../lib/sessions/sessionResume'
 import { setPtyVisible } from '../../lib/tauri'
+import { isBackgroundLaunch } from '../../lib/terminals/agentLaunches'
 import { isShellAgentType } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { keepTerminalTextareaClean } from './terminalComposition'
@@ -196,7 +197,8 @@ export function useXtermSession(params: UseXtermSessionParams): void {
       if (linkActionsRef.current) setLinkActions(null)
     })
 
-    terminal.focus()
+    // An agent opening a terminal must not take the keyboard from the person.
+    if (!isBackgroundLaunch(sessionPersistenceKey)) terminal.focus()
 
     const scope: XtermSessionScope = {
       params,

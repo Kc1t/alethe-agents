@@ -136,6 +136,21 @@ pub fn call_tool(
     arguments: &Map<String, Value>,
     planner: Option<&str>,
 ) -> Result<Value, String> {
+    call_requested_tool(core, name, arguments, planner, None)
+}
+
+/// `request` is the id of the MCP request it came in.
+fn call_requested_tool(
+    core: &Core,
+    name: &str,
+    arguments: &Map<String, Value>,
+    planner: Option<&str>,
+    request: Option<&str>,
+) -> Result<Value, String> {
+    // Answered as they are: quotas have no place in an answer that may come from another computer.
+    if let Some(answer) = core.call_workspace_tool(name, arguments, planner, request) {
+        return answer;
+    }
     let mut value = dispatch_tool(core, name, arguments, planner)?;
     let (Some(block), Some(map)) = (core.fitness_block(), value.as_object_mut()) else {
         return Ok(value);
@@ -224,9 +239,15 @@ pub fn handle_mcp_body(core: &Core, body: &str, planner: Option<&str>) -> Option
     if let Some(planner) = planner {
         core.touch_planner(planner);
     }
-    let id = message.get("id").cloned()?;
     let method = message.get("method").and_then(Value::as_str).unwrap_or("");
     let params = message.get("params").cloned().unwrap_or(Value::Null);
+    if method == "notifications/cancelled" {
+        core.cancel_workspace_call(planner, &params["requestId"].to_string());
+    }
+    if method == "initialize" {
+        core.forget_cancelled_calls(planner);
+    }
+    let id = message.get("id").cloned()?;
 
     let response = match method {
         "initialize" => json!({
@@ -255,7 +276,7 @@ pub fn handle_mcp_body(core: &Core, body: &str, planner: Option<&str>) -> Option
                 .get("arguments")
                 .and_then(Value::as_object)
                 .unwrap_or(&empty);
-            match call_tool(core, name, arguments, planner) {
+            match call_requested_tool(core, name, arguments, planner, Some(&id.to_string())) {
                 Ok(value) => json!({
                     "jsonrpc": "2.0",
                     "id": id,

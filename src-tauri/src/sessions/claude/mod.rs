@@ -1,19 +1,20 @@
-use crate::agents::provider_common::run_blocking;
-
 mod activity;
 mod daily_counts;
 
 pub use activity::*;
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::SystemTime;
 
-use crate::agents::provider_common::{file_modified_ms, provider_home_dir, provider_scope};
+use crate::agents::provider_common::{
+    file_modified_ms, provider_home_dir, provider_scope, run_blocking, ProviderScope,
+};
+use crate::orchestrator_core::workspace::without_signature;
 
 #[derive(Serialize)]
 pub struct ClaudeSessionMeta {
@@ -196,7 +197,7 @@ fn prompt_title(text: &str) -> Option<String> {
     if cleaned.is_empty() || cleaned.starts_with('<') || cleaned.starts_with("Caveat:") {
         return None;
     }
-    Some(cleaned.to_string())
+    Some(without_signature(cleaned).to_string())
 }
 
 /// What a scan of one transcript found, and where it stopped. Transcripts are append-only, so a
@@ -412,6 +413,14 @@ pub async fn claude_session_exists(cwd: String, session_id: String) -> Result<bo
     .await
 }
 
+fn project_dirs_in(scope: &ProviderScope) -> Vec<PathBuf> {
+    let encoded: BTreeSet<String> = scope.cwds().map(encode_cwd_for_claude).collect();
+    let found = encoded
+        .iter()
+        .map(|name| matching_project_dirs(&scope.root, name));
+    found.flatten().collect()
+}
+
 pub(crate) fn project_dirs_for_cwd(cwd: &str) -> Result<Vec<PathBuf>, String> {
     let cwd_trimmed = cwd.trim();
     if cwd_trimmed.is_empty() {
@@ -423,8 +432,7 @@ pub(crate) fn project_dirs_for_cwd(cwd: &str) -> Result<Vec<PathBuf>, String> {
         }
         return Err("USERPROFILE/HOME is not set".to_string());
     };
-    let encoded = encode_cwd_for_claude(&scope.match_cwd);
-    Ok(matching_project_dirs(&scope.root, &encoded))
+    Ok(project_dirs_in(&scope))
 }
 
 #[tauri::command]
@@ -442,9 +450,8 @@ fn snapshot_claude_sessions_inner(cwd: String) -> Result<Vec<ClaudeSessionSnapsh
     let mut seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
 
     for project_dir in project_dirs {
-        let entries = match fs::read_dir(&project_dir) {
-            Ok(it) => it,
-            Err(_) => continue,
+        let Ok(entries) = fs::read_dir(&project_dir) else {
+            continue;
         };
         for entry in entries.filter_map(|entry| entry.ok()) {
             let path = entry.path();
@@ -516,9 +523,8 @@ fn list_claude_sessions_inner(cwd: String) -> Result<Vec<ClaudeSessionMeta>, Str
     let mut seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
 
     for project_dir in project_dirs {
-        let entries = match fs::read_dir(&project_dir) {
-            Ok(it) => it,
-            Err(_) => continue,
+        let Ok(entries) = fs::read_dir(&project_dir) else {
+            continue;
         };
         for entry in entries.filter_map(|entry| entry.ok()) {
             let path = entry.path();

@@ -36,6 +36,25 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (the macOS app does not look at where a Codex conversation was started) · `platform` · fix(codex): find conversations run by the Codex background service
+  - Files: `src-tauri/src/sessions/codex.rs`
+- `skip` (made on the macOS app at the same time) · `contract` · fix(computers): survive a lost answer, a new address and an interrupted wait
+  - Files: `docs/COMPUTER_LINK.md`, `src-tauri/src/remote/computers/`, `src-tauri/src/orchestrator_core/workspace/`, `src-tauri/src/pty/typed_draft.rs`
+- `skip` (made on the macOS app at the same time) · `contract` · fix(codex): start in trusted folders without the offer to update
+  - Files: `src-tauri/src/agents/folder_trust/codex.rs`
+- `skip` (network paths that sign in by themselves exist only on Windows) · `platform` · fix(orchestrator): keep agents off network folders of unknown computers
+  - Files: `src-tauri/src/orchestrator_core/workspace/folders.rs`
+- `skip` (the macOS app never used PowerShell for Codex and already has the same signature text) · `platform` · fix(codex): give Codex on Linux and macOS the Alethe tools
+  - Files: `src-tauri/src/agents/events/codex_unix_bridge.rs`, `src-tauri/src/agents/events/codex_unix_bridge.sh`, `src-tauri/src/orchestrator_core/workspace/outcome.rs`
+- `skip` (built together with the macOS app) · `contract` · feat(orchestrator): let agents control projects and terminals here and on linked computers
+  - Files: `src-tauri/src/orchestrator_core/workspace/mod.rs`, `src-tauri/src/remote/computers/mod.rs`, `src/lib/workspaceControl/index.ts`
+  - Contract: [`COMPUTER_LINK.md`](COMPUTER_LINK.md) fixes the tools, the pairing and call routes, the encryption and `computers.json`. In `projects.json`, a project and each of its grids gain an optional `description` (string) and `describedAt` (unix milliseconds). `preferences.orchestration` gains an optional `workspaceControl`, which Cloud sync never sends or applies.
+- `skip` (built together with the macOS app) · `contract` · feat(orchestrator): start agents in trusted folders without asking and tell planners how their agents end
+  - Files: `src-tauri/src/agents/folder_trust/mod.rs`, `src/components/modals/preferences/orchestration/TrustedFolders.tsx`, `src/lib/workspaceControl/actions.ts`, `src-tauri/src/orchestrator_core/workspace/following.rs`, `src-tauri/src/orchestrator_core/workspace/news.rs`, `src-tauri/src/pty/typed_draft.rs`, `src/lib/workspaceControl/chats.ts`
+  - Contract: `preferences.orchestration` gains an optional `trustedFolders` (absolute paths; absent when empty), which Cloud sync never sends or applies. Section 1.1 of [`COMPUTER_LINK.md`](COMPUTER_LINK.md) fixes `alethe_wait`, `alethe_report`, the outcomes, the notice, the signature line and how linked computers are asked.
+  - Also in this commit, fixed in the macOS app first: the reviewer of a Codex session stays out of the folder's conversations (`src-tauri/src/sessions/codex.rs`), and conversations of a project opened through a symbolic link are found (`src-tauri/src/agents/provider_common.rs`).
+- `skip` (fixed in the macOS app first) · `backend` · fix(codex): trust the hooks Alethe adds so new terminals skip the review screen
+  - Files: `src-tauri/src/agents/events/codex_trust.rs`, `src/components/XTermView/repoAgentConfigs.ts`
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.

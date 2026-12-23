@@ -131,6 +131,10 @@ fn every_other_event_keeps_the_http_handler() {
     let hooks = settings["hooks"].as_object().expect("hooks object");
 
     assert_eq!(settings["teammateMode"], "in-process");
+    assert_eq!(
+        settings["permissions"],
+        serde_json::json!({ "allow": ["mcp__alethe__alethe_report"] })
+    );
     for (event, handlers) in hooks {
         if event == "SessionStart" {
             continue;

@@ -24,6 +24,7 @@ pub async fn restart_pty(
     launcher_override: Option<String>,
     env: Option<HashMap<String, String>>,
     command_line: Option<String>,
+    trusted_folders: Option<Vec<String>>,
 ) -> Result<SpawnPtyResponse, String> {
     let kill_cwd = cwd.clone();
     let kill_sessions: PtySessions = Arc::clone(sessions.inner());
@@ -63,6 +64,8 @@ pub async fn restart_pty(
         env,
         command_line,
         None,
+        None,
+        trusted_folders,
     )
     .await
 }

@@ -41,6 +41,15 @@ describe('relaunchAgentPty', () => {
     expect(hasOrchestratorTools('pty-1')).toBe(true)
   })
 
+  it('relaunches any agent with the trusted folders of this computer', async () => {
+    const { preferences, setPreferences } = useProjectsStore.getState()
+    const { orchestration } = preferences
+    setPreferences({ orchestration: { ...orchestration, trustedFolders: ['C:\\work'] } })
+    await relaunchAgentPty({ ptyId: 'pty-1', agent: 'codex', cwd: 'C:\\work\\repo' })
+    expect(vi.mocked(restartPty).mock.calls[0][0].trustedFolders).toEqual(['C:\\work'])
+    setPreferences({ orchestration })
+  })
+
   it('hands a Claude inside WSL its MCP servers and hooks in guest form', async () => {
     await relaunchAgentPty({
       ptyId: 'pty-1',

@@ -24,6 +24,7 @@ import type { ChatState } from './chatStore.types'
 type TurnsSlice = Pick<
   ChatState,
   | 'send'
+  | 'deliverNotice'
   | 'answerApproval'
   | 'unqueue'
   | 'sendQueued'
@@ -99,6 +100,8 @@ export function createTurnsSlice({
       }
       await deliverTurn(id, prompt, attachments, pane)
     },
+
+    deliverNotice: (id, text) => void deliverTurn(id, text, []),
 
     answerApproval: async (conversationId, requestId, answer) => {
       const approval = get().approvals[conversationId]?.find((item) => item.requestId === requestId)

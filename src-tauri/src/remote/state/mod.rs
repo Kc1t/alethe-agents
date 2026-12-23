@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, AtomicUsize, Ordering}
 use std::sync::{mpsc, LockResult, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use super::util::{local_ip, peer_ip, tailscale_ip, tokens_equal};
+use super::util::{is_own_address, local_ip, peer_ip, tailscale_ip, tokens_equal, LOOPBACK};
 use super::{
     AUTH_FAILURE_LIMIT, AUTH_FAILURE_WINDOW, AUTH_LOCKOUT, DEFAULT_SESSION_EXPIRY_SECS,
     MESSAGE_RATE_LIMIT, MESSAGE_RATE_WINDOW, PAIRING_WINDOW_SECS,
@@ -85,6 +85,9 @@ pub struct RemoteHub {
     pairing_token: Mutex<String>,
     pairing_until: Mutex<Option<Instant>>,
     host: Mutex<String>,
+    /// Tests answer on the loopback, whatever network this computer is on.
+    #[cfg(test)]
+    fixed_host: Mutex<Option<String>>,
     running: AtomicBool,
     generation: AtomicU64,
     latest_control_request_id: AtomicU64,
@@ -111,6 +114,8 @@ impl RemoteHub {
             pairing_token: Mutex::new(nanoid::nanoid!(32)),
             pairing_until: Mutex::new(None),
             host: Mutex::new(local_ip()),
+            #[cfg(test)]
+            fixed_host: Mutex::default(),
             running: AtomicBool::new(false),
             generation: AtomicU64::new(0),
             latest_control_request_id: AtomicU64::new(0),
@@ -279,17 +284,40 @@ impl RemoteHub {
             .unwrap_or_else(|_| "127.0.0.1".into())
     }
 
-    pub(crate) fn refresh_host(&self) {
+    #[cfg(test)]
+    pub(crate) fn set_host(&self, value: &str) {
+        if let Ok(mut host) = self.host.lock() {
+            *host = value.to_string();
+        }
+        *self.fixed_host.lock().expect("host") = Some(value.to_string());
+    }
+
+    fn detected_host(&self) -> String {
+        #[cfg(test)]
+        if let Some(host) = self.fixed_host.lock().expect("host").clone() {
+            return host;
+        }
         // Fail closed: when Tailscale is requested but not detected,
         // `tailscale_ip()` returns `None` and this resolves to an empty
         // string, which fails `IpAddr` parsing in `bind_listener` — the
         // listener then refuses to bind at all instead of silently falling
         // back to the LAN (or any wider) address.
-        let ip = if self.use_tailscale.load(Ordering::Relaxed) {
+        if self.use_tailscale.load(Ordering::Relaxed) {
             tailscale_ip().unwrap_or_default()
         } else {
             local_ip()
-        };
+        }
+    }
+
+    /// Whether the listeners sit on an address this computer lost, and it has another one.
+    pub(crate) fn has_moved(&self) -> bool {
+        let bound = self.host();
+        is_left_behind(&bound, is_own_address)
+            && is_better_than(&bound, &self.detected_host(), is_own_address)
+    }
+
+    pub(crate) fn refresh_host(&self) {
+        let ip = self.detected_host();
         if let Ok(mut host) = self.host.lock() {
             *host = ip;
         }
@@ -322,6 +350,29 @@ impl RemoteHub {
         }
     }
 
+    /// The token of the pairing link on screen, while its window is open.
+    pub(crate) fn open_pairing_token(&self) -> Option<String> {
+        if self.pairing_remaining() == 0 {
+            return None;
+        }
+        self.pairing_token.lock().ok().map(|token| token.clone())
+    }
+
+    /// Spends the pairing link: true for the first caller only, and the window closes with it.
+    pub(crate) fn consume_pairing_token(&self, token: &str) -> bool {
+        {
+            let Ok(mut current) = self.pairing_token.lock() else {
+                return false;
+            };
+            if self.pairing_remaining() == 0 || !tokens_equal(token, &current) {
+                return false;
+            }
+            *current = nanoid::nanoid!(32);
+        }
+        self.close_pairing_window();
+        true
+    }
+
     pub(crate) fn pairing_remaining(&self) -> u64 {
         if !self.enabled() {
             return 0;
@@ -332,6 +383,12 @@ impl RemoteHub {
             .and_then(|until| *until)
             .map(|until| until.saturating_duration_since(Instant::now()).as_secs())
             .unwrap_or(0)
+    }
+
+    /// Where this computer answers, while remote control is on.
+    pub(crate) fn http_url(&self) -> Option<String> {
+        let port = self.http_port.load(Ordering::SeqCst);
+        (self.enabled() && port != 0).then(|| format!("http://{}:{port}", self.host()))
     }
 
     pub(crate) fn pairing_url(&self) -> Option<String> {
@@ -346,7 +403,6 @@ impl RemoteHub {
     pub(crate) fn info(&self) -> RemoteInfo {
         self.prune_expired();
         let enabled = self.enabled();
-        let http_port = self.http_port.load(Ordering::SeqCst);
         let ws_port = self.ws_port.load(Ordering::SeqCst);
         let host = self.host();
         let pairing_url = self.pairing_url();
@@ -390,7 +446,7 @@ impl RemoteHub {
             devices,
             pairing_url,
             qr_svg,
-            http_url: (enabled && http_port != 0).then(|| format!("http://{host}:{http_port}")),
+            http_url: self.http_url(),
             ws_url: (enabled && ws_port != 0).then(|| format!("ws://{host}:{ws_port}")),
         }
     }
@@ -443,3 +499,12 @@ fn idle_expired(now_secs: u64, last_active_secs: u64, threshold_secs: u64) -> bo
 
 #[cfg(test)]
 mod tests;
+
+/// An app that opened before the network did listens on the loopback, where nobody else reaches it.
+fn is_left_behind(bound: &str, is_own: impl Fn(&str) -> bool) -> bool {
+    bound == LOOPBACK || !is_own(bound)
+}
+
+fn is_better_than(bound: &str, host: &str, is_own: impl Fn(&str) -> bool) -> bool {
+    host != bound && host != LOOPBACK && is_own(host)
+}

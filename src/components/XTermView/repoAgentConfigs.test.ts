@@ -6,11 +6,12 @@ const { state, step, mocks } = vi.hoisted(() => {
     calls: [] as string[],
     installed: true,
   }
-  const step = (name: string) =>
+  const step = (name: string, result?: string[]) =>
     vi.fn(async () => {
       state.calls.push(`${name}:start`)
       await Promise.resolve()
       state.calls.push(`${name}:end`)
+      return result
     })
   return { state, step, mocks: {} as Record<string, ReturnType<typeof vi.fn>> }
 })
@@ -20,7 +21,7 @@ vi.mock('../../stores/projectsStore', () => ({
   },
 }))
 vi.mock('../../lib/tauri', () => {
-  const tracked = (name: string) => (mocks[name] = step(name))
+  const tracked = (name: string, result?: string[]) => (mocks[name] = step(name, result))
   return {
     aiMemoryDetect: (mocks.aiMemoryDetect = vi.fn(async () => {
       state.calls.push('detect:start')
@@ -30,7 +31,7 @@ vi.mock('../../lib/tauri', () => {
     })),
     aiMemoryCodexConfigWrite: tracked('aiMemoryCodex'),
     aiMemoryOpenCodeConfigWrite: tracked('aiMemoryOpenCode'),
-    codexHooksConfigWrite: tracked('codexHooks'),
+    codexHooksConfigWrite: tracked('codexHooks', ['-c', 'hooks.state={}']),
     codexMcpConfigWrite: tracked('codexMcp'),
     graphifyCodexConfigWrite: tracked('graphifyCodex'),
     graphifyOpenCodeConfigWrite: tracked('graphifyOpenCode'),
@@ -58,7 +59,10 @@ beforeEach(() => {
 
 describe('writeRepoAgentConfigs', () => {
   it('detects ai-memory alongside the first write but keeps the writes one after another', async () => {
-    expect(await writeRepoAgentConfigs({ ...base, command: 'codex' })).toBe(true)
+    expect(await writeRepoAgentConfigs({ ...base, command: 'codex' })).toEqual([
+      '-c',
+      'hooks.state={}',
+    ])
     expect(state.calls.indexOf('detect:start')).toBeLessThan(
       state.calls.indexOf('graphifyCodex:end'),
     )
@@ -84,15 +88,21 @@ describe('writeRepoAgentConfigs', () => {
     expect(mocks.graphifyOpenCode).toHaveBeenCalledWith('D:/repo')
   })
 
+  it('launches without extra arguments when the hooks could not be written', async () => {
+    mocks.codexHooks.mockRejectedValueOnce(new Error('not_a_git_repository'))
+    expect(await writeRepoAgentConfigs({ ...base, command: 'codex' })).toEqual([])
+    expect(mocks.codexMcp).toHaveBeenCalled()
+  })
+
   it('stops once the pane is disposed', async () => {
     expect(await writeRepoAgentConfigs({ ...base, command: 'codex', isDisposed: () => true })).toBe(
-      false,
+      null,
     )
     expect(mocks.aiMemoryCodex).not.toHaveBeenCalled()
   })
 
   it('writes nothing for other agents and skips Windows-side tools inside WSL', async () => {
-    expect(await writeRepoAgentConfigs({ ...base, command: 'claude' })).toBe(true)
+    expect(await writeRepoAgentConfigs({ ...base, command: 'claude' })).toEqual([])
     expect(state.calls).toEqual([])
     await writeRepoAgentConfigs({ ...base, command: 'codex', inWsl: true })
     expect(mocks.aiMemoryDetect).not.toHaveBeenCalled()

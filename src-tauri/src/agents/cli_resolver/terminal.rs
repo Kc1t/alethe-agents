@@ -136,7 +136,12 @@ pub fn command_builder_for_terminal(
             builder
         }
     };
+    finish_environment(&mut builder, trimmed);
+    Ok(builder)
+}
 
+/// What every terminal gets, however its program is started.
+pub(super) fn finish_environment(builder: &mut CommandBuilder, command: Option<&str>) {
     if cfg!(windows) {
         let existing = builder
             .get_env("Path")
@@ -161,17 +166,16 @@ pub fn command_builder_for_terminal(
     builder.env("TERM", "xterm-256color");
     builder.env("COLORTERM", "truecolor");
 
-    if trimmed == Some("opencode") {
+    if command == Some("opencode") {
         builder.env("OPENTUI_FORCE_EXPLICIT_WIDTH", "false");
     }
-    scrub_editor_environment(&mut builder);
-    crate::process::child_env::scrub_pty(&mut builder);
+    scrub_editor_environment(builder);
+    crate::process::child_env::scrub_pty(builder);
     builder.env_remove("EDITOR");
     builder.env_remove("VISUAL");
     builder.env_remove("CLAUDECODE");
     builder.env_remove("CLAUDE_CODE_ENTRYPOINT");
     builder.env_remove("CLAUDECODE_PARENT_PID");
-    Ok(builder)
 }
 
 fn scrub_editor_environment(builder: &mut CommandBuilder) {

@@ -4,13 +4,24 @@
 
 use std::net::{IpAddr, TcpListener, UdpSocket};
 
+pub(crate) const LOOPBACK: &str = "127.0.0.1";
+
 pub(crate) fn bind_listener(host: &str, start: u16, end: u16) -> Option<TcpListener> {
-    let ip = host
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .parse::<IpAddr>()
-        .ok()?;
+    let ip = parse_ip(host)?;
     (start..=end).find_map(|port| TcpListener::bind((ip, port)).ok())
+}
+
+/// Whether an interface of this computer has that address right now.
+pub(crate) fn is_own_address(host: &str) -> bool {
+    parse_ip(host).is_some_and(|ip| TcpListener::bind((ip, 0)).is_ok())
+}
+
+/// Reads an address as `local_ip` writes it, with brackets around an IPv6 one.
+fn parse_ip(host: &str) -> Option<IpAddr> {
+    host.trim_start_matches('[')
+        .trim_end_matches(']')
+        .parse()
+        .ok()
 }
 
 pub(crate) fn peer_ip(address: &str) -> Option<IpAddr> {
@@ -93,7 +104,7 @@ pub(crate) fn local_ip() -> String {
             IpAddr::V4(ip) => ip.to_string(),
             IpAddr::V6(ip) => format!("[{ip}]"),
         })
-        .unwrap_or_else(|_| "127.0.0.1".into())
+        .unwrap_or_else(|_| LOOPBACK.into())
 }
 
 /// Tailscale hands out addresses only from the CGNAT range 100.64.0.0/10.
@@ -148,7 +159,15 @@ pub(crate) fn tailscale_ip() -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_tailscale_range, percent_decode};
+    use super::{is_own_address, is_tailscale_range, percent_decode, LOOPBACK};
+
+    #[test]
+    fn an_address_this_computer_lost_is_told_from_one_it_has() {
+        assert!(is_own_address(LOOPBACK));
+        // Reserved for documentation, so no interface has it.
+        assert!(!is_own_address("203.0.113.7"));
+        assert!(!is_own_address(""));
+    }
 
     #[test]
     fn percent_encoded_query_values_are_decoded() {

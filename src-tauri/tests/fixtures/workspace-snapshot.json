@@ -1,0 +1,32 @@
+{
+  "agents": ["claude", "codex", "shell"],
+  "projects": [
+    {
+      "id": "p1",
+      "name": "Shop",
+      "folder": "/work/shop",
+      "description": "Cart done, coupons next.",
+      "describedAt": "2026-01-02T03:04:05Z",
+      "grids": [{ "id": "g1", "name": "Checkout" }],
+      "terminals": [
+        {
+          "id": "tab-1",
+          "plannerId": "pty-1",
+          "title": "API",
+          "agent": "claude",
+          "state": "running",
+          "activity": "needs_input",
+          "quietSeconds": 12,
+          "ageSeconds": 600,
+          "isShell": false,
+          "isVisible": true,
+          "isInUse": false,
+          "hasPendingMessage": false,
+          "gridId": "g1",
+          "sessionId": "session-1",
+          "cwd": "/work/shop"
+        }
+      ]
+    }
+  ]
+}

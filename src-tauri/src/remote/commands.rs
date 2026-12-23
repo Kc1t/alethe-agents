@@ -21,14 +21,20 @@ pub fn remote_control_connected_devices() -> usize {
     hub().connected_device_count()
 }
 
-#[tauri::command]
-pub fn remote_control_open_pairing() -> RemoteInfo {
+#[tauri::command(async)]
+pub fn remote_control_open_pairing(
+    app: AppHandle,
+    sessions: tauri::State<'_, PtySessions>,
+) -> Result<RemoteInfo, String> {
     let remote = hub();
     if remote.enabled() {
-        remote.refresh_host();
+        // The link names the address the listeners are on, so they follow this computer first.
+        if remote.has_moved() {
+            restart(app, Arc::clone(sessions.inner()))?;
+        }
         remote.open_pairing_window();
     }
-    remote.info()
+    Ok(remote.info())
 }
 
 #[tauri::command]
