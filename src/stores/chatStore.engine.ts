@@ -18,8 +18,6 @@ import { getLocale, translate } from '../lib/i18n'
 import { notifyAgentDone } from '../lib/platform/notifications'
 import {
   type ChatExit,
-  chatReadImage,
-  chatSend,
   chatStart,
   chatStop,
   chatWrite,
@@ -36,16 +34,15 @@ import {
   switchesLive,
   text,
 } from './chatStore.approvals'
-import { API_IMAGE_LIMIT, CANCELLED, THREAD_REQUEST_ID } from './chatStore.constants'
+import { CANCELLED, THREAD_REQUEST_ID } from './chatStore.constants'
+import { type ChatDeliver, createDeliver } from './chatStore.deliver'
 import {
   chatHooksSettings,
   chatMcpConfigs,
-  codexApprovalPolicy,
   codexPlanner,
   codexThreadParams,
   lastTurnStopped,
   liveOf,
-  mentionedSkills,
   newCodexLink,
 } from './chatStore.helpers'
 import { codexLinks, detach, listeners, processes, starting } from './chatStore.runtime'
@@ -83,7 +80,7 @@ export type ChatEngine = {
   openInFocused: (id: string | null) => void
   onCodexMessage: (id: string, message: Record<string, unknown>) => void
   ensureProcess: (conv: ChatConversation) => Promise<void>
-  deliver: (conv: ChatConversation, prompt: string, attachments: ChatAttachment[]) => Promise<void>
+  deliver: ChatDeliver
 }
 
 /** Everything an action slice reaches through the store closure. */
@@ -91,6 +88,7 @@ export type ChatSliceCtx = ChatEngineCtx & ChatEngine & { scheduleSave: () => vo
 
 export function createChatEngine({ set, get, update, updateStream }: ChatEngineCtx): ChatEngine {
   const runShell = createShellRunner({ get, update })
+  const deliver = createDeliver(get)
   const deliverTurn = async (
     conversationId: string,
     prompt: string,
@@ -512,69 +510,6 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
       model: conv.model,
       permissionMode: conv.permissionMode,
       effort: conv.effort ?? '',
-    })
-  }
-
-  const deliver = async (conv: ChatConversation, prompt: string, attachments: ChatAttachment[]) => {
-    const images: { attachment: ChatAttachment; data?: { mime: string; data: string } }[] = []
-    const listed: ChatAttachment[] = []
-    for (const attachment of attachments) {
-      if (!attachment.image) continue
-      if (conv.agent === 'codex') {
-        images.push({ attachment })
-        continue
-      }
-      try {
-        const data = await chatReadImage(attachment.path)
-        // The API caps an image at 5 MB of base64; bigger ones go as a path the agent reads itself
-        if (data.data.length > API_IMAGE_LIMIT) listed.push(attachment)
-        else images.push({ attachment, data })
-      } catch {
-        listed.push(attachment)
-      }
-    }
-    const paths = [...attachments.filter((item) => !item.image), ...listed].map((item) => item.path)
-    const text =
-      paths.length > 0
-        ? `${prompt}\n\nAttached files (read them from disk):\n${paths.map((path) => `- ${path}`).join('\n')}`
-        : prompt
-    if (conv.agent !== 'codex') {
-      await chatSend(conv.id, [
-        { type: 'text', text },
-        ...images.flatMap(({ data }) =>
-          data
-            ? [
-                {
-                  type: 'image',
-                  source: { type: 'base64', media_type: data.mime, data: data.data },
-                },
-              ]
-            : [],
-        ),
-      ])
-      return
-    }
-    const link = codexLinks.get(conv.id)
-    if (!link) throw new Error('codex is not running')
-    const threadId = await link.ready
-    link.nextRequest += 1
-    await chatWrite(conv.id, {
-      id: link.nextRequest,
-      method: 'turn/start',
-      params: {
-        threadId,
-        input: [
-          { type: 'text', text },
-          ...images.map(({ attachment }) => ({ type: 'localImage', path: attachment.path })),
-          ...mentionedSkills(prompt, get().codexSkills ?? []).map((skill) => ({
-            type: 'skill',
-            name: skill.name,
-            path: skill.path,
-          })),
-        ],
-        approvalPolicy: codexApprovalPolicy(conv),
-        ...(conv.effort ? { effort: conv.effort } : {}),
-      },
     })
   }
 
