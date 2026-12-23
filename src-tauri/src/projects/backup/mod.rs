@@ -23,10 +23,10 @@ const IMAGE_TIMEOUT: Duration = Duration::from_secs(15);
 const IMAGE_USER_AGENT: &str = "Mozilla/5.0 (compatible; Alethe backup)";
 
 #[derive(Debug, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct BackupExtras {
-    #[serde(default)]
     local_storage: BTreeMap<String, String>,
+    include_agent_sessions: bool,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -35,6 +35,7 @@ pub struct BackupReport {
     skipped: Vec<String>,
     embedded_images: usize,
     image_links_kept: Vec<String>,
+    agent_sessions: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -42,6 +43,8 @@ pub struct BackupReport {
 pub struct ImportReport {
     local_storage: BTreeMap<String, String>,
     profile_name: Option<String>,
+    #[serde(flatten)]
+    agent_sessions: sessions::ImportedSessions,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -71,6 +74,7 @@ struct ExportContext {
     profile_name: Option<String>,
     local_storage: BTreeMap<String, String>,
     images: EmbeddedImages,
+    sessions: sessions::SessionRoots,
 }
 
 #[tauri::command]
@@ -144,6 +148,7 @@ async fn export_profile_dir(
         profile_name,
         local_storage: extras.local_storage,
         images: download_images(urls).await,
+        sessions: sessions::SessionRoots::for_export(extras.include_agent_sessions),
     };
     run_blocking("export_backup", move || {
         export_backup_from_dir(dir, target_path, context)
@@ -310,6 +315,10 @@ fn export_backup_from_dir(
         &context.images.by_url,
         &mut report,
     )?;
+    report.agent_sessions =
+        context
+            .sessions
+            .add_to_zip(&mut zip, &source_root, opts, &mut report.skipped)?;
 
     let manifest = BackupManifest {
         format: MANIFEST_FORMAT,
@@ -515,6 +524,7 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
         return Err("backup_missing_projects".to_string());
     }
     let manifest = read_manifest(&mut archive);
+    let mut report = ImportReport::default();
 
     // State that the backup does not carry must not survive the import.
     let scrollback = dir.join("scrollback");
@@ -529,6 +539,10 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
         let entry_name = entry.name().to_string();
+
+        if report.agent_sessions.take(&mut entry) {
+            continue;
+        }
 
         // Legacy WebView caches stay out, and no path may escape the profile directory.
         if is_runtime_archive_entry(&entry_name)
@@ -562,7 +576,6 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
         &crate::system::secure_store::OsSecretStore,
     )?;
 
-    let mut report = ImportReport::default();
     if let Some(manifest) = manifest {
         report.local_storage = manifest.local_storage;
         if let Some(name) = manifest.profile_name.filter(|name| !name.trim().is_empty()) {
@@ -581,5 +594,6 @@ fn read_remaining<R: Read>(r: &mut R) -> io::Result<u64> {
     io::copy(r, &mut io::sink())
 }
 
+mod sessions;
 #[cfg(test)]
 mod tests;

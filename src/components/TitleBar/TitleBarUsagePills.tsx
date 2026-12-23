@@ -5,6 +5,8 @@ import { codexHeadlineWindow, hasCodexWindow } from '../../lib/tauri'
 import { formatUsd, openRouterAlertLevel } from '../../lib/usage/openrouterAlerts'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { OpenCodeUsageIcon } from '../HomeView/OpenCodeUsageIcon'
+import { opencodeWindowLabel } from '../HomeView/opencodeUsageLabel'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
 import styles from './TitleBar.module.css'
 
@@ -46,6 +48,7 @@ export function TitleBarUsagePills() {
   const antigravityUsage = useUiStore((s) => s.antigravityUsage)
   const openrouterUsage = useUiStore((s) => s.openrouterUsage)
   const kimiUsage = useUiStore((s) => s.kimiUsage)
+  const opencodeUsage = useUiStore((s) => s.opencodeUsage)
   const openModal = useUiStore((s) => s.openModal_)
   const preferences = useProjectsStore((s) => s.preferences)
   const usageAccess = preferences.usageAccess
@@ -266,6 +269,43 @@ export function TitleBarUsagePills() {
               ))
             ) : (
               <div className={styles.usagePopoverMain}>{t('widget.kimiUsageHint')}</div>
+            )}
+          </div>
+        </div>
+      ) : null}
+      {preferences.topbarShowOpenCodeUsage && usageAccess.opencode ? (
+        <div className={styles.usageWidget}>
+          <button
+            type="button"
+            className={styles.usagePill}
+            style={{ '--pill-color': 'var(--agent-opencode)' } as React.CSSProperties}
+            onClick={() => openModal('aiUsage')}
+            title={t('ui.titlebar.itemOpenCode')}
+            aria-label={t('ui.titlebar.itemOpenCode')}
+          >
+            <OpenCodeUsageIcon size={13} />
+            <span>
+              {opencodeUsage?.status === 'ready' && opencodeUsage.windows.length
+                ? formatPct(
+                    opencodeUsage.windows[0].limited ? 100 : opencodeUsage.windows[0].used_percent,
+                  )
+                : '—'}
+            </span>
+          </button>
+          <div className={styles.usagePopover} role="tooltip">
+            <div className={styles.usagePopoverTitle}>{t('ui.titlebar.itemOpenCode')}</div>
+            {opencodeUsage?.status === 'ready' ? (
+              opencodeUsage.windows.map((window) => (
+                <div className={styles.usagePopoverLine} key={window.label}>
+                  <span>{opencodeWindowLabel(t, window.label)}</span>
+                  <strong>
+                    {formatPct(window.limited ? 100 : window.used_percent)} ·{' '}
+                    {formatResetTime(window.resets_at)}
+                  </strong>
+                </div>
+              ))
+            ) : (
+              <div className={styles.usagePopoverMain}>{t('widget.opencodeUsageHint')}</div>
             )}
           </div>
         </div>

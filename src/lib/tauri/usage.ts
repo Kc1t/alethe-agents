@@ -12,6 +12,16 @@ export function getKimiUsage(): Promise<KimiUsage> {
   return withUsageAccess('kimi', () => invoke<KimiUsage>('get_kimi_usage'))
 }
 
+export type OpenCodeUsage = {
+  status: 'ready' | 'no_auth' | 'no_go' | 'not_installed' | 'unavailable'
+  workspace: string | null
+  windows: { label: string; used_percent: number; limited: boolean; resets_at: string }[]
+}
+
+export function getOpenCodeUsage(): Promise<OpenCodeUsage> {
+  return withUsageAccess('opencode', () => invoke<OpenCodeUsage>('get_opencode_usage'))
+}
+
 export type ClaudeUsageWindow = {
   utilization: number
   resets_at: string

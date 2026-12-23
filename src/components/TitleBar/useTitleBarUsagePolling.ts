@@ -6,6 +6,7 @@ import { loadClaudeUsage } from '../../lib/usage/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/usage/codexUsageCache'
 import { getCachedKimiUsage } from '../../lib/usage/kimiUsageCache'
 import { observeClaudeReset, observeCodexReset } from '../../lib/usage/limitResetWatch'
+import { getCachedOpenCodeUsage } from '../../lib/usage/opencodeUsageCache'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 
@@ -16,6 +17,7 @@ export function useTitleBarUsagePolling(activeRef: MutableRefObject<boolean>): v
   const setCodexUsage = useUiStore((s) => s.setCodexUsage)
   const setAntigravityUsage = useUiStore((s) => s.setAntigravityUsage)
   const setKimiUsage = useUiStore((s) => s.setKimiUsage)
+  const setOpenCodeUsage = useUiStore((s) => s.setOpenCodeUsage)
   const usageAccess = useProjectsStore((s) => s.preferences.usageAccess)
 
   // Each provider polls only while its usage reading is on: off schedules no timer at all.
@@ -78,5 +80,19 @@ export function useTitleBarUsagePolling(activeRef: MutableRefObject<boolean>): v
     },
     60_000,
     usageAccess.kimi,
+  )
+
+  usePolling(
+    async (isCancelled) => {
+      if (!activeRef.current) return
+      try {
+        const usage = await getCachedOpenCodeUsage()
+        if (!isCancelled()) setOpenCodeUsage(usage)
+      } catch {
+        if (!isCancelled()) setOpenCodeUsage(null)
+      }
+    },
+    60_000,
+    usageAccess.opencode,
   )
 }

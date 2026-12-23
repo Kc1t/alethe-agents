@@ -28,6 +28,7 @@ export interface UsageProviderDef {
     | 'usageShowCodex'
     | 'usageShowAntigravity'
     | 'usageShowKimi'
+    | 'usageShowOpenCode'
     | 'usageShowOpenRouter'
   >
   /** Preferences key controlling the topbar pill. */
@@ -37,6 +38,7 @@ export interface UsageProviderDef {
     | 'topbarShowCodexUsage'
     | 'topbarShowAntigravityUsage'
     | 'topbarShowKimiUsage'
+    | 'topbarShowOpenCodeUsage'
     | 'topbarShowOpenRouterUsage'
   >
 }
@@ -77,6 +79,15 @@ export const USAGE_PROVIDERS: UsageProviderDef[] = [
     vendor: 'Moonshot AI',
     usagePrefKey: 'usageShowKimi',
     topbarPrefKey: 'topbarShowKimiUsage',
+  },
+  {
+    id: 'opencode',
+    agentType: 'opencode',
+    label: AGENT_TYPE_LABELS.opencode,
+    credential: 'signin',
+    vendor: 'OpenCode',
+    usagePrefKey: 'usageShowOpenCode',
+    topbarPrefKey: 'topbarShowOpenCodeUsage',
   },
   {
     id: 'openrouter',

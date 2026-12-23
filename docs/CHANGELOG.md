@@ -12,6 +12,25 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
+  own name, such as a tab that brings together chats from two projects. The name stays when chats
+  are added to the tab; clear it to go back to the automatic name.
+- **Open chats from several projects together.** Ctrl+click (Cmd+click on a Mac keyboard) chats in
+  the sidebar to pick them, from any project, then right-click one of them to open them together in
+  a new tab, with just those chats in one grid, or to add them to the current view. A plain click
+  clears the picks.
+- **Backups can carry agent conversations.** Export backup… asks whether to include the Claude
+  Code and Codex transcripts the profile's tabs resume from (off unless you accept), and the saved
+  notice says when the file holds them, since they can contain file contents, command output and
+  pasted keys. Importing it on another computer puts them back where each agent looks for them, so
+  the tabs pick up their chats there. A longer copy already on that computer is kept, and a
+  transcript that cannot be written (for example, one an agent has open) is skipped instead of
+  stopping the import. Projects must sit at the same paths on both computers.
+- **OpenCode Go usage.** AI usage, the home usage strip and an optional topbar pill show the
+  OpenCode Go rolling 5-hour, weekly and monthly limits, read from the local `opencode api`. The
+  reading needs an OpenCode account sign-in (`opencode auth login`, provider OpenCode, method
+  OpenCode account); the Go API key alone gives no limits, and the card says so. Like every usage
+  reading it is off until you turn it on, also for profiles saved before it existed.
 - **Message outline in chat.** A long chat shows one short line per message you sent along its right
   edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
   scrolls straight to it. It hides in narrow panes.
@@ -25,9 +44,16 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Quick shell.** A shell button in the chat header, `/shell` and Ctrl+Shift+` (the key left of
   1) open a plain shell in a new pane of the project, in the chat's folder. Outside the chat view
   the shortcut opens it in the active project's folder.
+- **Terminal chat history.** Each agent tab remembers the chats it held before the current one.
+  Recent chats lists this terminal's current chat first, then its earlier ones, each tagged, and
+  shows the full date and time on hover.
+
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
+- **Larger Settings on big screens.** Settings opens large when it starts on Playbooks, and on
+  screens wider than 1440px or taller than 900px a button next to Close maximizes or restores any
+  page. Your choice is kept across pages and the next time Settings opens.
 
 ### Changed
 
@@ -102,6 +128,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Effort picker in chat.** The effort picker no longer disappears from the chat composer while
   Claude's model list reloads, after it fails to load, or when the model carries a context suffix
   such as `[1m]`.
+- Updating on Linux now also replaces the copy of Alethe you have open when it runs from outside
+  `/usr/bin` (for example from `~/.local`). Before, the deb or rpm update was installed but Alethe
+  closed and reopened in the old version. If that copy cannot be replaced, the update says so.
 - Copying a terminal selection on Linux (right-click or Ctrl+C) no longer freezes the window when
   the clipboard tool (`wl-copy`, `xclip`) hangs. Copying runs in the background and every clipboard
   tool gives up after 3 seconds, falling back to the web view's clipboard.
@@ -114,6 +143,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - A profile deletion that fails (for example on Windows, while a file in the profile's folder is
   still open) now leaves the profile as it was. Before, it signed the profile out of GitHub sync,
   Cloud sync, Spotify and the voice providers but kept it in the list.
+- **A tab no longer loses its chat when another tab holds the same one.** Opening a chat from
+  another tab with `/resume` left both tabs on it; on the next start one of them opened an empty chat.
+  That tab now reopens the chat it had before.
 - Restarting a Claude terminal that was stopped before its first message no longer fails with
   "No conversation found with session ID"; it opens again as an empty conversation.
 - Switching workspace tabs no longer sends a chat back to its first message; it stays at the end,
@@ -122,6 +154,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   instead of on top of it.
 - PTY sessions now report an error when a requested project folder is unavailable instead of
   starting in the user's home directory.
+- **An existing empty graph no longer reports a false timeout.** Generating the Graphify
+  knowledge graph for a repository whose graph file already exists but has zero nodes now shows
+  that graph immediately, instead of polling for a minute and failing with a generation timeout
+  ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
+- **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
+  WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
 
 ## [1.7.9] — 2026-12-13
 
@@ -1415,6 +1453,9 @@ Blocked-agent dots now breathe by scaling and fading the dot itself instead of g
 
 ### Fixed
 
+- **Clickable agent links.** Links that agents print as terminal hyperlinks (OSC 8, shown with a
+  dashed underline, as Claude Code now does) open the link actions menu again; clicking them used
+  to do nothing.
 - **Claude planners survive the folder trust prompt.** A Claude terminal started with a goal in a
   folder Claude has not trusted yet no longer has its goal submitted into the trust prompt, which
   picked "No, exit" and closed Claude; the goal is sent once the prompt is answered.

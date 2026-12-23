@@ -9,6 +9,8 @@ pub(crate) mod filesystem;
 pub(crate) mod logging;
 pub(crate) mod paths;
 pub(crate) mod release_install;
+#[cfg(target_os = "linux")]
+pub(crate) mod running_copy;
 pub(crate) mod secure_store;
 // The handoff it reports goes over D-Bus, which only the Linux build links (zbus).
 #[cfg(target_os = "linux")]

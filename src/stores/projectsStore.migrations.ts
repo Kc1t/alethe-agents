@@ -59,10 +59,15 @@ function normalizeStoredAccent(value: unknown, fallback?: string): string | unde
   return /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value) ? value : fallback
 }
 
+function normalizeStoredTabName(value: unknown): string | undefined {
+  return typeof value === 'string' ? value.trim() || undefined : undefined
+}
+
 function normalizeStoredAccents(file: MigratedProjectsFile): MigratedProjectsFile {
   const normalizeTab = (tab: WorkspaceTab): WorkspaceTab => ({
     ...tab,
     color: normalizeStoredAccent(tab.color),
+    customLabel: normalizeStoredTabName(tab.customLabel),
   })
 
   return {
