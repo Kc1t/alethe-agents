@@ -24,7 +24,7 @@ export type ChatQuestion = {
   multiSelect: boolean
   allowOther: boolean
 }
-export type ChatAgent = 'claude' | 'codex'
+export type ChatAgent = 'claude' | 'codex' | 'antigravity'
 
 export type ChatTextBlock = { kind: 'text'; text: string }
 export type ChatThinkingBlock = { kind: 'thinking'; text: string; durationMs?: number }

@@ -1,3 +1,5 @@
+import type { AntigravityModel } from '../../lib/chat/antigravityModels'
+import { CHAT_AGENTS } from '../../lib/chat/chatAgents'
 import { modelLabel } from '../../lib/chat/chatStream'
 import type { MessageKey, useT } from '../../lib/i18n'
 import type { ChatModelInfo, ClaudeCatalog, CodexModelOption } from '../../lib/tauri'
@@ -6,8 +8,14 @@ import type { MenuOption } from './ChatComposer'
 
 type T = ReturnType<typeof useT>
 
+const AGENT_TEXT: Record<ChatAgent, { name: MessageKey; hint: MessageKey }> = {
+  claude: { name: 'chatMode.agent.claude', hint: 'chatMode.agent.claudeHint' },
+  codex: { name: 'chatMode.agent.codex', hint: 'chatMode.agent.codexHint' },
+  antigravity: { name: 'chatMode.agent.antigravity', hint: 'chatMode.agent.antigravityHint' },
+}
+
 export function agentName(t: T, agent: ChatAgent): string {
-  return agent === 'codex' ? t('chatMode.agent.codex') : t('chatMode.agent.claude')
+  return t(AGENT_TEXT[agent].name)
 }
 
 export function modelOptions(
@@ -15,6 +23,7 @@ export function modelOptions(
   agent: ChatAgent,
   claudeModels: ChatModelInfo[] | null,
   codexModels: CodexModelOption[] | null,
+  antigravityModels: AntigravityModel[] | null,
   current: string,
 ): MenuOption[] {
   const options: MenuOption[] =
@@ -46,13 +55,22 @@ export function modelOptions(
           {
             value: '',
             label: t('chatMode.model.codexDefault'),
-            description: t('chatMode.model.codexDefaultHint'),
+            description:
+              agent === 'codex'
+                ? t('chatMode.model.codexDefaultHint')
+                : t('chatMode.model.antigravityDefaultHint'),
           },
-          ...(codexModels ?? []).map((model) => ({
-            value: model.model,
-            label: model.name,
-            description: model.model,
-          })),
+          ...(agent === 'codex'
+            ? (codexModels ?? []).map((model) => ({
+                value: model.model,
+                label: model.name,
+                description: model.model,
+              }))
+            : (antigravityModels ?? []).map((model) => ({
+                value: model.id,
+                label: model.name,
+                description: model.id,
+              }))),
         ]
   if (current && !options.some((option) => option.value === current)) {
     options.push({ value: current, label: modelLabel(current) || current, description: current })
@@ -61,10 +79,11 @@ export function modelOptions(
 }
 
 export function agentOptions(t: T): MenuOption[] {
-  return [
-    { value: 'claude', label: agentName(t, 'claude'), description: t('chatMode.agent.claudeHint') },
-    { value: 'codex', label: agentName(t, 'codex'), description: t('chatMode.agent.codexHint') },
-  ]
+  return CHAT_AGENTS.map((agent) => ({
+    value: agent,
+    label: agentName(t, agent),
+    description: t(AGENT_TEXT[agent].hint),
+  }))
 }
 
 const EFFORT_LABELS: Record<string, MessageKey> = {
@@ -86,6 +105,7 @@ export function effortLabel(t: T, level: string): string {
 const FALLBACK_EFFORTS: Record<ChatAgent, string[]> = {
   claude: ['low', 'medium', 'high', 'xhigh', 'max'],
   codex: ['low', 'medium', 'high'],
+  antigravity: ['low', 'medium', 'high', 'xhigh'],
 }
 
 function bareModel(model: string | undefined): string {
@@ -97,7 +117,12 @@ export function effortLevels(
   model: string,
   catalog: ClaudeCatalog | null,
   codexModels: CodexModelOption[] | null,
+  antigravityModels: AntigravityModel[] | null,
 ): string[] {
+  if (agent === 'antigravity') {
+    const match = antigravityModels?.find((option) => option.id === model)
+    return match ? match.efforts : FALLBACK_EFFORTS.antigravity
+  }
   if (agent === 'codex') {
     const match = codexModels?.find((option) => option.model === model)
     return match ? match.efforts : FALLBACK_EFFORTS.codex
@@ -128,30 +153,41 @@ export function startPermissionMode(
   return draft === 'bypassPermissions' ? 'default' : draft
 }
 
+const MODE_HINTS: Record<ChatAgent, Record<ChatPermissionMode, MessageKey>> = {
+  claude: {
+    default: 'chatMode.mode.askHint',
+    acceptEdits: 'chatMode.mode.acceptEditsHint',
+    plan: 'chatMode.mode.planHint',
+    bypassPermissions: 'chatMode.mode.bypassHint',
+  },
+  codex: {
+    default: 'chatMode.mode.askCodexHint',
+    acceptEdits: 'chatMode.mode.acceptEditsCodexHint',
+    plan: 'chatMode.mode.planCodexHint',
+    bypassPermissions: 'chatMode.mode.bypassCodexHint',
+  },
+  antigravity: {
+    default: 'chatMode.mode.askAntigravityHint',
+    acceptEdits: 'chatMode.mode.acceptEditsAntigravityHint',
+    plan: 'chatMode.mode.planHint',
+    bypassPermissions: 'chatMode.mode.bypassHint',
+  },
+}
+
+export function modeHint(t: T, agent: ChatAgent, mode: ChatPermissionMode): string {
+  return t(MODE_HINTS[agent][mode])
+}
+
 export function modeOptions(t: T, agent: ChatAgent): MenuOption[] {
-  const codex = agent === 'codex'
-  return [
-    {
-      value: 'default',
-      label: t('chatMode.mode.ask'),
-      description: codex ? t('chatMode.mode.askCodexHint') : t('chatMode.mode.askHint'),
-    },
-    {
-      value: 'acceptEdits',
-      label: t('chatMode.mode.acceptEdits'),
-      description: codex
-        ? t('chatMode.mode.acceptEditsCodexHint')
-        : t('chatMode.mode.acceptEditsHint'),
-    },
-    {
-      value: 'plan',
-      label: t('chatMode.mode.plan'),
-      description: codex ? t('chatMode.mode.planCodexHint') : t('chatMode.mode.planHint'),
-    },
-    {
-      value: 'bypassPermissions',
-      label: t('chatMode.mode.bypass'),
-      description: codex ? t('chatMode.mode.bypassCodexHint') : t('chatMode.mode.bypassHint'),
-    },
+  const labels: [ChatPermissionMode, MessageKey][] = [
+    ['default', 'chatMode.mode.ask'],
+    ['acceptEdits', 'chatMode.mode.acceptEdits'],
+    ['plan', 'chatMode.mode.plan'],
+    ['bypassPermissions', 'chatMode.mode.bypass'],
   ]
+  return labels.map(([value, label]) => ({
+    value,
+    label: t(label),
+    description: modeHint(t, agent, value),
+  }))
 }

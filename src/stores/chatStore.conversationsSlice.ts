@@ -1,5 +1,6 @@
 /** Conversation, pane and draft actions of the chat store. */
 
+import { agentLabel } from '../lib/agents/agentProviders'
 import { handoffContext, titleFromPrompt } from '../lib/chat/chatStream'
 import { getLocale, translate } from '../lib/i18n'
 import { chatStop } from '../lib/tauri'
@@ -157,9 +158,10 @@ export function createConversationsSlice({
         agent === 'claude'
           ? (get().claudeModels?.find((item) => item.id.includes('opus'))?.id ??
             DEFAULT_MODEL.claude)
-          : DEFAULT_MODEL.codex
+          : DEFAULT_MODEL[agent]
       set({ draftAgent: agent, draftModel: model ?? fallback, draftEffort: '' })
-      if (agent === 'codex') void get().loadCodexModels()
+      if (agent === 'antigravity') void get().loadAntigravityModels()
+      else if (agent === 'codex') void get().loadCodexModels()
       else void get().loadClaudeModels()
     },
 
@@ -167,7 +169,6 @@ export function createConversationsSlice({
       const source = get().conversations.find((conv) => conv.id === id)
       if (!source) return
       const now = Date.now()
-      const agentLabel = source.agent === 'codex' ? 'Codex' : 'Claude Code'
       const conv: ChatConversation = {
         id: newId(),
         agent,
@@ -184,7 +185,7 @@ export function createConversationsSlice({
           fromId: source.id,
           fromAgent: source.agent,
           fromTitle: source.title,
-          context: handoffContext(source, agentLabel),
+          context: handoffContext(source, agentLabel(source.agent)),
         },
       }
       set((state) => ({

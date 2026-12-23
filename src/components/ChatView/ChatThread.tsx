@@ -48,6 +48,7 @@ function lastPromptId(conv: ChatConversation): string | undefined {
 function canRewind(conv: ChatConversation, index: number, busy: boolean): boolean {
   const message = conv.messages[index]
   if (busy || message?.role !== 'user' || message.shell) return false
+  if (conv.agent === 'antigravity') return false
   if (conv.agent === 'codex') return Boolean(message.turnId)
   // Shell runs never reached the agent, so the turn before them is what it resumes from
   const previous = agentMessageBefore(conv.messages, index)

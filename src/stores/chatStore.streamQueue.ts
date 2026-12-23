@@ -1,3 +1,6 @@
+import { isAntigravityDelta } from '../lib/chat/chatStream'
+import type { ChatAgent } from '../lib/types'
+
 /** Longest a queued stream change waits when the window draws no frames (hidden or minimized). */
 export const STREAM_FLUSH_MAX_WAIT_MS = 100
 
@@ -67,8 +70,9 @@ export function createStreamQueue<C, L>(
 }
 
 /** True for the events that only add a few characters to a reply being streamed. */
-export function isStreamDelta(agent: 'claude' | 'codex', event: Record<string, unknown>): boolean {
+export function isStreamDelta(agent: ChatAgent, event: Record<string, unknown>): boolean {
   if (agent === 'claude') return event.type === 'stream_event'
+  if (agent === 'antigravity') return isAntigravityDelta(event)
   const method = event.method
   return typeof method === 'string' && event.id === undefined && /(?:\/delta|Delta)$/.test(method)
 }

@@ -14,6 +14,7 @@ import {
   chatWrite,
 } from '../lib/tauri'
 import type { ChatConversation } from '../lib/types'
+import { answerAntigravityApproval, cancelAntigravityTurn } from './chatStore.antigravity'
 import { DEFAULT_MODEL } from './chatStore.constants'
 import type { ChatSliceCtx } from './chatStore.engine'
 import { liveOf, newId, paneConversation } from './chatStore.helpers'
@@ -107,6 +108,10 @@ export function createTurnsSlice({
       dropApproval(conversationId, requestId)
       const { decision, message, answers, mode } = answer
       try {
+        if (approval.agent === 'antigravity') {
+          await answerAntigravityApproval(conversationId, approval, decision)
+          return
+        }
         if (approval.agent === 'codex') {
           if (approval.questions) {
             const result =
@@ -204,7 +209,9 @@ export function createTurnsSlice({
 
     rewind: async (conversationId, messageId) => {
       const conv = get().conversations.find((item) => item.id === conversationId)
-      if (!conv || liveOf(get(), conversationId).busy) return null
+      // The protocol Antigravity chats use has no way to drop the last turns
+      if (!conv || conv.agent === 'antigravity') return null
+      if (liveOf(get(), conversationId).busy) return null
       const index = conv.messages.findIndex((message) => message.id === messageId)
       const target = conv.messages[index]
       if (index < 0 || target?.role !== 'user') return null
@@ -277,7 +284,8 @@ export function createTurnsSlice({
           })
         } else {
           update(id, (conv, state) => ({ conv, live: { ...state, interrupting: true } }))
-          await chatInterrupt(id)
+          if (conv?.agent === 'antigravity') await cancelAntigravityTurn(id)
+          else await chatInterrupt(id)
         }
       } catch {
         detach(id)

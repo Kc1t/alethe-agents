@@ -13,7 +13,10 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
   chatSend: vi.fn(async () => {}),
 }))
 
-const deliver = createDeliver(() => ({ codexSkills: [] }) as unknown as ChatState)
+const deliver = createDeliver(
+  () => ({ codexSkills: [] }) as unknown as ChatState,
+  async () => {},
+)
 const conv = (agent: 'claude' | 'codex') =>
   ({ id: 'c', agent, permissionMode: 'default' }) as ChatConversation
 

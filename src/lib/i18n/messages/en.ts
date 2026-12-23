@@ -4849,6 +4849,15 @@ export const en = {
   'chatMode.copyReply': 'Copy reply',
   'chatMode.agent.claude': 'Claude Code',
   'chatMode.agent.codex': 'Codex',
+  'chatMode.agent.antigravity': 'Antigravity',
+  'chatMode.agent.antigravityHint': 'Google, uses your Antigravity login',
+  'chatMode.model.antigravityDefaultHint': 'The model set in Antigravity',
+  'chatMode.mode.askAntigravityHint': 'Asks before what your Antigravity permissions do not allow',
+  'chatMode.mode.acceptEditsAntigravityHint':
+    'Edits files in the project freely, asks before commands',
+  'chatMode.mcp.antigravityNote':
+    'Antigravity loads its own MCP servers and skills from ~/.gemini and does not report their status to the chat. Type / and a skill name to use one.',
+  'chatMode.error.antigravitySession': 'Antigravity did not open the conversation.',
   'chatMode.model.codexDefault': 'Default',
   'chatMode.model.codexDefaultHint': 'The model set in your Codex config',
   'chatMode.mode.acceptEditsCodexHint': 'Writes inside the project folder, runs without asking',

@@ -6,7 +6,11 @@ export const WIDE_KEY = 'alethe.chat.wide'
 export const AGENT_KEY = 'alethe.chat.agent'
 export const THREAD_REQUEST_ID = 2
 
-export const DEFAULT_MODEL: Record<ChatAgent, string> = { claude: 'opus', codex: '' }
+export const DEFAULT_MODEL: Record<ChatAgent, string> = {
+  claude: 'opus',
+  codex: '',
+  antigravity: '',
+}
 
 export const CODEX_SANDBOX: Record<ChatPermissionMode, string> = {
   default: 'workspace-write',

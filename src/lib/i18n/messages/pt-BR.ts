@@ -4907,6 +4907,16 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.copyReply': 'Copiar resposta',
   'chatMode.agent.claude': 'Claude Code',
   'chatMode.agent.codex': 'Codex',
+  'chatMode.agent.antigravity': 'Antigravity',
+  'chatMode.agent.antigravityHint': 'Google, usa o seu login do Antigravity',
+  'chatMode.model.antigravityDefaultHint': 'O modelo definido no Antigravity',
+  'chatMode.mode.askAntigravityHint':
+    'Pergunta antes do que as suas permissões do Antigravity não liberam',
+  'chatMode.mode.acceptEditsAntigravityHint':
+    'Edita arquivos do projeto livremente, pergunta antes de comandos',
+  'chatMode.mcp.antigravityNote':
+    'O Antigravity carrega os próprios servidores MCP e skills de ~/.gemini e não informa o estado deles ao chat. Digite / e o nome de uma skill para usá-la.',
+  'chatMode.error.antigravitySession': 'O Antigravity não abriu a conversa.',
   'chatMode.model.codexDefault': 'Padrão',
   'chatMode.model.codexDefaultHint': 'O modelo configurado no seu Codex',
   'chatMode.mode.acceptEditsCodexHint': 'Escreve dentro da pasta do projeto, roda sem perguntar',

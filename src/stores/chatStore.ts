@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { groupAntigravityModels } from '../lib/chat/antigravityModels'
+import { isChatAgent } from '../lib/chat/chatAgents'
 import type { ChatLive } from '../lib/chat/chatStream'
 import { scanSkills } from '../lib/skills/skillsScan'
 import {
@@ -7,6 +9,7 @@ import {
   chatClaudeModels,
   chatListFiles,
   chatStop,
+  discoverProviderModels,
   orchestratorCodexModels,
 } from '../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../lib/types'
@@ -55,8 +58,10 @@ let saveSince = 0
 let loading: Promise<void> | null = null
 let codexModelsLoading: Promise<void> | null = null
 let claudeModelsLoading: Promise<void> | null = null
+let antigravityModelsLoading: Promise<void> | null = null
 
-const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 'claude'
+const storedAgent = readPreference(AGENT_KEY)
+const savedAgent: ChatAgent = isChatAgent(storedAgent) ? storedAgent : 'claude'
 
 export const useChatStore = create<ChatState>((set, get, api) => {
   const diskMessages = messagesLoader<ChatState>(set)
@@ -129,6 +134,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     wide: readPreference(WIDE_KEY) === '1',
     codexModels: null,
     claudeModels: null,
+    antigravityModels: null,
     catalogs: {},
     composerInsert: null,
     codexSkills: null,
@@ -252,6 +258,22 @@ export const useChatStore = create<ChatState>((set, get, api) => {
           codexModelsLoading = null
         })
       return codexModelsLoading
+    },
+
+    loadAntigravityModels: () => {
+      if (get().antigravityModels) return Promise.resolve()
+      antigravityModelsLoading ??= discoverProviderModels('antigravity')
+        .then((models) =>
+          // A session that opened meanwhile reported better names
+          set((state) => ({
+            antigravityModels: state.antigravityModels ?? groupAntigravityModels(models),
+          })),
+        )
+        .catch((error) => console.warn('[chat] antigravity models unavailable', error))
+        .finally(() => {
+          antigravityModelsLoading = null
+        })
+      return antigravityModelsLoading
     },
 
     ...createConversationsSlice(sliceCtx),

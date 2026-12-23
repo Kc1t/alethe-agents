@@ -442,6 +442,11 @@ fn only_a_chat_planner_can_offer_a_new_chat() {
         json!({ "title": "x", "brief": "y", "agent": "gemini" })
     )
     .is_err());
+    assert!(offer(
+        Some("chat-abc"),
+        json!({ "title": "x", "brief": "y", "agent": "antigravity" })
+    )
+    .is_ok());
 }
 
 #[test]
