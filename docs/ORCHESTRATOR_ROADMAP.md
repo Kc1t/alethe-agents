@@ -31,6 +31,8 @@ tool (CAAM) that exists solely to swap CLI accounts on limit. No major competito
 | Codex as worker (spawned, steerable, approvable) | Shipped |
 | Codex as planner (delegates to another Codex) | Unverified — never tested this session |
 | Claude as worker (executes delegated work) | Backend implemented and unit-tested (fake CLI) — not yet run end-to-end against the real `claude` binary in the app |
+| Antigravity as planner (calls `alethe_delegate`) | Shipped |
+| Antigravity as worker | Not started — Phase 3 |
 | Native subagents (Claude + Codex) on the board | Shipped |
 | Background shells (`run_in_background`) on the board | Shipped (Claude only; Codex not wired) |
 | Diff viewer inline on a worker's card | Shipped |
@@ -186,14 +188,18 @@ protocol has not been probed at all yet — needs the same empirical treatment C
 already got, not an assumption. `get_antigravity_usage` already exists for the quota half.
 
 **Checklist**
-- [ ] Probe Antigravity's CLI for a headless/programmatic mode (does it have one at all?)
+- [x] Probe Antigravity's CLI for a headless/programmatic mode — it has one: `agy --print` with
+      `--input-format`/`--output-format stream-json`, and `agy acp`
 - [ ] Validate its event/turn protocol empirically
 - [ ] Backend implementation in `orchestrator_core.rs`
-- [ ] Planner-side wiring (however Antigravity accepts MCP servers, or an equivalent bridge)
+- [x] Planner-side wiring — `agy` has no MCP config flag, so `orchestrator_antigravity_dir`
+      (`orchestrator/planner_config.rs`) writes a per-terminal folder holding a plugin with the MCP
+      server and the planner instructions, and the terminal gets it through `--add-dir`; a chat
+      (`agy acp`) passes both when it opens its session
 - [ ] Wire `get_antigravity_usage` into the Phase 2 warning UI
 - [ ] Manual end-to-end test
 
-**Phase progress: 0/6 (0%)**
+**Phase progress: 2/6 (33%)**
 
 ## Phase 4 — OpenCode
 

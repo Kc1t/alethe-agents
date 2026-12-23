@@ -12,6 +12,17 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Antigravity can orchestrate.** Open as: Orchestration in New session now offers Antigravity next
+  to Claude Code and Codex, and the board's add-planner button offers all three. An Antigravity
+  terminal gets the same Alethe tools: it hands work to Claude and Codex workers, collects their
+  results and opens shells on the board. A role in Preferences ▸ Orchestration can apply only to
+  delegations from an Antigravity planner. Nothing is written to your repository or to your
+  Antigravity settings. Antigravity itself does not run as a worker on the board yet.
+- **Chat with Antigravity.** Antigravity joins Claude Code and Codex in chat mode: pick it in New
+  session or in the chat's AI menu, choose its model, thinking level and permissions, attach images,
+  and answer its approvals in the chat. With orchestration on, an Antigravity chat also hands work
+  to Claude and Codex workers. Rewinding a turn is not available for these chats yet, and a queued
+  message waits for the turn to end.
 - **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
   own name, such as a tab that brings together chats from two projects. The name stays when chats
   are added to the tab; clear it to go back to the automatic name.
@@ -121,6 +132,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Antigravity conversations reopen right after they start.** A terminal could open a new
+  conversation instead of the one it held when the Antigravity CLI had not listed it yet.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source
