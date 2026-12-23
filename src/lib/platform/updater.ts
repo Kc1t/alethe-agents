@@ -2,6 +2,7 @@ import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type DownloadEvent } from '@tauri-apps/plugin-updater'
 
 import { flushProjectsState } from '../../stores/projectsStore'
+import type { TFunction } from '../i18n'
 import { downloadRelease, downloadUpdate, installDownloadedRelease } from '../tauri/releases'
 
 export type UpdateInfo = {
@@ -12,6 +13,9 @@ export type UpdateInfo = {
 
   date: string | null
 }
+
+// Sent by `running_copy.rs` when the package was installed but the open executable stayed old
+const COPY_NOT_REPLACED_PREFIX = 'running_copy_not_replaced:'
 
 export type UpdateProgress = { downloaded: number; total: number }
 
@@ -47,6 +51,13 @@ async function installDownloaded(): Promise<void> {
   await flushProjectsState().catch(() => {})
   await installDownloadedRelease()
   await relaunch()
+}
+
+export function updateFailureReason(t: TFunction, err: unknown): string {
+  const reason = String(err)
+  return reason.startsWith(COPY_NOT_REPLACED_PREFIX)
+    ? t('update.copyNotReplaced', { path: reason.slice(COPY_NOT_REPLACED_PREFIX.length) })
+    : reason
 }
 
 function progressReporter(

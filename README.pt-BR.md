@@ -302,6 +302,17 @@ Para mudanças maiores, abra uma issue antes para discutir a direção.
 A lista de contribuidores, os vídeos e os projetos feitos com o Alethe ficam no
 [README em inglês](./README.md#contributors), que é atualizado automaticamente.
 
+## Patrocinadores
+
+Patrocinado pela [Neon](https://neon.com) pelo Neon Open Source Program.
+
+<a href="https://neon.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sponsors/neon-logo-dark-color.svg">
+    <img src="./docs/assets/sponsors/neon-logo-light-color.svg" height="40" alt="Sponsored by Neon">
+  </picture>
+</a>
+
 ## Licença
 
 O código-fonte é distribuído sob **AGPL-3.0-or-later**. Modificações e obras derivadas que forem

@@ -32,7 +32,12 @@ import {
   olderReleases,
   releasePageUrl,
 } from '../../../lib/platform/releases'
-import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/platform/updater'
+import {
+  checkForUpdate,
+  installPendingUpdate,
+  installRelease,
+  updateFailureReason,
+} from '../../../lib/platform/updater'
 import { announceBackup, exportProfileState } from '../../../lib/projects/backup'
 import { openDataFolder, openInBrowser, openLogsFolder } from '../../../lib/tauri/filesystem'
 import { useProjectsStore } from '../../../stores/projectsStore'
@@ -202,7 +207,7 @@ function UpdatesSection({ version }: { version: string }) {
       )
     } catch (err) {
       setPhase('error')
-      setError(String(err))
+      setError(updateFailureReason(t, err))
     }
   }
 
@@ -313,7 +318,7 @@ function OlderVersionsSection({ version }: { version: string }) {
       )
     } catch (err) {
       setInstalling(null)
-      const reason = String(err)
+      const reason = updateFailureReason(t, err)
       setError(
         reason.includes('release_not_installable')
           ? t('prefs.aboutOlderNotInstallable', { version: target })

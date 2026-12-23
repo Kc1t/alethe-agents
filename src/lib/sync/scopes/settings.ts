@@ -27,6 +27,7 @@ export const SYNCED_PREFERENCE_KEYS = [
   'topbarShowCodexUsage',
   'topbarShowAntigravityUsage',
   'topbarShowKimiUsage',
+  'topbarShowOpenCodeUsage',
   'topbarShowOpenRouterUsage',
   'topbarShowSync',
   'topbarShowProfile',

@@ -3,6 +3,7 @@ import { getCachedAntigravityUsage } from '../../lib/usage/antigravityUsageCache
 import { loadClaudeUsage } from '../../lib/usage/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/usage/codexUsageCache'
 import { getCachedKimiUsage } from '../../lib/usage/kimiUsageCache'
+import { getCachedOpenCodeUsage } from '../../lib/usage/opencodeUsageCache'
 import { getCachedOpenRouterUsage } from '../../lib/usage/openrouterUsageCache'
 import { useUiStore } from '../../stores/uiStore'
 
@@ -61,6 +62,15 @@ export async function refreshKimi(): Promise<void> {
     setKimiUsage(await getCachedKimiUsage(true))
   } catch {
     setKimiUsage(null)
+  }
+}
+
+export async function refreshOpenCode(): Promise<void> {
+  const { setOpenCodeUsage } = useUiStore.getState()
+  try {
+    setOpenCodeUsage(await getCachedOpenCodeUsage(true))
+  } catch {
+    setOpenCodeUsage(null)
   }
 }
 

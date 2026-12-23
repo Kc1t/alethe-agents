@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { checkForUpdate, installPendingUpdate, installRelease } from './updater'
+import {
+  checkForUpdate,
+  installPendingUpdate,
+  installRelease,
+  updateFailureReason,
+} from './updater'
 
 const order = vi.hoisted(() => [] as string[])
 const flush = vi.hoisted(() => vi.fn(async () => {}))
@@ -56,5 +61,19 @@ describe('installRelease', () => {
     await installRelease('1.7.8')
 
     expect(order).toEqual(['download 1.7.8', 'flush', 'install', 'relaunch'])
+  })
+})
+
+describe('updateFailureReason', () => {
+  const t = (key: string, vars?: Record<string, string | number>) => `${key} ${vars?.path}`
+
+  it('explains an open copy that could not be replaced', () => {
+    expect(updateFailureReason(t, 'running_copy_not_replaced:/opt/alethe')).toBe(
+      'update.copyNotReplaced /opt/alethe',
+    )
+  })
+
+  it('passes other errors through', () => {
+    expect(updateFailureReason(t, 'no_release_downloaded')).toBe('no_release_downloaded')
   })
 })

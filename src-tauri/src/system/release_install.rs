@@ -117,14 +117,22 @@ async fn download_into(
 }
 
 #[tauri::command]
-pub fn install_downloaded_release(pending: State<'_, PendingRelease>) -> Result<(), String> {
+pub fn install_downloaded_release(
+    app: AppHandle,
+    pending: State<'_, PendingRelease>,
+) -> Result<(), String> {
     let (update, bytes) = pending
         .0
         .lock()
         .map_err(|_| "release_state_poisoned".to_string())?
         .take()
         .ok_or_else(|| "no_release_downloaded".to_string())?;
-    update.install(bytes).map_err(|error| error.to_string())
+    update.install(bytes).map_err(|error| error.to_string())?;
+    #[cfg(target_os = "linux")]
+    crate::system::running_copy::sync_with_package(&app)?;
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
+    Ok(())
 }
 
 #[cfg(test)]

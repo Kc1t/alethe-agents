@@ -7,6 +7,7 @@ import { getCachedAntigravityUsage } from '../../../lib/usage/antigravityUsageCa
 import { loadClaudeUsage } from '../../../lib/usage/claudeUsageCache'
 import { getCachedCodexUsage } from '../../../lib/usage/codexUsageCache'
 import { getCachedKimiUsage } from '../../../lib/usage/kimiUsageCache'
+import { getCachedOpenCodeUsage } from '../../../lib/usage/opencodeUsageCache'
 import { getCachedOpenRouterUsage } from '../../../lib/usage/openrouterUsageCache'
 import { USAGE_PROVIDERS } from '../../../lib/usage/usageProviders'
 import { useProjectsStore } from '../../../stores/projectsStore'
@@ -76,11 +77,13 @@ export function AiUsageModal() {
   const setCodexUsage = useUiStore((state) => state.setCodexUsage)
   const setAntigravityUsage = useUiStore((state) => state.setAntigravityUsage)
   const setKimiUsage = useUiStore((state) => state.setKimiUsage)
+  const setOpenCodeUsage = useUiStore((state) => state.setOpenCodeUsage)
   const setOpenRouterUsage = useUiStore((state) => state.setOpenRouterUsage)
   const claudeAccess = useProjectsStore((state) => state.preferences.usageAccess.claude)
   const codexAccess = useProjectsStore((state) => state.preferences.usageAccess.codex)
   const antigravityAccess = useProjectsStore((state) => state.preferences.usageAccess.antigravity)
   const kimiAccess = useProjectsStore((state) => state.preferences.usageAccess.kimi)
+  const opencodeAccess = useProjectsStore((state) => state.preferences.usageAccess.opencode)
   const openrouterAccess = useProjectsStore((state) => state.preferences.usageAccess.openrouter)
   const preferences = useProjectsStore((state) => state.preferences)
   const [editing, setEditing] = useState(false)
@@ -116,6 +119,12 @@ export function AiUsageModal() {
         () => !cancelled && setKimiUsage(null),
       )
     }
+    if (opencodeAccess) {
+      void getCachedOpenCodeUsage(true).then(
+        (usage) => !cancelled && setOpenCodeUsage(usage),
+        () => !cancelled && setOpenCodeUsage(null),
+      )
+    }
     if (openrouterAccess) {
       void getCachedOpenRouterUsage(true).then(
         (usage) => !cancelled && setOpenRouterUsage(usage),
@@ -131,10 +140,12 @@ export function AiUsageModal() {
     codexAccess,
     antigravityAccess,
     kimiAccess,
+    opencodeAccess,
     openrouterAccess,
     setAntigravityUsage,
     setCodexUsage,
     setKimiUsage,
+    setOpenCodeUsage,
     setOpenRouterUsage,
   ])
 
