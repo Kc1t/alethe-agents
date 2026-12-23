@@ -143,6 +143,14 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
     )
 }
 
+impl Core {
+    /// The same instructions, for a planner whose CLI takes them from a file instead of from the
+    /// MCP server.
+    pub fn planner_instructions(&self, planner: &str) -> String {
+        planner_instructions(self, Some(planner))
+    }
+}
+
 /// The shell tools exist only where something can run them: the desktop app registers a host,
 /// the standalone binary does not.
 pub(super) fn tools_for(core: &Core, planner: Option<&str>) -> Value {

@@ -220,6 +220,38 @@ export async function orchestratorMcpConfigPath(
   })
 }
 
+/** An MCP server as the Agent Client Protocol takes it. */
+export type AcpMcpServer = {
+  type: 'http'
+  name: string
+  url: string
+  headers: { name: string; value: string }[]
+}
+
+export type AcpPlannerSession = { mcpServers: AcpMcpServer[]; instructions: string }
+
+/** Registers an Antigravity chat as a planner; returns what its session opens with. */
+export async function orchestratorAntigravitySession(
+  plannerId: string,
+  plannerLabel: string,
+  plannerCwd: string | null,
+): Promise<AcpPlannerSession> {
+  return invoke<AcpPlannerSession>('orchestrator_antigravity_session', {
+    plannerId,
+    plannerLabel,
+    plannerCwd,
+  })
+}
+
+/** Registers an Antigravity terminal as a planner; returns the folder it takes as `--add-dir`. */
+export async function orchestratorAntigravityDir(
+  plannerId: string,
+  plannerLabel: string,
+  plannerCwd: string | null,
+): Promise<string> {
+  return invoke<string>('orchestrator_antigravity_dir', { plannerId, plannerLabel, plannerCwd })
+}
+
 export async function orchestratorJobs(): Promise<OrchestratorSnapshot> {
   return invoke<OrchestratorSnapshot>('orchestrator_jobs')
 }
