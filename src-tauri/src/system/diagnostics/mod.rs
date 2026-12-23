@@ -277,7 +277,7 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn export_logs(app: AppHandle, target_path: String) -> Result<(), String> {
     use std::io::Write;
-    use zip::write::FileOptions;
+    use zip::write::SimpleFileOptions;
     use zip::{CompressionMethod, ZipWriter};
 
     let dir = crate::system::logging::logs_dir(&app)?;
@@ -287,7 +287,7 @@ pub fn export_logs(app: AppHandle, target_path: String) -> Result<(), String> {
     }
     let file = fs::File::create(&target).map_err(|e| e.to_string())?;
     let mut zip = ZipWriter::new(file);
-    let opts = FileOptions::default().compression_method(CompressionMethod::Deflated);
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
 
     if dir.is_dir() {
         for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {

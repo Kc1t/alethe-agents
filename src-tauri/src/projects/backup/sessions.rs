@@ -8,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 use serde::Serialize;
 use serde_json::Value;
 use zip::read::ZipFile;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
 use crate::sessions::claude::{claude_projects_dir, is_session_file_stem};
@@ -213,7 +213,7 @@ pub(crate) struct ImportedSessions {
 impl ImportedSessions {
     /// Restores a transcript entry, never into the profile; false when the entry is not one.
     /// Skips instead of aborting: the profile is already half-written at this point.
-    pub(crate) fn take(&mut self, entry: &mut ZipFile<'_>) -> bool {
+    pub(crate) fn take<R: Read>(&mut self, entry: &mut ZipFile<'_, R>) -> bool {
         let name = entry.name().to_string();
         if !is_session_entry(&name) {
             return false;
@@ -236,7 +236,7 @@ impl SessionRoots {
         &self,
         zip: &mut ZipWriter<W>,
         profile_root: &Path,
-        opts: FileOptions,
+        opts: SimpleFileOptions,
         skipped: &mut Vec<String>,
     ) -> Result<usize, String> {
         let Some(projects) = fs::read_to_string(profile_root.join("projects.json"))
