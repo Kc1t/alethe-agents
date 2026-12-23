@@ -106,6 +106,10 @@ export function sanitizeWorkspaceSnapshot(
   }
 }
 
+export function workspaceTabLabel(tab: Pick<WorkspaceTab, 'label' | 'customLabel'>): string {
+  return tab.customLabel ?? tab.label
+}
+
 export function compositionLabel(snapshot: WorkspaceViewSnapshot, projects: Project[]): string {
   const names = snapshot.containers
     .map((container) => projects.find((project) => project.id === container.projectId)?.name)

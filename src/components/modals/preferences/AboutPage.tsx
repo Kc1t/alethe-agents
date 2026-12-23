@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from 'react'
 
 import creatorPhoto from '../../../assets/creator-kaua-miguel.jpg'
+import { getThemeIcon } from '../../../lib/appearance/themeIcons'
 import { getLocale, intlLocale, useT } from '../../../lib/i18n'
 import { CURRENT_VERSION, formatReleaseDate } from '../../../lib/platform/changelogData'
 import { saveFile } from '../../../lib/platform/dialog'
@@ -31,9 +32,15 @@ import {
   olderReleases,
   releasePageUrl,
 } from '../../../lib/platform/releases'
-import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/platform/updater'
+import {
+  checkForUpdate,
+  installPendingUpdate,
+  installRelease,
+  updateFailureReason,
+} from '../../../lib/platform/updater'
 import { announceBackup, exportProfileState } from '../../../lib/projects/backup'
 import { openDataFolder, openInBrowser, openLogsFolder } from '../../../lib/tauri/filesystem'
+import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import about from './AboutPage.module.css'
@@ -86,6 +93,7 @@ export function AboutPage() {
 function VersionSection({ version }: { version: string }) {
   const t = useT()
   const openModal = useUiStore((state) => state.openModal_)
+  const appIconTheme = useProjectsStore((state) => state.preferences.appIconTheme)
   const [tauriVersion, setTauriVersion] = useState('')
 
   useEffect(() => {
@@ -103,7 +111,12 @@ function VersionSection({ version }: { version: string }) {
       <div className={about.stack}>
         <div className={about.versionCard}>
           <div className={about.identity}>
-            <span className={about.appMark} aria-hidden="true" />
+            <img
+              className={about.appMark}
+              src={getThemeIcon(appIconTheme, 64)}
+              alt=""
+              draggable={false}
+            />
             <div className={about.versionCardCopy}>
               <strong>Alethe</strong>
               <span>
@@ -194,7 +207,7 @@ function UpdatesSection({ version }: { version: string }) {
       )
     } catch (err) {
       setPhase('error')
-      setError(String(err))
+      setError(updateFailureReason(t, err))
     }
   }
 
@@ -305,7 +318,7 @@ function OlderVersionsSection({ version }: { version: string }) {
       )
     } catch (err) {
       setInstalling(null)
-      const reason = String(err)
+      const reason = updateFailureReason(t, err)
       setError(
         reason.includes('release_not_installable')
           ? t('prefs.aboutOlderNotInstallable', { version: target })

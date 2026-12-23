@@ -4,8 +4,8 @@ This file documents the public app assets and the core design tokens used by the
 
 ## Logo and Icons
 
-- Main mark: [src/assets/alethe-mark.svg](../src/assets/alethe-mark.svg)
-- Loading mark: [src/assets/alethe-loading-mark.png](../src/assets/alethe-loading-mark.png)
+- App icon by theme: [src/assets/theme-icons/](../src/assets/theme-icons/) (the About page shows the
+  one picked in Appearance)
 - Default profile avatar: [src/assets/default-profile.svg](../src/assets/default-profile.svg)
 - App icons: [src-tauri/icons/](../src-tauri/icons/)
 

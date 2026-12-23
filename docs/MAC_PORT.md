@@ -36,6 +36,48 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
+  - Files: `src/components/XTermView/useXtermSession.ts`
+
+- `pending` · `contract` · feat(workspace): rename a top-bar tab
+  - Files: `src/components/TitleBar/WorkspaceTabStrip.tsx`, `src/stores/projectsStore.workspaceSlices.tabs.ts`, `src/stores/projectsStore.migrations.ts`, `src/lib/workspace.types.ts`
+  - Contract: a `projects.json` workspace tab (in `tabs` and `closedTabs`) gains an optional `customLabel` string, trimmed; it is dropped on load when blank or not a string. `label` keeps following the tab's contents.
+  - Mac port: "Rename tab" in the tab menu and a double-click on the tab edit the name inline (Enter or blur saves, Escape cancels); the tab shows `customLabel` when present, else `label`; saving a blank name removes `customLabel`.
+- `pending` · `ui` · feat(workspace): pick sidebar chats and open them together
+  - Files: `src/components/ProjectSidebar/usePickableRow.ts`, `src/components/ProjectSidebar/sidebarPickMenu.tsx`, `src/stores/sidebarPickStore.ts`, `src/stores/projectsStore.workspaceSlices.together.ts`
+  - Mac port: Cmd+click a sidebar chat toggles it in a picked list (not persisted) and highlights the row; a plain click clears the list and opens the chat as before. Right-clicking a picked chat while 2+ are picked shows "Open N chats together in a new tab" (a new composition tab, one container per project in pick order, flat so the chats share one grid) and "Add N chats to the current view" (adds each one, as Add to current view does), plus "Clear selection".
+- `pending` · `contract` · feat(backup): carry agent transcripts in profile backups
+  - Files: `src-tauri/src/projects/backup/mod.rs`, `src-tauri/src/projects/backup/sessions.rs`
+  - Contract: with `extras.includeAgentSessions` (default false) the backup zip gains
+    `agent-sessions/claude/<project-dir>/<id>.jsonl` and
+    `agent-sessions/codex/<yyyy>/<mm>/<dd>/<file>.jsonl` for every `sessionId` and
+    `previousSessionIds` entry in `projects.json`. Import writes them under `~/.claude/projects`
+    and `~/.codex/sessions` (never into the profile), skips any name that could leave those roots,
+    keeps a local copy that is the same size or longer, and records a failed write in
+    `agentSessionsSkipped` instead of aborting. Reports gain `agentSessions`,
+    `agentSessionsRestored` and `agentSessionsSkipped`.
+- `pending` · `ui` · fix(backup): make agent transcripts opt-in and skip ones that cannot be restored
+  - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
+  - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
+
+- `pending` · `ui` · feat: show OpenCode Go usage limits
+  - Files: `src-tauri/src/usage/opencode.rs`, `src/components/HomeView/ProviderUsageCards.tsx`, `src/lib/usage/usageProviders.ts`
+  - Contract: preferences gain `usageAccess.opencode`, `usageShowOpenCode` and `topbarShowOpenCodeUsage` (synced in the settings scope); a profile saved before them keeps OpenCode usage off.
+  - Mac port: read OpenCode Go limits with `opencode api GET /api/experimental/usage/limits` (`data.go.rolling|weekly|monthly` with `percent`, `limited`, `resetsAt` in ms; `data: null` means no OpenCode account sign-in, a workspace without `go` means no Go subscription, and a `limited` window shows as 100%) and show them as an OpenCode Go usage card and an optional topbar pill.
+- `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
+  - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
+  - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.
+- `pending` · `ui` · feat(ui): move Home to the top bar and turn Source Control on by default
+  - Files: `src/components/TitleBar/index.tsx`, `src/components/ProjectSidebar/NormalSidebarNav.tsx`, `src/lib/plugins/legacyMigration.ts`
+  - Mac port: the Home button moves from the sidebar tab list to the title bar, right after the sidebar toggle; once per install (marker `defaultsVersion` in the git-control plugin storage) enable the git-control plugin and set its view placement to the left sidebar.
+- `skip` (ported from the macOS app's PluginsWebPanel) · `ui` · feat(plugins): bring the macOS plugins panel design to the Plugins sidebar
+  - Files: `src/components/PluginsSidebar/index.tsx`, `src/components/PluginsSidebar/PluginsSidebar.module.css`
+- `pending` · `ui` · fix(plugins): list a local plugin whose manifest has no spec
+  - Files: `src/lib/plugins/pluginMarket.ts`
+  - Mac port: treat a missing or null manifest `spec` as empty when reading the author for the plugin list.
+- `pending` · `ui` · feat(git): VS Code-style source control with nested repositories and on-demand commit messages
+  - Files: `src/plugins/git-control/GitControl.tsx`, `src/plugins/git-control/GitChangeGroups.tsx`, `src/plugins/git-control/GitCommitPanel.tsx`, `src/plugins/git-control/SuggestEngineMenu.tsx`, `src-tauri/src/git/control/discover.rs`, `src-tauri/src/git/control/commit_suggest.rs`, `src-tauri/src/git/control/branch_switch.rs`
+  - Mac port: discover the enclosing repository plus nested ones up to 3 levels (skipping hidden and dependency folders, max 40) with per-repo change counts every 30 s; compact bar with repository and branch pickers (`git switch`) and sync; message box with Commit (stages everything when nothing is staged); collapsible Merge/Staged/Changes groups, untracked under Changes, click opens the diff, per-file and per-group open/discard/stage/unstage; ✨ runs only on click with the saved engine: Claude (`claude -p --no-session-persistence [--model] [--effort]`) or Codex (`codex exec --ephemeral --sandbox read-only -o <file> [-m] [-c model_reasoning_effort]`), fed the staged (else working-tree) diff, new files and the last 12 subjects; graph collapsed by default and capped at 500 commits; status updates skipped when unchanged and forced after actions. Sidebar plugin tabs no longer switch the main view.
 - `pending` · `ui` · feat(chat): add a message outline along the chat's right edge
   - Files: `src/components/ChatView/ChatOutline.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/ChatView/ChatThread.tsx`
   - Mac port: with two or more prompts, draw one tick per user message (not `!` shell runs) vertically centred on the thread's right edge; the message crossing 30% of the viewport is active (longer, brighter tick); hovering the outline reveals each prompt's first line, clicking scrolls to it; hidden under 760px pane width.
@@ -59,6 +101,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Mac port: start Claude chats with `--chrome`; the MCP card reads `mcp_status` from the live process and sends `mcp_reconnect` / `mcp_toggle` control requests per server, falling back to the probe catalog when the chat is not running.
   - Mac port: keep Claude's terminal-only commands in the chat menu; running one opens a Claude terminal with `/<command>` as its first input (status/diff/branch/btw/tasks/bashes resume the conversation there instead); `/copy` copies the last reply and `/exit` releases the chat process.
   - Mac port: after each `result` line and on exit, rewrite `"entrypoint":"sdk-cli"` to `"entrypoint":"cli"` padded with four spaces in the session JSONL, in place and same length, scanning only bytes written since the last pass; Claude's /resume filters out `sdk-*` entrypoints.
+- `skip` (Linux deb/rpm installs; the Mac app updates its own bundle) · `platform` · fix(updater): replace the running copy after a Linux package update
+  - Files: `src-tauri/src/system/running_copy.rs`, `src-tauri/src/system/release_install.rs`
 - `skip` (Linux clipboard tools; the Mac app uses NSPasteboard) · `backend` · fix(clipboard): stop a stuck clipboard tool from freezing the window on Linux
   - Files: `src-tauri/src/system/diagnostics/unix_clipboard.rs`, `src-tauri/src/system/diagnostics/mod.rs`
 - `pending` · `backend` · fix(chat): leave image data and tool output out of the resumed chat history
@@ -71,6 +115,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `backend` · `9ad1aaba` fix(profiles): delete a profile's credentials only after the profile is gone
   - Files: `src-tauri/src/projects/profiles/mod.rs`, `src-tauri/src/projects/profiles/deletion.rs`
   - Mac port: move the profile folder aside and update the index first; delete the keychain secrets and the moved folder only after that succeeds, so a failed deletion keeps the profile signed in.
+- `pending` · `contract` · fix: keep a tab's earlier chats and reopen them on a claim conflict
+  - Files: `src/lib/sessions/sessionLineage.ts`, `src/stores/projectsStore.slices.ts`, `src/components/XTermView/useXtermSession.ts`, `src/components/modals/sessions/RecentChatsModal.tsx`
+  - Also: fix: show the terminal chat lineage in Recent chats
+  - Contract: additive optional `previousSessionIds` (string[], newest first, at most 10) on each sub-tab in `projects.json`; absent means none, no migration. Changing a tab's conversation id puts the old one at the front and drops the new one from the list; moving the tab to a worktree or resetting its runtime clears it. When the saved conversation is already claimed by another pane at launch, resume the first entry not claimed (the orphan check still applies) instead of starting fresh. Recent chats orders this tab's current chat first, then `previousSessionIds`, then the rest.
 - `skip` (the Mac app has its own native voice; the engine and its download are Tauri side only) · `backend` · feat(voice): move the voice engine out of the core into a separate download
   - Files: `src-tauri/src/voice_engine/mod.rs`, `src-tauri/src/voice_engine/install.rs`, `src/components/ChatView/DictationButton.tsx`
 - `pending` · `ui` · feat(chat): reload Claude plugins from the chat with /reload-plugins
@@ -93,6 +141,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Behavior: `router9_start` passes `--tray --no-browser --skip-update --host 127.0.0.1 --port <port>` for both the managed and the external install, so the CLI skips its "Choose Interface" menu (which exits on the null stdin) and the server listens on loopback at the chosen port.
 - `pending` · `ui` · feat(chat): open chat links through the link actions menu
   - Files: `src/components/ChatView/ChatLink.tsx`, `src/components/ui/LinkMenu/index.tsx`
+- `skip` (Linux WebKitGTK only; the Mac app has its own native terminal pipeline) · `platform` · fix(terminal): keep Linux terminals on the DOM renderer
+  - Files: `src/components/XTermView/terminalWebgl.ts`, `src/lib/platform/platform.ts`
+- `pending` · `ui` · feat(settings): open Playbooks large and let any page maximize on big screens
+  - Files: `src/components/modals/preferences/usePreferencesWindowSize.ts`, `src/components/modals/preferences/PreferencesHeaderActions.tsx`, `src/components/modals/preferences/PreferencesModal.module.css`
 - `skip` (repository metadata and README links; nothing changes in the app) · `ui` · `d1320e38` Add CITATION.cff and video/author links to README (#415)
   - Files: `CITATION.cff`, `README.md`, `README.pt-BR.md`
 - `pending` · `backend` · `f5b8a0f2` perf(pty): cap each terminal's unread output queue at 2 MB
@@ -719,6 +771,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
     include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
     before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
+- `pending` · `ui` · fix(graphify): show an existing empty graph instead of a false generation timeout
+  - Files: `src/stores/graphifyStore.ts`
+  - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 
 ## Since 1.7.0
 

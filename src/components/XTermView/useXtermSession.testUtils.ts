@@ -52,7 +52,9 @@ vi.mock('@xterm/xterm', () => ({
     scrollLines = vi.fn()
     scrollToLine = vi.fn()
     scrollToBottom() {}
-    constructor() {
+    linkHandler: { activate: (event: MouseEvent, uri: string) => void } | undefined
+    constructor(init?: { linkHandler?: { activate: (event: MouseEvent, uri: string) => void } }) {
+      this.linkHandler = init?.linkHandler
       terminals.push(this)
     }
     write(data: string, callback?: () => void) {
@@ -173,6 +175,7 @@ export function params(): Parameters<typeof useXtermSession>[0] {
     usedResumeRef: ref(false),
     earlyExitRetriedRef: ref(false),
     forceFreshRef: ref(false),
+    previousSessionIdsRef: ref<string[] | undefined>(undefined),
     onSpawnedRef: ref(vi.fn()),
     onSessionIdRef: ref(vi.fn()),
     onInitialInputSentRef: ref(vi.fn()),

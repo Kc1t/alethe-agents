@@ -1,0 +1,204 @@
+.bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 6px 3px 8px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.pickers {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.picker {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.picker:first-child {
+  flex-shrink: 2;
+}
+
+.pickerButton {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg);
+  font: 500 12px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerButton:hover:not(:disabled),
+.pickerOpen {
+  background: var(--panel-hover);
+}
+
+.pickerButton:disabled {
+  cursor: default;
+}
+
+.pickerButton:disabled .chevron {
+  display: none;
+}
+
+.pickerIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--fg-muted);
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.badge {
+  flex: none;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font: 600 10px/16px var(--font-mono);
+  text-align: center;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 1px;
+}
+
+.syncButton,
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.syncButton {
+  gap: 2px;
+  padding: 0 5px;
+  font: 11px var(--font-mono);
+}
+
+.tool {
+  width: 24px;
+}
+
+.syncButton:hover:not(:disabled),
+.tool:hover:not(:disabled) {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.syncButton:disabled,
+.tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: max(220px, 100%);
+  max-height: 320px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.menuNote {
+  margin: 0;
+  padding: 8px;
+  color: var(--fg-faint);
+  font-size: 12px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg);
+  font: 12.5px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--panel-hover);
+}
+
+.optionCheck {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  flex: none;
+  color: var(--accent);
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optionText > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionHint {
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
+.spinning {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

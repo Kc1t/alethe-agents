@@ -1,3 +1,4 @@
+use super::sessions::SessionRoots;
 use super::{
     export_backup_from_dir, is_device_bound_entry, is_device_bound_path, is_manifest_entry,
     is_runtime_archive_entry, is_runtime_backup_path, prepare_projects_for_backup, read_manifest,
@@ -186,6 +187,7 @@ fn the_manifest_carries_the_profile_and_its_local_state() {
             )]),
             failed: vec!["https://gone.example/b.png".to_string()],
         },
+        sessions: SessionRoots::default(),
     };
 
     let report = export_backup_from_dir(
@@ -217,6 +219,54 @@ fn the_manifest_carries_the_profile_and_its_local_state() {
     let projects = read_entry(&mut archive, "projects.json");
     assert!(projects.contains("data:image/jpeg;base64,ME"));
     assert!(projects.contains("\"uiTheme\": \"nord\""));
+
+    fs::remove_dir_all(root).expect("cleanup");
+}
+
+#[test]
+fn the_backup_carries_the_transcripts_its_tabs_resume() {
+    let root = scratch("backup-sessions");
+    let profile = root.join("profile");
+    let archive_path = root.join("profile.zip");
+    fs::write(
+        profile.join("projects.json"),
+        r#"{"projects":[{"terminals":[{"tabs":[{"type":"claude","sessionId":"aaa-1"}]}]}]}"#,
+    )
+    .expect("projects");
+    let claude = root.join("home").join(".claude").join("projects");
+    fs::create_dir_all(claude.join("C--Projetos-app")).expect("claude dir");
+    fs::write(
+        claude.join("C--Projetos-app").join("aaa-1.jsonl"),
+        "{\"t\":1}",
+    )
+    .expect("kept");
+    fs::write(claude.join("C--Projetos-app").join("unrelated.jsonl"), "{}").expect("other");
+    let context = ExportContext {
+        sessions: SessionRoots {
+            claude: Some(claude),
+            codex: None,
+        },
+        ..ExportContext::default()
+    };
+
+    let report = export_backup_from_dir(
+        profile,
+        archive_path.to_string_lossy().into_owned(),
+        context,
+    )
+    .expect("export");
+
+    assert_eq!(report.agent_sessions, 1);
+    let file = fs::File::open(&archive_path).expect("archive");
+    let mut archive = zip::ZipArchive::new(file).expect("zip");
+    let transcript = read_entry(
+        &mut archive,
+        "agent-sessions/claude/C--Projetos-app/aaa-1.jsonl",
+    );
+    assert_eq!(transcript, "{\"t\":1}");
+    assert!(archive
+        .by_name("agent-sessions/claude/C--Projetos-app/unrelated.jsonl")
+        .is_err());
 
     fs::remove_dir_all(root).expect("cleanup");
 }

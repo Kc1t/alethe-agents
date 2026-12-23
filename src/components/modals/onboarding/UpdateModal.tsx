@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { installPendingUpdate } from '../../../lib/platform/updater'
+import { installPendingUpdate, updateFailureReason } from '../../../lib/platform/updater'
 import { useUiStore } from '../../../stores/uiStore'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
@@ -29,7 +29,7 @@ export function UpdateModal() {
       })
     } catch (err) {
       setPhase('error')
-      setError(String(err))
+      setError(updateFailureReason(t, err))
     }
   }
 

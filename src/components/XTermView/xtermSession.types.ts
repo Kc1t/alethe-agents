@@ -45,6 +45,7 @@ export type UseXtermSessionParams = {
   usedResumeRef: MutableRefObject<boolean>
   earlyExitRetriedRef: MutableRefObject<boolean>
   forceFreshRef: MutableRefObject<boolean>
+  previousSessionIdsRef: MutableRefObject<string[] | undefined>
   onSpawnedRef: MutableRefObject<((id: string) => void) | undefined>
   onSessionIdRef: MutableRefObject<((id: string | undefined) => void) | undefined>
   onInitialInputSentRef: MutableRefObject<(() => void) | undefined>
