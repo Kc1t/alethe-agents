@@ -129,6 +129,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   knowledge graph for a repository whose graph file already exists but has zero nodes now shows
   that graph immediately, instead of polling for a minute and failing with a generation timeout
   ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
+- **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
+  WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
 
 ## [1.7.9] — 2026-12-13
 
