@@ -47,7 +47,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Reorder top bar tabs.** Drag a tab in the top bar to a new place, like browser tabs: the
   others slide aside and the tab settles where it is dropped. Ctrl+Shift+Left/Right and the tab's
   context menu (Move left / Move right) do the same from the keyboard. Pinned tabs stay before the
-  others. Opening a project that is already in the bar keeps its place instead of moving it last.
+  others. Opening a project that is already in the bar keeps its place instead of moving it last,
+  and a full bar still makes room by closing the tab you used least recently.
 - **Terminal chat history.** Each agent tab remembers the chats it held before the current one.
   Recent chats lists this terminal's current chat first, then its earlier ones, each tagged, and
   shows the full date and time on hover.

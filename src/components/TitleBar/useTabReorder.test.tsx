@@ -76,6 +76,31 @@ describe('useTabReorder', () => {
     expect(onOpen).not.toHaveBeenCalled()
   })
 
+  it('does not swallow the next press on any tab when a drag ends without a click', () => {
+    const onOpen = vi.fn()
+    render(<Strip onMove={vi.fn()} onOpen={onOpen} />)
+    const tab = screen.getByTestId('a')
+    fireEvent.pointerDown(tab, { button: 0, clientX: 10, pointerId: 1 })
+    fireEvent.pointerMove(tab, { clientX: 130, pointerId: 1 })
+    fireEvent.pointerUp(tab, { clientX: 130, pointerId: 1 })
+    fireEvent.pointerDown(screen.getByTestId('c'), { button: 0, clientX: 210, pointerId: 2 })
+    fireEvent.pointerUp(screen.getByTestId('c'), { clientX: 210, pointerId: 2 })
+    fireEvent.click(screen.getByText('c'))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets a later keyboard click through once the drag has ended', async () => {
+    const onOpen = vi.fn()
+    render(<Strip onMove={vi.fn()} onOpen={onOpen} />)
+    const tab = screen.getByTestId('a')
+    fireEvent.pointerDown(tab, { button: 0, clientX: 10, pointerId: 1 })
+    fireEvent.pointerMove(tab, { clientX: 130, pointerId: 1 })
+    fireEvent.pointerUp(tab, { clientX: 130, pointerId: 1 })
+    await new Promise((resolve) => setTimeout(resolve))
+    fireEvent.click(screen.getByText('b'))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
   it('lands the new order without animating the tabs back from their drag offsets', async () => {
     render(<Strip onMove={vi.fn()} onOpen={vi.fn()} />)
     const tab = screen.getByTestId('a')

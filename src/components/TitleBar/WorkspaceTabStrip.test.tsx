@@ -29,6 +29,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   useProjectsStore.setState({
     workspace: { ...useProjectsStore.getState().workspace, tabs: [], activeTabId: null },
   })
@@ -58,6 +60,27 @@ describe('WorkspaceTabStrip', () => {
 
     expect(screen.getByRole('tab', { name: 'Risk Engine + 1' })).toBeTruthy()
     expect(useProjectsStore.getState().workspace.tabs[0].customLabel).toBeUndefined()
+  })
+
+  it('does not drag the tab when the press starts in the rename field', () => {
+    // jsdom has no PointerEvent; fireEvent needs one to carry button and clientX.
+    class TestPointerEvent extends MouseEvent {
+      pointerId = 1
+    }
+    vi.stubGlobal('PointerEvent', TestPointerEvent)
+    const setPointerCapture = vi.fn()
+    HTMLElement.prototype.setPointerCapture = setPointerCapture
+    render(<WorkspaceTabStrip className="" onTabMenu={vi.fn()} />)
+
+    fireEvent.doubleClick(screen.getByRole('tab', { name: /Risk Engine/ }))
+    const input = screen.getByRole('textbox', { name: 'Rename tab' })
+    fireEvent.pointerDown(input, { button: 0, clientX: 10 })
+    fireEvent.pointerMove(input, { clientX: 200 })
+    fireEvent.pointerUp(input, { clientX: 200 })
+
+    expect(setPointerCapture).not.toHaveBeenCalled()
+    expect(input.parentElement?.style.transform).toBe('')
+    expect(screen.getByRole('textbox', { name: 'Rename tab' })).toBe(input)
   })
 
   it('offers Rename tab in the tab menu', () => {

@@ -5,6 +5,7 @@ import {
   moveWorkspaceTab,
   placeOpenedTab,
   shiftForNeighbour,
+  tabToDrop,
 } from './workspaceTabOrder'
 
 type Tab = { id: string; pinned?: boolean }
@@ -46,6 +47,28 @@ describe('placeOpenedTab', () => {
 
   it('appends a tab that is not open yet', () => {
     expect(ids(placeOpenedTab(tabs, { id: 'd' }))).toEqual([...ids(tabs), 'd'])
+  })
+})
+
+describe('tabToDrop', () => {
+  const visits = (...tabIds: string[]) => tabIds.map((tabId) => ({ tabId }))
+
+  it('drops the unpinned tab used least recently, wherever it sits in the strip', () => {
+    expect(tabToDrop(tabs, visits('a', 'c', 'b', 'a'), 'a')?.id).toBe('c')
+  })
+
+  it('drops a tab that was never visited first, then the leftmost', () => {
+    expect(tabToDrop(tabs, visits('a', 'c'), 'x')?.id).toBe('b')
+    expect(tabToDrop(tabs, [], 'x')?.id).toBe('a')
+  })
+
+  it('falls back to a pinned tab and never drops the kept one', () => {
+    const pinnedOnly: Tab[] = [
+      { id: 'p1', pinned: true },
+      { id: 'p2', pinned: true },
+    ]
+    expect(tabToDrop(pinnedOnly, visits('p1', 'p2'), 'p2')?.id).toBe('p1')
+    expect(tabToDrop([{ id: 'a' }], [], 'a')).toBeUndefined()
   })
 })
 

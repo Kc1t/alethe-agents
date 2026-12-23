@@ -12,6 +12,8 @@ import { dropIndexFor, shiftForNeighbour } from '../../lib/workspace/workspaceTa
 
 const DRAG_THRESHOLD_PX = 4
 const SETTLE_MS = 140
+/** The click that ends a drag fires right after pointerup, so the flag only needs to outlive it. */
+const SUPPRESS_CLICK_MS = 0
 
 type ReorderTab = { id: string; pinned?: boolean }
 type Slot = { left: number; width: number }
@@ -26,6 +28,24 @@ type Drag = {
   dropped?: boolean
 }
 
+type TabReorderHandlers = {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void
+  onPointerUp: () => void
+  onPointerCancel: () => void
+  onClickCapture: (event: MouseEvent<HTMLElement>) => void
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
+}
+
+export type TabReorder = {
+  /** The tab being dragged, or null when none is. */
+  draggingId: string | null
+  /** A ref callback that records the tab's node, to measure the slots when a drag starts. */
+  register: (id: string) => (node: HTMLElement | null) => void
+  handlers: (id: string) => TabReorderHandlers
+  styleFor: (id: string, index: number) => CSSProperties | undefined
+}
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
@@ -34,7 +54,7 @@ function prefersReducedMotion(): boolean {
 export function useTabReorder(
   tabs: readonly ReorderTab[],
   onMove: (tabId: string, toIndex: number) => void,
-) {
+): TabReorder {
   const [drag, setDrag] = useState<Drag | null>(null)
   const nodes = useRef(new Map<string, HTMLElement>())
   const pending = useRef<{ id: string; startX: number } | null>(null)
@@ -70,7 +90,11 @@ export function useTabReorder(
   }
 
   const finish = (current: Drag) => {
+    // Eat the click that ends this drag, and only that one: if none comes, the flag clears itself.
     suppressClick.current = true
+    window.setTimeout(() => {
+      suppressClick.current = false
+    }, SUPPRESS_CLICK_MS)
     // The reorder and the transform reset land together with transitions off, so nothing slides back.
     const commit = () => {
       setDrag({ ...current, dropped: true })
@@ -90,8 +114,10 @@ export function useTabReorder(
     window.setTimeout(commit, SETTLE_MS)
   }
 
-  const handlers = (id: string) => ({
+  const handlers = (id: string): TabReorderHandlers => ({
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      // A new press starts a new gesture; a flag left by an earlier drag must not eat its click.
+      suppressClick.current = false
       if (event.button !== 0 || drag) return
       if ((event.target as HTMLElement).closest('[data-tab-no-drag]')) return
       pending.current = { id, startX: event.clientX }
@@ -106,13 +132,16 @@ export function useTabReorder(
       const to = Math.min(Math.max(dropIndexFor(current.slots, current.from, deltaX), min), max)
       setDrag({ ...current, deltaX, to })
     },
+    // Only the press that started the drag ends it; a quick press while the drop lands does not.
     onPointerUp: () => {
+      const pressed = pending.current
       pending.current = null
-      if (drag && !drag.settling) finish(drag)
+      if (pressed && drag && !drag.settling) finish(drag)
     },
     onPointerCancel: () => {
+      const pressed = pending.current
       pending.current = null
-      if (drag && !drag.settling) setDrag(null)
+      if (pressed && drag && !drag.settling) setDrag(null)
     },
     onClickCapture: (event: MouseEvent<HTMLElement>) => {
       if (!suppressClick.current) return

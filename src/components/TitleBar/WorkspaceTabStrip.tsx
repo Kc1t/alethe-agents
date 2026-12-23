@@ -166,6 +166,7 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
             {renaming === tab.id ? (
               <input
                 className={styles.groupTabRename}
+                data-tab-no-drag
                 defaultValue={name}
                 size={Math.max(4, name.length)}
                 aria-label={t('ui.titlebar.renameTab')}
