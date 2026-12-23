@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { claimCrashResumeOffer } from '../lib/crashResume/offerOnce'
 import { recordWorkingAgents, takeWorkingAgentsSnapshot } from '../lib/crashResume/workingAgents'
 import { intlLocale, translate } from '../lib/i18n'
 import { type CrashReport, getLastCrashReport } from '../lib/tauri'
@@ -32,7 +33,7 @@ export function useCrashRecovery(hydrated: boolean): void {
       .then((report) => {
         if (!report) return
         reportCrash(report)
-        useCrashResumeStore.getState().offer(interrupted)
+        if (claimCrashResumeOffer(report)) useCrashResumeStore.getState().offer(interrupted)
       })
       .catch(() => {})
     return stopRecording

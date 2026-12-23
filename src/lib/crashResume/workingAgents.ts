@@ -32,7 +32,8 @@ export function workingAgentRefs(
   for (const project of projects) {
     for (const terminal of project.terminals) {
       for (const tab of terminal.tabs) {
-        if (!tab.ptyId || isShellAgentType(tab.type)) continue
+        // Without a saved conversation the agent restarts empty, with nothing to continue.
+        if (!tab.ptyId || !tab.sessionId || isShellAgentType(tab.type)) continue
         if (byPtyId[tab.ptyId]?.status !== 'working') continue
         refs.push({ projectId: project.id, terminalId: terminal.id, tabId: tab.id })
       }
@@ -83,5 +84,11 @@ export function recordWorkingAgents(): () => void {
     }
   }
   write()
-  return useTerminalsStore.subscribe(write)
+  // A conversation id can be saved after the agent started working, so watch both stores.
+  const stopTerminals = useTerminalsStore.subscribe(write)
+  const stopProjects = useProjectsStore.subscribe(write)
+  return () => {
+    stopTerminals()
+    stopProjects()
+  }
 }

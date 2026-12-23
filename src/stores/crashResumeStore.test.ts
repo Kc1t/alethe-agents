@@ -10,13 +10,16 @@ vi.mock('../lib/crashResume/resumeAgents', () => ({ resumeAgents: vi.fn() }))
 
 const store = () => useCrashResumeStore.getState()
 
-function seedAgent() {
+function seedAgent(sessionId: string | null = 'session-1') {
   const project = useProjectsStore.getState().createProject({ name: 'Risk Engine' })
   const terminal = useProjectsStore.getState().createTerminal(project.id, {
     name: 'Backend',
     cwd: 'C:\\repo\\risk',
     firstTab: { type: 'claude', cwd: 'C:\\repo\\risk' },
   })
+  useProjectsStore
+    .getState()
+    .setSubTabSessionId(project.id, terminal.id, terminal.activeTabId, sessionId ?? undefined)
   return { projectId: project.id, terminalId: terminal.id, tabId: terminal.activeTabId }
 }
 
@@ -46,6 +49,12 @@ describe('crash resume store', () => {
 
   it('does not open anything when no interrupted agent is still open', () => {
     store().offer([{ projectId: 'gone', terminalId: 'gone', tabId: 'gone' }])
+    expect(useUiStore.getState().openModal).toBeNull()
+  })
+
+  it('leaves out an agent with no saved conversation, which would restart empty', () => {
+    store().offer([seedAgent(null)])
+    expect(store().rows).toEqual([])
     expect(useUiStore.getState().openModal).toBeNull()
   })
 

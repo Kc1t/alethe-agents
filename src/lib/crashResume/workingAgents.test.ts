@@ -8,7 +8,12 @@ import { recordWorkingAgents, takeWorkingAgentsSnapshot } from './workingAgents'
 const projects = () => useProjectsStore.getState()
 const terminals = () => useTerminalsStore.getState()
 
-function agentTab(projectId: string, name: string, type: 'claude' | 'shell' = 'claude') {
+function agentTab(
+  projectId: string,
+  name: string,
+  type: 'claude' | 'shell' = 'claude',
+  sessionId: string | null = `session-${name}`,
+) {
   const terminal = projects().createTerminal(projectId, {
     name,
     cwd: 'C:\\repo',
@@ -16,6 +21,12 @@ function agentTab(projectId: string, name: string, type: 'claude' | 'shell' = 'c
   })
   const ptyId = `pty-${name}`
   projects().setSubTabPtyId(projectId, terminal.id, terminal.activeTabId, ptyId)
+  projects().setSubTabSessionId(
+    projectId,
+    terminal.id,
+    terminal.activeTabId,
+    sessionId ?? undefined,
+  )
   terminals().registerPty(ptyId)
   return { terminalId: terminal.id, tabId: terminal.activeTabId, ptyId }
 }
@@ -54,6 +65,22 @@ describe('working agents snapshot', () => {
     stop()
 
     expect(takeWorkingAgentsSnapshot()).toEqual([])
+  })
+
+  it('leaves out a working agent with no saved conversation until one is saved', () => {
+    const project = projects().createProject({ name: 'App' })
+    const fresh = agentTab(project.id, 'fresh', 'claude', null)
+    const stop = recordWorkingAgents()
+
+    terminals().setStatus(fresh.ptyId, 'working')
+    expect(takeWorkingAgentsSnapshot()).toEqual([])
+
+    projects().setSubTabSessionId(project.id, fresh.terminalId, fresh.tabId, 'session-fresh')
+    stop()
+
+    expect(takeWorkingAgentsSnapshot()).toEqual([
+      { projectId: project.id, terminalId: fresh.terminalId, tabId: fresh.tabId },
+    ])
   })
 
   it('ignores a stored value that is not a list of agent references', () => {

@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { resumeAgents, type ResumeStatus } from '../lib/crashResume/resumeAgents'
 import type { WorkingAgentRef } from '../lib/crashResume/workingAgents'
 import { getLocale, translate } from '../lib/i18n'
-import type { AgentType } from '../lib/types'
+import { type AgentType, isShellAgentType } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
@@ -34,6 +34,7 @@ function describe(ref: WorkingAgentRef): CrashResumeRow | null {
   const terminal = project?.terminals.find((item) => item.id === ref.terminalId)
   const tab = terminal?.tabs.find((item) => item.id === ref.tabId)
   if (!project || !terminal || !tab) return null
+  if (!tab.sessionId || isShellAgentType(tab.type)) return null
   return {
     ref,
     agent: tab.type,
