@@ -5,6 +5,7 @@ import {
   preparePtyRuntimeLaunch,
 } from '../../lib/agents/agentRuntimeAdapter'
 import { getLocale, translate } from '../../lib/i18n'
+import { antigravityPlannerArgs } from '../../lib/mcp/antigravityPlanner'
 import type { ClaudeLaunchExtras } from '../../lib/mcp/claudeMcpConfigs'
 import { claudeLaunchExtras } from '../../lib/mcp/claudeMcpConfigs'
 import { wslTargetFor, type WslUncPath } from '../../lib/platform/wsl'
@@ -23,8 +24,8 @@ import {
   savedConversationIdFor,
 } from '../../lib/sessions/sessionResume'
 import {
-  cachedCliLauncher,
   antigravitySessionExists,
+  cachedCliLauncher,
   claudeSessionExists,
   createCursorChat,
   findWslCli,
@@ -321,6 +322,9 @@ export async function prepareAgentLaunch(
     if (state.disposed) return null
   }
 
+  const plannerArgs = await antigravityPlannerArgs({ agent: command, ptyId, cwd })
+  if (state.disposed) return null
+
   // Codex and OpenCode read in-repo config files instead, written once here.
   const configsWritten = await writeRepoAgentConfigs({
     command,
@@ -349,7 +353,10 @@ export async function prepareAgentLaunch(
     if (state.disposed) return null
   }
   return {
-    preparedRuntime,
+    preparedRuntime: {
+      ...preparedRuntime,
+      args: [...preparedRuntime.args, ...plannerArgs],
+    },
     router9Args,
     router9KeyEnv,
     launchEnv,

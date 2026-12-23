@@ -632,7 +632,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'features.graphify.keywords': '图形代码依赖关系映射',
   'features.mcp.keywords': 'mcp 技能 服务器 工具 上下文 协议',
   'features.playwright.keywords': 'Playwright 浏览器自动化端到端测试',
-  'features.orchestrator.keywords': '编排工作者 并行 代码 Claude 群',
+  'features.orchestrator.keywords': '编排工作者 并行 代码 Claude Antigravity 群',
   'features.aiMemory.keywords': '记忆回忆 长期 共享的上下文',
   'features.gsdSync.keywords': 'gsd 同步 opencode 子会话计划观察器',
   'features.todos.title': '待办事项列表',
@@ -662,7 +662,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'features.playwright.headless.label': '以无头模式运行专用浏览器（无可见窗口）',
   'features.orchestrator.title': '代理协调',
   'features.orchestrator.description':
-    '为 Claude Code 提供一套 Alethe 工具，用于将工作交给并行运行的 Codex 工作者。Alethe 拥有沙箱、并发限制和工作者本身，并且可以在运行中引导或取消其中一个。',
+    '为 Claude Code、Codex 和 Antigravity 终端提供一套 Alethe 工具，用于将工作交给并行运行的 Claude 和 Codex 工作者。Alethe 拥有沙箱、并发限制和工作者本身，并且可以在运行中引导或取消其中一个。',
   'features.prs.title': '打开的拉取请求',
   'features.prs.description':
     '显示你作为作者或审核者参与的 GitHub 拉取请求，涵盖所有仓库，并提供一键将其发送到你的待办事项列表的方法。',
@@ -2516,7 +2516,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.terminal.openOrchestration': '打开编排',
   'ui.terminal.orchestrationRestartTitle': '为编排重启 Claude？',
   'ui.terminal.orchestrationRestartBody':
-    '此对话启动时没有编排器工具。Claude 会在同一对话上重启以获取这些工具，并且代理编排会对你之后打开的 Claude 和 Codex 终端保持开启。',
+    '此对话启动时没有编排器工具。Claude 会在同一对话上重启以获取这些工具，并且代理编排会对你之后打开的 Claude、Codex 和 Antigravity 终端保持开启。',
   'git.initOffer.title': '还不是一个 Git 仓库',
   'git.initOffer.body': '代理隔离、工作树和合并都需要这个文件夹是一个 Git 仓库。现在初始化一个吗？',
   'git.initOffer.button': '初始化 Git 仓库',

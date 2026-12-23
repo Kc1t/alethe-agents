@@ -703,7 +703,7 @@ export const en = {
   'features.graphify.keywords': 'graph code dependencies map',
   'features.mcp.keywords': 'mcp skills servers tools context protocol',
   'features.playwright.keywords': 'playwright browser automation e2e testing',
-  'features.orchestrator.keywords': 'orchestration workers parallel codex claude swarm',
+  'features.orchestrator.keywords': 'orchestration workers parallel codex claude antigravity swarm',
   'features.aiMemory.keywords': 'memory recall long term context shared',
   'features.gsdSync.keywords': 'gsd sync opencode child session planning watcher',
   'features.todos.title': 'Todo list',
@@ -734,7 +734,7 @@ export const en = {
   'features.playwright.headless.label': 'Run the dedicated browser headless (no visible window)',
   'features.orchestrator.title': 'Agent orchestration',
   'features.orchestrator.description':
-    'Gives Claude Code a set of Alethe tools for handing work to Codex workers that run in parallel. Alethe owns the sandbox, the concurrency limit and the workers themselves, and can steer or cancel one mid-run.',
+    'Gives Claude Code, Codex and Antigravity terminals a set of Alethe tools for handing work to Claude and Codex workers that run in parallel. Alethe owns the sandbox, the concurrency limit and the workers themselves, and can steer or cancel one mid-run.',
   'features.prs.title': 'Open PRs',
   'features.prs.description':
     'Shows GitHub pull requests you are involved in as author or reviewer, across every repo, with a one-click way to send one to your TODO list.',
@@ -2948,7 +2948,7 @@ export const en = {
   'ui.terminal.openOrchestration': 'Open orchestration',
   'ui.terminal.orchestrationRestartTitle': 'Restart Claude for orchestration?',
   'ui.terminal.orchestrationRestartBody':
-    'This conversation was started without the orchestrator tools. Claude restarts on the same conversation to get them, and Agent orchestration stays on for the Claude and Codex terminals you open next.',
+    'This conversation was started without the orchestrator tools. Claude restarts on the same conversation to get them, and Agent orchestration stays on for the Claude, Codex and Antigravity terminals you open next.',
   'git.initOffer.title': 'Not a Git repository yet',
   'git.initOffer.body':
     'Agent isolation, worktrees and merges all need this folder to be a Git repository. Initialize one now?',

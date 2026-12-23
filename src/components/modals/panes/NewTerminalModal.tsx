@@ -23,6 +23,7 @@ import {
   openProjectGrids,
 } from '../../../lib/layout/projectGrids'
 import { enableOrchestratorFeature } from '../../../lib/orchestrator/orchestratorUsageAccess'
+import { isPlannerAgent } from '../../../lib/orchestrator/plannerAgents'
 import { pickDirectory } from '../../../lib/platform/dialog'
 import { basename, pathSegments } from '../../../lib/platform/paths'
 import { isWindows } from '../../../lib/platform/platform'
@@ -46,7 +47,6 @@ import { RowSelect, type RowSelectOption } from './RowSelect'
 import { SubmitError } from './SubmitError'
 import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
 
-const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
 const CHAT_AGENTS: AgentType[] = ['claude', 'codex']
 
 const BROWSE_OPTION = '__browse__'
@@ -112,7 +112,7 @@ export function NewTerminalModal() {
   const visibleAgents = allAgents.filter(
     (agent) => isAgentEnabled(enabled, agent.type) && (!only || only.includes(agent.type)),
   )
-  const plannerAgents = visibleAgents.filter((a) => PLANNER_AGENTS.includes(a.type))
+  const plannerAgents = visibleAgents.filter((a) => isPlannerAgent(a.type))
   const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.includes(a.type))
   const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
   const canChat = !isPlannerContext && !only && chatAgents.length > 0
