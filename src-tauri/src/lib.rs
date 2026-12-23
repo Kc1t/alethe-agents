@@ -548,6 +548,7 @@ pub fn run() {
             sessions::antigravity::snapshot_antigravity_sessions,
             sessions::cursor::create_cursor_chat,
             usage::claude::get_claude_usage,
+            sessions::antigravity::antigravity_session_exists,
             usage::codex::get_codex_usage,
             usage::codex::consume_codex_reset_credit,
             usage::antigravity::get_antigravity_usage,

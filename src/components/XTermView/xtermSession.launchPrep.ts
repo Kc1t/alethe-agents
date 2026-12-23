@@ -24,13 +24,13 @@ import {
 } from '../../lib/sessions/sessionResume'
 import {
   cachedCliLauncher,
+  antigravitySessionExists,
   claudeSessionExists,
   createCursorChat,
   findWslCli,
   gsdOpenCodePluginWrite,
   readGsdChildSession,
   recordAppEvent,
-  snapshotAntigravitySessions,
   snapshotCodexSessions,
   snapshotOpenCodeSessions,
 } from '../../lib/tauri'
@@ -200,12 +200,12 @@ export async function resolveResumeId(
       const listed =
         command === 'claude'
           ? await claudeSessionExists(cwd, knownId)
-          : (command === 'codex'
-              ? await snapshotCodexSessions(cwd)
-              : command === 'antigravity'
-                ? await snapshotAntigravitySessions(cwd)
+          : command === 'antigravity'
+            ? await antigravitySessionExists(cwd, knownId)
+            : (command === 'codex'
+                ? await snapshotCodexSessions(cwd)
                 : await snapshotOpenCodeSessions(cwd)
-            ).some((session) => session.id === knownId)
+              ).some((session) => session.id === knownId)
 
       if (!listed && command !== 'opencode') {
         console.warn(`[pty-launch] ${command} ignoring orphaned session ${resumeId}`)

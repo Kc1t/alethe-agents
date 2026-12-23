@@ -2,8 +2,9 @@ use crate::agents::provider_common::run_blocking;
 use chrono::DateTime;
 use serde::Serialize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use super::claude::is_session_file_stem;
 use crate::agents::provider_common::{
     file_modified_ms, normalize_cwd_for, provider_home_dir, provider_scope,
 };
@@ -199,9 +200,54 @@ fn snapshot_antigravity_sessions_inner(
     Ok(snapshots)
 }
 
+/// `<cli home>/conversations/<id>.db`, given the metadata file in `<cli home>/cache`.
+fn has_conversation_file(metadata_file: &Path, session_id: &str) -> bool {
+    metadata_file
+        .parent()
+        .and_then(Path::parent)
+        .is_some_and(|home| {
+            home.join("conversations")
+                .join(format!("{session_id}.db"))
+                .is_file()
+        })
+}
+
+/// Whether a conversation can be resumed. The metadata cache can lag behind a chat that just
+/// ended, so the conversation's own file is checked first.
+#[tauri::command]
+pub async fn antigravity_session_exists(cwd: String, session_id: String) -> Result<bool, String> {
+    run_blocking("antigravity_session_exists", move || {
+        if !is_session_file_stem(&session_id) {
+            return Ok(false);
+        }
+        let on_disk = provider_scope(&cwd, &METADATA_SEGMENTS)
+            .is_some_and(|scope| has_conversation_file(&scope.root, &session_id));
+        if on_disk {
+            return Ok(true);
+        }
+        Ok(snapshot_antigravity_sessions_inner(cwd)?
+            .iter()
+            .any(|session| session.id == session_id))
+    })
+    .await
+}
+
 #[cfg(test)]
 mod cwd_match_tests {
     use super::*;
+
+    #[test]
+    fn a_conversation_missing_from_the_metadata_cache_is_found_by_its_file() {
+        let home = std::env::temp_dir().join(format!("alethe-agy-{}", nanoid::nanoid!(8)));
+        let conversations = home.join("conversations");
+        fs::create_dir_all(&conversations).expect("conversations dir");
+        fs::write(conversations.join("abc-1.db"), "").expect("conversation file");
+        let metadata = home.join("cache").join("conversation_metadata.json");
+        assert!(has_conversation_file(&metadata, "abc-1"));
+        assert!(!has_conversation_file(&metadata, "abc-2"));
+        let _ = fs::remove_dir_all(&home);
+    }
+
     use crate::agents::provider_common::normalize_cwd;
 
     #[test]

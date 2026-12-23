@@ -139,6 +139,18 @@ describe('Claude terminal session lifecycle', () => {
     expect(args).not.toContain('--resume')
   })
 
+  it('resumes an Antigravity conversation its own index does not list yet', async () => {
+    const input = { ...params(), command: 'antigravity' as const }
+    renderHook(() => useXtermSession(input))
+    await waitFor(() => expect(input.setBootPhase).toHaveBeenCalledWith('ready'))
+    expect(tauri.antigravitySessionExists).toHaveBeenCalledWith('D:/repo', 'bananas')
+    expect(tauri.spawnPty).toHaveBeenCalledWith(
+      expect.objectContaining({
+        extraArgs: expect.arrayContaining(['--conversation', 'bananas']),
+      }),
+    )
+  })
+
   it('keeps the conversation when the transcript lookup itself fails', async () => {
     vi.mocked(tauri.claudeSessionExists).mockRejectedValueOnce(new Error('lookup failed'))
     const input = params()

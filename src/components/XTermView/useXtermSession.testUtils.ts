@@ -134,6 +134,7 @@ vi.mock('../../lib/tauri', async (importOriginal) => ({
   }),
   cachedCliLauncher: vi.fn(async () => 'claude'),
   claudeSessionExists: vi.fn(async () => true),
+  antigravitySessionExists: vi.fn(async () => true),
   snapshotCodexSessions: vi.fn(async () => []),
   agentHooksSettingsPath: vi.fn(async () => 'hooks.json'),
   spawnPty: vi.fn(async () => ({ id: 'pty-0' })),
