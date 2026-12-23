@@ -11,7 +11,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
 }
@@ -57,7 +57,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fg-muted);
@@ -110,7 +110,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
 }
 
@@ -172,7 +172,7 @@
   align-self: flex-start;
   padding: 3px;
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
 }
 
@@ -218,79 +218,6 @@
     inset 0 0 0 1px var(--accent-border);
 }
 
-.checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 10px 12px;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-}
-
-.checkItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--fg);
-  word-break: break-word;
-}
-
-.checkIcon {
-  flex: none;
-  margin-top: 2px;
-}
-
-.checkItem[data-state='ok'] .checkIcon {
-  color: var(--status-working);
-}
-
-.checkItem[data-state='bad'] .checkIcon {
-  color: var(--status-offline);
-}
-
-.checkItem[data-state='info'] .checkIcon {
-  color: var(--status-waiting);
-}
-
-.keyRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.keyRow input {
-  flex: 1;
-  min-width: 0;
-}
-
-.doneRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.doneStatus {
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--fg);
-  border-left: 2px solid var(--status-waiting);
-  background: var(--status-waiting-soft);
-}
-
-.doneStatus[data-tone='ok'] {
-  border-left-color: var(--status-working);
-  background: var(--status-working-soft);
-}
-
 .notices {
   display: flex;
   flex-direction: column;
@@ -321,7 +248,7 @@
   flex-direction: column;
   gap: 7px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .linkBtn {

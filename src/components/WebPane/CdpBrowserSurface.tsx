@@ -19,8 +19,9 @@ import {
   listenBrowserPaneFrames,
   recordFrontendError,
 } from '../../lib/tauri'
+import styles from './CdpBrowserSurface.module.css'
 import { isAppShortcut, modifiersOf, mouseButtonOf, toKeyInput, toPageCoords } from './cdpInput'
-import styles from './WebPane.module.css'
+import { enqueuePaneTask } from './cdpPaneQueue'
 
 type CdpBrowserSurfaceProps = {
   paneId: string
@@ -126,6 +127,7 @@ export function CdpBrowserSurface({
     }
 
     const start = async () => {
+      if (disposed) return
       const size = measure()
       try {
         unlisten = await listenBrowserPaneFrames(paneId, (frame) => {
@@ -154,13 +156,14 @@ export function CdpBrowserSurface({
       }
     }
 
-    void start()
+    // The backend registers a pane only once open resolves, so a close sent earlier would miss it.
+    void enqueuePaneTask(paneId, start)
 
     return () => {
       disposed = true
       readyRef.current = false
       unlisten?.()
-      void browserPaneClose(paneId).catch(() => {})
+      void enqueuePaneTask(paneId, () => browserPaneClose(paneId))
     }
   }, [paneId, url, watchTargetId, measure])
 
@@ -222,11 +225,12 @@ export function CdpBrowserSurface({
   }, [])
 
   const watch = useCallback(
-    async (targetId: string) => {
-      const size = measure()
-      await browserPaneWatch(paneId, targetId, size.width, size.height).catch(() => {})
-      setActiveTarget(targetId)
-    },
+    (targetId: string): Promise<void> =>
+      enqueuePaneTask(paneId, async () => {
+        const size = measure()
+        await browserPaneWatch(paneId, targetId, size.width, size.height).catch(() => {})
+        setActiveTarget(targetId)
+      }),
     [paneId, measure],
   )
 

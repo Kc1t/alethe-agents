@@ -308,6 +308,14 @@ This is an additive **API 3** feature. Declare `apiVersion: 3` and the matching 
 not have it: check `if (!context.voice)` before using it and explain the app requirement in your
 plugin's install instructions. The API number alone does not detect this addition.
 
+These calls run in a separate voice engine, not in the app itself. The first call downloads it from
+[`Kc1t/alethe-voice-engine`](https://github.com/Kc1t/alethe-voice-engine) releases (Windows x64 and
+Linux x64), checks its signature against the app's update key and shows the person a notice. Calls
+made during that download wait for it; if it fails, they reject with the reason. The engine closes
+after 10 idle minutes and starts again on the next call, so the first call after a pause can take a
+moment longer. On Linux the engine needs the `libspeechd` and ALSA (`libasound`) libraries, which
+most desktops already have.
+
 | API | Capability | Result / behavior |
 |---|---|---|
 | `inputDevices()` | `voice.listen` | input devices: `deviceId`, `label`, `isDefault` |
@@ -342,8 +350,8 @@ Event methods return a `Disposable` and register it in `context.subscriptions`, 
 registration is still pending at deactivation. Failed listener registration is recorded in the Audit
 Center and its subscription is removed.
 
-STT providers are `local`, `apple`, `openai`, `elevenlabs`, `gemini`, and `openrouter`.
-TTS providers replace `apple` with `system` and also include `server`. Omitting a provider preserves
+STT providers are `local`, `openai`, `elevenlabs`, `gemini`, and `openrouter`.
+TTS providers add `system` and `server`. Omitting a provider preserves
 the backend's defaults. `server` is a configured server id, never a URL or credential.
 `prepareVad()` may download the VAD model. `providers()` reads key availability locally without
 calling provider test endpoints; the OS keychain may ask for access.
@@ -461,7 +469,7 @@ published Agent Voice plugin.
 
 | API | Capability | Contract |
 |---|---|---|
-| `context.agents.onHook(handler)` | `agent.observe` | tracked `agent-hook` listener; replaces the internal `plannerId` with opaque `sessionId`, drops events outside live tabs, and retains hook fields such as `hook_event_name`, `session_id`, `tool_name`, `tool_input`, `permissionRequestId` |
+| `context.agents.onHook(handler)` | `agent.observe` | tracked `agent-hook` listener; replaces the internal `plannerId` with opaque `sessionId`, drops events outside live tabs, and retains hook fields such as `hook_event_name`, `session_id`, `tool_name`, `tool_input`, `permissionRequestId`; a `tool_response` over 16 KB arrives cut down to its top-level scalars (long strings shortened) with `toolResponseTruncated: true` |
 | `context.agents.transcript(sessionId, cursor?)` | `agent.observe` | Claude/Codex `agent_transcript_snapshot` for the session's cwd and known conversation id; pass `revision` back as the numeric cursor |
 | `context.agents.decidePermission(requestId, behavior, message?)` | `agent.approve` | `agent_permission_decide`: `allow`, `deny`, or `defer`; optional denial explanation; backend rejects expired/already-decided requests |
 | `context.agents.onPermissionReleased(handler)` | `agent.approve` | tracked `agent-permission://released` listener: `{ requestId, reason }` |
@@ -594,7 +602,7 @@ The two shapes differ in where the plugin id sits, which the handler has to reco
 
 | Platform | What the page requests | What reaches the handler | Plugin id |
 |---|---|---|---|
-| macOS, Linux | `alethe-plugin://<id>/<path>` | same | the host |
+| Linux | `alethe-plugin://<id>/<path>` | same | the host |
 | Windows, Android | `http://alethe-plugin.localhost/<id>/<path>` | `alethe-plugin://localhost/<id>/<path>` | first path segment |
 
 Tauri rewrites the `.localhost` form and the host arrives as the literal string `localhost`, not as

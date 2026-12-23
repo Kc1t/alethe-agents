@@ -1,16 +1,16 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { nanoid } from 'nanoid'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
-import { agentLabel } from '../../../lib/agentProviders'
+import { agentLabel } from '../../../lib/agents/agentProviders'
 import { useT } from '../../../lib/i18n'
 import type { MessageKey } from '../../../lib/i18n/messages/en'
 import {
   canFallBackToName,
   ROUTING_EFFORT_CLASSES,
   ROUTING_KINDS,
-} from '../../../lib/orchestrationSettings'
-import { applyRoutingPreset, ROUTING_PRESET_IDS } from '../../../lib/routingPresets'
+} from '../../../lib/orchestrator/orchestrationSettings'
+import { applyRoutingPreset, ROUTING_PRESET_IDS } from '../../../lib/orchestrator/routingPresets'
 import type {
   DelegateKind,
   EffortClass,
@@ -22,9 +22,14 @@ import type {
 } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { ClaudeIcon, CodexIcon } from '../../icons/AgentIcons'
+import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
-import controls from '../controls.module.css'
-import { SettingsSection } from './primitives'
+import { FieldHint, FieldLabel } from '../../ui/Field'
+import { IconButton } from '../../ui/IconButton'
+import { IconLabel } from '../../ui/IconLabel'
+import { Input } from '../../ui/Input'
+import { OptionCard, OptionCardIndicator, OptionCardText } from '../../ui/OptionCard'
+import { SettingRow, Switch } from './orchestration/rowControls'
 import styles from './RoutingSection.module.css'
 
 const PRESET_LABEL: Record<Exclude<RoutingPresetId, 'custom'>, MessageKey> = {
@@ -60,11 +65,7 @@ const BOTH_CRITICAL_LABEL: Record<RoutingSettings['onBothCritical'], MessageKey>
   'run-cheapest': 'prefs.routingOnBothCriticalRunCheapest',
   block: 'prefs.routingOnBothCriticalBlock',
 }
-const BOTH_CRITICAL_DESC: Record<RoutingSettings['onBothCritical'], MessageKey> = {
-  ask: 'prefs.routingOnBothCriticalAskDesc',
-  'run-cheapest': 'prefs.routingOnBothCriticalRunCheapestDesc',
-  block: 'prefs.routingOnBothCriticalBlockDesc',
-}
+const BOTH_CRITICAL: readonly RoutingSettings['onBothCritical'][] = ['ask', 'run-cheapest', 'block']
 
 type RoutingAgent = OrchestrationRole['agent']
 
@@ -74,26 +75,26 @@ function RoutingAgentIcon({ agent }: { agent: RoutingAgent }) {
 
 function agentOption(agent: RoutingAgent, label = agentLabel(agent)) {
   return (
-    <span className={controls.iconLabel}>
+    <IconLabel>
       <RoutingAgentIcon agent={agent} />
       {label}
-    </span>
+    </IconLabel>
   )
 }
 
 function roleOption(name: string, roles: readonly OrchestrationRole[]) {
   const agents = [...new Set(roles.filter((role) => role.name === name).map((role) => role.agent))]
   return (
-    <span className={controls.iconLabel}>
+    <IconLabel>
       {agents.map((agent) => (
         <RoutingAgentIcon key={agent} agent={agent} />
       ))}
       {name}
-    </span>
+    </IconLabel>
   )
 }
 
-/** A whole percent within [min, max], or undefined when the input is empty or out of range. */
+// A whole percent within [min, max], or undefined when the input is empty or out of range.
 function percentFrom(raw: string, min: number, max: number): number | undefined {
   if (raw.trim() === '') return undefined
   const value = Number(raw)
@@ -111,7 +112,10 @@ export function RoutingSection() {
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const routing = settings.routing
-  const roleNames = [...new Set(settings.roles.map((role) => role.name))]
+  const roleNames = useMemo(
+    () => [...new Set(settings.roles.map((role) => role.name))],
+    [settings.roles],
+  )
 
   const saveRouting = (patch: Partial<RoutingSettings>) =>
     setPreferences({ orchestration: { ...settings, routing: { ...routing, ...patch } } })
@@ -152,91 +156,83 @@ export function RoutingSection() {
     ])
 
   return (
-    <SettingsSection
-      id="orchestration-routing"
-      title={t('prefs.orchestrationRouting')}
-      description={t('prefs.orchestrationRoutingDesc')}
-    >
-      <p className={controls.hint}>{t('prefs.orchestrationRoutingIntro')}</p>
-
+    <div className={styles.stack}>
       <div className={styles.presets}>
         {ROUTING_PRESET_IDS.map((presetId) => (
-          <button
+          <OptionCard
             key={presetId}
             type="button"
             aria-pressed={routing.preset === presetId}
-            className={`${controls.modeChoice} ${
-              routing.preset === presetId ? controls.modeChoiceActive : ''
-            }`}
+            selected={routing.preset === presetId}
             onClick={() => applyPreset(presetId)}
           >
-            <span className={controls.modeChoiceIndicator} aria-hidden />
-            <span className={controls.modeChoiceBody}>
+            <OptionCardIndicator />
+            <OptionCardText>
               <strong>{t(PRESET_LABEL[presetId])}</strong>
               <small>{t(PRESET_DESC[presetId])}</small>
-            </span>
-          </button>
+            </OptionCardText>
+          </OptionCard>
         ))}
-        <button
+        <OptionCard
           type="button"
           disabled
           aria-pressed={routing.preset === 'custom'}
           title={t('prefs.routingCustomHint')}
-          className={`${controls.modeChoice} ${
-            routing.preset === 'custom' ? controls.modeChoiceActive : ''
-          }`}
+          selected={routing.preset === 'custom'}
         >
-          <span className={controls.modeChoiceIndicator} aria-hidden />
-          <span className={controls.modeChoiceBody}>
+          <OptionCardIndicator />
+          <OptionCardText>
             <strong>{t('prefs.routingPresetCustom')}</strong>
             <small>{t('prefs.routingPresetCustomDesc')}</small>
-          </span>
-        </button>
+          </OptionCardText>
+        </OptionCard>
       </div>
 
-      <div className={styles.globals}>
-        <label className={controls.field}>
-          <span className={controls.label}>{t('prefs.routingCriticalThreshold')}</span>
-          <input
-            className={controls.input}
+      <div className={styles.group}>
+        <SettingRow
+          label={t('prefs.routingCriticalThreshold')}
+          hint={t('prefs.routingCriticalThresholdHint')}
+        >
+          <Input
+            className={styles.number}
             type="number"
             min={10}
             max={99}
             step={1}
+            aria-label={t('prefs.routingCriticalThreshold')}
             value={routing.criticalThreshold}
             onChange={(event) => {
               const percent = percentFrom(event.target.value, 10, 99)
               if (percent !== undefined) saveRouting({ criticalThreshold: percent })
             }}
           />
-          <span className={controls.hint}>{t('prefs.routingCriticalThresholdHint')}</span>
-        </label>
-        <div className={controls.field}>
-          <span className={controls.label}>{t('prefs.routingAllowOpusOnDeep')}</span>
-          <button
-            type="button"
-            role="switch"
-            className={styles.switch}
-            aria-checked={routing.allowOpusOnDeep}
-            aria-label={t('prefs.routingAllowOpusOnDeep')}
-            onClick={() => saveRouting({ allowOpusOnDeep: !routing.allowOpusOnDeep })}
+          <span className={styles.unit}>%</span>
+        </SettingRow>
+        <SettingRow
+          label={t('prefs.routingAllowOpusOnDeep')}
+          hint={t('prefs.routingAllowOpusOnDeepHint')}
+        >
+          <Switch
+            checked={routing.allowOpusOnDeep}
+            label={t('prefs.routingAllowOpusOnDeep')}
+            onChange={(allowOpusOnDeep) => saveRouting({ allowOpusOnDeep })}
           />
-          <span className={controls.hint}>{t('prefs.routingAllowOpusOnDeepHint')}</span>
-        </div>
-        <div className={controls.field}>
-          <span className={controls.label}>{t('prefs.routingOnBothCritical')}</span>
+        </SettingRow>
+        <SettingRow label={t('prefs.routingOnBothCritical')}>
           <Dropdown
+            rootClassName={styles.select}
             value={routing.onBothCritical}
             ariaLabel={t('prefs.routingOnBothCritical')}
-            options={(['ask', 'run-cheapest', 'block'] as RoutingSettings['onBothCritical'][]).map(
-              (value) => ({ value, label: t(BOTH_CRITICAL_LABEL[value]) }),
-            )}
-            onChange={(value) =>
-              saveRouting({ onBothCritical: value as RoutingSettings['onBothCritical'] })
-            }
+            options={BOTH_CRITICAL.map((value) => ({
+              value,
+              label: t(BOTH_CRITICAL_LABEL[value]),
+            }))}
+            onChange={(value) => {
+              const onBothCritical = BOTH_CRITICAL.find((entry) => entry === value)
+              if (onBothCritical) saveRouting({ onBothCritical })
+            }}
           />
-          <span className={controls.hint}>{t(BOTH_CRITICAL_DESC[routing.onBothCritical])}</span>
-        </div>
+        </SettingRow>
       </div>
 
       <button
@@ -251,7 +247,7 @@ export function RoutingSection() {
 
       {advancedOpen ? (
         <div className={styles.rules}>
-          <p className={controls.hint}>{t('prefs.routingRulesHint')}</p>
+          <FieldHint as="p">{t('prefs.routingRulesHint')}</FieldHint>
           {routing.rules.map((rule, index) => {
             const n = index + 1
             const roleMissing = !roleNames.includes(rule.role)
@@ -270,13 +266,10 @@ export function RoutingSection() {
             return (
               <div key={rule.id} className={styles.rule}>
                 <div className={styles.ruleHeader}>
-                  <button
-                    type="button"
-                    role="switch"
-                    className={styles.switch}
-                    aria-checked={rule.enabled}
-                    aria-label={t('prefs.routingRuleEnabled', { n })}
-                    onClick={() => patchRule(rule.id, { enabled: !rule.enabled })}
+                  <Switch
+                    checked={rule.enabled}
+                    label={t('prefs.routingRuleEnabled', { n })}
+                    onChange={(enabled) => patchRule(rule.id, { enabled })}
                   />
                   <Dropdown
                     value={rule.role}
@@ -285,32 +278,32 @@ export function RoutingSection() {
                     onChange={(value) => patchRule(rule.id, { role: value })}
                   />
                   <span className={styles.ruleHeaderSpacer} />
-                  <button
+                  <IconButton
+                    size="sm"
                     type="button"
-                    className={controls.iconBtnSm}
                     aria-label={t('prefs.routingRuleMoveUp', { n })}
                     disabled={index === 0}
                     onClick={() => moveRule(index, -1)}
                   >
                     <ArrowUp size={13} />
-                  </button>
-                  <button
+                  </IconButton>
+                  <IconButton
+                    size="sm"
                     type="button"
-                    className={controls.iconBtnSm}
                     aria-label={t('prefs.routingRuleMoveDown', { n })}
                     disabled={index === routing.rules.length - 1}
                     onClick={() => moveRule(index, 1)}
                   >
                     <ArrowDown size={13} />
-                  </button>
-                  <button
+                  </IconButton>
+                  <IconButton
+                    size="sm"
                     type="button"
-                    className={controls.iconBtnSm}
                     aria-label={t('prefs.routingRuleRemove', { n })}
                     onClick={() => saveRules(routing.rules.filter((other) => other.id !== rule.id))}
                   >
                     <Trash2 size={13} />
-                  </button>
+                  </IconButton>
                 </div>
                 {roleMissing ? (
                   <p className={styles.warning}>
@@ -319,7 +312,7 @@ export function RoutingSection() {
                 ) : null}
 
                 <div className={styles.ruleGroup}>
-                  <span className={controls.label}>{t('prefs.routingRuleKinds')}</span>
+                  <FieldLabel as="span">{t('prefs.routingRuleKinds')}</FieldLabel>
                   <div className={styles.chipRow}>
                     {ROUTING_KINDS.map((kind) => (
                       <button
@@ -338,7 +331,7 @@ export function RoutingSection() {
                 </div>
 
                 <div className={styles.ruleGroup}>
-                  <span className={controls.label}>{t('prefs.routingRuleEfforts')}</span>
+                  <FieldLabel as="span">{t('prefs.routingRuleEfforts')}</FieldLabel>
                   <div className={styles.chipRow}>
                     {ROUTING_EFFORT_CLASSES.map((effort) => (
                       <button
@@ -356,11 +349,11 @@ export function RoutingSection() {
                       </button>
                     ))}
                   </div>
-                  <span className={controls.hint}>{t('prefs.routingMatchAny')}</span>
+                  <FieldHint>{t('prefs.routingMatchAny')}</FieldHint>
                 </div>
 
                 <div className={styles.ruleGroup}>
-                  <span className={controls.label}>{t('prefs.routingRuleGates')}</span>
+                  <FieldLabel as="span">{t('prefs.routingRuleGates')}</FieldLabel>
                   {rule.gates.map((gate, gateIndex) => (
                     <div key={gateIndex} className={styles.gate}>
                       <Dropdown
@@ -396,8 +389,7 @@ export function RoutingSection() {
                           })
                         }
                       />
-                      <input
-                        className={controls.input}
+                      <Input
                         type="number"
                         min={1}
                         max={99}
@@ -414,9 +406,9 @@ export function RoutingSection() {
                           })
                         }}
                       />
-                      <button
+                      <IconButton
+                        size="sm"
                         type="button"
-                        className={controls.iconBtnSm}
                         aria-label={t('prefs.routingRuleGateRemove')}
                         onClick={() =>
                           patchRule(rule.id, {
@@ -425,12 +417,12 @@ export function RoutingSection() {
                         }
                       >
                         <Trash2 size={13} />
-                      </button>
+                      </IconButton>
                     </div>
                   ))}
-                  <button
+                  <Button
+                    size="sm"
                     type="button"
-                    className={`${controls.btn} ${controls.btnSm}`}
                     onClick={() =>
                       patchRule(rule.id, {
                         gates: [...rule.gates, { agent: 'claude', window: 'short', below: 50 }],
@@ -439,26 +431,26 @@ export function RoutingSection() {
                   >
                     <Plus size={13} />
                     {t('prefs.routingRuleGateAdd')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )
           })}
-          <button
+          <Button
+            size="sm"
             type="button"
-            className={`${controls.btn} ${controls.btnSm}`}
             disabled={roleNames.length === 0}
             title={roleNames.length === 0 ? t('prefs.routingRulesNeedRole') : undefined}
             onClick={addRule}
           >
             <Plus size={14} />
             {t('prefs.routingRuleAdd')}
-          </button>
+          </Button>
           {roleNames.length === 0 ? (
-            <p className={controls.hint}>{t('prefs.routingRulesNeedRole')}</p>
+            <FieldHint as="p">{t('prefs.routingRulesNeedRole')}</FieldHint>
           ) : null}
         </div>
       ) : null}
-    </SettingsSection>
+    </div>
   )
 }

@@ -17,6 +17,12 @@
   </p>
 
   <p align="center">
+    <b>Video:</b> <a href="https://www.youtube.com/watch?v=8jvrucR7QCU">Stop Using One AI Agent at a Time: Orchestrate AI Agents</a>
+    <br />
+    <b>Author:</b> <a href="https://kc1t.com">Kauã Miguel</a> · <a href="https://www.youtube.com/@kc_1t">YouTube @kc_1t</a>
+  </p>
+
+  <p align="center">
     <a href="https://github.com/Kc1t/alethe-agents/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kc1t/alethe-agents/ci.yml?branch=main&label=ci&style=flat-square"></a>
     <a href="https://github.com/Kc1t/alethe-agents/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Kc1t/alethe-agents?style=flat-square"></a>
     <a href="https://github.com/Kc1t/alethe-agents/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Kc1t/alethe-agents?style=flat-square"></a>
@@ -39,6 +45,10 @@
     <a href="#contributing">Contribute</a>
   </p>
 </div>
+
+> **On a Mac?** Alethe for macOS is a separate native SwiftUI app:
+> **[Kc1t/alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac)**. This repository builds
+> the Windows and Linux app.
 
 > [!IMPORTANT]
 > Alethe is an early public release. The desktop app is free, open source, and local-first, not
@@ -64,7 +74,7 @@ project layout, keeps its own session and history, and stays alive when you rear
 of that, Alethe manages the things agents share: their CLIs, their MCP servers, their skills, and the
 conversations you move between them.
 
-Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, React, and `xterm.js`.
+Windows-first desktop app for Windows and Linux, local-first, built with Tauri, Rust, React, and `xterm.js`.
 “Local-first” describes workspace persistence, not an internet-free guarantee; see
 [`docs/PRIVACY.md`](./docs/PRIVACY.md) for current network defaults, credentials, and retention.
 
@@ -78,7 +88,9 @@ Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, Rea
   </tr>
   <tr>
     <td align="center">
-      <img src="./docs/screenshots/alethe-macos.png" alt="Alethe running on macOS" width="100%">
+      <a href="https://github.com/Kc1t/alethe-agents-mac"><b>Alethe for macOS</b></a><br>
+      Native SwiftUI app, built in its own repository:
+      <a href="https://github.com/Kc1t/alethe-agents-mac">Kc1t/alethe-agents-mac</a>
     </td>
     <td align="center">
       <img src="./docs/screenshots/alethe-windows.png" alt="Alethe running on Windows" width="100%">
@@ -88,7 +100,7 @@ Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, Rea
     </td>
   </tr>
   <tr>
-    <td align="center">Available on macOS</td>
+    <td align="center"><a href="https://github.com/Kc1t/alethe-agents-mac">Get it from alethe-agents-mac</a></td>
     <td align="center">Available on Windows</td>
     <td align="center">Available on Linux</td>
   </tr>
@@ -299,9 +311,8 @@ Use the published installers from [Releases](https://github.com/Kc1t/alethe-agen
 To recover it: **Windows Security → Virus & threat protection → Protection history → Actions →
 Restore**, then add an exclusion for `%LOCALAPPDATA%\Alethe` (and `src-tauri/target` if you build
 from source). Reports of incorrect detection go to
-[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). macOS builds are
-not notarized yet either — right-click the app and choose **Open** to bypass Gatekeeper. Signing and
-notarization are on the [roadmap](#roadmap).
+[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). Signing is on the
+[roadmap](#roadmap).
 
 ## Run From Source
 
@@ -337,16 +348,16 @@ alethe ~/some/project # opens the given folder
 
 If the folder is already a project, it is brought into the workspace instead of duplicated. If Alethe
 is already running, the existing window is focused. The command lands in `~/.local/bin/alethe`
-(macOS/Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
+(Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
 
 ## Roadmap
 
 - [x] Multi-agent workspace with projects, groups, containers, and sub-tabs.
 - [x] Real PTYs with spawn, attach, resize, scrollback, and session resume.
 - [x] Agent install/update/uninstall, MCP and skills management.
-- [x] Releases for Windows, Linux, and macOS.
-- [ ] Windows release signing and macOS notarization.
-- [ ] Broader Linux/macOS validation on real machines.
+- [x] Releases for Windows and Linux (macOS ships as the native [alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac) app).
+- [ ] Windows release signing.
+- [ ] Broader Linux validation on real machines.
 - [ ] First-party hosted cloud sync/backup (manual GitHub Gist Sync is already available).
 
 ## Contributing
@@ -356,7 +367,7 @@ house rules. The easiest ways to help:
 
 - Pick an issue labeled [`good first issue`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) — comment to claim it.
 - Report a bug with clear reproduction steps, or request a feature with the workflow it improves.
-- Improve docs, screenshots, and platform validation — Linux and macOS are the least tested.
+- Improve docs, screenshots, and platform validation — Linux is the least tested.
 
 For larger changes, open an issue first so the direction can be discussed.
 
@@ -429,6 +440,17 @@ See Alethe in real development workflows and learn how to orchestrate coding age
 
 https://github.com/user-attachments/assets/ae3aed75-2ead-43c4-a9ca-fd29d83b7e1d
 
+## Sponsors
+
+Sponsored by [Neon](https://neon.com) through the Neon Open Source Program.
+
+<a href="https://neon.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sponsors/neon-logo-dark-color.svg">
+    <img src="./docs/assets/sponsors/neon-logo-light-color.svg" height="40" alt="Sponsored by Neon">
+  </picture>
+</a>
+
 ## Contributors
 
 Thanks to everyone helping shape Alethe.
@@ -439,6 +461,7 @@ Thanks to everyone helping shape Alethe.
   <a href="https://github.com/Kc1t"><img src="https://github.com/Kc1t.png?size=100" width="80" height="80" alt="Kc1t" title="Kc1t" /></a>
   <a href="https://github.com/HumbertoCG18"><img src="https://github.com/HumbertoCG18.png?size=100" width="80" height="80" alt="HumbertoCG18" title="HumbertoCG18" /></a>
   <a href="https://github.com/Jbnado"><img src="https://github.com/Jbnado.png?size=100" width="80" height="80" alt="Jbnado" title="Jbnado" /></a>
+  <a href="https://github.com/claude"><img src="https://github.com/claude.png?size=100" width="80" height="80" alt="claude" title="claude" /></a>
   <a href="https://github.com/MiguelSilvaPorto"><img src="https://github.com/MiguelSilvaPorto.png?size=100" width="80" height="80" alt="MiguelSilvaPorto" title="MiguelSilvaPorto" /></a>
   <a href="https://github.com/SrAmaral"><img src="https://github.com/SrAmaral.png?size=100" width="80" height="80" alt="SrAmaral" title="SrAmaral" /></a>
   <a href="https://github.com/HayatoG"><img src="https://github.com/HayatoG.png?size=100" width="80" height="80" alt="HayatoG" title="HayatoG" /></a>
@@ -451,7 +474,6 @@ Thanks to everyone helping shape Alethe.
   <a href="https://github.com/S1LV4"><img src="https://github.com/S1LV4.png?size=100" width="80" height="80" alt="S1LV4" title="S1LV4" /></a>
   <a href="https://github.com/Jhonata-Anderson"><img src="https://github.com/Jhonata-Anderson.png?size=100" width="80" height="80" alt="Jhonata-Anderson" title="Jhonata-Anderson" /></a>
   <a href="https://github.com/pinhaum"><img src="https://github.com/pinhaum.png?size=100" width="80" height="80" alt="pinhaum" title="pinhaum" /></a>
-  <a href="https://github.com/1arley"><img src="https://github.com/1arley.png?size=100" width="80" height="80" alt="1arley" title="1arley" /></a>
   <a href="https://github.com/afthex"><img src="https://github.com/afthex.png?size=100" width="80" height="80" alt="afthex" title="afthex" /></a>
   <a href="https://github.com/MarkHiarley"><img src="https://github.com/MarkHiarley.png?size=100" width="80" height="80" alt="MarkHiarley" title="MarkHiarley" /></a>
   <a href="https://github.com/potatoiscompiled"><img src="https://github.com/potatoiscompiled.png?size=100" width="80" height="80" alt="potatoiscompiled" title="potatoiscompiled" /></a>
@@ -465,30 +487,32 @@ Thanks to everyone helping shape Alethe.
   <a href="https://github.com/rlevidev"><img src="https://github.com/rlevidev.png?size=100" width="80" height="80" alt="rlevidev" title="rlevidev" /></a>
   <a href="https://github.com/mapsiva"><img src="https://github.com/mapsiva.png?size=100" width="80" height="80" alt="mapsiva" title="mapsiva" /></a>
   <a href="https://github.com/moisesz10"><img src="https://github.com/moisesz10.png?size=100" width="80" height="80" alt="moisesz10" title="moisesz10" /></a>
-  <a href="https://github.com/Bakurinodev"><img src="https://github.com/Bakurinodev.png?size=100" width="80" height="80" alt="Bakurinodev" title="Bakurinodev" /></a>
+  <a href="https://github.com/verdejodev"><img src="https://github.com/verdejodev.png?size=100" width="80" height="80" alt="verdejodev" title="verdejodev" /></a>
   <a href="https://github.com/diegoliveiraa"><img src="https://github.com/diegoliveiraa.png?size=100" width="80" height="80" alt="diegoliveiraa" title="diegoliveiraa" /></a>
   <a href="https://github.com/aryansk"><img src="https://github.com/aryansk.png?size=100" width="80" height="80" alt="aryansk" title="aryansk" /></a>
-  <a href="https://github.com/VicktorMS"><img src="https://github.com/VicktorMS.png?size=100" width="80" height="80" alt="VicktorMS" title="VicktorMS" /></a>
-  <a href="https://github.com/rad4manthys"><img src="https://github.com/rad4manthys.png?size=100" width="80" height="80" alt="rad4manthys" title="rad4manthys" /></a>
-  <a href="https://github.com/valencestoredigital-design"><img src="https://github.com/valencestoredigital-design.png?size=100" width="80" height="80" alt="valencestoredigital-design" title="valencestoredigital-design" /></a>
-  <a href="https://github.com/lucianoschirmer"><img src="https://github.com/lucianoschirmer.png?size=100" width="80" height="80" alt="lucianoschirmer" title="lucianoschirmer" /></a>
-  <a href="https://github.com/lb1192176991-lab"><img src="https://github.com/lb1192176991-lab.png?size=100" width="80" height="80" alt="lb1192176991-lab" title="lb1192176991-lab" /></a>
-  <a href="https://github.com/hgshreyas"><img src="https://github.com/hgshreyas.png?size=100" width="80" height="80" alt="hgshreyas" title="hgshreyas" /></a>
-  <a href="https://github.com/fernando-c-lima"><img src="https://github.com/fernando-c-lima.png?size=100" width="80" height="80" alt="fernando-c-lima" title="fernando-c-lima" /></a>
-  <a href="https://github.com/feejunior"><img src="https://github.com/feejunior.png?size=100" width="80" height="80" alt="feejunior" title="feejunior" /></a>
-  <a href="https://github.com/eudehh"><img src="https://github.com/eudehh.png?size=100" width="80" height="80" alt="eudehh" title="eudehh" /></a>
-  <a href="https://github.com/dudukings1"><img src="https://github.com/dudukings1.png?size=100" width="80" height="80" alt="dudukings1" title="dudukings1" /></a>
-  <a href="https://github.com/davidwallaci"><img src="https://github.com/davidwallaci.png?size=100" width="80" height="80" alt="davidwallaci" title="davidwallaci" /></a>
   <a href="https://github.com/beb0pp"><img src="https://github.com/beb0pp.png?size=100" width="80" height="80" alt="beb0pp" title="beb0pp" /></a>
+  <a href="https://github.com/davidwallaci"><img src="https://github.com/davidwallaci.png?size=100" width="80" height="80" alt="davidwallaci" title="davidwallaci" /></a>
+  <a href="https://github.com/dudukings1"><img src="https://github.com/dudukings1.png?size=100" width="80" height="80" alt="dudukings1" title="dudukings1" /></a>
+  <a href="https://github.com/eudehh"><img src="https://github.com/eudehh.png?size=100" width="80" height="80" alt="eudehh" title="eudehh" /></a>
+  <a href="https://github.com/feejunior"><img src="https://github.com/feejunior.png?size=100" width="80" height="80" alt="feejunior" title="feejunior" /></a>
+  <a href="https://github.com/fernando-c-lima"><img src="https://github.com/fernando-c-lima.png?size=100" width="80" height="80" alt="fernando-c-lima" title="fernando-c-lima" /></a>
+  <a href="https://github.com/hgshreyas"><img src="https://github.com/hgshreyas.png?size=100" width="80" height="80" alt="hgshreyas" title="hgshreyas" /></a>
+  <a href="https://github.com/lb1192176991-lab"><img src="https://github.com/lb1192176991-lab.png?size=100" width="80" height="80" alt="lb1192176991-lab" title="lb1192176991-lab" /></a>
+  <a href="https://github.com/lucianoschirmer"><img src="https://github.com/lucianoschirmer.png?size=100" width="80" height="80" alt="lucianoschirmer" title="lucianoschirmer" /></a>
+  <a href="https://github.com/valencestoredigital-design"><img src="https://github.com/valencestoredigital-design.png?size=100" width="80" height="80" alt="valencestoredigital-design" title="valencestoredigital-design" /></a>
+  <a href="https://github.com/rad4manthys"><img src="https://github.com/rad4manthys.png?size=100" width="80" height="80" alt="rad4manthys" title="rad4manthys" /></a>
+  <a href="https://github.com/utsxvrai"><img src="https://github.com/utsxvrai.png?size=100" width="80" height="80" alt="utsxvrai" title="utsxvrai" /></a>
+  <a href="https://github.com/VicktorMS"><img src="https://github.com/VicktorMS.png?size=100" width="80" height="80" alt="VicktorMS" title="VicktorMS" /></a>
   <a href="https://github.com/tomatotomata"><img src="https://github.com/tomatotomata.png?size=100" width="80" height="80" alt="tomatotomata" title="tomatotomata" /></a>
   <a href="https://github.com/ThiagoSales17"><img src="https://github.com/ThiagoSales17.png?size=100" width="80" height="80" alt="ThiagoSales17" title="ThiagoSales17" /></a>
   <a href="https://github.com/opedrooz"><img src="https://github.com/opedrooz.png?size=100" width="80" height="80" alt="opedrooz" title="opedrooz" /></a>
+  <a href="https://github.com/Noggurix"><img src="https://github.com/Noggurix.png?size=100" width="80" height="80" alt="Noggurix" title="Noggurix" /></a>
   <a href="https://github.com/devmatheusmota"><img src="https://github.com/devmatheusmota.png?size=100" width="80" height="80" alt="devmatheusmota" title="devmatheusmota" /></a>
+  <a href="https://github.com/AjudanteMaciel"><img src="https://github.com/AjudanteMaciel.png?size=100" width="80" height="80" alt="AjudanteMaciel" title="AjudanteMaciel" /></a>
   <a href="https://github.com/Laiirton"><img src="https://github.com/Laiirton.png?size=100" width="80" height="80" alt="Laiirton" title="Laiirton" /></a>
   <a href="https://github.com/JohnPss"><img src="https://github.com/JohnPss.png?size=100" width="80" height="80" alt="JohnPss" title="JohnPss" /></a>
   <a href="https://github.com/GabrielKLopes"><img src="https://github.com/GabrielKLopes.png?size=100" width="80" height="80" alt="GabrielKLopes" title="GabrielKLopes" /></a>
   <a href="https://github.com/floze-the-genius"><img src="https://github.com/floze-the-genius.png?size=100" width="80" height="80" alt="floze-the-genius" title="floze-the-genius" /></a>
-  <a href="https://github.com/claude"><img src="https://github.com/claude.png?size=100" width="80" height="80" alt="claude" title="claude" /></a>
   <a href="https://github.com/BrunoSSantana"><img src="https://github.com/BrunoSSantana.png?size=100" width="80" height="80" alt="BrunoSSantana" title="BrunoSSantana" /></a>
   <a href="https://github.com/sousaakira"><img src="https://github.com/sousaakira.png?size=100" width="80" height="80" alt="sousaakira" title="sousaakira" /></a>
   <a href="https://github.com/AFSFerreira"><img src="https://github.com/AFSFerreira.png?size=100" width="80" height="80" alt="AFSFerreira" title="AFSFerreira" /></a>

@@ -1,0 +1,109 @@
+.palette {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  bottom: 52px;
+  z-index: 2;
+  width: 168px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.paletteClosed {
+  bottom: auto;
+  width: auto;
+}
+
+.paletteToggle {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.paletteToggle:hover {
+  color: var(--fg);
+}
+
+.paletteBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 6px 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.paletteGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 4px;
+  color: var(--text-tertiary);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.block {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.block:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.block[data-kind='condition'] svg {
+  color: var(--status-waiting);
+}
+
+.block[data-kind='worker'] svg,
+.block[data-kind='lead'] svg,
+.block[data-kind='check'] svg {
+  color: var(--status-working);
+}
+
+.blockGhost {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  pointer-events: none;
+}

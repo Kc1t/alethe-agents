@@ -8,8 +8,10 @@ import {
   gitShowCommitFiles,
   gitShowCommitMessage,
 } from '../../lib/tauri'
-import styles from './GitGraph.module.css'
-import { RefBadges, relativeTime } from './GitGraphList'
+import gitGraphStyles from './GitGraph.module.css'
+import styles from './GitGraphCommitDetail.module.css'
+import { RefBadges } from './GitGraphList'
+import { relativeTime } from './relativeTime'
 
 export type GitGraphCommitDetailProps = {
   repoRoot: string
@@ -75,16 +77,16 @@ export function GitGraphCommitDetail({ repoRoot, commit, onBack }: GitGraphCommi
         {commit.authorName} · {relativeTime(commit.timestamp, t)}
       </span>
 
-      {error ? <p className={styles.error}>{error}</p> : null}
+      {error ? <p className={gitGraphStyles.error}>{error}</p> : null}
 
       <pre className={styles.detailMessage}>{message ?? t('git.graph.detail.loadingMessage')}</pre>
 
       <strong className={styles.detailFilesTitle}>{t('git.graph.detail.filesTitle')}</strong>
       <div className={styles.detailFiles}>
         {files === null ? (
-          <p className={styles.filesLoading}>{t('git.graph.filesLoading')}</p>
+          <p className={gitGraphStyles.filesLoading}>{t('git.graph.filesLoading')}</p>
         ) : files.length === 0 ? (
-          <p className={styles.filesEmpty}>{t('git.graph.filesEmpty')}</p>
+          <p className={gitGraphStyles.filesEmpty}>{t('git.graph.filesEmpty')}</p>
         ) : (
           files.map((file) => (
             <div key={file.path} className={styles.fileRow} title={file.path}>

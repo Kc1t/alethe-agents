@@ -1,7 +1,7 @@
 import { ExternalLink, GitPullRequest, LoaderCircle, ShieldCheck } from 'lucide-react'
 
-import type { PullRequestSummary } from '../../lib/tauri'
 import { useT } from '../../lib/i18n'
+import type { PullRequestSummary } from '../../lib/tauri'
 import styles from './PullRequestReviewModal.module.css'
 
 type Props = {

@@ -9,8 +9,12 @@ import {
 import { useEffect, useState } from 'react'
 
 import type { MessageKey, TFunction } from '../../lib/i18n'
-import type { GraphNode } from '../../lib/orchestratorGraph'
-import { type BoardShell, type ShellControl, shellControls } from '../../lib/orchestratorShells'
+import type { GraphNode } from '../../lib/orchestrator/orchestratorGraph'
+import {
+  type BoardShell,
+  type ShellControl,
+  shellControls,
+} from '../../lib/orchestrator/orchestratorShells'
 import { type OrchestratorShell, orchestratorShellOutput } from '../../lib/tauri/orchestrator'
 import styles from './ShellNode.module.css'
 

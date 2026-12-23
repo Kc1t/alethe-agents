@@ -1,9 +1,9 @@
 import type { ITheme } from '@xterm/xterm'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { BUILTIN_THEME_OPTIONS, isLightTheme } from '../../lib/appearance/themes'
 import { themeContributions } from '../../lib/plugins/registry'
 import type { Disposable, ThemeContribution } from '../../lib/plugins/types'
-import { BUILTIN_THEME_OPTIONS, isLightTheme } from '../../lib/themes'
 import { THEME_PACK_THEMES } from '../../plugins/theme-pack/themes'
 import { getMinimumContrastRatio, getXtermTheme } from './xtermThemes'
 

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { type FeatureDefinition, FEATURES } from '../../../lib/features'
 import { type TFunction, useT } from '../../../lib/i18n'
-import { enableOrchestratorFeature } from '../../../lib/orchestratorUsageAccess'
+import { enableOrchestratorFeature } from '../../../lib/orchestrator/orchestratorUsageAccess'
 import type { FeatureId } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { FEATURE_ICONS } from '../../icons/featureIcons'

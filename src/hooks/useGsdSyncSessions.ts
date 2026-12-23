@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { create } from 'zustand'
 
-import { readGsdChildBusy, readGsdChildError, readGsdChildSession } from '../lib/tauri'
+import { readGsdChildState } from '../lib/tauri'
 import type { Project } from '../lib/types'
 import { selectActiveProject, useProjectsStore } from '../stores/projectsStore'
 
@@ -108,7 +108,9 @@ export function useGsdSyncSessionsWatcher(
         if (pollingRef.current.has(item.id)) continue
         pollingRef.current.add(item.id)
         try {
-          const childId = await readGsdChildSession(item.worktreePath).catch(() => null)
+          // One call, one git lookup: the three separate reads each resolved the repository.
+          const state = await readGsdChildState(item.worktreePath).catch(() => null)
+          const childId = state?.sessionId ?? null
           if (!childId) {
             resolvedIds.add(item.id)
             continue
@@ -119,8 +121,8 @@ export function useGsdSyncSessionsWatcher(
             continue
           }
 
-          const busy = await readGsdChildBusy(item.worktreePath).catch(() => false)
-          const childError = await readGsdChildError(item.worktreePath).catch(() => null)
+          const busy = state?.busy ?? false
+          const childError = state?.error ?? null
           if (childError) {
             onChildErrorRef.current?.(
               { projectId: item.projectId, worktreePath: item.worktreePath },

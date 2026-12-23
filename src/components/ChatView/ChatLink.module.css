@@ -1,0 +1,31 @@
+.link {
+  color: var(--accent-strong);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--fg-faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition:
+    background 100ms ease,
+    text-decoration-color 100ms ease;
+}
+
+.link:hover,
+.link:focus-visible {
+  background: var(--accent-soft);
+  text-decoration-color: currentColor;
+  outline: none;
+}
+
+.icon {
+  display: inline-block;
+  margin-left: 1px;
+  vertical-align: -1px;
+  color: var(--fg-muted);
+}
+
+.link:hover .icon {
+  color: currentColor;
+}

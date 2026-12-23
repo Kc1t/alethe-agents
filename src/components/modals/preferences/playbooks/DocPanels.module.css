@@ -1,0 +1,22 @@
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+
+.problems button {
+  padding: 6px 8px;
+  color: var(--status-offline);
+  background: var(--status-offline-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.problems button:hover {
+  border-color: var(--status-offline);
+}

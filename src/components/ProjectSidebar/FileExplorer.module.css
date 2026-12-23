@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   min-width: 0;
 }
 
@@ -259,7 +259,7 @@ button.row {
 .previewBody iframe {
   width: 100%;
   height: min(68vh, 680px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   background: var(--bg);
 }
 
@@ -271,7 +271,7 @@ button.row {
   overflow: auto;
   color: var(--fg);
   background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   font: 11px/1.5 var(--font-mono);
   white-space: pre;

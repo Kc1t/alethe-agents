@@ -1,12 +1,12 @@
-import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { getCurrentWindow } from '@tauri-apps/api/window'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, memo, Suspense, useEffect, useRef } from 'react'
 import { Group as PanelGroup, Panel, Separator, usePanelRef } from 'react-resizable-panels'
 
 import styles from './App.module.css'
+import { useAppPreferenceSync } from './app/useAppPreferenceSync'
+import { useAppStartupTasks } from './app/useAppStartupTasks'
+import { loadChatView, loadHomeView } from './appViewChunks'
 import homeBackground from './assets/home-bg-right.png'
 import { AgentSandbox } from './components/AgentSandbox'
-import { ContributedModals } from './components/ContributedModals'
 import { ContributedOverlays } from './components/ContributedOverlays'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
@@ -14,42 +14,12 @@ import { GsdSyncActivityView } from './components/GsdSyncActivityView'
 import { InAppNotifications } from './components/InAppNotifications'
 import { LinkViewerOverlay } from './components/LinkViewerOverlay'
 import { MainMenu } from './components/MainMenu'
-import { AddBrowserModal } from './components/modals/AddBrowserModal'
-import { AddContentModal } from './components/modals/AddContentModal'
-import { AiUsageModal } from './components/modals/AiUsageModal'
-import { AuditModal } from './components/modals/AuditModal'
-import { EditGroupModal } from './components/modals/EditGroupModal'
-import { EditProjectModal } from './components/modals/EditProjectModal'
-import { FindJumpModal } from './components/modals/FindJumpModal'
-import { FsBrowserModal } from './components/modals/FsBrowserModal'
-import { HandoffModal } from './components/modals/HandoffModal'
-import { McpIntroModal } from './components/modals/McpIntroModal'
-import { McpManagerModal } from './components/modals/McpManagerModal'
-import { NewGroupModal } from './components/modals/NewGroupModal'
-import { NewProjectModal } from './components/modals/NewProjectModal'
-import { NewSubTabModal } from './components/modals/NewSubTabModal'
-import { NewTerminalModal } from './components/modals/NewTerminalModal'
-import { OnboardingModal } from './components/modals/OnboardingModal'
-import { PluginMarketplaceModal } from './components/modals/PluginMarketplaceModal'
-import { PreferencesModal } from './components/modals/PreferencesModal'
-import { ProfilesModal } from './components/modals/ProfilesModal'
-import { ProjectGridModal } from './components/modals/ProjectGridModal'
-import { RecentChatsModal } from './components/modals/RecentChatsModal'
-import { RemoteControlModal } from './components/modals/RemoteControlModal'
-import { ResetCreditModal } from './components/modals/ResetCreditModal'
-import { SuspendGroupModal } from './components/modals/SuspendGroupModal'
-import { SyncModal } from './components/modals/SyncModal'
-import { ThemePickerModal } from './components/modals/ThemePickerModal'
-import { TopbarSettingsModal } from './components/modals/TopbarSettingsModal'
-import { UpdateModal } from './components/modals/UpdateModal'
-import { WelcomeModal } from './components/modals/WelcomeModal'
-import { WhatsNewModal } from './components/modals/WhatsNewModal'
-import { ProjectSidebar } from './components/ProjectSidebar'
-import { RightSidebar } from './components/RightSidebar'
-import { TitleBar } from './components/TitleBar'
-import { TokenHud } from './components/TokenHud'
-import { AsciiEffect } from './components/ui/ascii-effect'
-import { WorkspaceView } from './components/WorkspaceView'
+import { AppModals } from './components/modals/AppModals'
+import { ProjectSidebar as ProjectSidebarView } from './components/ProjectSidebar'
+import { RightSidebar as RightSidebarView } from './components/RightSidebar'
+import { TitleBar as TitleBarView } from './components/TitleBar'
+import { AsciiEffect } from './components/ui/AsciiEffect'
+import { WorkspaceView as WorkspaceViewRegion } from './components/WorkspaceView'
 import { useAgentBrowserOffers } from './hooks/useAgentBrowserOffers'
 import { useAgentHookBridge } from './hooks/useAgentHookBridge'
 import { useAgentsSidebarAutoOpen } from './hooks/useAgentsSidebarAutoOpen'
@@ -62,47 +32,30 @@ import { useDiscordPresence } from './hooks/useDiscordPresence'
 import { useKeybindings } from './hooks/useKeybindings'
 import { useOpenRouterUsage } from './hooks/useOpenRouterUsage'
 import { useOrchestrationSettingsSync } from './hooks/useOrchestrationSettingsSync'
+import { usePlaybooksSync } from './hooks/usePlaybooksSync'
+import { usePrefetchWhenIdle } from './hooks/usePrefetchWhenIdle'
 import { useRemoteControlService } from './hooks/useRemoteControlService'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
-import { startActivityTracker } from './lib/activityTracker'
-import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
+import { useSystemThemeSync } from './hooks/useSystemThemeSync'
+import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
+import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
+import { resumeAgentCanvasMirror } from './lib/agents/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
-import { rememberBootAppearance } from './lib/bootAppearance'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
-import { intlLocale, translate, useT } from './lib/i18n'
-import { applyLegacyPluginMigrations } from './lib/plugins'
-import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebarPanelState'
-import { setMaxConcurrentSpawns } from './lib/spawnQueue'
-import { ghosttyKillAll, setWindowOpacity, setWslIntegrationEnabled } from './lib/tauri'
-import {
-  getLastCrashReport,
-  orchestratorDefaultRuleSets,
-  orchestratorSetRuleSets,
-} from './lib/tauri'
-import { loadThemeIconBytes } from './lib/themeIcons'
-import { useAppliedTheme } from './lib/themes'
-import { checkForUpdate } from './lib/updater'
-import { useSidebarViews } from './lib/viewPlacement'
+import { useT } from './lib/i18n'
+import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebar/sidebarPanelState'
+import { useSidebarViews } from './lib/sidebar/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
-const AgentCanvasPOC = lazy(() =>
-  import('./components/AgentCanvasPOC').then((module) => ({ default: module.AgentCanvasPOC })),
-)
-const HomeView = lazy(() =>
-  import('./components/HomeView').then((module) => ({ default: module.HomeView })),
-)
-const LayoutDesignerModal = lazy(() =>
-  import('./components/modals/LayoutDesignerModal').then((module) => ({
-    default: module.LayoutDesignerModal,
-  })),
-)
-const MemoryAnalyticsModal = lazy(() =>
-  import('./components/modals/MemoryAnalyticsModal').then((module) => ({
-    default: module.MemoryAnalyticsModal,
-  })),
-)
+const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.ChatView })))
+const HomeView = lazy(() => loadHomeView().then((module) => ({ default: module.HomeView })))
+
+const TitleBar = memo(TitleBarView)
+const ProjectSidebar = memo(ProjectSidebarView)
+const WorkspaceView = memo(WorkspaceViewRegion)
+const RightSidebar = memo(RightSidebarView)
 
 const LEFT_SIDEBAR_MIN_PX = 220
 const LEFT_SIDEBAR_MAX_PX = 380
@@ -156,17 +109,7 @@ function LoadingScreen({ reducedMotion = false }: { reducedMotion?: boolean }) {
 export default function App() {
   const hydrate = useProjectsStore((s) => s.hydrate)
   const hydrated = useProjectsStore((s) => s.hydrated)
-  const uiTheme = useProjectsStore((s) => s.preferences.uiTheme)
-  const appliedTheme = useAppliedTheme(uiTheme)
-  const visualStyle = useProjectsStore((s) => s.preferences.visualStyle ?? 'normal')
-  const motionPreference = useProjectsStore((s) => s.preferences.motionPreference)
-  const appIconTheme = useProjectsStore((s) => s.preferences.appIconTheme)
-  const uiZoom = useProjectsStore((s) => s.preferences.uiZoom)
-  const windowOpacity = useProjectsStore((s) => s.preferences.windowOpacity)
-  const language = useProjectsStore((s) => s.preferences.language)
-  const spawnConcurrency = useProjectsStore((s) => s.preferences.spawnConcurrency)
   const activeView = useUiStore((s) => s.activeView)
-  const openModal = useUiStore((s) => s.openModal)
   const restoreMarkdownSidebarHistory = useUiStore((s) => s.restoreMarkdownSidebarHistory)
   const activeProfileId = useProjectsStore((s) => s.activeProfileId)
   const leftSidebarVisible = useProjectsStore((s) => s.preferences.leftSidebarVisible)
@@ -178,8 +121,8 @@ export default function App() {
   const mcpEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.mcp)
   const agentsPanelEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.agentsPanel)
   const rightSidebarTabs = useSidebarViews('right')
-  const rightPanelEnabled = mcpEnabled || agentsPanelEnabled || rightSidebarTabs.length > 0
-  const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
+  const rightPanelEnabled =
+    mcpEnabled || agentsPanelEnabled || rightSidebarTabs.length > 0 || activeView === 'chat'
   const setPreferences = useProjectsStore((s) => s.setPreferences)
   // Keep panel defaults stable while dragging. Updating defaultSize on every
   // resize event can make react-resizable-panels rebuild the layout mid-drag.
@@ -209,6 +152,7 @@ export default function App() {
   useKeybindings()
   useDiscordPresence()
   useOrchestrationSettingsSync()
+  usePlaybooksSync()
   useRemoteControlService()
   useCloseConfirmation()
   useResourceSupervisor(hydrated)
@@ -218,6 +162,7 @@ export default function App() {
   useOpenRouterUsage()
   useAgentsSidebarAutoOpen()
   useCliOpenRequests(hydrated)
+  usePrefetchWhenIdle(hydrated)
 
   useEffect(() => {
     void hydrate()
@@ -232,68 +177,13 @@ export default function App() {
   useCloudSync(hydrated, activeProfileId)
 
   useEffect(() => {
-    void ghosttyKillAll().catch(() => {
-      /* No-op on unsupported platforms. */
-    })
-  }, [])
-
-  useEffect(() => {
     resumeAgentCanvasMirror()
   }, [])
 
-  useEffect(() => {
-    // Before hydration the preferences are defaults; keep the boot theme applied.
-    if (!hydrated) return
-    document.documentElement.dataset.theme = appliedTheme
-    document.documentElement.dataset.visualStyle = visualStyle
-    rememberBootAppearance({ theme: appliedTheme, visualStyle })
-  }, [appliedTheme, hydrated, visualStyle])
+  useAppPreferenceSync(hydrated)
 
-  useEffect(() => {
-    if (!hydrated) return
-    void applyLegacyPluginMigrations()
-  }, [hydrated])
-
-  useEffect(() => {
-    if (!hydrated) return
-    void loadThemeIconBytes(appIconTheme)
-      .then((bytes) => getCurrentWindow().setIcon(bytes))
-      .catch((error) => {
-        console.error('[app-icon] failed to apply window icon', error)
-      })
-  }, [appIconTheme, hydrated])
-
-  useEffect(() => {
-    document.documentElement.lang = intlLocale(language)
-  }, [language])
-
-  useEffect(() => {
-    setMaxConcurrentSpawns(spawnConcurrency)
-  }, [spawnConcurrency])
-  useEffect(() => {
-    if (!hydrated) return
-    void setWslIntegrationEnabled(wslEnabled).catch(() => {})
-  }, [hydrated, wslEnabled])
-
-  useEffect(() => {
-    if (!hydrated) return
-    document.documentElement.dataset.zoom = String(uiZoom)
-    void getCurrentWebview()
-      .setZoom(uiZoom)
-      .catch(() => {
-        /* Browser tests may not expose the Tauri permission. */
-      })
-      .finally(() => {
-        window.dispatchEvent(new CustomEvent('alethe:zoom-changed', { detail: { zoom: uiZoom } }))
-      })
-  }, [hydrated, uiZoom])
-
-  useEffect(() => {
-    if (!hydrated) return
-    void setWindowOpacity(windowOpacity).catch(() => {
-      /* Keep the window opaque where native opacity is unavailable. */
-    })
-  }, [hydrated, windowOpacity])
+  useWindowOpacitySync(hydrated)
+  useSystemThemeSync(hydrated)
 
   // Dragging a separator until the sidebar collapses gives it `pointer-events: none`, so
   // its own pointerup never fires and the flag would stay on for the rest of the session —
@@ -408,22 +298,7 @@ export default function App() {
     }
   }, [hydrated, rightPanelRef, rightSidebarVisible, rightPanelEnabled])
 
-  useEffect(() => {
-    if (!hydrated) return
-    const { preferences, setPreferences } = useProjectsStore.getState()
-    if (preferences.firstLaunchAt === null) {
-      setPreferences({ firstLaunchAt: Date.now() })
-    }
-    if (preferences.accountCreated && preferences.onboardingDone) {
-      useUiStore.getState().openModal_('welcome')
-    }
-    useUiStore.getState().setActiveView(preferences.alwaysStartOnHome ? 'home' : 'workspace')
-  }, [hydrated])
-
-  useEffect(() => {
-    if (!hydrated) return
-    return startActivityTracker()
-  }, [hydrated])
+  useAppStartupTasks(hydrated)
 
   useEffect(
     () => () => {
@@ -434,65 +309,6 @@ export default function App() {
     },
     [],
   )
-
-  useEffect(() => {
-    if (!hydrated) return
-    let cancelled = false
-    void checkForUpdate()
-      .then((info) => {
-        if (!cancelled) useUiStore.getState().setUpdateInfo(info)
-      })
-      .catch((error) => {
-        console.error('[update] checagem de fundo falhou:', error)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [hydrated])
-
-  const storedRuleSets = useProjectsStore((state) => state.preferences.workerRuleSets)
-  const rulesPublishTokenRef = useRef(0)
-
-  // The core composes the block at delegation time, so it needs the person's list — and a fresh one
-  // whenever they edit it, not only at startup. Two quick edits can otherwise resolve out of order
-  // over IPC, so a monotonic token makes the last one win instead of whichever lands last.
-  useEffect(() => {
-    if (!hydrated) return
-    const token = ++rulesPublishTokenRef.current
-    const publish = async () => {
-      // Ours are only needed when the person never customized; fetching them otherwise would be a
-      // wasted round trip that also widens the window for an out-of-order write.
-      const sets = storedRuleSets ?? (await orchestratorDefaultRuleSets())
-      // A later edit already published: dropping this one is what keeps the newest list in the core.
-      if (rulesPublishTokenRef.current !== token) return
-      await orchestratorSetRuleSets(sets)
-    }
-    void publish().catch((error) =>
-      console.error('[rules] could not publish the rule sets:', error),
-    )
-  }, [hydrated, storedRuleSets])
-
-  useEffect(() => {
-    if (!hydrated) return
-    void getLastCrashReport()
-      .then((report) => {
-        if (!report) return
-        const { session, orphans_reaped: orphansReaped } = report
-        const lang = useProjectsStore.getState().preferences.language
-        const when = new Date(session.last_heartbeat_ms || session.started_at_ms)
-        const bodyKey = orphansReaped > 0 ? 'crash.uncleanBodyWithOrphans' : 'crash.uncleanBody'
-        useUiStore.getState().pushToast({
-          title: translate(lang, 'crash.uncleanTitle'),
-          body: translate(lang, bodyKey, {
-            total: Math.round(session.total_mb),
-            procs: session.process_count,
-            time: when.toLocaleTimeString(intlLocale(lang)),
-            orphans: orphansReaped,
-          }),
-        })
-      })
-      .catch(() => {})
-  }, [hydrated])
 
   if (!hydrated) {
     // Persisted preferences are not known yet, so keep startup decorative motion static.
@@ -581,15 +397,13 @@ export default function App() {
           <Panel id="alethe-main" minSize="360px">
             <main className={styles.mainView}>
               <ErrorBoundary label="view">
-                <Suspense
-                  fallback={<LoadingScreen reducedMotion={motionPreference === 'reduced'} />}
-                >
+                <Suspense fallback={null}>
                   {activeView === 'home' ? (
                     <HomeView />
                   ) : activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED ? (
                     <AgentSandbox />
-                  ) : activeView === 'agentCanvas' ? (
-                    <AgentCanvasPOC />
+                  ) : activeView === 'chat' ? (
+                    <ChatView />
                   ) : (
                     <WorkspaceView />
                   )}
@@ -673,56 +487,14 @@ export default function App() {
           ) : null}
         </PanelGroup>
       </div>
+      <WorkersOnScreenBridge />
       <FocusOverlay />
       <GsdSyncActivityView />
       <LinkViewerOverlay />
       <ContributedOverlays />
       <MainMenu />
-      <ErrorBoundary label="modals">
-        <NewProjectModal />
-        <NewGroupModal />
-        <EditGroupModal />
-        <EditProjectModal />
-        <NewTerminalModal />
-        <AddContentModal />
-        <AddBrowserModal />
-        <NewSubTabModal />
-        <PreferencesModal />
-        <PluginMarketplaceModal />
-        <ProfilesModal />
-        <SyncModal />
-        <FindJumpModal />
-        <OnboardingModal />
-        <WelcomeModal />
-        {openModal === 'layoutDesigner' ? (
-          <Suspense fallback={null}>
-            <LayoutDesignerModal />
-          </Suspense>
-        ) : null}
-        <SuspendGroupModal />
-        <ProjectGridModal />
-        <ResetCreditModal />
-        {openModal === 'memoryAnalytics' ? (
-          <Suspense fallback={null}>
-            <MemoryAnalyticsModal />
-          </Suspense>
-        ) : null}
-        <ThemePickerModal />
-        <TopbarSettingsModal />
-        <AiUsageModal />
-        <UpdateModal />
-        <WhatsNewModal />
-        <RecentChatsModal />
-        <HandoffModal />
-        <McpManagerModal />
-        <ContributedModals />
-        <McpIntroModal />
-        <RemoteControlModal />
-        <AuditModal />
-        <FsBrowserModal />
-      </ErrorBoundary>
+      <AppModals />
       <InAppNotifications />
-      {activeView === 'agentCanvas' ? <TokenHud /> : null}
     </>
   )
 }

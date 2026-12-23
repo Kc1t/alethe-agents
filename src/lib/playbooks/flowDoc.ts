@@ -437,8 +437,12 @@ export function connect(doc: FlowDoc, from: string, port: DocPort, to: string): 
 }
 
 export function removeNode(doc: FlowDoc, id: string) {
+  const incoming = doc.edges.filter((e) => e.to === id && e.from !== id)
+  const outgoing = doc.edges.filter((e) => e.from === id && e.to !== id)
   doc.nodes = doc.nodes.filter((n) => n.id !== id)
   doc.edges = doc.edges.filter((e) => e.from !== id && e.to !== id)
+  if (incoming.length === 1 && outgoing.length === 1)
+    connect(doc, incoming[0].from, incoming[0].port, outgoing[0].to)
 }
 
 export function removeEdge(doc: FlowDoc, edge: DocEdge) {

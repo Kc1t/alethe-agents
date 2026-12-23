@@ -1,0 +1,21 @@
+.nowPlayingArtistRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nowPlayingIdle {
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-quaternary);
+  flex-shrink: 0;
+}
+
+.nowPlayingIdle {
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-quaternary);
+  flex-shrink: 0;
+}

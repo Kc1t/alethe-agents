@@ -13,29 +13,34 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useOnEscape } from '../../hooks/useOnEscape'
 import type { MessageKey, TFunction } from '../../lib/i18n'
-import { extractMediaItems, splitPromotedMedia, type MediaItem } from '../../lib/orchestratorMedia'
-import { type ShellControl, shellControls } from '../../lib/orchestratorShells'
-import { shortcutsForJob } from '../../lib/orchestratorShortcuts'
-import { basename } from '../../lib/paths'
+import {
+  extractMediaItems,
+  type MediaItem,
+  splitPromotedMedia,
+} from '../../lib/orchestrator/orchestratorMedia'
+import { type ShellControl, shellControls } from '../../lib/orchestrator/orchestratorShells'
+import { shortcutsForJob } from '../../lib/orchestrator/orchestratorShortcuts'
+import { basename } from '../../lib/platform/paths'
 import { openInBrowser } from '../../lib/tauri'
 import type { OrchestratorJob, OrchestratorShell } from '../../lib/tauri/orchestrator'
 import type { OrchestratorShortcut, Theme } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
-import { Modal } from '../modals/Modal'
+import { Modal } from '../ui/Modal'
 import { XTermView } from '../XTermView'
-import styles from './OrchestratorInspector.module.css'
+import { AgentGlyph } from './AgentGlyph'
 import {
-  AgentGlyph,
   contextShare,
   diffLineClass,
   formatElapsed,
   formatTokens,
   hostnameOf,
   pathOf,
+  playbookChip,
   statusTitle,
 } from './nodeFormat'
+import styles from './OrchestratorInspector.module.css'
 
 export type InspectorTarget =
   { kind: 'worker'; job: OrchestratorJob } | { kind: 'shell'; shell: OrchestratorShell }
@@ -124,6 +129,7 @@ function WorkerBody({
   const elapsed = formatElapsed(job.seconds)
   const plan = job.plan.filter((step) => step.trim().length > 0)
   const report = job.summary.trim()
+  const playbook = job.playbook ? playbookChip(job.playbook, t) : null
   // No planner to send an instruction to beats "no shortcut happened to match" as an explanation —
   // the person should never see an empty row and wonder whether that's a bug.
   const applicableShortcuts = plannerAlive ? shortcutsForJob(shortcuts, job) : []
@@ -150,6 +156,11 @@ function WorkerBody({
           <span className={styles.metaStatus} title={statusTitle(job.status, t)}>
             {t(`orchestrator.status.${job.status}`)}
           </span>
+          {playbook && (
+            <span className={styles.metaPlaybook} title={playbook.title}>
+              {playbook.label}
+            </span>
+          )}
           {elapsed && <span className={styles.metaValue}>{elapsed}</span>}
           {share !== null && (
             <span

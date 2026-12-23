@@ -1,13 +1,13 @@
 import { Bot } from 'lucide-react'
 
+import antigravityLogo from '../../assets/antigravity.png'
 import claudeLogo from '../../assets/claude-code.png'
 import codexLogo from '../../assets/codex.png'
 import freebuffLogo from '../../assets/freebuff.png'
-import antigravityLogo from '../../assets/antigravity.png'
-import kiroLogo from '../../assets/kiro.svg'
 import { iconMap } from '../../assets/icons'
-import { findAgentProvider } from '../../lib/agentProviders'
-import { isLightTheme } from '../../lib/themes'
+import kiroLogo from '../../assets/kiro.svg'
+import { findAgentProvider } from '../../lib/agents/agentProviders'
+import { isLightTheme } from '../../lib/appearance/themes'
 import type { AgentType, Theme } from '../../lib/types'
 
 export function ShellIcon({ size = 16 }: { size?: number }) {

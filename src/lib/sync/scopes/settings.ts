@@ -7,6 +7,7 @@ import { mergeFields, sameValue } from '../merge'
 export const SYNCED_PREFERENCE_KEYS = [
   'language',
   'uiTheme',
+  'themeSync',
   'visualStyle',
   'motionPreference',
   'appIconTheme',
@@ -26,6 +27,7 @@ export const SYNCED_PREFERENCE_KEYS = [
   'topbarShowCodexUsage',
   'topbarShowAntigravityUsage',
   'topbarShowKimiUsage',
+  'topbarShowOpenCodeUsage',
   'topbarShowOpenRouterUsage',
   'topbarShowSync',
   'topbarShowProfile',
@@ -104,6 +106,9 @@ export const settingsScope: ScopeAdapter<SettingsPayload> = {
     for (const [key, value] of Object.entries(merged.preferences)) {
       if (!sameValue(value, local.preferences[key])) patch[key] = value
     }
+    const themeSync = merged.preferences.themeSync ?? local.preferences.themeSync
+    // A device that follows its OS mode picks its own theme, so a synced uiTheme is ignored
+    if (isRecord(themeSync) && themeSync.followSystem === true) delete patch.uiTheme
     const preferences = Object.keys(patch).length
     if (preferences > 0) ctx.host.setPreferences(patch as Partial<Preferences>)
 

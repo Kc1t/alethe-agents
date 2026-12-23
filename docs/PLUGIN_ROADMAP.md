@@ -21,12 +21,12 @@ covered by tests, and the app's own features go through it.
 | `window.alethe` and the local `<script>` loader | `src/lib/plugins/localTransport.ts` |
 | Icon names a manifest may use | `src/lib/plugins/icons.ts` |
 | Theme token sanitization and stylesheet injection | `src/lib/themeTokens.ts` |
-| Agent provider registry and resolvers | `src/lib/agentProviders.ts` |
-| Per-view sidebar placement | `src/lib/viewPlacement.ts` |
+| Agent provider registry and resolvers | `src/lib/agents/agentProviders.ts` |
+| Per-view sidebar placement | `src/lib/sidebar/viewPlacement.ts` |
 | Legacy `enabledFeatures.git` migration | `src/lib/plugins/legacyMigration.ts` |
 | IPC bindings | `src/lib/tauri/plugins.ts` |
-| Manifest storage, id validation, enable/disable state | `src-tauri/src/plugins.rs` |
-| `alethe-plugin://` resolution and safety | `src-tauri/src/plugin_assets.rs` |
+| Manifest storage, id validation, enable/disable state | `src-tauri/src/plugins/mod.rs` |
+| `alethe-plugin://` resolution and safety | `src-tauri/src/plugins/assets.rs` |
 | Renders a declared view, activating it on reveal | `src/components/ContributedView/` |
 | Management UI | `src/components/modals/preferences/PluginsPage.tsx` |
 | Bundled plugins | `src/plugins/theme-pack/`, `src/plugins/git-control/` |

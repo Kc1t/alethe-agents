@@ -11,6 +11,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { ContextMenu, type MenuItem } from '../../components/ProjectSidebar/ContextMenu'
+import { IconButton } from '../../components/ui/IconButton'
 import { readableError } from '../../lib/errors'
 import { type MessageKey, useT } from '../../lib/i18n'
 import {
@@ -23,19 +25,18 @@ import {
   writeClipboardText,
 } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
-import { ContextMenu, type MenuItem } from '../../components/ProjectSidebar/ContextMenu'
 import styles from './GitGraph.module.css'
 import { GitGraphCommitDetail } from './GitGraphCommitDetail'
 import { GitGraphList } from './GitGraphList'
 
-const MAX_COMMITS = 0
+const MAX_COMMITS = 500
 
 type GitGraphView = { kind: 'list' } | { kind: 'detail'; hash: string }
 
 export function GitGraph({ repoRoot, onMutated }: { repoRoot: string; onMutated?: () => void }) {
   const t = useT()
   const pushToast = useUiStore((s) => s.pushToast)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [commits, setCommits] = useState<GitCommitEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -178,21 +179,15 @@ export function GitGraph({ repoRoot, onMutated }: { repoRoot: string; onMutated?
           ) : null}
         </button>
         {open ? (
-          <button
+          <IconButton
+            size="sm"
             type="button"
-            className={styles.iconBtn}
             onClick={reload}
             title={t('git.graph.refresh')}
             aria-label={t('git.graph.refresh')}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--fg-muted)',
-              cursor: 'pointer',
-            }}
           >
             <RotateCcw size={12} />
-          </button>
+          </IconButton>
         ) : null}
       </div>
 

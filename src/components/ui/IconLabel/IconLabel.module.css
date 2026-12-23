@@ -1,0 +1,9 @@
+.iconLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.iconLabel img,
+.iconLabel svg {
+  flex: 0 0 auto;
+}

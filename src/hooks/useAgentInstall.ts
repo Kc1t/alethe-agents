@@ -3,9 +3,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import {
   INSTALL_SHELL_ENV,
   installArgv,
-  installShellLine,
   type InstallMethod,
-} from '../lib/agentInstall'
+  installShellLine,
+} from '../lib/agents/agentInstall'
+import { resolveAgentCliCommand } from '../lib/agents/agentProviders'
+import { wslTargetFor } from '../lib/platform/wsl'
 import {
   agentCliVersion,
   findWslCli,
@@ -16,9 +18,7 @@ import {
   spawnPty,
   writePty,
 } from '../lib/tauri'
-import { resolveAgentCliCommand } from '../lib/agentProviders'
 import type { AgentType } from '../lib/types'
-import { wslTargetFor } from '../lib/wsl'
 import { useProjectsStore } from '../stores/projectsStore'
 
 export type AgentInstallStatus = 'idle' | 'running' | 'success' | 'failed'

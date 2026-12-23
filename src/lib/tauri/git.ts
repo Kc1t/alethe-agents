@@ -1,4 +1,16 @@
-import { invoke } from '@tauri-apps/api/core'
+import { invoke as tauriInvoke } from '@tauri-apps/api/core'
+
+import { createKeyedCoalescer } from './coalesceByKey'
+
+const statusRequests = createKeyedCoalescer<GitRepositoryStatus>()
+
+/**
+ * Every git command other than `git status` goes through here. Once it settles, a later status
+ * read starts fresh instead of joining a request that began before the command changed the repo.
+ */
+function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return tauriInvoke<T>(command, args).finally(statusRequests.invalidate)
+}
 
 export type GitFileChange = {
   path: string
@@ -18,8 +30,12 @@ export type GitRepositoryStatus = {
   conflicts: GitFileChange[]
 }
 
+/**
+ * Callers asking for the same path while a read is running share it, so the panels that poll
+ * every few seconds never queue `git status` processes behind each other on a busy machine.
+ */
 export async function gitStatus(path: string): Promise<GitRepositoryStatus> {
-  return invoke<GitRepositoryStatus>('git_status', { path })
+  return statusRequests.run(path, () => tauriInvoke<GitRepositoryStatus>('git_status', { path }))
 }
 
 export async function gitInit(path: string): Promise<string> {
@@ -60,6 +76,25 @@ export async function gitPull(repoRoot: string): Promise<string> {
 
 export async function gitListBranches(repoRoot: string): Promise<string[]> {
   return invoke<string[]>('git_list_branches', { repoRoot })
+}
+
+export type DiscoveredRepository = { root: string; name: string; relative: string }
+
+export async function gitDiscoverRepositories(path: string): Promise<DiscoveredRepository[]> {
+  return invoke<DiscoveredRepository[]>('git_discover_repositories', { path })
+}
+
+export type CommitSuggestEngine = { agent: 'claude' | 'codex'; model: string; effort: string }
+
+export async function gitSuggestCommitMessage(
+  repoRoot: string,
+  engine: CommitSuggestEngine,
+): Promise<string> {
+  return invoke<string>('git_suggest_commit_message', { repoRoot, ...engine })
+}
+
+export async function gitSwitchBranch(repoRoot: string, branch: string): Promise<void> {
+  return invoke('git_switch_branch', { repoRoot, branch })
 }
 
 export async function cloneGithubRepo(url: string, targetDir: string): Promise<string> {
@@ -113,7 +148,7 @@ export async function worktreeFetchBranch(repo: string, agentId: string): Promis
   await invoke('worktree_fetch_branch', { repo, agentId })
 }
 
-/** Trava administrativamente um worktree (`git worktree lock`) — ver `adminLockReason` em `OrphanWorktree`. */
+/** Administratively locks a worktree (`git worktree lock`); see `adminLockReason` in `OrphanWorktree`. */
 export async function worktreeLock(repo: string, agentId: string, reason?: string): Promise<void> {
   await invoke('worktree_lock', { repo, agentId, reason })
 }

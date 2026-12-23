@@ -5,9 +5,8 @@ import {
 } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { recordAgentActivityInput } from '../activityTracker'
-import { recordAgentInput } from '../agentCompletionMonitor'
-import { agentLabel } from '../agentProviders'
+import { recordAgentInput } from '../agents/agentCompletionMonitor'
+import { agentLabel } from '../agents/agentProviders'
 import { writePty } from '../tauri'
 import { type AgentType, isShellAgentType, type Project, type Terminal } from '../types'
 import type { PluginWorkspace, WorkspaceSnapshot, WorkspaceTerminal } from './types'
@@ -29,7 +28,6 @@ export function liveProjects(): Project[] {
 export async function typeIntoPty(ptyId: string, text: string): Promise<void> {
   await writePty(ptyId, text)
   recordAgentInput(ptyId, text)
-  recordAgentActivityInput(ptyId, text)
 }
 
 function locate(terminalId: string): Located {

@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 
+import { releaseHiddenPanesNow } from '../components/XTermView/hiddenPaneRelease'
 import { getLocale, translate } from '../lib/i18n'
-import { computeVisibleFocusedPtyIds } from '../lib/ptyVisibility'
+import { isArchivedGridTerminal } from '../lib/layout/projectGrids'
+import { ptyLastIoAt } from '../lib/pty/ptyIoClock'
+import { computeVisibleFocusedPtyIds } from '../lib/pty/ptyVisibility'
 import {
   getMemoryStats,
   getRuntimeSnapshot,
@@ -14,9 +17,11 @@ import {
   updatePtyRuntimeMeta,
 } from '../lib/tauri'
 import { clearAllTtlCaches } from '../lib/ttlCache'
+import type { Project, Terminal } from '../lib/types'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { useUiStore } from '../stores/uiStore'
+import { startVisibleInterval } from './usePolling'
 
 const SAMPLE_INTERVAL_MS = 5_000
 const MEMORY_WARNING_INTERVAL_MS = 120_000
@@ -34,13 +39,13 @@ function currentPolicy(): ResourcePolicyInput {
   }
 }
 
-function terminalNameForPty(ptyId: string): string {
+function findPtyOwner(ptyId: string): { project: Project; terminal: Terminal } | null {
   for (const project of useProjectsStore.getState().projects) {
     for (const terminal of project.terminals) {
-      if (terminal.tabs.some((tab) => tab.ptyId === ptyId)) return terminal.name
+      if (terminal.tabs.some((tab) => tab.ptyId === ptyId)) return { project, terminal }
     }
   }
-  return ptyId
+  return null
 }
 
 function collectRuntimeMetas(): PtyRuntimeMeta[] {
@@ -70,7 +75,7 @@ function collectRuntimeMetas(): PtyRuntimeMeta[] {
           visible,
           focused,
           protected: visible || focused || mountedPaneIds.has(terminal.id),
-          lastIoAtMs: runtime?.lastIoAt ?? lastUsedAt,
+          lastIoAtMs: runtime ? (ptyLastIoAt(tab.ptyId) ?? lastUsedAt) : lastUsedAt,
           spawnedAtMs: runtime?.spawnedAt ?? now,
           lastUsedAtMs: lastUsedAt,
           reportedAtMs: now,
@@ -79,27 +84,9 @@ function collectRuntimeMetas(): PtyRuntimeMeta[] {
     }
   }
 
-  const canvasId = ui.agentCanvasSession?.ptyId
-  if (canvasId && !known.has(canvasId)) {
-    const runtime = terminalsState.byPtyId[canvasId]
-    const visible = ui.activeView === 'agentCanvas'
-    metas.push({
-      id: canvasId,
-      kind: 'claude',
-      status: runtime?.status ?? 'waiting',
-      visible,
-      focused: visible,
-      protected: visible,
-      lastIoAtMs: runtime?.lastIoAt ?? now,
-      spawnedAtMs: runtime?.spawnedAt ?? now,
-      lastUsedAtMs: runtime?.lastIoAt ?? now,
-      reportedAtMs: now,
-    })
-    known.add(canvasId)
-  }
-
   for (const runtime of Object.values(terminalsState.byPtyId)) {
     if (known.has(runtime.ptyId)) continue
+    const lastIoAt = ptyLastIoAt(runtime.ptyId) ?? runtime.spawnedAt
     metas.push({
       id: runtime.ptyId,
       kind: 'agent',
@@ -107,9 +94,9 @@ function collectRuntimeMetas(): PtyRuntimeMeta[] {
       visible: false,
       focused: false,
       protected: false,
-      lastIoAtMs: runtime.lastIoAt,
+      lastIoAtMs: lastIoAt,
       spawnedAtMs: runtime.spawnedAt,
-      lastUsedAtMs: runtime.lastIoAt,
+      lastUsedAtMs: lastIoAt,
       reportedAtMs: now,
     })
   }
@@ -133,10 +120,14 @@ export function useResourceSupervisor(hydrated: boolean): void {
     // is a restart the reader has no reason to try.
     const onSuspended = (id: string) => {
       useTerminalsStore.getState().markSuspended(id)
-      const name = terminalNameForPty(id)
+      const owner = findPtyOwner(id)
+      // Archiving a grid parks its terminals on purpose
+      if (owner && isArchivedGridTerminal(owner.project, owner.terminal)) return
       useUiStore.getState().pushToast({
         title: translate(getLocale(), 'resources.parkedTitle'),
-        body: translate(getLocale(), 'resources.parkedBody', { name }),
+        body: translate(getLocale(), 'resources.parkedBody', {
+          name: owner?.terminal.name ?? id,
+        }),
       })
     }
 
@@ -185,6 +176,7 @@ export function useResourceSupervisor(hydrated: boolean): void {
     const onRelief = (level: MemoryReliefLevel) => {
       if (cancelled || level === 'low') return
       clearAllTtlCaches()
+      releaseHiddenPanesNow()
       if (level !== 'critical') return
       // A freeze with no warning is the part that costs the user work; rate-limit but do tell them.
       const now = Date.now()
@@ -214,10 +206,10 @@ export function useResourceSupervisor(hydrated: boolean): void {
     })
 
     void tick()
-    const interval = window.setInterval(() => void tick(), SAMPLE_INTERVAL_MS)
+    const stopSampling = startVisibleInterval(() => void tick(), SAMPLE_INTERVAL_MS)
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      stopSampling()
       for (const unlisten of unlisteners) unlisten()
     }
   }, [hydrated])

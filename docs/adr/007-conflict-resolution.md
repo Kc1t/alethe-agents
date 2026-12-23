@@ -1,7 +1,7 @@
 # 007 — Conflicts are resolved in an ephemeral merge environment
 
 **Status:** Accepted (Merge Center UI removed in 1.6.0; the backend remains) ·
-**Code:** `src-tauri/src/conflict_resolution.rs`
+**Code:** `src-tauri/src/git/conflict_resolution.rs`
 
 ## Context
 

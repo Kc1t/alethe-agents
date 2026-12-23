@@ -109,13 +109,9 @@ fn is_tailscale_range(ip: &str) -> bool {
 }
 
 /// Default install locations of the Tailscale CLI, checked when it isn't on
-/// PATH. On macOS the app launches with Launch Services' minimal PATH, so
-/// neither a Homebrew install nor the CLI bundled inside Tailscale.app (the
-/// standalone and App Store builds) is visible to a plain `which`.
+/// PATH (a desktop launcher can start the app with a minimal PATH).
 const TAILSCALE_FALLBACKS: &[&str] = &[
     r"C:\Program Files\Tailscale\tailscale.exe",
-    "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
-    "/opt/homebrew/bin/tailscale",
     "/usr/local/bin/tailscale",
 ];
 
@@ -134,7 +130,7 @@ fn find_tailscale_cli() -> Option<std::path::PathBuf> {
 /// closed rather than fall back to a broader bind.
 pub(crate) fn tailscale_ip() -> Option<String> {
     let exe = find_tailscale_cli()?;
-    let mut command = std::process::Command::new(exe);
+    let mut command = crate::process::child_env::command(exe);
     command.args(["ip", "-4"]);
     #[cfg(windows)]
     {

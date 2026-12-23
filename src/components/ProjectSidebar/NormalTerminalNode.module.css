@@ -1,0 +1,16 @@
+.tabCount {
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--panel-hover) 60%, transparent);
+  color: var(--text-tertiary);
+  flex: none;
+}
+
+/* Picked with Ctrl/Cmd+click to open or add together. */
+.picked,
+.picked:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}

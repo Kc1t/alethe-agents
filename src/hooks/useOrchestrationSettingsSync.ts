@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { translate } from '../lib/i18n'
-import { normalizeOrchestrationSettings } from '../lib/orchestrationSettings'
+import { normalizeOrchestrationSettings } from '../lib/orchestrator/orchestrationSettings'
 import { orchestratorApplySettings } from '../lib/tauri/orchestrator'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'

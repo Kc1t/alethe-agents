@@ -1,0 +1,168 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 34px;
+  height: 34px;
+  min-width: 0;
+  padding: 0 6px 0 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.inline {
+  flex: 1 1 auto;
+  height: 100%;
+  padding: 0;
+  border-bottom: 0;
+  background: none;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-faint);
+  font: 500 12px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.inline .tab {
+  height: 22px;
+  font-size: 11.5px;
+}
+
+.tab:hover {
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+}
+
+.inline .tab:hover {
+  background: var(--panel);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--panel);
+  color: var(--fg);
+}
+
+.inline .tabActive,
+.inline .tabActive:hover {
+  background: var(--panel-hover);
+}
+
+.tab:focus-visible,
+.iconBtn:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.tabDragging {
+  opacity: 0.55;
+}
+
+.dropBefore::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--fg-muted);
+}
+
+.name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.count {
+  color: var(--fg-faint);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rename {
+  min-width: 0;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-faint);
+  font: 500 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: var(--bg-elevated);
+  color: var(--fg);
+}
+
+.labeled {
+  padding: 0 8px 0 6px;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: auto;
+}
+
+.options {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.bar:hover .options,
+.bar:focus-within .options,
+.optionsOpen {
+  opacity: 1;
+}
+
+.toggleOn,
+.toggleOn:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}

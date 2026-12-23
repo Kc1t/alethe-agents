@@ -18,6 +18,7 @@ export {
 export { isKnownPluginIcon, pluginIcon } from './icons'
 export { commandLabel, sidebarTabLabel, sidebarTabPanelLabel } from './labels'
 export {
+  applyGitControlDefaults,
   applyLegacyPluginMigrations,
   GIT_CONTROL_PLUGIN_ID,
   JEV_PLUGIN_ID,
@@ -105,4 +106,16 @@ export type {
 
 export function usePlugins(): readonly PluginRuntimeEntry[] {
   return useSyncExternalStore(subscribePlugins, getPluginEntries, getPluginEntries)
+}
+
+/** True when an enabled plugin asks for voice: the mic, the voice settings and the voice engine
+ * exist only then. */
+export function hasVoicePlugin(entries: readonly PluginRuntimeEntry[]): boolean {
+  return entries.some(
+    (entry) => entry.enabled && entry.manifest.capabilities.some((cap) => cap.startsWith('voice')),
+  )
+}
+
+export function useHasVoicePlugin(): boolean {
+  return hasVoicePlugin(usePlugins())
 }

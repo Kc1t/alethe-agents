@@ -1,0 +1,137 @@
+.agentList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.agentList label {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.agentList label:hover {
+  border-color: var(--border-strong);
+}
+.agentList label.agentDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.agentIcon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border-radius: 9px;
+}
+.agentCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.agentCopy strong {
+  font-size: 12px;
+}
+.agentCopy span {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agentList input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.resourceControls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.resourceHint {
+  max-width: 620px;
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Same shell as .agentList label, but a row of actions instead of a single toggle. */
+.cliPathRow,
+.shellPathRow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+/* Same row, without the agent-icon column. */
+.shellPathRow {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.cliPathValue,
+.cliPathWarning {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+
+.cliPathWarning {
+  color: var(--status-offline);
+}
+
+.cliPathActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cliPathActions button {
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--bg);
+  color: var(--fg-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cliPathActions button:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.checkboxCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  color: var(--fg);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.checkboxCard span {
+  flex: 1;
+  font-size: 13px;
+}

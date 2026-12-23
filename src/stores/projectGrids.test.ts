@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { autoGridLayout } from '../lib/gridLayout'
-import { DEFAULT_GRID_ID, gridTerminals } from '../lib/projectGrids'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { autoGridLayout } from '../lib/layout/gridLayout'
+import {
+  DEFAULT_GRID_ID,
+  gridTerminals,
+  namedProjectGrids,
+  terminalsHiddenInSidebar,
+} from '../lib/layout/projectGrids'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import { EMPTY_PROJECTS_FILE } from '../lib/types'
 import { useProjectsStore } from './projectsStore'
 import { migrate } from './projectsStore.migrations'
 
-vi.mock('../lib/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
+vi.mock('../lib/terminals/terminalLifecycle', () => ({ cleanupPtys: vi.fn() }))
 
 const store = () => useProjectsStore.getState()
 const project = (id: string) => store().projects.find((item) => item.id === id)!
@@ -143,7 +148,7 @@ describe('named project grids', () => {
     expect(store().renameProjectGrid(p.id, backend, 'API')).toBe(true)
     expect(store().renameProjectGrid(p.id, DEFAULT_GRID_ID, 'Other')).toBe(false)
     await store().deleteProjectGrid(p.id, DEFAULT_GRID_ID, 'delete')
-    expect(project(p.id).grids).toHaveLength(1)
+    expect(namedProjectGrids(project(p.id))).toHaveLength(1)
   })
 
   it('does not insert a delayed terminal into a different grid after navigating away', () => {
@@ -206,5 +211,116 @@ describe('named project grids', () => {
     const sandbox = store().createProject({ name: 'Sandbox', mode: 'agentSandbox' })
     expect(sandbox.grids).toBeUndefined()
     expect(store().createProjectGrid(sandbox.id, 'Backend')).toBeNull()
+  })
+})
+
+describe('grid tabs', () => {
+  it('shows Default as its own grid and keeps its layout apart from the named grids', () => {
+    const p = store().createProject({ name: 'App' })
+    const main = createTerminal(p.id, 'Main shell')
+    store().openProjectWorkspace(p.id)
+    store().setLayoutMode(p.id, 'spotlight')
+    const backend = store().createProjectGrid(p.id, 'Backend')!
+    expect(project(p.id).grids?.map((grid) => grid.id)).toEqual([DEFAULT_GRID_ID, backend])
+    store().setLayoutMode(p.id, 'sidebar')
+    store().showProjectGrid(p.id, DEFAULT_GRID_ID)
+    expect(project(p.id)).toMatchObject({ activeGridId: DEFAULT_GRID_ID, layoutMode: 'spotlight' })
+    expect(store().workspace.containers[0]).toMatchObject({
+      gridId: DEFAULT_GRID_ID,
+      paneIds: [main.id],
+    })
+    const added = createTerminal(p.id, 'Second main shell', DEFAULT_GRID_ID)
+    expect(project(p.id).terminals.find((item) => item.id === added.id)?.gridId).toBeUndefined()
+    store().showProjectGrid(p.id, backend)
+    expect(project(p.id).layoutMode).toBe('sidebar')
+  })
+
+  it('reads the Default entry written by the macOS app', () => {
+    const p = store().createProject({ name: 'App' })
+    const written = {
+      ...project(p.id),
+      activeGridId: undefined,
+      layoutMode: 'grid' as const,
+      grids: [
+        {
+          id: DEFAULT_GRID_ID,
+          name: 'default',
+          collapsed: false,
+          layoutMode: 'spotlight' as const,
+        },
+        { id: 'api', name: 'API', collapsed: false, layoutMode: 'grid' as const, archived: true },
+      ],
+    }
+    const migrated = migrate({ ...EMPTY_PROJECTS_FILE, version: 9, projects: [written] })
+    expect(migrated.projects[0]).toMatchObject({
+      activeGridId: DEFAULT_GRID_ID,
+      layoutMode: 'spotlight',
+    })
+  })
+
+  it('archives a grid out of view and restores it when shown', () => {
+    const p = store().createProject({ name: 'App' })
+    store().openProjectWorkspace(p.id)
+    const backend = store().createProjectGrid(p.id, 'Backend')!
+    const terminal = createTerminal(p.id, 'Backend shell')
+    store().archiveProjectGrid(p.id, backend)
+    expect(namedProjectGrids(project(p.id))[0].archived).toBe(true)
+    expect(project(p.id).activeGridId).toBe(DEFAULT_GRID_ID)
+    expect(store().workspace.containers[0]).toMatchObject({ gridId: DEFAULT_GRID_ID, paneIds: [] })
+    store().showProjectGrid(p.id, backend)
+    expect(namedProjectGrids(project(p.id))[0].archived).toBe(false)
+    expect(store().workspace.containers[0].paneIds).toEqual([terminal.id])
+    expect(cleanupPtys).not.toHaveBeenCalled()
+  })
+
+  it('reorders named grids behind Default and hides a shown tab by going back to Default', () => {
+    const p = store().createProject({ name: 'App' })
+    store().openProjectWorkspace(p.id)
+    const a = store().createProjectGrid(p.id, 'A')!
+    const b = store().createProjectGrid(p.id, 'B')!
+    const c = store().createProjectGrid(p.id, 'C')!
+    store().moveProjectGrid(p.id, c, a)
+    expect(namedProjectGrids(project(p.id)).map((grid) => grid.id)).toEqual([c, a, b])
+    store().moveProjectGrid(p.id, a, DEFAULT_GRID_ID)
+    expect(project(p.id).grids?.map((grid) => grid.id)).toEqual([DEFAULT_GRID_ID, a, c, b])
+    store().moveProjectGrid(p.id, a, null)
+    expect(namedProjectGrids(project(p.id)).map((grid) => grid.id)).toEqual([c, b, a])
+    store().showProjectGrid(p.id, b)
+    store().setProjectGridTabHidden(p.id, b, true)
+    expect(project(p.id).activeGridId).toBe(DEFAULT_GRID_ID)
+    expect(namedProjectGrids(project(p.id)).find((grid) => grid.id === b)?.tabHidden).toBe(true)
+    store().showHiddenProjectGridTabs(p.id)
+    expect(namedProjectGrids(project(p.id)).some((grid) => grid.tabHidden)).toBe(false)
+  })
+
+  it('turns the tab bar on and off per project', () => {
+    const p = store().createProject({ name: 'App' })
+    const other = store().createProject({ name: 'Other' })
+    store().setProjectGridTabs(p.id, true)
+    expect(project(p.id).gridTabs).toBe(true)
+    expect(project(other.id).gridTabs).toBeUndefined()
+    store().setProjectGridTabs(p.id, false)
+    expect(project(p.id).gridTabs).toBeUndefined()
+  })
+
+  it('hides from the sidebar only the terminals behind a collapsed project or grid', () => {
+    const p = store().createProject({ name: 'App' })
+    const loose = createTerminal(p.id, 'Loose')
+    const backend = store().createProjectGrid(p.id, 'Backend')!
+    const api = createTerminal(p.id, 'API', backend)
+    const hidden = () => terminalsHiddenInSidebar(project(p.id)).map((terminal) => terminal.id)
+    expect(hidden()).toEqual([])
+    store().toggleProjectGridCollapsed(p.id, backend)
+    expect(hidden()).toEqual([api.id])
+    store().setProjectGridTabs(p.id, true)
+    store().toggleProjectGridCollapsed(p.id, DEFAULT_GRID_ID)
+    expect(hidden()).toEqual([loose.id, api.id])
+    store().toggleProjectGridCollapsed(p.id, backend)
+    store().archiveProjectGrid(p.id, backend)
+    expect(hidden()).toEqual([loose.id, api.id])
+    store().toggleProjectGridCollapsed(p.id, DEFAULT_GRID_ID)
+    expect(hidden()).toEqual([api.id])
+    store().toggleProjectCollapsed(p.id)
+    expect(hidden()).toEqual([loose.id, api.id])
   })
 })

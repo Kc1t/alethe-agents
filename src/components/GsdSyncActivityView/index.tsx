@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useGsdSyncFeatureEnabled } from '../../hooks/useGsdSyncSessions'
 import { useOnEscape } from '../../hooks/useOnEscape'
+import { startVisibleInterval } from '../../hooks/usePolling'
 import { useT } from '../../lib/i18n'
 import {
   type OpenCodeExportMessage,
@@ -69,7 +70,11 @@ function GsdSyncActivityContent({
 
   useEffect(() => {
     let cancelled = false
+    let inFlight = false
+    // Each export runs the OpenCode CLI: one at a time, and none while the window is hidden.
     const fetchOnce = async () => {
+      if (inFlight) return
+      inFlight = true
       try {
         const result = await opencodeExportSession(view.worktreePath, view.sessionId)
         if (!cancelled) {
@@ -78,13 +83,15 @@ function GsdSyncActivityContent({
         }
       } catch (err) {
         if (!cancelled) setError(String(err))
+      } finally {
+        inFlight = false
       }
     }
     void fetchOnce()
-    const interval = window.setInterval(() => void fetchOnce(), POLL_INTERVAL_MS)
+    const stopPolling = startVisibleInterval(() => void fetchOnce(), POLL_INTERVAL_MS)
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      stopPolling()
     }
   }, [view.worktreePath, view.sessionId])
 

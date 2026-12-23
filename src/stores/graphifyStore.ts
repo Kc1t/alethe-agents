@@ -1,15 +1,16 @@
 import { create } from 'zustand'
+
 import {
+  type GraphData,
   graphifyDetect,
   graphifyEnsureGraph,
-  graphifyReadGraph,
-  graphifySnapshot,
   graphifyListSnapshots,
-  graphifyRollback,
   graphifyPruneSnapshots,
-  type GraphData,
-  type GraphSnapshotInfo,
+  graphifyReadGraph,
+  graphifyRollback,
+  graphifySnapshot,
   type GraphifyStatus,
+  type GraphSnapshotInfo,
 } from '../lib/tauri'
 
 type GraphifyState = {
@@ -67,6 +68,11 @@ export const useGraphifyStore = create<GraphifyState>((set, get) => ({
       const result = await graphifyEnsureGraph(repo)
       if (result === 'unavailable') {
         set({ error: 'graphify_unavailable' })
+        return
+      }
+
+      if (result === 'exists') {
+        await get().refreshGraph()
         return
       }
 

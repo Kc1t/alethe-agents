@@ -11,11 +11,9 @@ import {
   type TutorialVideo,
   watchUrl,
 } from '../../../lib/tutorials'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import { SettingsSection } from './primitives'
 import styles from './TutorialsPage.module.css'
-
-const smallButton = `${controls.btn} ${controls.btnSm}`
 
 function VideoCard({
   video,
@@ -58,14 +56,10 @@ function VideoCard({
         </span>
         <p>{t(video.summary)}</p>
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={smallButton}
-            onClick={() => void openInBrowser(watchUrl(video))}
-          >
+          <Button size="sm" type="button" onClick={() => void openInBrowser(watchUrl(video))}>
             <ExternalLink size={13} />
             {t('tutorials.openYoutube')}
-          </button>
+          </Button>
         </div>
       </div>
     </article>
@@ -93,14 +87,10 @@ export function TutorialsPage() {
       </div>
       <div className={styles.footer}>
         <span>{t('tutorials.embedHint')}</span>
-        <button
-          type="button"
-          className={smallButton}
-          onClick={() => void openInBrowser(TUTORIALS_CHANNEL_URL)}
-        >
+        <Button size="sm" type="button" onClick={() => void openInBrowser(TUTORIALS_CHANNEL_URL)}>
           <Youtube size={13} />
           {t('tutorials.channel')}
-        </button>
+        </Button>
       </div>
     </SettingsSection>
   )

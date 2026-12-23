@@ -1,0 +1,7 @@
+.previewList {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  color: var(--fg);
+  line-height: 1.5;
+}

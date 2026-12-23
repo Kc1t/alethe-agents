@@ -1,0 +1,44 @@
+.bar {
+  container: composerbar / inline-size;
+}
+
+.label,
+.chev,
+.ctxText {
+  min-width: 0;
+}
+
+@container composerbar (max-width: 720px) {
+  .chev {
+    display: none;
+  }
+}
+
+@container composerbar (max-width: 600px) {
+  .fold1 .label,
+  .drop1 {
+    display: none;
+  }
+}
+
+@container composerbar (max-width: 520px) {
+  .fold2 .label,
+  .drop2 {
+    display: none;
+  }
+}
+
+@container composerbar (max-width: 440px) {
+  .fold3 .label,
+  .drop3 {
+    display: none;
+  }
+}
+
+@container composerbar (max-width: 380px) {
+  .fold4 .label,
+  .drop4,
+  .ctxText {
+    display: none;
+  }
+}

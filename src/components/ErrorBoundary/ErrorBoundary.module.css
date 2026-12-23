@@ -14,7 +14,7 @@
   width: 100%;
   max-width: 460px;
   padding: 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-lg);
@@ -39,7 +39,7 @@
   max-height: 160px;
   overflow: auto;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   color: var(--fg-faint);
@@ -62,7 +62,7 @@
   border-radius: var(--radius-md);
   font-size: 12.5px;
   font-weight: 500;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   cursor: pointer;
   transition:
     background 100ms,

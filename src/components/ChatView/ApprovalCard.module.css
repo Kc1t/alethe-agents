@@ -1,0 +1,129 @@
+.approval {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+
+.approvalHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.approvalHead svg {
+  color: var(--status-waiting);
+}
+
+.approvalMore {
+  margin-left: auto;
+  color: var(--fg-faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.approvalDetail {
+  max-height: min(140px, 22cqh);
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  color: var(--fg);
+  font: 11.5px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.approvalActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.approvalAllow,
+.approvalSession,
+.approvalDeny {
+  height: 28px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.approvalAllow {
+  border: 1px solid var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.approvalSession,
+.approvalDeny {
+  border: 1px solid var(--border-strong);
+  background: none;
+  color: var(--fg);
+}
+
+.approvalSession:hover,
+.approvalDeny:hover {
+  background: var(--panel-hover);
+}
+
+.approvalAsk .approvalHead svg {
+  color: var(--fg-muted);
+}
+
+.approvalAllow:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.approvalLink {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.approvalLink:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.approvalNote {
+  min-width: 160px;
+  flex: 1 1 160px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px var(--font-sans);
+  outline: none;
+}
+
+.approvalNote:focus {
+  border-color: var(--fg-faint);
+}
+
+.planBody {
+  max-height: min(320px, 30cqh);
+  padding: 4px 12px;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-size: 13px;
+}

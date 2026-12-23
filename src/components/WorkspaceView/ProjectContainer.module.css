@@ -4,8 +4,7 @@
   display: flex;
   flex-direction: column;
   padding: 0;
-  border: 1px solid var(--border);
-  border-top-color: color-mix(in srgb, var(--container-accent, var(--border)) 65%, var(--border));
+  border: 1px solid transparent;
   border-radius: 0;
   overflow: hidden;
   background: var(--bg);
@@ -22,7 +21,6 @@
   flex: 0 0 32px;
   padding: 0 8px;
   background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
   border-radius: 0;
   font-size: 11px;
   font-weight: 600;
@@ -55,6 +53,19 @@
   text-overflow: ellipsis;
   flex: 1;
   min-width: 0;
+}
+
+.tagNameCompact {
+  flex: 0 1 auto;
+  max-width: 30%;
+}
+
+.tagDivider {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--border-strong);
 }
 
 .tagCount {
@@ -130,33 +141,6 @@
   outline-offset: 2px;
 }
 
-.gridResize {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  z-index: 5;
-  background: linear-gradient(
-    135deg,
-    transparent 0,
-    transparent 6px,
-    var(--fg-faint) 6px,
-    var(--fg-faint) 7px,
-    transparent 7px,
-    transparent 9px,
-    var(--fg-faint) 9px,
-    var(--fg-faint) 10px,
-    transparent 10px
-  );
-  opacity: 0.4;
-  transition: opacity 0.12s ease;
-}
-.gridResize:hover {
-  opacity: 1;
-}
-
 .body {
   flex: 1;
   display: flex;
@@ -184,7 +168,7 @@
   gap: 8px;
   padding: 12px 0;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-top-color: color-mix(in srgb, var(--container-accent, var(--border)) 65%, var(--border));
   border-radius: 0;
   cursor: pointer;

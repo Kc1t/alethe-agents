@@ -14,6 +14,7 @@ import {
   usagePresetLabel,
 } from '../../../../lib/playbooks/labels'
 import {
+  bothCriticalNow,
   isMap,
   profileNow,
   providerLabel,
@@ -27,37 +28,10 @@ import { usePlaybooks } from './context'
 import { DocNodePanel, EdgePanel, PlaybookManager, Problems } from './DocPanels'
 import { Hint, PanelHead, Section } from './fields'
 import { GlobalRulesEditor, ProviderPanel, RoutePanel, TiersTable } from './GlobalEditors'
-import styles from './Playbooks.module.css'
-import { RoutingRoleEditor, RoutingRulesEditor } from './RoutingEditors'
-
-const ROUTING_NAMES: Record<string, [MessageKey, MessageKey]> = {
-  economy: ['prefs.routingPresetEconomy', 'prefs.routingPresetEconomyDesc'],
-  balanced: ['prefs.routingPresetBalanced', 'prefs.routingPresetBalancedDesc'],
-  performance: ['prefs.routingPresetPerformance', 'prefs.routingPresetPerformanceDesc'],
-}
-
-export function routingName(t: ReturnType<typeof usePlaybooks>['t'], key: string) {
-  return ROUTING_NAMES[key] ? t(ROUTING_NAMES[key][0]) : key
-}
-
-const TASK_KEYS: Record<string, MessageKey> = {
-  all: 'playbooks.task.all',
-  narrow: 'playbooks.task.narrow',
-  research: 'playbooks.task.research',
-  light: 'playbooks.task.light',
-  code: 'playbooks.task.code',
-  deep: 'playbooks.task.deep',
-  review: 'playbooks.task.review',
-}
-
-export const CHECK_KEYS: Record<string, MessageKey> = {
-  pass: 'playbooks.checks.pass',
-  fail: 'playbooks.checks.fail',
-  twice: 'playbooks.checks.twice',
-}
-
-export const taskLabel = (t: ReturnType<typeof usePlaybooks>['t'], task: string) =>
-  t(TASK_KEYS[task])
+import styles from './Inspector.module.css'
+import { CHECK_KEYS, ROUTING_NAMES, routingName, taskLabel } from './inspectorLabels'
+import playbooksStyles from './Playbooks.module.css'
+import { OpenOrchestration, RoutingRolePanel, RoutingRulesPanel } from './RoutingEditors'
 
 const ALL_LOW_TRACE: Record<string, MessageKey> = {
   ask: 'playbooks.traceAllLow.ask',
@@ -66,8 +40,9 @@ const ALL_LOW_TRACE: Record<string, MessageKey> = {
 }
 
 function ProfileSection() {
-  const { s, t } = usePlaybooks()
+  const { s, t, touch } = usePlaybooks()
   const profile = profileNow(s)
+  const activeName = s.profiles[s.activeProfile]?.name ?? s.activeProfile
   const changed = Object.values(profile.tiers ?? {}).reduce(
     (count, byProvider) => count + Object.keys(byProvider).length,
     0,
@@ -86,6 +61,25 @@ function ProfileSection() {
       {changed ? (
         <p className={styles.line}>{t('playbooks.profileChanged', { count: changed })}</p>
       ) : null}
+      {s.profile === s.activeProfile ? (
+        <Hint>{t('playbooks.profileIsActive')}</Hint>
+      ) : (
+        <>
+          <Hint>{t('playbooks.profilePreviewing', { active: activeName })}</Hint>
+          <div className={playbooksStyles.actions}>
+            <button
+              type="button"
+              className={playbooksStyles.button}
+              onClick={() => {
+                s.activeProfile = s.profile
+                touch(true)
+              }}
+            >
+              {t('playbooks.makeActiveProfile', { profile: profile.name ?? s.profile })}
+            </button>
+          </div>
+        </>
+      )}
     </Section>
   )
 }
@@ -134,7 +128,7 @@ function Overview() {
           <Problems wf={wf} />
           {wf.pb.goal ? <Hint>{wf.pb.goal}</Hint> : null}
           {source && /^https:\/\//.test(source) ? (
-            <p className={styles.hint}>
+            <p className={playbooksStyles.hint}>
               <a className={styles.link} href={source} target="_blank" rel="noreferrer">
                 {t('playbooks.source')}
               </a>
@@ -148,6 +142,8 @@ function Overview() {
             {ROUTING_NAMES[wf.key] ? t(ROUTING_NAMES[wf.key][1]) : ''}{' '}
             {t('playbooks.routingSameAsPrefs')}
           </Hint>
+          {wf.rules.length ? null : <Hint>{t('playbooks.routingEmpty')}</Hint>}
+          <OpenOrchestration />
         </>
       )}
       <ProfileSection />
@@ -157,8 +153,8 @@ function Overview() {
             {line}
           </p>
         ))}
-        <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={() => select('rules')}>
+        <div className={playbooksStyles.actions}>
+          <button type="button" className={playbooksStyles.button} onClick={() => select('rules')}>
             {t('playbooks.editGlobalRules')}
           </button>
         </div>
@@ -240,7 +236,7 @@ function Trace({ graph }: { graph: FlowGraph }) {
         })}
         {sim.bothLow ? (
           <div className={sim.blocked ? styles.danger : styles.warn}>
-            {t(ALL_LOW_TRACE[quotaNow(s).onBothCritical] ?? ALL_LOW_TRACE.ask)}
+            {t(ALL_LOW_TRACE[bothCriticalNow(s)] ?? ALL_LOW_TRACE.ask)}
           </div>
         ) : null}
         {spares.map((spare) => (
@@ -295,13 +291,13 @@ export function Inspector({
   else if (node?.type === 'role' && node.ref.kind === 'role' && wf.kind === 'routing') {
     const ref = node.ref
     const role = wf.roles.find((r) => r.name === ref.name)
-    body = role ? <RoutingRoleEditor wf={wf} role={role} /> : null
+    body = role ? <RoutingRolePanel wf={wf} role={role} /> : null
   } else if (
     node?.type === 'decision' &&
     node.ref.kind === 'routing-rules' &&
     wf.kind === 'routing'
   )
-    body = <RoutingRulesEditor wf={wf} />
+    body = <RoutingRulesPanel wf={wf} />
   else
     body = (
       <>
@@ -316,12 +312,12 @@ export function Inspector({
       aria-label={selectedId ? t('playbooks.inspector') : t('playbooks.details')}
     >
       <div className={styles.panelHead}>
-        <span className={styles.sideLabel}>
+        <span className={playbooksStyles.sideLabel}>
           {selectedId ? t('playbooks.inspector') : t('playbooks.details')}
         </span>
         <button
           type="button"
-          className={styles.iconButton}
+          className={playbooksStyles.iconButton}
           aria-label={t('common.close')}
           onClick={onClose}
         >

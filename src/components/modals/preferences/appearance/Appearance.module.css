@@ -1,0 +1,4 @@
+.mutedNote {
+  color: var(--fg-muted);
+  font-size: 11px;
+}

@@ -10,7 +10,7 @@ import {
 } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import styles from '../SyncModal.module.css'
+import styles from './SyncModal.module.css'
 import { formatWhen, syncErrorText } from './syncText'
 
 export function LegacyGistCard({ open }: { open: boolean }) {

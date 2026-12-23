@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { PluginRuntimeEntry } from '../../lib/plugins/types'
 
 const mocks = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ vi.mock('./useCatalog', () => ({
 }))
 vi.mock('../modals/preferences/pluginCapabilities', () => ({ CapabilityList: () => null }))
 
-import { PluginsSidebar } from './index'
+import { PluginsSidebar } from '.'
 
 describe('plugin market profiles', () => {
   beforeEach(() => {
@@ -88,16 +89,28 @@ describe('plugin market profiles', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('combines filters with search and restores the list when filters are cleared', () => {
+  it('narrows installed plugins by search and by the status menu', () => {
     render(<PluginsSidebar />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'unmatched query' } })
-    fireEvent.change(screen.getByRole('combobox', { name: 'pluginsTab.filterStatus' }), {
-      target: { value: 'disabled' },
-    })
     expect(screen.queryByRole('button', { name: /Test plugin/ })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'pluginsTab.clearFilters' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'pluginsTab.filterStatus' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'pluginsTab.status.disabled' }))
+    expect(screen.queryByRole('button', { name: /Test plugin/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'pluginsTab.filterStatus' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'pluginsTab.status.all' }))
     expect(screen.getByRole('button', { name: /Test plugin/ })).toBeInTheDocument()
-    expect(screen.getByRole('searchbox')).toHaveValue('')
-    expect(screen.getByRole('combobox', { name: 'pluginsTab.filterStatus' })).toHaveValue('all')
+  })
+
+  it('turns an installed plugin off from its switch', () => {
+    render(<PluginsSidebar />)
+    fireEvent.click(screen.getByRole('switch', { name: 'prefs.pluginsToggleLabel' }))
+    expect(mocks.enable).toHaveBeenCalledWith('test-plugin', false)
+  })
+
+  it('keeps installed plugins out of Explore', () => {
+    render(<PluginsSidebar />)
+    fireEvent.click(screen.getByRole('tab', { name: 'pluginsTab.explore' }))
+    expect(screen.queryByRole('button', { name: /Test plugin/ })).not.toBeInTheDocument()
   })
 })

@@ -2,14 +2,16 @@ import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { intlLocale, useT } from '../../lib/i18n'
-import { getCachedActivity } from '../../lib/activityCache'
-import { useProjectsStore } from '../../stores/projectsStore'
 import type { ActivityDay } from '../../lib/tauri'
-import styles from './HomeView.module.css'
+import { getCachedActivity } from '../../lib/usage/activityCache'
+import { useProjectsStore } from '../../stores/projectsStore'
+import styles from './ActivityGraph.module.css'
+import { computeStreak } from './activityStreak'
+import usageCardStyles from './UsageCard.module.css'
 
-const DAYS_TOTAL = 91 // 13 semanas × 7 dias
+const DAYS_TOTAL = 91 // 13 weeks × 7 days
 
-/** Gera matriz semanas[col][weekday] alinhada por dia da semana. */
+/** Builds a weeks[col][weekday] matrix aligned by weekday. */
 function buildGrid(days: ActivityDay[]): (ActivityDay | null)[][] {
   if (days.length === 0) return []
   const firstDate = new Date(`${days[0].date}T00:00:00Z`)
@@ -48,17 +50,6 @@ function totalAndDelta(days: ActivityDay[]): { total: number; deltaPct: number |
   const total = days.reduce((s, d) => s + d.count, 0)
   if (prev === 0) return { total, deltaPct: recent > 0 ? 100 : 0 }
   return { total, deltaPct: ((recent - prev) / prev) * 100 }
-}
-
-export function computeStreak(days: ActivityDay[]): number {
-  let i = days.length - 1
-  while (i >= 0 && days[i].count === 0) i--
-  let streak = 0
-  while (i >= 0 && days[i].count > 0) {
-    streak++
-    i--
-  }
-  return streak
 }
 
 export function ActivityGraph() {
@@ -127,9 +118,9 @@ export function ActivityGraph() {
   const hasData = !loading && days.length > 0
 
   return (
-    <div className={styles.usageCard}>
-      <div className={styles.cardHead}>
-        <div className={`${styles.badge} ${styles.badgeActivity}`}>
+    <div className={usageCardStyles.usageCard}>
+      <div className={usageCardStyles.cardHead}>
+        <div className={`${usageCardStyles.badge} ${usageCardStyles.badgeActivity}`}>
           <svg
             width="15"
             height="15"
@@ -145,41 +136,44 @@ export function ActivityGraph() {
             />
           </svg>
         </div>
-        <span className={styles.name}>{t('activity.title')}</span>
-        <span className={styles.plan}>{t('activity.range90d')}</span>
-        <div className={styles.headRight}>
+        <span className={usageCardStyles.name}>{t('activity.title')}</span>
+        <span className={usageCardStyles.plan}>{t('activity.range90d')}</span>
+        <div className={usageCardStyles.headRight}>
           {hasData && (
-            <span className={styles.live}>
-              <span className={styles.liveDot} style={{ background: 'var(--status-working)' }} />
+            <span className={usageCardStyles.live}>
+              <span
+                className={usageCardStyles.liveDot}
+                style={{ background: 'var(--status-working)' }}
+              />
               {t('widget.live')}
             </span>
           )}
           <button
             type="button"
-            className={styles.iconBtn}
+            className={usageCardStyles.iconBtn}
             onClick={handleRefresh}
             disabled={refreshing}
             title={t('widget.refreshUsage')}
           >
-            <RefreshCw size={12} className={refreshing ? styles.iconBtnSpin : undefined} />
+            <RefreshCw size={12} className={refreshing ? usageCardStyles.iconBtnSpin : undefined} />
           </button>
         </div>
       </div>
 
-      <div className={styles.hero}>
-        <div className={styles.heroNumWrap}>
-          <span className={styles.heroNum}>{loading ? '—' : totalFormatted}</span>
-          <span className={styles.heroDen}>{t('activity.messages')}</span>
+      <div className={usageCardStyles.hero}>
+        <div className={usageCardStyles.heroNumWrap}>
+          <span className={usageCardStyles.heroNum}>{loading ? '—' : totalFormatted}</span>
+          <span className={usageCardStyles.heroDen}>{t('activity.messages')}</span>
         </div>
         {deltaAbs !== null && (
-          <span className={styles.timechip}>
+          <span className={usageCardStyles.timechip}>
             <b>
               {deltaSign} {deltaAbs}%
             </b>
           </span>
         )}
       </div>
-      <div className={styles.heroSub}>{t('activity.lastDays')}</div>
+      <div className={usageCardStyles.heroSub}>{t('activity.lastDays')}</div>
 
       <div className={styles.heatWrap}>
         {loading ? (
@@ -231,12 +225,15 @@ export function ActivityGraph() {
         )}
       </div>
 
-      <div className={styles.cardFoot}>
-        <span className={styles.cardFootLeft}>
-          <span className={styles.cardFootDot} style={{ background: 'var(--status-working)' }} />
+      <div className={usageCardStyles.cardFoot}>
+        <span className={usageCardStyles.cardFootLeft}>
+          <span
+            className={usageCardStyles.cardFootDot}
+            style={{ background: 'var(--status-working)' }}
+          />
           {t('activity.streak', { n: streak })}
         </span>
-        <span className={styles.cardFootRight}>
+        <span className={usageCardStyles.cardFootRight}>
           {t('activity.total', { total: totalFormatted })}
         </span>
       </div>

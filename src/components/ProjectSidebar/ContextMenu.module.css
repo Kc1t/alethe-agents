@@ -6,7 +6,7 @@
   z-index: 2000;
   min-width: 180px;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 4px;
   box-shadow: var(--shadow-md);
@@ -47,7 +47,7 @@
   color: var(--status-offline);
 }
 .danger:hover {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--status-offline-soft);
 }
 
 .separator {

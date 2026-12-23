@@ -2,22 +2,42 @@ import { useEffect } from 'react'
 
 import { APP_SHELL_ID } from '../lib/appShell'
 import { getLocale, translate } from '../lib/i18n'
-import { keybindingsSuspended } from '../lib/keybindingSuspension'
+import {
+  isQuickShellChord,
+  matchesSharedShortcut,
+  TERMINAL_SHARED_SHORTCUT_KEYS,
+} from '../lib/keyboard/appShortcuts'
+import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
+import { keybindingsSuspended } from '../lib/keyboard/keybindingSuspension'
+import { focusEmphasisApplies } from '../lib/layout/focusEmphasis'
+import {
+  duplicateTerminal,
+  openChatPane,
+  openQuickShellHere,
+  visibleGridId,
+} from '../lib/sessions/quickSessions'
+import { inSidebarOrder } from '../lib/sidebar/sidebarOrder'
+import { closeFocusedPane } from '../lib/workspace/paneActions'
 import {
   MAX_RECENT_PROJECT_TABS,
-  selectActiveContainer,
   selectActiveProject,
   selectFirstWorkspaceTerminal,
   UI_ZOOM_LIMITS,
   useProjectsStore,
 } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
+import { onScreenCellCount, toggleExpandFocusedPane } from './useFocusEmphasis'
+import { useRefocusAfterPaneClose } from './useRefocusAfterPaneClose'
 
 export function useKeybindings() {
+  useRefocusAfterPaneClose()
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (keybindingsSuspended()) return
       if (e.key === 'Escape') {
+        // An open menu (also one inside a modal) closes first, on its own listener.
+        if (dropdownMenuOpen()) return
         const ui = useUiStore.getState()
         if (ui.openModal) {
           e.preventDefault()
@@ -25,7 +45,9 @@ export function useKeybindings() {
           return
         }
         const projects = useProjectsStore.getState()
-        if (projects.preferences.fullscreenContainerId) {
+        // Escape typed into a terminal is the program's (Claude Code's interrupt key), so it
+        // must not also leave fullscreen.
+        if (projects.preferences.fullscreenContainerId && !isInsideTerminal(e.target)) {
           e.preventDefault()
           projects.setFullscreenContainer(null)
           return
@@ -51,9 +73,18 @@ export function useKeybindings() {
         return
       }
 
-      if (!ctrl && inEditable) return
+      // While a dialog is open only Escape (and zoom, above) is global: shortcuts would replace
+      // the dialog and lose its state, and Tab belongs to its own controls.
+      if (useUiStore.getState().openModal || isInsideModal(e.target)) {
+        if (ctrl && e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) e.preventDefault()
+        return
+      }
 
-      if (!ctrl && !e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+      // Ctrl+Shift+R restarts the active agent. A bare R used to, which restarted it with no
+      // confirmation whenever focus sat outside a text field. The default is always prevented so
+      // the webview never turns the combination into a hard reload of the whole app.
+      if (ctrl && e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+        e.preventDefault()
         const projects = useProjectsStore.getState()
         const selected = useUiStore.getState().activeTerminal
         const project = selected
@@ -68,7 +99,6 @@ export function useKeybindings() {
         ) {
           return
         }
-        e.preventDefault()
         window.dispatchEvent(
           new CustomEvent('alethe:terminal-restart-request', {
             detail: { terminalId: selected.terminalId },
@@ -77,7 +107,15 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && !e.shiftKey && !e.altKey && (e.key === 'b' || e.key === 'B')) {
+      if (!ctrl && inEditable) return
+
+      // Plain Ctrl+B/N/T/P/W belong to the program in a focused terminal (readline, Claude
+      // Code); Ctrl+Shift with the same letter runs the app action everywhere.
+      const inTerminal = isInsideTerminal(e.target)
+      const shared = (letter: (typeof TERMINAL_SHARED_SHORTCUT_KEYS)[number]) =>
+        matchesSharedShortcut(e, letter, inTerminal)
+
+      if (shared('b')) {
         e.preventDefault()
         const projects = useProjectsStore.getState()
         projects.setPreferences({
@@ -86,11 +124,29 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && !e.shiftKey && !e.altKey && (e.key === 't' || e.key === 'T')) {
+      if (shared('t')) {
         e.preventDefault()
         const project = selectActiveProject(useProjectsStore.getState())
         if (!project) return
-        useUiStore.getState().openModal_('newTerminal', { projectId: project.id })
+        useUiStore
+          .getState()
+          .openModal_('newTerminal', { projectId: project.id, gridId: visibleGridId(project) })
+        return
+      }
+
+      // In the chat view Ctrl+N belongs to its own conversation list.
+      if (shared('n') && useUiStore.getState().activeView !== 'chat') {
+        e.preventDefault()
+        const project = selectActiveProject(useProjectsStore.getState())
+        if (project) openChatPane(project.id)
+        return
+      }
+
+      if (ctrl && e.shiftKey && !e.altKey && (e.key === 'D' || e.key === 'd')) {
+        const focused = useUiStore.getState().activeTerminal
+        if (!focused) return
+        e.preventDefault()
+        duplicateTerminal(focused.projectId, focused.terminalId)
         return
       }
 
@@ -123,9 +179,29 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && e.shiftKey && (e.key === 'T' || e.key === 't')) {
+      if (
+        ctrl &&
+        e.altKey &&
+        !e.shiftKey &&
+        (e.key === 'f' || e.key === 'F') &&
+        focusEmphasisApplies(onScreenCellCount(useProjectsStore.getState()))
+      ) {
+        e.preventDefault()
+        toggleExpandFocusedPane()
+        return
+      }
+
+      // Ctrl+Alt+Shift+T reopens the last closed tab; Ctrl+Shift+T opens a new terminal.
+      if (ctrl && e.altKey && e.shiftKey && (e.key === 'T' || e.key === 't')) {
         e.preventDefault()
         useProjectsStore.getState().reopenClosedWorkspaceTab()
+        return
+      }
+
+      // Ctrl+Shift+` (the key left of 1): a shell in the focused chat's folder or the project's.
+      if (isQuickShellChord(e)) {
+        e.preventDefault()
+        openQuickShellHere()
         return
       }
 
@@ -137,23 +213,20 @@ export function useKeybindings() {
         return
       }
 
-      if (ctrl && !e.shiftKey && (e.key === 'w' || e.key === 'W')) {
+      if (shared('w')) {
         e.preventDefault()
-        const projects = useProjectsStore.getState()
-        const container = selectActiveContainer(projects)
-        if (!container || container.paneIds.length === 0) return
-        projects.closePane(container.projectId, container.paneIds[0])
+        closeFocusedPane()
         return
       }
 
-      // Ctrl+P → busca/jump (find)
-      if (ctrl && !e.shiftKey && (e.key === 'p' || e.key === 'P')) {
+      // Ctrl+P / Ctrl+Shift+P: find and jump (also runs commands).
+      if (shared('p')) {
         e.preventDefault()
         useUiStore.getState().openModal_('findJump')
         return
       }
 
-      if (ctrl && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
+      if (ctrl && e.altKey && !e.shiftKey && (e.key === 'P' || e.key === 'p')) {
         e.preventDefault()
         useUiStore.getState().openModal_('newProject')
         return
@@ -176,7 +249,13 @@ export function useKeybindings() {
         e.preventDefault()
         const idx = Number(e.key) - 1
         const projects = useProjectsStore.getState()
-        const target = projects.projects[idx]
+        // Number the projects as the sidebar lists them, not in storage order.
+        const target = inSidebarOrder(
+          projects.projects.filter((project) => !project.archived),
+          projects.groups,
+          projects.ungroupedOrder,
+          projects.rootOrder,
+        )[idx]
         if (target) projects.openProjectWorkspace(target.id)
         return
       }
@@ -189,14 +268,14 @@ export function useKeybindings() {
         return
       }
 
+      // Ctrl+PageUp / Ctrl+PageDown cycle terminals. Plain Shift+Tab used to as well, which broke
+      // reverse Tab in menus and the sidebar; it is left to the browser now.
       const cycleTerminalDirection =
         ctrl && !e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')
           ? e.key === 'PageUp'
             ? -1
             : 1
-          : !ctrl && e.shiftKey && !e.altKey && e.key === 'Tab'
-            ? 1
-            : 0
+          : 0
       if (cycleTerminalDirection !== 0) {
         e.preventDefault()
         const projects = useProjectsStore.getState()

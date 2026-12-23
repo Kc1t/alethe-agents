@@ -6,12 +6,22 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+const INVOKE_RESTRICTION = {
+  name: '@tauri-apps/api/core',
+  importNames: ['invoke'],
+  message: 'Use the functions in lib/tauri.ts instead of a raw invoke().',
+}
+
 export default tseslint.config(
   {
     ignores: [
       'dist',
       'node_modules',
       'src-tauri',
+      'src-tauri/target*/**',
+      '.alethe/**',
+      '.codex-worktrees/**',
+      '.cache/**',
       'graphify-out',
       'scripts',
       'tests',
@@ -59,14 +69,16 @@ export default tseslint.config(
       ],
       // All backend IPC goes through a lib wrapper (tauri.ts / spotify.ts), never a raw invoke()
       // in a component, store or hook (project convention).
+      // A component styles itself with its own ./<Component>.module.css only.
       'no-restricted-imports': [
         'error',
         {
-          paths: [
+          paths: [INVOKE_RESTRICTION],
+          patterns: [
             {
-              name: '@tauri-apps/api/core',
-              importNames: ['invoke'],
-              message: 'Use the functions in lib/tauri.ts instead of a raw invoke().',
+              regex: '^\\.{1,2}/.*/.*\\.module\\.css$|^\\.\\./[^/]*\\.module\\.css$',
+              message:
+                "Import only this folder's own stylesheet; share a look through a components/ui/ component (docs/rules/structure.md).",
             },
           ],
         },

@@ -70,9 +70,12 @@ export async function agentHooksSettingsPath(
   })
 }
 
-/** Publishes the main window's subagent canvas for detached orchestration boards. */
-export async function setAgentCanvasMirror(snapshot: string): Promise<void> {
-  await invoke('set_agent_canvas_mirror', { snapshot })
+/**
+ * Publishes the main window's subagent canvas for detached orchestration boards, or frees the
+ * stored one when given null. Resolves whether a board is open.
+ */
+export async function setAgentCanvasMirror(snapshot: string | null): Promise<boolean> {
+  return invoke<boolean>('set_agent_canvas_mirror', { snapshot })
 }
 
 /** The subagent canvas the main window last published, if it has published one. */

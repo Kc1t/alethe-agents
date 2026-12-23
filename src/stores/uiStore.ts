@@ -3,29 +3,31 @@ import { create } from 'zustand'
 /** The Todo plugin's view. The sidebar falls back when it is not installed. */
 const TODOS_VIEW_ID = 'todos'
 
+import { basename } from '../lib/platform/paths'
+import type { UpdateInfo } from '../lib/platform/updater'
 import {
   addMarkdownSidebarHistoryEntry,
   readMarkdownSidebarHistory,
   writeMarkdownSidebarHistory,
-} from '../lib/markdownSidebarHistory'
-import { basename } from '../lib/paths'
+} from '../lib/sidebar/markdownSidebarHistory'
 import type {
   AntigravityUsage,
-  KimiUsage,
   ClaudeUsage,
   CodexUsage,
+  KimiUsage,
   MemoryStats,
+  OpenCodeUsage,
   OpenRouterUsage,
   RuntimeSnapshot,
 } from '../lib/tauri'
 import type { AgentType } from '../lib/types'
-import type { UpdateInfo } from '../lib/updater'
 
 /** Ephemeral UI state. Persisted state belongs in `projectsStore`. */
 
 type ModalKind =
   | 'resetCredit'
   | 'projectGrid'
+  | 'projectGridManager'
   | 'newProject'
   | 'newGroup'
   | 'editGroup'
@@ -59,10 +61,10 @@ type ModalKind =
   | (string & {})
   | null
 
-export type ActiveView = 'home' | 'workspace' | 'agentCanvas' | 'agentSandbox'
+export type ActiveView = 'home' | 'workspace' | 'agentSandbox' | 'chat'
 /** Open on purpose: plugins contribute right-sidebar tabs at runtime. */
 export type RightSidebarMode =
-  'markdown' | 'gsdSync' | 'mcp' | 'prs' | 'plugins' | 'agents' | (string & {})
+  'markdown' | 'gsdSync' | 'mcp' | 'prs' | 'plugins' | 'agents' | 'chat' | (string & {})
 export type MarkdownSidebarTab = { path: string; title: string }
 
 export type MemorySample = MemoryStats & {
@@ -103,6 +105,7 @@ type UiState = {
   codexUsage: CodexUsage | null
   antigravityUsage: AntigravityUsage | null
   kimiUsage: KimiUsage | null
+  opencodeUsage: OpenCodeUsage | null
   openrouterUsage: OpenRouterUsage | null
 
   focusedTerminalId: string | null
@@ -138,8 +141,6 @@ type UiState = {
   rightSidebarMarkdown: { path: string; title: string } | null
   rightSidebarMarkdownTabs: MarkdownSidebarTab[]
 
-  agentCanvasSession: { folder: string; ptyId: string } | null
-
   /**
    * The shell PTY shown in the orchestration board's inspector overlay. It belongs to no workspace
    * pane, so it has to be named here for `computeVisibleFocusedPtyIds` to report it visible —
@@ -147,14 +148,13 @@ type UiState = {
    */
   inspectorPtyId: string | null
 
-  agentCanvasBudgetUsd: number | null
   /** Ephemeral in-app notifications. */
   toasts: InAppToast[]
   /** Recent notification history used by Home. */
   notifications: InAppToast[]
 
   updateInfo: UpdateInfo | null
-  /** URL aberta no visualizador in-app (overlay com iframe). null = fechado. */
+  /** URL open in the in-app viewer (iframe overlay); null when closed. */
   linkViewerUrl: string | null
   /** GSD Sync child session open in the read-only activity feed (its own
    *  overlay, no PTY terminal involved). null = closed. */
@@ -175,6 +175,7 @@ type UiState = {
   setCodexUsage: (value: CodexUsage | null) => void
   setAntigravityUsage: (value: AntigravityUsage | null) => void
   setKimiUsage: (value: KimiUsage | null) => void
+  setOpenCodeUsage: (value: OpenCodeUsage | null) => void
   setOpenRouterUsage: (value: OpenRouterUsage | null) => void
   setFocusedTerminal: (id: string | null) => void
   requestPaneFocus: (terminalId: string) => void
@@ -196,10 +197,10 @@ type UiState = {
   showMcpSidebar: () => void
   showPrsSidebar: () => void
   showAgentsSidebar: () => void
+  agentsScope: string[] | null
+  showPlannerAgents: (plannerIds: string[]) => void
   setAgentsSidebarPrev: (prev: { mode: RightSidebarMode; visible: boolean } | null) => void
-  setAgentCanvasSession: (session: { folder: string; ptyId: string } | null) => void
   setInspectorPty: (ptyId: string | null) => void
-  setAgentCanvasBudget: (usd: number | null) => void
   pushToast: (toast: {
     title: string
     body: string
@@ -231,6 +232,7 @@ export const useUiStore = create<UiState>((set) => ({
   codexUsage: null,
   antigravityUsage: null,
   kimiUsage: null,
+  opencodeUsage: null,
   openrouterUsage: null,
   focusedTerminalId: null,
   keptAlivePaneIds: [],
@@ -246,9 +248,7 @@ export const useUiStore = create<UiState>((set) => ({
   revealHiddenProjects: false,
   rightSidebarMarkdown: null,
   rightSidebarMarkdownTabs: [],
-  agentCanvasSession: null,
   inspectorPtyId: null,
-  agentCanvasBudgetUsd: null,
   toasts: [],
   notifications: [],
   updateInfo: null,
@@ -288,6 +288,7 @@ export const useUiStore = create<UiState>((set) => ({
   setCodexUsage: (value) => set({ codexUsage: value }),
   setAntigravityUsage: (value) => set({ antigravityUsage: value }),
   setKimiUsage: (value) => set({ kimiUsage: value }),
+  setOpenCodeUsage: (value) => set({ opencodeUsage: value }),
   setOpenRouterUsage: (value) => set({ openrouterUsage: value }),
   setFocusedTerminal: (id) => set({ focusedTerminalId: id }),
   requestPaneFocus: (terminalId) => set({ focusRequest: { terminalId, ts: Date.now() } }),
@@ -356,10 +357,11 @@ export const useUiStore = create<UiState>((set) => ({
   showMcpSidebar: () => set({ rightSidebarMode: 'mcp' }),
   showPrsSidebar: () => set({ rightSidebarMode: 'prs' }),
   showAgentsSidebar: () => set({ rightSidebarMode: 'agents' }),
+  agentsScope: null,
+  showPlannerAgents: (plannerIds) =>
+    set({ rightSidebarMode: 'agents', agentsScope: plannerIds.length > 0 ? plannerIds : null }),
   setAgentsSidebarPrev: (prev) => set({ agentsSidebarPrev: prev }),
-  setAgentCanvasSession: (session) => set({ agentCanvasSession: session }),
   setInspectorPty: (ptyId) => set({ inspectorPtyId: ptyId }),
-  setAgentCanvasBudget: (usd) => set({ agentCanvasBudgetUsd: usd }),
   pushToast: ({ title, body, agent, actions, silent }) =>
     set((s) => {
       const now = Date.now()

@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 import {
   collapsedSections,
@@ -7,7 +7,8 @@ import {
   setSectionCollapsed,
   subscribeCollapsedSections,
 } from '../../../lib/settingsSections'
-import styles from '../PreferencesModal.module.css'
+import preferencesModalStyles from './PreferencesModal.module.css'
+import styles from './primitives.module.css'
 
 export function SettingsSection({
   id,
@@ -19,16 +20,15 @@ export function SettingsSection({
   id: string
   title: string
   description: string
-  /** Ships folded: for the tall, read-only sections that make a page look like one long block. */
+  // Tall, read-only sections can start folded.
   defaultCollapsed?: boolean
   children: ReactNode
 }) {
-  const stored = useSyncExternalStore(
-    subscribeCollapsedSections,
-    collapsedSections,
-    collapsedSections,
+  const getCollapsed = useCallback(
+    () => isSectionCollapsed(collapsedSections(), id, defaultCollapsed),
+    [id, defaultCollapsed],
   )
-  const collapsed = isSectionCollapsed(stored, id, defaultCollapsed)
+  const collapsed = useSyncExternalStore(subscribeCollapsedSections, getCollapsed, getCollapsed)
   const bodyId = `${id}-body`
   return (
     <section
@@ -73,11 +73,11 @@ export function Avatar({
       src={url}
       alt=""
       draggable={false}
-      className={`${styles.avatar} ${large ? styles.avatarLarge : ''}`}
+      className={`${preferencesModalStyles.avatar} ${large ? preferencesModalStyles.avatarLarge : ''}`}
     />
   ) : (
     <span
-      className={`${styles.avatar} ${styles.avatarFallback} ${large ? styles.avatarLarge : ''}`}
+      className={`${preferencesModalStyles.avatar} ${preferencesModalStyles.avatarFallback} ${large ? preferencesModalStyles.avatarLarge : ''}`}
     >
       {initial}
     </span>

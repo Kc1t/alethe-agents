@@ -1,0 +1,429 @@
+.projectNode {
+  margin-bottom: 1px;
+  min-width: 0;
+}
+
+.projectRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 29px;
+  padding: 4px 5px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--fg);
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  min-width: 0;
+}
+.projectRow:hover {
+  background: var(--panel-hover);
+}
+.projectActive {
+  background: var(--panel);
+  color: var(--fg);
+}
+.projectActive:hover {
+  background: var(--panel);
+}
+
+.projectDisabled .projectName {
+  color: var(--text-tertiary);
+}
+.projectDisabled .projectFolderIcon,
+.projectDisabled .projectLogo {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.projectName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--fg);
+  font-size: 12.5px;
+}
+
+.terminals {
+  min-width: 0;
+}
+
+.terminalRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 3px 5px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  user-select: none;
+  min-width: 0;
+}
+.terminalRow:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+.dragging {
+  opacity: 0.4;
+}
+
+.agentStack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.agentIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  position: relative;
+}
+
+.agentStackLarge {
+  min-width: 17px;
+  height: 17px;
+}
+
+.agentStackLarge .agentIcon {
+  width: 17px;
+  height: 17px;
+}
+
+.terminalName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminalLoading {
+  color: var(--status-working);
+  flex: 0 0 auto;
+}
+
+.terminalMenuBtn {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  border-radius: var(--radius-sm);
+  color: var(--text-quaternary);
+  cursor: pointer;
+}
+
+.terminalRow:hover .terminalMenuBtn,
+.terminalRow:focus-within .terminalMenuBtn {
+  color: var(--text-tertiary);
+}
+
+.terminalMenuBtn:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.rowMenuBtn {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-quaternary);
+  cursor: pointer;
+}
+.rowMenuBtn:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.terminalFocused {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.projectNode {
+  margin: 0;
+}
+
+.projectRow {
+  min-height: 28px;
+  height: 28px;
+  gap: 9px;
+  margin-top: 6px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--radius-md);
+  color: var(--fg);
+}
+
+.projectRow:hover,
+.projectActive:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.projectActive {
+  color: var(--fg);
+  box-shadow: none;
+  background: transparent;
+}
+
+.projectActive:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.projectFolderIcon,
+.projectLogo {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.projectFolderIcon {
+  color: var(--fg-muted);
+  opacity: 1;
+}
+
+.projectLogo {
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.projectName {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex: 1;
+  overflow: hidden;
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.projectNameText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projectRow .rowMenuBtn,
+.projectAddTerminalButton {
+  position: static;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--fg-muted);
+  background: transparent;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+}
+
+.projectRow .rowMenuBtn:hover,
+.projectAddTerminalButton:hover,
+.projectAddTerminalButton:focus-visible {
+  color: var(--fg);
+  background: var(--bg-elevated);
+}
+
+.projectRow:hover .rowMenuBtn,
+.projectRow:focus-within .rowMenuBtn,
+.projectRow:hover .projectAddTerminalButton,
+.projectRow:focus-within .projectAddTerminalButton {
+  opacity: 1;
+}
+
+.projectEmpty .projectNameText {
+  color: var(--fg-muted);
+}
+
+.terminals {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.terminalRow {
+  min-height: 28px;
+  height: 28px;
+  gap: 9px;
+  padding: 0 8px 0 26px;
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  font-size: 12.5px;
+}
+
+.terminals .terminalRow,
+.terminals .terminalRow:hover,
+.terminals .terminalFocused {
+  border-radius: var(--radius-md);
+}
+
+.terminalRow:hover {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.terminalFocused,
+.terminalFocused:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--panel-hover) 82%, var(--fg) 12%);
+  box-shadow: none;
+}
+
+.terminalHidden .agentStack,
+.terminalDisabled .agentStack {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+
+.terminalHidden .terminalName {
+  color: var(--text-tertiary);
+}
+
+.terminalDisabled .terminalName {
+  color: var(--text-quaternary);
+}
+
+.terminalFocused .agentStack,
+.terminalWorking .agentStack {
+  opacity: 1;
+  filter: none;
+}
+
+.terminalWorking .terminalName {
+  color: var(--fg);
+}
+
+.doneGlyph {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--status-working);
+  opacity: 0.55;
+}
+
+.terminalMenuBtn {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  opacity: 0;
+}
+
+.terminalRow:hover .terminalMenuBtn,
+.terminalRow:focus-within .terminalMenuBtn {
+  opacity: 1;
+}
+
+.rowEndSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.rowEndSlotActive {
+  width: 16px;
+}
+
+.projectRow:hover .rowEndSlot,
+.projectRow:focus-within .rowEndSlot,
+.terminalRow:hover .rowEndSlot,
+.terminalRow:focus-within .rowEndSlot {
+  width: 20px;
+}
+
+.rowStatusIndicator,
+.rowEndAction {
+  grid-area: 1 / 1;
+}
+
+.rowStatusIndicator {
+  opacity: 1;
+  transition: opacity 100ms ease;
+}
+
+.projectRow:hover .rowStatusIndicator,
+.projectRow:focus-within .rowStatusIndicator,
+.terminalRow:hover .rowStatusIndicator,
+.terminalRow:focus-within .rowStatusIndicator {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rowEndSlot .rowEndAction {
+  flex: none;
+}
+
+:global([data-visual-style='normal']) .projectNode {
+  margin-bottom: 2px;
+}
+
+:global([data-visual-style='normal']) .projectRow {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 7px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-left: 2px solid color-mix(in srgb, var(--project-color) 72%, var(--border));
+  border-radius: var(--radius-md);
+}
+
+:global([data-visual-style='normal']) .projectActive,
+:global([data-visual-style='normal']) .projectActive:hover {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--project-color) 70%, var(--border));
+}
+
+:global([data-visual-style='normal']) .terminals {
+  margin: 2px 0 0 14px;
+  padding: 0 0 0 4px;
+  border-left: 1px solid var(--border-soft);
+}
+
+:global([data-visual-style='normal']) .terminals .terminalRow,
+:global([data-visual-style='normal']) .terminals .terminalRow:hover,
+:global([data-visual-style='normal']) .terminals .terminalFocused {
+  min-height: 27px;
+  height: 27px;
+  padding: 3px 5px;
+  border-radius: var(--radius-sm);
+}
+
+.chatWaiting {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-waiting);
+}
+
+/* Picked with Ctrl/Cmd+click to open or add together. */
+.terminalPicked,
+.terminalPicked:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}

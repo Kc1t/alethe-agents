@@ -14,10 +14,11 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
-import { writeFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
-import { basename } from '../../lib/paths'
+import { writeFileDragPayload } from '../../lib/platform/fileDrag'
+import { basename } from '../../lib/platform/paths'
 import {
   deleteFilesystemEntry,
   type DirectoryEntry,
@@ -30,11 +31,11 @@ import {
 } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { Modal } from '../modals/Modal'
-import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
+import { Modal } from '../ui/Modal'
 import { ContextMenu, type MenuItem } from './ContextMenu'
-import { FileIcon } from './FileIcon'
 import styles from './FileExplorer.module.css'
+import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
+import { FileIcon } from './FileIcon'
 
 type FileExplorerProps = {
   projectId: string
@@ -92,17 +93,7 @@ export function FileExplorer({ projectId, cwd, ptyId, terminalName }: FileExplor
     void refreshGit(false)
   }, [refreshGit, reloadKey])
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refreshGit(true)
-    }, 3000)
-    const onFocus = () => void refreshGit(true)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [refreshGit])
+  useGitStatusPolling(refreshGit, lastGitRefreshRef)
 
   useEffect(() => {
     setLiveCwd(cwd)

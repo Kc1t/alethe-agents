@@ -18,12 +18,13 @@ Closes #
 ## Tested on
 
 - [ ] Windows
-- [ ] macOS
 - [ ] Linux
 
 <!-- Only check what you actually ran. "Windows only" is a fine answer. -->
 
 ## macOS port
+
+<!-- The Mac app lives in Kc1t/alethe-agents-mac. Flag behavior changes it needs to mirror. -->
 
 - [ ] Required: entry added to `docs/MAC_PORT.md` and the `mac-port` label applied
 - [ ] Not needed. Reason:
@@ -33,6 +34,6 @@ Closes #
 - [ ] `npm run build` passes (typecheck + build)
 - [ ] `npm test` passes
 - [ ] `npm run format` was run
-- [ ] User-facing strings go through `t()` and exist in both `en.ts` and `pt-BR.ts`
+- [ ] User-facing strings go through `t()` and exist in `en.ts`, `pt-BR.ts`, and `zh-CN.ts`
 - [ ] Colors/spacing use tokens from `styles/theme.css` — no hardcoded values
-- [ ] `docs/CHANGELOG.md` updated under `[Não lançado]` (features only)
+- [ ] `docs/CHANGELOG.md` updated under `[Unreleased]` (features only)

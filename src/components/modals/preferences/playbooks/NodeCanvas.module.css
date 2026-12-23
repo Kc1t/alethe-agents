@@ -1,0 +1,41 @@
+.edgeHit {
+  stroke: transparent;
+  stroke-width: 12;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.linkDraft {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+.port {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+  cursor: crosshair;
+}
+
+.port:hover {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.portIn {
+  fill: var(--bg-elevated);
+  stroke: var(--border);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.problem {
+  fill: none;
+  stroke: var(--status-offline);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}

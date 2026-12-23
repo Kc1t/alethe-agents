@@ -1,7 +1,5 @@
 .stack {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  composes: stack from './settingsLayout.module.css';
 }
 
 .identity {
@@ -12,22 +10,15 @@
 }
 
 .appMark {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  background: var(--fg);
-  mask: url('../../../assets/alethe-mark.svg') center / contain no-repeat;
-  -webkit-mask: url('../../../assets/alethe-mark.svg') center / contain no-repeat;
+  border-radius: var(--radius-md);
+  object-fit: cover;
 }
 
 .creatorCard {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  composes: row from './settingsLayout.module.css';
 }
 
 .creatorPhoto {
@@ -35,7 +26,7 @@
   height: 56px;
   flex-shrink: 0;
   object-fit: cover;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 50%;
 }
 
@@ -63,9 +54,9 @@
 }
 
 .linkRow {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
-  gap: 8px;
 }
 
 .linkRow svg {
@@ -82,7 +73,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -92,15 +83,11 @@
 }
 
 .releaseItem + .releaseItem {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .releaseRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
+  composes: row from './settingsLayout.module.css';
 }
 
 .releaseMeta {
@@ -108,6 +95,7 @@
   align-items: baseline;
   gap: 10px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
 .releaseVersion {
@@ -150,31 +138,27 @@
 }
 
 .confirmActions {
-  display: flex;
+  composes: actions from './settingsLayout.module.css';
+
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
 }
 
 .infoList {
   margin: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .infoRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  background: var(--bg-sunken);
+  composes: row from './settingsLayout.module.css';
+
   font-size: 12px;
 }
 
 .infoRow + .infoRow {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .infoRow dt {
@@ -184,4 +168,92 @@
 .infoRow dd {
   margin: 0;
   min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.creatorCopy,
+.releaseMeta {
+  overflow-wrap: anywhere;
+}
+.infoRow button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.versionCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+.versionCardCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.versionCardCopy strong {
+  font-size: 14px;
+}
+.versionCardCopy span {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.versionCardNumber {
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.updateBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.updateAvailable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.updateAvailable svg {
+  flex-shrink: 0;
+  color: var(--status-working);
+}
+.updateNotes {
+  max-height: 160px;
+  padding: 8px 10px;
+  overflow-y: auto;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.updateProgress {
+  height: 6px;
+  overflow: hidden;
+  background: var(--bg-sunken);
+  border-radius: 3px;
+}
+.updateProgressBar {
+  height: 100%;
+  background: var(--accent);
+  transition: none;
+}
+.updateCheckedNote {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.updateError {
+  margin-top: 8px;
+  color: var(--status-offline);
+  font-size: 12px;
+  word-break: break-word;
 }

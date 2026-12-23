@@ -2,12 +2,12 @@ import { Check, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp'
+import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp/mcp'
 import { mcpScan, mcpSync } from '../../../lib/tauri'
 import type { McpAgentSnapshot } from '../../../lib/types'
 import { AGENT_TYPE_LABELS } from '../../../lib/types'
 import { useUiStore } from '../../../stores/uiStore'
-import controls from '../controls.module.css'
+import { Button } from '../../ui/Button'
 import styles from './McpStep.module.css'
 
 export function McpStep() {
@@ -32,7 +32,8 @@ export function McpStep() {
   const groups = groupServersByName(snapshots ?? [])
   const gaps = groups.filter((group) => group.missingAgents.length > 0)
   const covered = (snapshots ?? []).filter(
-    (snapshot) => isAgentReadable(snapshot) && snapshot.servers.length > 0,
+    (snapshot) =>
+      isAgentReadable(snapshot) && snapshot.servers.some((record) => !record.managedByAlethe),
   ).length
 
   const syncEverything = async () => {
@@ -93,7 +94,7 @@ export function McpStep() {
           <div className={styles.empty}>{t('onboarding.mcpScanning')}</div>
         ) : (
           (snapshots ?? []).map((snapshot) => {
-            const readable = isAgentReadable(snapshot)
+            const parsed = snapshot.sources.every((source) => source.parseError === null)
             const found = snapshot.sources.some((source) => source.exists)
             return (
               <div key={snapshot.agent} className={styles.row}>
@@ -105,15 +106,17 @@ export function McpStep() {
                 </span>
                 <span
                   className={`${styles.tag} ${
-                    !readable ? styles.tagWarn : found ? styles.tagOk : styles.tagIdle
+                    !parsed ? styles.tagWarn : found ? styles.tagOk : styles.tagIdle
                   }`}
                 >
                   <i />
-                  {!readable
+                  {!parsed
                     ? t('mcp.diagUnreadable')
                     : found
                       ? t('onboarding.mcpConfigFound')
-                      : t('mcp.diagMissing')}
+                      : snapshot.installed
+                        ? t('mcp.diagMissing')
+                        : t('mcp.notInstalled')}
                 </span>
               </div>
             )
@@ -125,15 +128,15 @@ export function McpStep() {
         <p className={styles.note}>{t('onboarding.mcpNothingYet')}</p>
       ) : gaps.length > 0 ? (
         <div className={styles.action}>
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className={`${controls.btn} ${controls.btnPrimary}`}
             onClick={() => void syncEverything()}
             disabled={busy}
           >
             {busy ? <RefreshCw size={13} className={styles.spinning} /> : null}
             {t('onboarding.mcpSyncAll', { count: gaps.length })}
-          </button>
+          </Button>
           <span>{t('onboarding.mcpSyncHint')}</span>
         </div>
       ) : (

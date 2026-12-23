@@ -4,11 +4,13 @@ import { nanoid } from 'nanoid'
 import type { StoreApi } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
-import { syncCustomAgentProviders } from '../lib/agentProviders'
-import { sanitizeCustomAgents } from '../lib/customAgents'
-import { removeCustomAgentIconAsset } from '../lib/customAgentIconAssets'
-import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminalFactory'
-import { cleanupPtys } from '../lib/terminalLifecycle'
+import { syncCustomAgentProviders } from '../lib/agents/agentProviders'
+import { removeCustomAgentIconAsset } from '../lib/agents/customAgentIconAssets'
+import { sanitizeCustomAgents } from '../lib/agents/customAgents'
+import { ensureLocale } from '../lib/i18n'
+import { withSessionLineage } from '../lib/sessions/sessionLineage'
+import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminals/terminalFactory'
+import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type {
   CustomAgentDefinition,
   Project,
@@ -19,7 +21,7 @@ import type {
 import type { ProjectsState } from './projectsStore'
 import { clampUiZoom } from './projectsStore.constants'
 
-/** Mutators do closure do store, injetados nas slices. */
+/** Store closure mutators, injected into the slices. */
 export type SliceCtx = {
   set: StoreApi<ProjectsState>['setState']
   get: () => ProjectsState
@@ -133,9 +135,7 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
       })),
 
     setSubTabSessionId: (projectId, terminalId, tabId, sessionId) =>
-      updateSubTab(projectId, terminalId, tabId, (s) =>
-        s.sessionId === sessionId ? s : { ...s, sessionId },
-      ),
+      updateSubTab(projectId, terminalId, tabId, (s) => withSessionLineage(s, sessionId)),
 
     setSubTabName: (projectId, terminalId, tabId, name) =>
       updateSubTab(projectId, terminalId, tabId, (s) => ({
@@ -150,6 +150,9 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
       updateSubTab(projectId, terminalId, tabId, (s) => ({ ...s, handoff })),
   }
 }
+
+/** Bumped by every `setLanguage`, so a slower catalogue load never overrides a later pick. */
+let languageRequest = 0
 
 type PreferencesSlice = Pick<
   ProjectsState,
@@ -174,8 +177,15 @@ export function syncCustomAgentsFromState(customAgents: readonly CustomAgentDefi
 
 export function createPreferencesSlice({ update }: SliceCtx): PreferencesSlice {
   return {
-    setLanguage: (language) =>
-      update((state) => ({ preferences: { ...state.preferences, language } })),
+    setLanguage: (language) => {
+      // Switch once the catalogue is in, so nothing renders the new language with English text.
+      // Only the latest pick applies when an earlier catalogue arrives after it.
+      const request = ++languageRequest
+      void ensureLocale(language).then(() => {
+        if (request !== languageRequest) return
+        update((state) => ({ preferences: { ...state.preferences, language } }))
+      })
+    },
 
     setUiTheme: (theme) =>
       update((state) => ({ preferences: { ...state.preferences, uiTheme: theme } })),

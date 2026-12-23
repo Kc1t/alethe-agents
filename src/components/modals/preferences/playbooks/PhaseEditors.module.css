@@ -1,0 +1,32 @@
+.conds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cond {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cond > :nth-child(1):not(.and),
+.cond > .and + * {
+  flex: 1;
+  min-width: 0;
+}
+
+.and {
+  color: var(--text-tertiary);
+  font: 10px var(--font-mono);
+}
+
+.fieldError {
+  margin: 4px 0 0;
+  color: var(--status-offline);
+  font-size: 11px;
+  line-height: 1.4;
+}

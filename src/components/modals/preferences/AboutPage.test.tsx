@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchAletheReleases } from '../../../lib/releases'
+import { fetchAletheReleases } from '../../../lib/platform/releases'
+import { installRelease } from '../../../lib/platform/updater'
 import { openInBrowser } from '../../../lib/tauri/filesystem'
 import { EMPTY_PROJECTS_FILE } from '../../../lib/types'
-import { installRelease } from '../../../lib/updater'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { AboutPage } from './AboutPage'
 
@@ -19,23 +19,28 @@ vi.mock('../../../lib/tauri/filesystem', () => ({
   openLogsFolder: vi.fn(async () => {}),
 }))
 
-vi.mock('../../../lib/backup', () => ({
-  exportProfileState: vi.fn(async () => ({ skipped: [], embeddedImages: 0, imageLinksKept: [] })),
+vi.mock('../../../lib/projects/backup', () => ({
+  exportProfileState: vi.fn(async () => ({
+    skipped: [],
+    embeddedImages: 0,
+    imageLinksKept: [],
+    agentSessions: 0,
+  })),
   announceBackup: vi.fn(),
 }))
 
-vi.mock('../../../lib/dialog', () => ({
+vi.mock('../../../lib/platform/dialog', () => ({
   saveFile: vi.fn(async () => 'C:/backups/alethe.zip'),
 }))
 
-vi.mock('../../../lib/updater', () => ({
+vi.mock('../../../lib/platform/updater', () => ({
   checkForUpdate: vi.fn(async () => null),
   installPendingUpdate: vi.fn(async () => {}),
   installRelease: vi.fn(() => new Promise<void>(() => {})),
 }))
 
-vi.mock('../../../lib/releases', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/releases')>()),
+vi.mock('../../../lib/platform/releases', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/platform/releases')>()),
   fetchAletheReleases: vi.fn(async () => [
     { version: '1.7.0', publishedAt: '2026-09-20T12:00:00Z', installable: true },
     { version: '1.6.0', publishedAt: '2026-08-17T12:00:00Z', installable: true },
@@ -70,6 +75,7 @@ describe('AboutPage', () => {
 
   it('lists only older releases and asks before installing one', async () => {
     render(<AboutPage />)
+    await screen.findByText('v1.7.0')
     fireEvent.click(screen.getByRole('button', { name: 'Show older versions' }))
 
     const older = await screen.findByText('v1.6.0')

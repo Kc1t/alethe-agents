@@ -24,7 +24,7 @@ The catalogue lists plugins but cannot install one. `PluginCatalog.tsx:113`'s bu
 `plugin_catalog_open` (`src/lib/tauri/plugins.ts:130`), which opens the listing in a browser; the
 person then downloads a folder, finds it on disk, and imports it by hand. The module says so
 plainly: "Nothing is downloaded or executed from here: the catalogue is a directory, and installing
-still goes through the user importing a folder" (`src-tauri/src/plugin_catalog.rs:4-6`).
+still goes through the user importing a folder" (`src-tauri/src/plugins/catalog.rs:4-6`).
 
 That was a deliberate decision, and this design reverses it with the owner's agreement. The reason
 to reverse it: a directory that cannot install is a directory most people will not use, and the
@@ -37,7 +37,7 @@ the internet into an application's plugin directory — with no bounds at all.
   catalogue publishes.
 - Keep a door for a plugin that is not catalogued: the person pastes a URL and accepts the risk.
 - Never run anything without consent. A plugin arrives disabled, as an imported folder already does
-  (`src-tauri/src/plugins.rs:469`).
+  (`src-tauri/src/plugins/mod.rs:469`).
 - Update an installed plugin without losing its data and without silently widening what it may do.
 - Make it possible, later, to tell where an installed plugin came from.
 

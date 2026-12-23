@@ -1,27 +1,14 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { ChevronDown, Pause, Plus } from 'lucide-react'
+import { Layers, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
-import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebarDrag'
+import { type SidebarDragKind, type SidebarDropEdge } from '../../lib/sidebar/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
 import { Collapse } from '../ui/Collapse'
-import styles from './ProjectSidebar.module.css'
-
-/** Collect all descendant group IDs below `rootId`. */
-export function collectDescendants(rootId: string, allGroups: Group[]): Set<string> {
-  const result = new Set<string>()
-  const queue = [rootId]
-  while (queue.length > 0) {
-    const cur = queue.shift()!
-    for (const g of allGroups) {
-      if (g.parentGroupId === cur && !result.has(g.id)) {
-        result.add(g.id)
-        queue.push(g.id)
-      }
-    }
-  }
-  return result
-}
+import styles from './GroupNode.module.css'
+import projectSidebarStyles from './ProjectSidebar.module.css'
+import { activateOnEnterOrSpace } from './sidebarRowKeys'
+import { RowLead } from './SidebarRowLead'
 
 export type GroupNodeProps = {
   group: Group
@@ -52,8 +39,9 @@ export function GroupNode({
 }: GroupNodeProps) {
   const t = useT()
   const headerDropZone = useDroppable({
-    id: dragKind === 'group' ? `grp:${group.id}` : `group:${group.id}`,
+    id: `grp:${group.id}`,
     disabled: dragKind !== 'group' && dragKind !== 'project',
+    data: { collapsed: group.collapsed },
   })
   const bodyDropZone = useDroppable({
     id: dragKind === 'group' ? `group:${group.id}` : `group-body:${group.id}`,
@@ -67,7 +55,11 @@ export function GroupNode({
     draggable.setNodeRef(node)
   }
   const reorderClass =
-    reorderEdge === 'before' ? styles.dropBefore : reorderEdge === 'after' ? styles.dropAfter : ''
+    reorderEdge === 'before'
+      ? projectSidebarStyles.dropBefore
+      : reorderEdge === 'after'
+        ? projectSidebarStyles.dropAfter
+        : ''
 
   // The group row only controls disclosure; workspace actions remain explicit.
   const onTagClick = (e: React.MouseEvent) => {
@@ -79,19 +71,22 @@ export function GroupNode({
   return (
     <div
       ref={draggable.setNodeRef}
-      className={`${styles.groupBox} ${isDragging ? styles.dragSource : ''} ${group.suspended ? styles.groupSuspended : ''}`}
+      className={`${projectSidebarStyles.groupBox} ${isDragging ? projectSidebarStyles.dragSource : ''} ${group.suspended ? projectSidebarStyles.groupSuspended : ''}`}
       onContextMenu={(e) => {
         e.preventDefault()
         onMenu(e)
       }}
-      style={{ ['--group-color' as string]: group.color }}
     >
       <div
         ref={group.collapsed ? setCollapsedRefs : headerDropZone.setNodeRef}
-        className={`${styles.groupTag} ${reorderClass} ${
-          dropInside && (group.collapsed || dragKind === 'project') ? styles.dropInside : ''
+        className={`${projectSidebarStyles.groupTag} ${reorderClass} ${
+          dropInside && (group.collapsed || dragKind === 'project')
+            ? projectSidebarStyles.dropInside
+            : ''
         }`}
+        data-sidebar-row
         onClick={onTagClick}
+        onKeyDown={activateOnEnterOrSpace(onToggle)}
         title={
           group.suspended
             ? t('ui.sidebar.groupSuspendedHint')
@@ -100,12 +95,14 @@ export function GroupNode({
         {...draggable.attributes}
         {...draggable.listeners}
       >
-        <span className={styles.groupTagName}>{group.name}</span>
+        <RowLead collapsed={group.collapsed} onToggle={onToggle}>
+          <Layers size={14} />
+        </RowLead>
+        <span className={projectSidebarStyles.groupTagName}>{group.name}</span>
         {group.suspended && <Pause size={10} className={styles.groupSuspendedIcon} />}
-        <span className={styles.groupRule} />
         <button
           type="button"
-          className={styles.groupAddButton}
+          className={projectSidebarStyles.groupActionButton}
           onClick={(e) => {
             e.stopPropagation()
             onAddProject()
@@ -117,23 +114,21 @@ export function GroupNode({
         </button>
         <button
           type="button"
-          className={styles.groupChevronBtn}
+          className={projectSidebarStyles.groupActionButton}
           onClick={(e) => {
             e.stopPropagation()
-            onToggle()
+            onMenu(e)
           }}
-          aria-label={t('ui.sidebar.collapse')}
+          title={t('ui.sidebar.moreActions')}
+          aria-label={t('ui.sidebar.moreActions')}
         >
-          <ChevronDown
-            size={14}
-            className={`${styles.disclosureChevron} ${group.collapsed ? styles.disclosureClosed : ''}`}
-          />
+          <MoreHorizontal size={14} />
         </button>
       </div>
       <Collapse open={!group.collapsed}>
         <div
           ref={bodyDropZone.setNodeRef}
-          className={`${styles.groupBody} ${dropInside && (dragKind === 'group' || dragKind === 'project') ? styles.dropInside : ''}`}
+          className={`${projectSidebarStyles.groupBody} ${dropInside && (dragKind === 'group' || dragKind === 'project') ? projectSidebarStyles.dropInside : ''}`}
         >
           {childGroups.map((cg) => renderChildGroup(cg))}
           {projects.length === 0 && childGroups.length === 0 ? (

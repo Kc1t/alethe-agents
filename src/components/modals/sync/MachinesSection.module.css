@@ -1,0 +1,45 @@
+.projectDot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--fg-faint);
+}
+
+.machineRowMain {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.machineTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.machineTag,
+.machineTagCurrent {
+  font-size: 10px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+
+.machineTagCurrent {
+  color: var(--fg-muted);
+  border-color: var(--accent-border-soft);
+  background: var(--accent-faint);
+}
+
+.machineActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}

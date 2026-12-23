@@ -1,0 +1,18 @@
+.icon {
+  position: relative;
+  display: inline-block;
+}
+
+.logo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+}
+
+.bubble {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  color: var(--fg);
+}

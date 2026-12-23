@@ -4,13 +4,13 @@ The contract between the Alethe apps (Windows/Linux in this repo, macOS in Swift
 server. The server is hosted and closed source; everything a client needs is here. Payload changes are
 `contract` entries in [`MAC_PORT.md`](MAC_PORT.md).
 
-Reference implementation: `src/lib/sync/` (engine and scopes), `src/lib/projectSync.ts` (project
-identity, machines and paths), `src-tauri/src/cloud_sync.rs` (transport, keyring, sync state,
+Reference implementation: `src/lib/sync/` (engine and scopes), `src/lib/projects/projectSync.ts` (project
+identity, machines and paths), `src-tauri/src/projects/cloud_sync.rs` (transport, keyring, sync state,
 machine id).
 
 ## Server
 
-- Release builds: `https://cloud.kc1t.com`. Debug builds: `http://127.0.0.1:8790` (`wrangler dev`).
+- Release builds: `https://alethe-cloud.endman987.workers.dev`. Debug builds: `http://127.0.0.1:8790` (`wrangler dev`).
 - `ALETHE_SYNC_SERVER` overrides the URL at runtime; `ALETHE_SYNC_SERVER_URL` at compile time.
 - JSON everywhere. Errors are `{ "error": "<code>" }` with the HTTP status below.
 

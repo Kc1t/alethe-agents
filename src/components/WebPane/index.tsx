@@ -11,9 +11,9 @@ import {
 } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
 
-import { browserHiddenEvictionDelay } from '../../lib/browserResourcePolicy'
+import { browserHiddenEvictionDelay } from '../../lib/browser/browserResourcePolicy'
+import { suspendNativeSurfaces } from '../../lib/browser/overlayPresence'
 import { useT } from '../../lib/i18n'
-import { suspendNativeSurfaces } from '../../lib/overlayPresence'
 import { openInBrowser } from '../../lib/tauri'
 import type { Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'

@@ -1,11 +1,12 @@
 import { Search } from 'lucide-react'
+
 import { useT } from '../../lib/i18n'
 import type {
-  PluginMarketStatus,
-  PluginMarketSource,
   PluginMarketSort,
-} from '../../lib/pluginMarket'
-import styles from './PluginsSidebar.module.css'
+  PluginMarketSource,
+  PluginMarketStatus,
+} from '../../lib/plugins/pluginMarket'
+import styles from './PluginMarketFilters.module.css'
 
 export function PluginMarketFilters({
   query,

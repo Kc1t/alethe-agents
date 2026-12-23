@@ -1,0 +1,116 @@
+/* ==========================================================================
+   Infinite Rainbow RGB & Infinite Container Border
+   ========================================================================== */
+/* `filter: hue-rotate()` was removed on purpose: it was redundant with
+   `background-position` (the gradient itself already contains every color,
+   hue-rotate just duplicated the "color spinning" effect on top) and is the
+   more expensive property of the two — `filter` forces a pixel-by-pixel
+   repaint of the whole element every frame, unable to stay compositor-only
+   like `transform`/`opacity`. Without `filter`, only the gradient animation
+   is left, much cheaper to keep smooth. */
+@keyframes rainbowInfinite {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Animatable angle for the container border's conic gradient — registered via
+   `@property` so the browser can smoothly interpolate an <angle> between
+   keyframes (without this, `from <var>` doesn't animate, it just steps).
+   Only used by the CONTAINER border (`.rainbow-container-border`), not the
+   color swatches (`.swatch-rgb-rainbow`), which keep the original linear
+   gradient — changing those too would also change the color preview in the
+   project color picker, out of scope for this fix. */
+@property --rainbow-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes rainbowRotate {
+  to {
+    --rainbow-angle: 360deg;
+  }
+}
+
+.swatch-rgb-rainbow,
+.project-theme-rainbow {
+  background: linear-gradient(
+    135deg,
+    #ff0055,
+    #ff8800,
+    #ffeb3b,
+    #00e676,
+    #00b0ff,
+    #651fff,
+    #d500f9,
+    #ff0055
+  ) !important;
+  background-size: 300% 300% !important;
+  animation: rainbowInfinite 6s linear infinite !important;
+  box-shadow: 0 0 10px rgba(255, 0, 128, 0.35);
+}
+
+.rainbow-container-border {
+  position: relative;
+  border-radius: 12px;
+}
+
+/* Project-chosen "rainbow" color theme — always visible/animating while this
+   color is selected, regardless of focus (it's not a focus indicator; it's a
+   single color option, like any other project color, just animated). Applied
+   only when `project.color === 'rgb-rainbow'` (see `isRainbow` in
+   ProjectContainer.tsx). */
+.rainbow-container-border::before {
+  content: '';
+  position: absolute;
+  /* `inset: 0` (not -2px) + `border-radius: inherit`: the ring needs to be
+     born INSIDE the real box (which has `overflow: hidden` and square
+     corners via ProjectContainer.module.css), otherwise it gets clipped at
+     the straight edges and only the curve of a hardcoded radius shows at
+     the corners. */
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  /* Conic instead of linear: a linear gradient (even diagonal) only varies
+     along ONE straight axis — opposite corners of the rectangle (e.g.
+     top-left vs bottom-right) always show very different colors from the
+     gradient at the same time, which behind the ring cutout (mask xor
+     below) looks like a color "cutting" the outline instead of circling
+     it. Conic centered on the container's middle makes the color vary by
+     ANGLE from the center — since a rectangle's outline is, all the way
+     around its perimeter, a continuous sequence of angles seen from that
+     center, the color genuinely circles the whole border, without that
+     cut. */
+  background: conic-gradient(
+    from var(--rainbow-angle),
+    #ff0055,
+    #ff8800,
+    #ffeb3b,
+    #00e676,
+    #00b0ff,
+    #651fff,
+    #d500f9,
+    #ff0055
+  );
+  animation: rainbowRotate 6s linear infinite;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  /* Needs to sit above the focus ring of any pane inside the container
+     (`.pane:focus-within`, z-index: 2 in TerminalPane.module.css) — since
+     both tied at z-index: 2, the focused pane (deeper in the tree, painted
+     later) won DOM-order tiebreaking and its box-shadow (which bleeds 3px
+     outside its own border) covered exactly the stretch of the rainbow ring
+     adjacent to it, showing up as a blue line cutting the ring only where
+     there was focus. */
+  z-index: 5;
+}
