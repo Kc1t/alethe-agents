@@ -18,6 +18,7 @@ import {
 } from '../lib/plugins/legacyMigration'
 import { normalizePort, normalizeRemoteUrl, normalizeRouter9Models } from '../lib/router9'
 import {
+  CHAT_FONT_SIZE_LIMITS,
   DEFAULT_PREFERENCES,
   DEFAULT_ROUTER9_PREFERENCES,
   DEFAULT_TERMINAL_FONT_FAMILY,
@@ -124,6 +125,7 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     orchestration: normalizeOrchestrationSettings(preferences.orchestration),
     workersOnScreen: raw?.workersOnScreen === true,
     expandFocusedPane: raw?.expandFocusedPane === true,
+    paneOpensInProjectTab: raw?.paneOpensInProjectTab !== false,
     leftSidebarVisible: raw?.leftSidebarVisible ?? true,
     rightSidebarVisible: raw?.rightSidebarVisible ?? true,
     leftSidebarWidth: Math.min(
@@ -168,6 +170,7 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     // The backend migrates a legacy value before hydration. Keep this field runtime-only.
     spotifyClientSecret: '',
     uiZoom: clampUiZoom(preferences.uiZoom),
+    chatFontSize: clampChatFontSize(raw?.chatFontSize),
     appIconTheme: normalizeAppIconTheme(preferences.appIconTheme),
     spawnConcurrency: clampSpawnConcurrency(preferences.spawnConcurrency),
     resourcePolicy: {
@@ -234,6 +237,13 @@ function normalizeNonEmptyString(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
   return trimmed.length > 0 ? trimmed : null
+}
+
+/** Whole pixels within the supported range; anything unreadable falls back to the default. */
+export function clampChatFontSize(value: unknown): number {
+  const num = typeof value === 'number' ? value : Number.NaN
+  if (!Number.isFinite(num)) return CHAT_FONT_SIZE_LIMITS.default
+  return Math.min(CHAT_FONT_SIZE_LIMITS.max, Math.max(CHAT_FONT_SIZE_LIMITS.min, Math.round(num)))
 }
 
 function clampPomodoroMinutes(value: unknown, fallback: number): number {

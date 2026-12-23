@@ -9,7 +9,7 @@ import { openInBrowser } from '../../lib/tauri'
 import { useImagePreview } from './attachments'
 import { ChatMediaContext, type LightboxImage, useChatLightbox } from './chatLightbox'
 import styles from './ChatMedia.module.css'
-import { absolutePath, openFile } from './chatPaths'
+import { absolutePath, openFileInVscode } from './chatPaths'
 
 const PROVIDERS: Record<VideoEmbed['provider'], string> = {
   youtube: 'YouTube',
@@ -223,7 +223,7 @@ export function ChatLightbox({ owner }: { owner: string }) {
   if (!image) return null
   const openSource = () => {
     if (isRemoteUrl(image.source)) void openInBrowser(image.source)
-    else if (image.source) openFile(image.source, '')
+    else if (image.source) openFileInVscode(image.source, '')
   }
   return createPortal(
     <div

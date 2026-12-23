@@ -8,6 +8,7 @@ export type CategoryId =
   | 'plugins'
   | 'voice'
   | 'terminal'
+  | 'shortcuts'
   | 'integrations'
   | 'multiagent'
   | 'orchestration'

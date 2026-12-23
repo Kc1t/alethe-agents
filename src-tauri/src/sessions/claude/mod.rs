@@ -2,8 +2,10 @@ use crate::agents::provider_common::run_blocking;
 
 mod activity;
 mod daily_counts;
+mod prompt_text;
 
 pub use activity::*;
+use prompt_text::{first_text_block, prompt_title, PROMPT_SCAN_LIMIT};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -89,6 +91,16 @@ struct RecordHeader {
     entry_type: Option<String>,
     #[serde(rename = "aiTitle", default)]
     ai_title: Option<String>,
+    /// Set by `custom-title` records, which is how a user-given name (Claude desktop, `/rename`)
+    /// is stored. Shape: `{"type":"custom-title","customTitle":"…","sessionId":"…"}`.
+    #[serde(rename = "customTitle", default)]
+    custom_title: Option<String>,
+}
+
+fn non_empty_title(value: Option<String>) -> Option<String> {
+    value
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
 }
 
 /// Reads one line, keeping at most `MAX_LINE_BYTES` and discarding the rest
@@ -134,71 +146,6 @@ fn read_capped_line_counted(
     }
 }
 
-fn first_text_block(line: &str) -> Option<String> {
-    let value = serde_json::from_str::<serde_json::Value>(line).ok()?;
-    let content = value
-        .get("message")
-        .and_then(|message| message.get("content"))?;
-    match content {
-        serde_json::Value::String(text) => Some(text.clone()),
-        serde_json::Value::Array(blocks) => blocks.iter().find_map(|block| {
-            block
-                .get("text")
-                .and_then(|text| text.as_str())
-                .map(String::from)
-        }),
-        _ => None,
-    }
-}
-
-const PROMPT_SCAN_LIMIT: usize = 20;
-
-fn tag_body<'a>(text: &'a str, tag: &str) -> Option<&'a str> {
-    let open = format!("<{tag}>");
-    let close = format!("</{tag}>");
-    let start = text.find(&open)? + open.len();
-    let end = text[start..].find(&close)? + start;
-    Some(text[start..end].trim())
-}
-
-fn strip_tag_blocks(text: &str, tag: &str) -> String {
-    let open = format!("<{tag}>");
-    let close = format!("</{tag}>");
-    let mut rest = text;
-    let mut out = String::with_capacity(text.len());
-    while let Some(start) = rest.find(&open) {
-        out.push_str(&rest[..start]);
-        match rest[start..].find(&close) {
-            Some(end) => rest = &rest[start + end + close.len()..],
-            None => {
-                rest = "";
-                break;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-// Claude Code records slash commands, their output and caveats as user turns wrapped in tags
-fn prompt_title(text: &str) -> Option<String> {
-    if let Some(command) = tag_body(text, "command-name").filter(|name| !name.is_empty()) {
-        let args = tag_body(text, "command-args").unwrap_or("");
-        let line = if args.is_empty() {
-            command.to_string()
-        } else {
-            format!("{command} {args}")
-        };
-        return Some(line);
-    }
-    let cleaned = strip_tag_blocks(text, "system-reminder");
-    let cleaned = cleaned.trim();
-    if cleaned.is_empty() || cleaned.starts_with('<') || cleaned.starts_with("Caveat:") {
-        return None;
-    }
-    Some(cleaned.to_string())
-}
-
 /// What a scan of one transcript found, and where it stopped. Transcripts are append-only, so a
 /// later scan only reads what was written after `offset`.
 #[derive(Clone, Default)]
@@ -220,12 +167,16 @@ impl SessionScan {
             return;
         };
         match header.entry_type.as_deref().unwrap_or("") {
+            // A generated title only fills an empty slot; a custom title always replaces what is
+            // there, so it beats `ai-title` in any order and the latest rename wins.
             "ai-title" => {
                 if self.title.is_none() {
-                    self.title = header
-                        .ai_title
-                        .map(|value| value.trim().to_string())
-                        .filter(|value| !value.is_empty());
+                    self.title = non_empty_title(header.ai_title);
+                }
+            }
+            "custom-title" => {
+                if let Some(title) = non_empty_title(header.custom_title) {
+                    self.title = Some(title);
                 }
             }
             "user" => {
@@ -271,9 +222,12 @@ fn cached_scan(path: &PathBuf) -> Option<SessionScan> {
 }
 
 /// Scans `path` from where the last scan stopped, or from the start when the file shrank. With
-/// `until_title`, stops at the first `ai-title` record: the cached offset lets a later full scan
-/// pick up from there. A last line without a newline is counted in the result but not cached,
-/// since it may still be being written.
+/// `until_title`, stops at the first title record of either kind: the cached offset lets a later
+/// full scan pick up from there, and that full scan replaces the title with the last
+/// `custom-title` it reads. Until then a title lookup may show a name the session was renamed
+/// away from; reading a 100 MB transcript to the end for every sidebar row is the worse trade.
+/// A last line without a newline is counted in the result but not cached, since it may still be
+/// being written.
 fn scan_session(path: &PathBuf, metadata: &fs::Metadata, until_title: bool) -> Option<SessionScan> {
     let cached = cached_scan(path);
     if let Some(scan) = &cached {

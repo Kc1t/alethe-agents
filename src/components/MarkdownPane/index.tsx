@@ -31,6 +31,7 @@ import {
 import type { Terminal as TerminalEntry } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { CodeEditor } from '../CodeEditor'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
 import { ExpandFocusButton } from '../WorkspaceView/ExpandFocusButton'
 import styles from './MarkdownPane.module.css'
@@ -361,13 +362,14 @@ export const MarkdownPane = memo(function MarkdownPane({
             <span>{t('ui.markdown.loading')}</span>
           </div>
         ) : editing ? (
-          <textarea
-            className={styles.editor}
+          <CodeEditor
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            spellCheck={false}
+            path={filePath}
+            ariaLabel={t('ui.markdown.edit')}
+            onChange={setDraft}
+            onSave={() => void saveEditing()}
+            fill
             autoFocus
-            aria-label={t('ui.markdown.edit')}
           />
         ) : terminal.kind === 'file' ? (
           <div
@@ -377,7 +379,7 @@ export const MarkdownPane = memo(function MarkdownPane({
               markdownPaneScrollPositions.set(filePath, event.currentTarget.scrollTop)
             }
           >
-            <pre className={styles.textView}>{content}</pre>
+            <CodeEditor value={content} path={filePath} ariaLabel={terminal.name} readOnly />
           </div>
         ) : (
           <div

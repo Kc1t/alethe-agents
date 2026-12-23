@@ -53,7 +53,11 @@ fn let_new_children_leave_job() {
         ) != 0
     };
     if !applied {
-        eprintln!("[update] SetInformationJobObject failed; the installer may close with the app");
+        let error = std::io::Error::last_os_error();
+        let _ = logging::record_app_event(
+            "app.update_failed".to_string(),
+            format!("stage=job_breakaway error={error}"),
+        );
     }
 }
 

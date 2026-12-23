@@ -6,6 +6,7 @@ import {
   Brain,
   ChevronRight,
   Info,
+  Keyboard,
   Mic,
   MonitorPlay,
   Palette,
@@ -42,6 +43,7 @@ import styles from './PreferencesModal.module.css'
 import { buildSearchItems } from './preferencesSearchItems'
 import { Avatar } from './primitives'
 import { RemoteControlPage } from './RemoteControlPage'
+import { ShortcutsPage } from './ShortcutsPage'
 import { TerminalPage } from './TerminalPage'
 import { TutorialsPage } from './TutorialsPage'
 import { usePreferencesWindowSize } from './usePreferencesWindowSize'
@@ -192,6 +194,12 @@ function OpenPreferencesModal() {
         Icon: TerminalSquare,
       },
       {
+        id: 'shortcuts',
+        label: t('prefs.categoryShortcuts'),
+        description: t('prefs.categoryShortcutsListDesc'),
+        Icon: Keyboard,
+      },
+      {
         id: 'integrations',
         label: t('prefs.categoryIntegrations'),
         description: t('prefs.categoryIntegrationsDesc'),
@@ -328,6 +336,7 @@ function OpenPreferencesModal() {
             </>
           ) : null}
           {page === 'terminal' ? <TerminalPage enabledCount={enabledCount} /> : null}
+          {page === 'shortcuts' ? <ShortcutsPage /> : null}
           {page === 'integrations' ? <IntegrationsPage /> : null}
           {page === 'multiagent' ? <MultiagentPage /> : null}
           {page === 'orchestration' ? (

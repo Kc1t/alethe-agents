@@ -10,6 +10,8 @@ import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/DotmCircular2'
+import { useProjectChats } from './projectChatList'
+import { ProjectChats } from './ProjectChats'
 import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectNode.module.css'
 import projectRowsStyles from './ProjectRows.module.css'
@@ -56,7 +58,8 @@ export function ProjectNode({
   const draggable = useDraggable({ id: `proj:${project.id}` })
   const toggleCollapsed = useProjectsStore((state) => state.toggleProjectCollapsed)
   const visibleTerminals = project.terminals.filter((terminal) => !terminal.gsdSyncViewer)
-  const isEmpty = visibleTerminals.length === 0
+  const chats = useProjectChats(project)
+  const isEmpty = visibleTerminals.length === 0 && chats.length === 0
   const allDisabled = visibleTerminals.length > 0 && visibleTerminals.every((term) => term.disabled)
   const hiddenTerminals = terminalsHiddenInSidebar(project).filter(
     (terminal) => !terminal.gsdSyncViewer,
@@ -177,6 +180,7 @@ export function ProjectNode({
               />
             )}
           </ProjectGrids>
+          <ProjectChats chats={chats} />
         </div>
       </Collapse>
     </div>

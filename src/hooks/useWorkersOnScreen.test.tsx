@@ -75,7 +75,8 @@ const containerOf = (projectId: string) =>
 
 function setup({ enabled = true } = {}) {
   useProjectsStore.setState({ ...structuredClone(EMPTY_PROJECTS_FILE), hydrated: true })
-  store().setPreferences({ workersOnScreen: enabled })
+  // Both projects share the screen, so the second project's pane must join the open view
+  store().setPreferences({ workersOnScreen: enabled, paneOpensInProjectTab: false })
   const app = store().createProject({ name: 'App' })
   const planner = store().createTerminal(app.id, {
     name: 'Planner',

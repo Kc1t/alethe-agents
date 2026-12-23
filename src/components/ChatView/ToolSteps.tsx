@@ -1,4 +1,4 @@
-import { Brain, ChevronRight, ExternalLink, ListChecks, X } from 'lucide-react'
+import { Brain, ChevronRight, CodeXml, ExternalLink, ListChecks, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -6,7 +6,7 @@ import type { ChatPlanBlock, ChatThinkingBlock, ChatToolBlock } from '../../lib/
 import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ChatImage } from './ChatMedia'
-import { openFile, relativePath } from './chatPaths'
+import { openChatFile, openFileInVscode, relativePath, useChatFileHost } from './chatPaths'
 import { ChatSpinner } from './ChatSpinner'
 import styles from './ChatThread.module.css'
 import {
@@ -23,6 +23,7 @@ import {
 
 function ToolDetail({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string; now: number }) {
   const t = useT()
+  const host = useChatFileHost()
   const diffs = toolDiffs(tool)
   const path = toolPath(tool)
   const command = typeof tool.input.command === 'string' ? tool.input.command : null
@@ -46,10 +47,25 @@ function ToolDetail({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string; now:
       ) : null}
       {diffs && diffs.length > 0 && !tool.isError ? <ChatDiff diffs={diffs} cwd={cwd} /> : null}
       {path && !(diffs && diffs.length > 0) ? (
-        <button type="button" className={styles.openLink} onClick={() => openFile(path, cwd)}>
-          <ExternalLink size={11} />
-          {t('chatMode.tool.openFile')}
-        </button>
+        <div className={styles.openLinks}>
+          <button
+            type="button"
+            className={styles.openLink}
+            onClick={(event) => openChatFile(path, cwd, host, event)}
+            title={t('chatMode.tool.openInAppHint')}
+          >
+            <ExternalLink size={11} />
+            {t('chatMode.tool.openInApp')}
+          </button>
+          <button
+            type="button"
+            className={styles.openLink}
+            onClick={() => openFileInVscode(path, cwd)}
+          >
+            <CodeXml size={11} />
+            {t('ui.terminal.openInVscode')}
+          </button>
+        </div>
       ) : null}
       {showResult ? <div className={styles.stepOut}>{tool.result}</div> : null}
     </div>

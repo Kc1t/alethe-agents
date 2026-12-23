@@ -27,6 +27,7 @@ import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
 import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { rememberSidebarGroup } from './newProjectGroup'
 import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { NormalProjectNode as ProjectNode } from './NormalProjectNode'
 import styles from './NormalProjectSidebar.module.css'
@@ -234,6 +235,8 @@ export function NormalProjectSidebar() {
 
   const activateProject = (project: Project, mode: 'open' | 'focus' = 'focus') => {
     void mode
+    // The project's own group now wins over a group expanded earlier.
+    useUiStore.getState().setLastSidebarGroupId(null)
     actions.openProjectWorkspace(project.id)
     setActiveView(project.mode === 'agentSandbox' ? 'agentSandbox' : 'workspace')
   }
@@ -323,13 +326,11 @@ export function NormalProjectSidebar() {
         renderProject={renderProject}
         renderChildGroup={renderGroup}
         onMenu={(e) => setMenu({ x: e.clientX, y: e.clientY, items: groupMenu(g) })}
-        onAddProject={() =>
-          openModal('newProject', {
-            groupId: g.id,
-            createTerminalAfterCreate: projectsInGroup.length === 0 && childGroups.length === 0,
-          })
-        }
-        onToggle={() => actions.toggleGroupCollapsed(g.id)}
+        onAddProject={() => openModal('newProject', { groupId: g.id, openTerminal: false })}
+        onToggle={() => {
+          rememberSidebarGroup(g)
+          actions.toggleGroupCollapsed(g.id)
+        }}
         onOpenAll={() => onGroupOpenAll(g)}
         onOpenOnly={() => onGroupOpenAll(g, 'only')}
         dragKind={draggingKind}
@@ -438,6 +439,10 @@ export function NormalProjectSidebar() {
                   primaryAction={{
                     label: t('ui.sidebar.emptyAction'),
                     onClick: () => openModal('newProject'),
+                  }}
+                  secondaryAction={{
+                    label: t('ui.sidebar.emptyGroupAction'),
+                    onClick: () => openModal('newGroup'),
                   }}
                 />
               </div>

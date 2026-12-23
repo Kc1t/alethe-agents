@@ -434,6 +434,10 @@ export function ChatPane({
     </div>
   ) : null
 
+  const fileHost = {
+    projectId: conv?.projectId ?? null,
+    paneId: typeof pane === 'string' ? pane : null,
+  }
   const rootClass = [
     styles.main,
     embedded ? styles.embedded : '',
@@ -444,7 +448,7 @@ export function ChatPane({
   if (!conv) {
     return (
       <div ref={rootRef} className={rootClass} onMouseDown={() => actions.focusPane(pane)}>
-        <ChatMediaContext.Provider value={{ owner: mediaOwner, cwd: '' }}>
+        <ChatMediaContext.Provider value={{ ...fileHost, owner: mediaOwner, cwd: '' }}>
           <ChatLightbox owner={mediaOwner} />
           <div className={styles.chatHead}>
             {dragHandle}
@@ -485,7 +489,7 @@ export function ChatPane({
         }
       }}
     >
-      <ChatMediaContext.Provider value={{ owner: mediaOwner, cwd: conv.cwd }}>
+      <ChatMediaContext.Provider value={{ ...fileHost, owner: mediaOwner, cwd: conv.cwd }}>
         <ChatLightbox owner={mediaOwner} />
         <div className={styles.chatHead}>
           {dragHandle}

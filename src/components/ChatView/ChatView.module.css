@@ -50,7 +50,7 @@
   content: '';
   display: inline-block;
   width: 7px;
-  height: 15px;
+  height: calc(var(--chat-font-size, 14px) * 15 / 14);
   background: var(--fg);
   vertical-align: -2px;
   margin-left: 2px;
@@ -122,7 +122,7 @@
   background: transparent;
   padding: 12px 14px 6px;
   min-height: 46px;
-  font: 14px/1.55 var(--font-sans);
+  font: var(--chat-font-size, 14px) / 1.55 var(--font-sans);
   color: var(--fg);
   outline: none;
 }

@@ -19,6 +19,7 @@ import { useChatStore } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
 import { type MenuItem } from './ContextMenu'
+import { moveToTabMenuItems } from './moveToTabMenu'
 import type { SidebarMenuDeps } from './sidebarMenus.types'
 import { pickedChatsMenu } from './sidebarPickMenu'
 
@@ -195,6 +196,7 @@ export function createTerminalMenu(
           setActiveView('workspace')
         },
       },
+      ...moveToTabMenuItems(t, projectId, term.id, 14),
       { kind: 'separator' },
       {
         kind: 'item',

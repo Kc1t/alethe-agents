@@ -9,6 +9,7 @@ import {
 } from '../lib/keyboard/appShortcuts'
 import { dropdownMenuOpen, isInsideModal, isInsideTerminal } from '../lib/keyboard/focusTargets'
 import { keybindingsSuspended } from '../lib/keyboard/keybindingSuspension'
+import { handleLayoutShortcut } from '../lib/keyboard/layoutShortcuts'
 import { focusEmphasisApplies } from '../lib/layout/focusEmphasis'
 import {
   duplicateTerminal,
@@ -106,6 +107,9 @@ export function useKeybindings() {
         )
         return
       }
+
+      // Pane focus, resize and moves run in text fields too: a chat composer is a pane.
+      if (handleLayoutShortcut(e, isInsideTerminal(e.target))) return
 
       if (!ctrl && inEditable) return
 

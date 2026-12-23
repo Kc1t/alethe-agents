@@ -112,6 +112,7 @@ export const useSchedulerStore = create<SchedulerState>((set, get) => ({
           name: taskTitle.slice(0, 40),
           cwd: worktreePath,
           firstTab: { type: provider, cwd: worktreePath, extraArgs: [taskPrompt(taskTitle)] },
+          joinOpenTab: true,
         })
         set((state) => ({
           taskTerminals: { ...state.taskTerminals, [realTaskId]: terminal.id },

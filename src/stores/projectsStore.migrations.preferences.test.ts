@@ -21,6 +21,17 @@ describe('preference normalization', () => {
     })
   })
 
+  it('opens new panes in their project tab unless the profile turned it off', () => {
+    expect(DEFAULT_PREFERENCES.paneOpensInProjectTab).toBe(true)
+    expect(normalizePreferences({}).paneOpensInProjectTab).toBe(true)
+    const { paneOpensInProjectTab: _omitted, ...saved } = DEFAULT_PREFERENCES
+    expect(normalizePreferences(saved).paneOpensInProjectTab).toBe(true)
+    expect(
+      normalizePreferences({ ...DEFAULT_PREFERENCES, paneOpensInProjectTab: false })
+        .paneOpensInProjectTab,
+    ).toBe(false)
+  })
+
   it('starts experimental agent workers in ask mode for new and existing profiles', () => {
     expect(DEFAULT_PREFERENCES.experimentalAgentPermissionMode).toBe('ask')
     expect(normalizePreferences({}).experimentalAgentPermissionMode).toBe('ask')
@@ -391,6 +402,22 @@ describe('preference normalization', () => {
     expect(saved.visualStyle).toBe('normal')
     expect(saved.uiZoom).toBe(1)
     expect(saved.terminalTheme).toBeNull()
+  })
+
+  it('defaults the chat text size to 14px and keeps a saved one within 12-20', () => {
+    expect(normalizePreferences(undefined).chatFontSize).toBe(14)
+    const { chatFontSize: _omit, ...legacy } = DEFAULT_PREFERENCES
+    expect(normalizePreferences(legacy).chatFontSize).toBe(14)
+    const sized = (chatFontSize: unknown) =>
+      normalizePreferences({ ...DEFAULT_PREFERENCES, chatFontSize: chatFontSize as number })
+        .chatFontSize
+    expect(sized(17)).toBe(17)
+    expect(sized(16.6)).toBe(17)
+    expect(sized(8)).toBe(12)
+    expect(sized(40)).toBe(20)
+    expect(sized(Number.NaN)).toBe(14)
+    expect(sized('18')).toBe(14)
+    expect(sized(null)).toBe(14)
   })
 
   it('clamps Pomodoro durations to a sane range and falls back on invalid input', () => {

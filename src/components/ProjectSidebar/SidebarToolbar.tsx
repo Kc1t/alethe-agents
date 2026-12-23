@@ -4,6 +4,7 @@ import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
 import { useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import { useUiStore } from '../../stores/uiStore'
+import { openNewProjectFromSidebar } from './newProjectGroup'
 import styles from './SidebarToolbar.module.css'
 
 export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | null }) {
@@ -70,7 +71,7 @@ export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | 
         <button
           type="button"
           className={`${styles.toolbarButton} ${styles.toolbarCreateButton}`}
-          onClick={() => openModal('newProject')}
+          onClick={openNewProjectFromSidebar}
           title={t('ui.sidebar.newProjectTitle', { shortcut: 'Ctrl+Alt+P' })}
           aria-label={t('ui.sidebar.newProject')}
         >
@@ -93,7 +94,7 @@ export function SidebarToolbar({ activeProjectId }: { activeProjectId: string | 
           if (activeProjectId) {
             openModal('newTerminal', { projectId: activeProjectId })
           } else {
-            openModal('newProject')
+            openNewProjectFromSidebar()
           }
         }}
         title={`${t('ui.sidebar.newAgent')}  Ctrl+T`}

@@ -46,6 +46,10 @@ Side chats
   with a self-contained brief and the role of the agent it needs (frontend, tests...) instead of
   going deep here. The person picks yes or no in the chat.
 - Offer it once per topic, then carry on with what you were doing; never repeat the brief here.
+- When the person starts a new request that builds on nothing done or decided in this
+  conversation and is real work rather than a quick question, offer it the same way before
+  starting. Say in one line that you offered and stop there: you do not see their answer, so do
+  the work here only once they ask you to.
 ";
 
 const PLANNER_PLAYBOOKS: &str = "

@@ -4,6 +4,7 @@ import { useT } from '../../lib/i18n'
 import { sidebarTabLabel } from '../../lib/plugins'
 import { type useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import { type useUiStore } from '../../stores/uiStore'
+import { openNewProjectFromSidebar } from './newProjectGroup'
 import styles from './NormalProjectSidebar.module.css'
 
 type UiState = ReturnType<typeof useUiStore.getState>
@@ -113,7 +114,7 @@ export function NormalSidebarNav({
             <button
               type="button"
               className={styles.iconBtn}
-              onClick={() => openModal('newProject')}
+              onClick={openNewProjectFromSidebar}
               title={t('ui.sidebar.newProjectTitle', {
                 shortcut: 'Ctrl+Alt+P',
               })}

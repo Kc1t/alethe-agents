@@ -1,5 +1,13 @@
-import { AppWindow, ArrowUpRight, Copy, ExternalLink, LayoutGrid } from 'lucide-react'
-import { type MouseEvent, type ReactNode, useRef, useState } from 'react'
+import {
+  AppWindow,
+  ArrowUpRight,
+  CodeXml,
+  Copy,
+  ExternalLink,
+  FileText,
+  LayoutGrid,
+} from 'lucide-react'
+import { type MouseEvent, type ReactNode, useContext, useRef, useState } from 'react'
 
 import { useOnClickOutside } from '../../hooks/useOnClickOutside'
 import { useOnEscape } from '../../hooks/useOnEscape'
@@ -10,7 +18,9 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { LinkMenu, type LinkMenuItem } from '../ui/LinkMenu'
 import { type LinkMenuPosition, linkMenuPosition } from '../ui/LinkMenu/linkMenuPosition'
+import { ChatMediaContext } from './chatLightbox'
 import styles from './ChatLink.module.css'
+import { localFileTarget, openChatFile, openFileInVscode } from './chatPaths'
 
 const EXTERNAL_LINK = /^https?:\/\//i
 
@@ -51,6 +61,7 @@ type ChatLinkProps = { href?: string; children: ReactNode }
 export function ChatLink({ href, children }: ChatLinkProps): ReactNode {
   const t = useT()
   const projectId = useProjectsStore((s) => s.activeProjectId)
+  const scope = useContext(ChatMediaContext)
   const [menu, setMenu] = useState<LinkMenuPosition | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const close = () => setMenu(null)
@@ -59,12 +70,18 @@ export function ChatLink({ href, children }: ChatLinkProps): ReactNode {
 
   if (!href) return <span>{children}</span>
   const external = EXTERNAL_LINK.test(href)
+  const filePath = external ? null : localFileTarget(href, scope.cwd)
+  const host = { paneId: scope.paneId, projectId: scope.projectId }
 
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     event.stopPropagation()
     if (external && (event.ctrlKey || event.metaKey)) {
       void openExternal(href)
+      return
+    }
+    if (filePath && (event.ctrlKey || event.metaKey)) {
+      openFileInVscode(filePath, '')
       return
     }
     setMenu(menu ? null : linkMenuPosition(event.currentTarget.getBoundingClientRect()))
@@ -95,6 +112,22 @@ export function ChatLink({ href, children }: ChatLinkProps): ReactNode {
       },
     )
   }
+  if (filePath) {
+    items.push(
+      {
+        id: 'file',
+        icon: <FileText size={15} />,
+        label: t('chatMode.tool.openInApp'),
+        onSelect: () => openChatFile(filePath, '', host),
+      },
+      {
+        id: 'vscode',
+        icon: <CodeXml size={15} />,
+        label: t('ui.terminal.openInVscode'),
+        onSelect: () => openFileInVscode(filePath, ''),
+      },
+    )
+  }
   items.push({
     id: 'copy',
     icon: <Copy size={15} />,
@@ -104,7 +137,12 @@ export function ChatLink({ href, children }: ChatLinkProps): ReactNode {
 
   return (
     <>
-      <a href={href} className={styles.link} title={href} onClick={onClick}>
+      <a
+        href={href}
+        className={styles.link}
+        title={filePath ? `${href}\n${t('chatMode.tool.openInAppHint')}` : href}
+        onClick={onClick}
+      >
         {children}
         {external ? <ArrowUpRight size={12} className={styles.icon} aria-hidden /> : null}
       </a>

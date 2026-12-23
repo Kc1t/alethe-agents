@@ -16,6 +16,7 @@ import {
 } from '../lib/layout/projectGrids'
 import { isOrchestratorShellPty } from '../lib/orchestrator/orchestratorShells'
 import type { WorkspaceTab, WorkspaceViewSnapshot } from '../lib/types'
+import { findProjectTab } from '../lib/workspace/paneTabMoves'
 import {
   captureWorkspaceSnapshot,
   sanitizeWorkspaceSnapshot,
@@ -55,9 +56,7 @@ export function createProjectGridsSlice({
         const project = selectProjectGrid(normalizeProjectGrids(original), gridId)
         const projects = state.projects.map((item) => (item.id === projectId ? project : item))
         const base = { ...state, projects }
-        const existing = state.workspace.tabs.find(
-          (tab) => tab.kind === 'project' && tab.sourceId === projectId,
-        )
+        const existing = findProjectTab(state.workspace.tabs, projectId)
         const snapshot = makeSnapshot(
           base,
           [projectGridContainer(project, gridId)],

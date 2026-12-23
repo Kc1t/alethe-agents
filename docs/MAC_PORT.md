@@ -36,6 +36,39 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(workspace): per-project chats and tabs, pane moves, shortcuts and in-app files
+  - One commit. The entries below, down to the updater log, describe each part of it.
+- `pending` · `ui` · fix(chat): keep the message outline from opening away from it and from overlapping its labels
+  - Files: `src/components/ChatView/ChatOutline.module.css`
+  - Mac port: the outline's hover area is only its strip of lines; the labels take no space while closed. Hovering it opens a list on its own elevated surface with one full row per message, scrolling when it is taller than 80% of the pane.
+- `pending` · `ui` · feat(chat): open files from a chat inside the app and edit them with a code editor
+  - Files: `src/lib/files/fileOpenRoute.ts`, `src/lib/files/openFileInApp.ts`, `src/components/CodeEditor/index.tsx`, `src/components/MarkdownPane/index.tsx`
+  - Mac port: a file opened from a chat (diff header, tool step, markdown link) goes to the markdown reader when it is `.md/.markdown/.mdx`, to a file pane in the chat's project for other text (reusing an open pane for the same path), and to the external editor for images and binary files or when no project can host it. Cmd+click and an explicit action still open the external editor. The file pane's editor gains syntax highlighting, line numbers and save on Cmd+S, and highlights code in read mode.
+- `pending` · `contract` · feat(workspace): open new panes in their project's tab and move panes between tabs
+  - Files: `src/lib/workspace/paneTabMoves.ts`, `src/stores/projectsStore.workspaceSlices.paneTabs.ts`, `src/stores/projectsStore.terminalSlices.panes.ts`
+  - Contract: preferences gain `paneOpensInProjectTab` (boolean, default true; missing normalises to true). Not part of the synced preference keys.
+  - Mac port: a new terminal or chat whose project is not in the open tab goes to that project's tab (created if missing) and the app switches there; it joins the open tab when that tab already shows the project, when nothing is open, or when the preference is off. Scheduler tasks and merge retry agents always join the open tab. A pane's menu offers "Move to tab" (open tabs) and "Move to new tab" (a terminal tab for that pane); a source tab left empty is closed.
+- `pending` · `ui` · feat(shortcuts): shortcuts page and pane focus, resize and move shortcuts
+  - Files: `src/lib/keyboard/shortcutRegistry.ts`, `src/lib/keyboard/layoutShortcuts.ts`, `src/components/modals/preferences/ShortcutsPage.tsx`
+  - Mac port: add a read-only Shortcuts page in Preferences listing every shortcut by category. New defaults on Windows/Linux: Ctrl+Alt+Arrows focus the pane on that side, Alt+Shift+Arrows resize the focused pane in 5% steps, Ctrl+Alt+N opens a chat beside the focused pane, Ctrl+Alt+PageDown/PageUp move the focused pane to the next/previous tab. Pick macOS equivalents that do not collide with system shortcuts.
+- `pending` · `ui` · feat(sidebar): list a project's chats and create projects inside a group
+  - Files: `src/components/ProjectSidebar/ProjectChats.tsx`, `src/components/ProjectSidebar/newProjectGroup.ts`, `src/components/modals/project/NewProjectModal.tsx`
+  - Mac port: under each project show a collapsed "Chats" list of its conversations that have a session id and no pane, newest first, five rows plus a show-all toggle; clicking opens the conversation in the project's workspace. The new project button preselects the last expanded group, else the active project's group; groups get "New project here"; the empty sidebar offers "Create group"; creating from a group skips the new-terminal prompt.
+- `pending` · `ui` · feat(chat): list the folder's Claude sessions in the chat history and read custom titles
+  - Files: `src/components/ChatView/ChatHistoryMenu.tsx`, `src-tauri/src/sessions/claude/mod.rs`
+  - Mac port: in a Claude chat, the history menu (and `/resume`) adds a second section with the Claude Code sessions of the chat's folder that no conversation owns yet, filtered by the same search, capped at 40; picking one imports it and binds it to the pane. When scanning a session JSONL, a `custom-title` record (`customTitle`) overrides `ai-title`, and the last one wins.
+- `pending` · `ui` · fix(chat): stop idle chats that are off screen
+  - Files: `src/stores/chatStore.idle.ts`, `src/stores/chatStore.ts`
+  - Mac port: a chat counts as shown only while its view is the one on screen (the chat view for standalone panes; the active workspace tab and a non-collapsed container, or the isolated pane, for grid panes). After 3 idle minutes off screen stop its process, unless it is busy, has approvals, queued messages, a running shell command or reported background task, or is the planner of orchestration jobs still running. Re-check when the view or layout changes.
+- `pending` · `contract` · feat(prefs): chat text size in pixels
+  - Files: `src/lib/types.ts`, `src/stores/projectsStore.migrations.preferences.ts`, `src/components/modals/preferences/AppearancePage.tsx`
+  - Contract: preferences gain `chatFontSize` (integer pixels, 12 to 20, default 14; missing or invalid normalises to 14). Not part of the synced preference keys.
+  - Mac port: scale the chat's message text, code, tool rows and composer from this value, keeping today's proportions at 14.
+- `skip` (labels only; the Mac app has no 9router settings screen to rename) · `ui` · feat(router9): name the routing section after what it does
+- `pending` · `backend` · feat(orchestrator): offer a side chat for an unrelated new request
+  - Files: `src-tauri/src/orchestrator_core/instructions.rs`
+  - Mac port: add the same sentence to the planner's side-chat instructions.
+- `skip` (Windows updater and job object; the Mac app updates through its own channel) · `platform` · fix(updater): log failed updates to the app event log
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
   - Files: `src/components/XTermView/useXtermSession.ts`
 

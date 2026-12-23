@@ -12,6 +12,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Move a pane to another tab.** A pane's menu has "Move to tab", listing the open workspace
+  tabs, and "Move to new tab". Ctrl+Alt+PageDown and Ctrl+Alt+PageUp send the focused pane to the
+  next or previous tab.
+- **Shortcuts page and pane shortcuts.** Preferences has a Shortcuts page listing every keyboard
+  shortcut. New ones: Ctrl+Alt+Arrows move focus to the pane on that side, Alt+Shift+Arrows resize
+  the focused pane, and Ctrl+Alt+N opens a chat beside it.
 - **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
   own name, such as a tab that brings together chats from two projects. The name stays when chats
   are added to the tab; clear it to go back to the automatic name.
@@ -51,12 +57,51 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **`/reload-plugins` in the chat.** Claude chats now offer `/reload-plugins`: it reloads the
   plugins of the running conversation and refreshes its commands, subagents and MCP servers,
   without restarting the chat.
+- **Chats listed under each project.** A project in the sidebar has a collapsible *Chats* list with
+  its conversations that are not open in a pane, newest first. Clicking one opens it in the
+  project's workspace.
+- **Resume Claude sessions from the chat history.** In a Claude chat, the History menu and
+  `/resume` now also list the Claude sessions of the chat's folder, including the ones started in
+  the Claude desktop app or in a terminal. The search covers both lists, and picking a session
+  continues it in the same pane. Sessions named in the Claude desktop app show that name.
+- **Chat text size.** Preferences → Appearance has a chat text size from 12 to 20 px (default 14).
+  Messages, code, tool rows and the composer follow it; the rest of the interface does not.
+- **New project here.** The right-click menu of a group or subgroup creates a project directly
+  inside it, and the empty sidebar offers *Create group* next to *Create project*.
 - **Larger Settings on big screens.** Settings opens large when it starts on Playbooks, and on
   screens wider than 1440px or taller than 900px a button next to Close maximizes or restores any
   page. Your choice is kept across pages and the next time Settings opens.
 
 ### Changed
 
+- **Files from a chat open inside Alethe.** Opening a file an agent wrote or mentioned now shows
+  markdown in the right sidebar reader and other text files in a file pane next to the chat.
+  Ctrl+click, or "Open in VS Code", still opens VS Code.
+- **A real editor in the file pane.** Editing a file now has syntax highlighting, line numbers and
+  Ctrl+S to save, and code files are highlighted when you are only reading them.
+- **New panes open in their project's tab.** A terminal or chat created for a project the open
+  tab does not show now opens in that project's own tab instead of splitting the screen with
+  another project. Turn it off in Preferences, under Terminal and agents, to get the old behavior.
+- **Create a project with or without a terminal.** The new project window has an "Open a terminal
+  after creating" switch. It starts off when the window is opened from a group.
+- **Failed updates leave a trace.** When an update cannot be downloaded or installed, the reason is
+  now written to the app's event log (`app-events.log`), so a failure can be diagnosed afterwards.
+- **Chats you are not looking at release their process.** A chat that is idle and off screen now
+  stops its agent process after 3 minutes, including chats in a background workspace tab, in a
+  collapsed container or left open in the Chat view. Before, any chat with a pane kept running. A
+  chat that is working, waiting on an approval, holding queued messages, running a command or a
+  background task, or planning an orchestration whose workers are still running is never stopped.
+  The next message resumes the conversation.
+- **New projects start in the group you are in.** The sidebar's new project button preselects the
+  group you last opened, or the active project's group. Creating a project from a group no longer
+  asks for a terminal, and the new project dialog has a *Create project only* button everywhere.
+- **Routing settings no longer read as 9router only.** The section is now called *Routing*,
+  *Remote gateway* became *My own gateway* and the per-agent toggle is *Route through the gateway*,
+  making it clear that a gateway you already run (OmniRoute, LiteLLM) works without installing
+  9router. Behavior is unchanged.
+- **Agents offer a new chat for an unrelated request.** An agent in a chat now also offers to
+  continue in a separate chat when you start work that has nothing to do with the conversation,
+  not only on long detours.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,

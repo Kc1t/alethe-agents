@@ -13,7 +13,7 @@ import { setMaxConcurrentSpawns } from '../lib/terminals/spawnQueue'
 import { useProjectsStore } from '../stores/projectsStore'
 
 /** Applies the persisted preferences (theme, visual style, window icon, language, spawn limit,
- *  WSL integration, zoom) to the document, the window and the backend, and runs the legacy plugin
+ *  WSL integration, zoom, chat text size) to the document, the window and the backend, and runs the legacy plugin
  *  migrations once the projects store has hydrated. */
 export function useAppPreferenceSync(hydrated: boolean): void {
   const uiTheme = useProjectsStore((s) => s.preferences.uiTheme)
@@ -21,6 +21,7 @@ export function useAppPreferenceSync(hydrated: boolean): void {
   const visualStyle = useProjectsStore((s) => s.preferences.visualStyle ?? 'normal')
   const appIconTheme = useProjectsStore((s) => s.preferences.appIconTheme)
   const uiZoom = useProjectsStore((s) => s.preferences.uiZoom)
+  const chatFontSize = useProjectsStore((s) => s.preferences.chatFontSize)
   const language = useProjectsStore((s) => s.preferences.language)
   const spawnConcurrency = useProjectsStore((s) => s.preferences.spawnConcurrency)
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
@@ -68,6 +69,12 @@ export function useAppPreferenceSync(hydrated: boolean): void {
     if (!hydrated) return
     void setWslIntegrationEnabled(wslEnabled).catch(() => {})
   }, [hydrated, wslEnabled])
+
+  useEffect(() => {
+    // Before hydration the chat stylesheets fall back to their own 14px.
+    if (!hydrated) return
+    document.documentElement.style.setProperty('--chat-font-size', `${chatFontSize}px`)
+  }, [chatFontSize, hydrated])
 
   useEffect(() => {
     if (!hydrated) return
