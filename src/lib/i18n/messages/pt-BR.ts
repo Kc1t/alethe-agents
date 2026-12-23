@@ -2304,6 +2304,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.removeFromTopbar': 'Remover da topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remover {name} da topbar',
   'ui.titlebar.pinTab': 'Fixar tab',
+  'ui.titlebar.renameTab': 'Renomear tab',
   'ui.titlebar.unpinTab': 'Desafixar tab',
   'ui.titlebar.pinnedTab': 'Fixada',
   'ui.titlebar.openMemoryAnalytics': 'Abrir analytics de memória',

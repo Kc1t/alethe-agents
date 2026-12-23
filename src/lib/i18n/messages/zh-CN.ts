@@ -1925,6 +1925,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.titlebar.removeFromTopbar': '从顶部栏移除',
   'ui.titlebar.removeNameFromTopbar': '从顶部栏移除 {name}',
   'ui.titlebar.pinTab': '固定标签',
+  'ui.titlebar.renameTab': '重命名标签',
   'ui.titlebar.unpinTab': '取消固定标签',
   'ui.titlebar.pinnedTab': '已固定',
   'ui.titlebar.openMemoryAnalytics': '打开内存分析',

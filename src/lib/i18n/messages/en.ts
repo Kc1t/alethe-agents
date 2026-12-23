@@ -2266,6 +2266,7 @@ export const en = {
   'ui.titlebar.removeFromTopbar': 'Remove from topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remove {name} from topbar',
   'ui.titlebar.pinTab': 'Pin tab',
+  'ui.titlebar.renameTab': 'Rename tab',
   'ui.titlebar.unpinTab': 'Unpin tab',
   'ui.titlebar.pinnedTab': 'Pinned',
   'ui.titlebar.openMemoryAnalytics': 'Open memory analytics',
