@@ -13,7 +13,7 @@ import {
   type PreparedImport,
   prepareImport,
 } from '../../../lib/sync/bundle'
-import { readTextFile, writeTextFile } from '../../../lib/tauri'
+import { exportTextFile, readTextFile } from '../../../lib/tauri'
 import styles from './FileCard.module.css'
 import syncModalStyles from './SyncModal.module.css'
 import { syncErrorText } from './syncText'
@@ -53,7 +53,7 @@ export function FileCard({ open }: { open: boolean }) {
     if (!target) return
     setBusy('export')
     try {
-      await writeTextFile(target, JSON.stringify(await buildBundle(storeHost), null, 2))
+      await exportTextFile(target, JSON.stringify(await buildBundle(storeHost), null, 2))
       setFeedback({ kind: 'notice', text: t('sync.file.exportDone') })
     } catch (error) {
       setFeedback({ kind: 'error', text: syncErrorText(t, error) })

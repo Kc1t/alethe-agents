@@ -50,6 +50,7 @@ const FORBIDDEN_COMMANDS = new Set([
   'plugin_catalog_open',
   'save_projects',
   'write_text_file',
+  'export_text_file',
   'delete_filesystem_entry',
   'mcp_reveal_env',
   // Replaces the remote 9router key in the OS keychain.

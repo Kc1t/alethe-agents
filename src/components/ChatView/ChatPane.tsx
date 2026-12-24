@@ -6,7 +6,7 @@ import { isShellInput } from '../../lib/chat/chatShell'
 import { conversationMarkdown, currentTodos, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import { saveFile } from '../../lib/platform/dialog'
-import { writeTextFile } from '../../lib/tauri'
+import { exportTextFile } from '../../lib/tauri'
 import type { ChatAgent, Project } from '../../lib/types'
 import { type ChatPaneKey, chatPlannerId } from '../../stores/chatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -213,8 +213,8 @@ export function ChatPane({
       user: t('chatMode.you'),
       agent: agentName(t, conv.agent),
     })
-    await writeTextFile(path, markdown).catch((error) =>
-      console.warn('[chat] export failed', error),
+    await exportTextFile(path, markdown).catch((error) =>
+      pushToast({ title: t('chatMode.exportFailed'), body: String(error) }),
     )
   }
 

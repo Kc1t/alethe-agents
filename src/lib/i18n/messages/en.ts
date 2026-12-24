@@ -2584,6 +2584,7 @@ export const en = {
   'ui.sidebar.exportProjectConfig': 'Export project config…',
   'ui.sidebar.exportProjectConfigTitle': 'Export project config',
   'ui.sidebar.exportProjectConfigDone': 'Project config exported',
+  'ui.sidebar.exportProjectConfigFailed': 'Could not export the project config',
   'ui.sidebar.importProjectConfig': 'Import project config…',
   'ui.sidebar.importProjectConfigTitle': 'Import project config',
   'ui.sidebar.importProjectConfigDone': 'Project imported as a new project',
@@ -5021,6 +5022,7 @@ export const en = {
   'chatMode.scrollToBottom': 'Jump to latest',
   'chatMode.editPrompt': 'Edit and send again',
   'chatMode.export': 'Export as Markdown',
+  'chatMode.exportFailed': 'Could not export the chat',
   'chatMode.you': 'You',
   'chatMode.tools.orchestrationOff':
     'Orchestration is off. Turn it on and Claude in this chat can delegate work to other agents and open shells on Alethe’s board.',

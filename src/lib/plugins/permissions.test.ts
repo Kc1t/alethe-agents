@@ -60,6 +60,7 @@ describe('canInvoke', () => {
       'chat_shell_cancel',
       'save_projects',
       'write_text_file',
+      'export_text_file',
       'delete_filesystem_entry',
       'mcp_reveal_env',
       'router9_set_remote_key',

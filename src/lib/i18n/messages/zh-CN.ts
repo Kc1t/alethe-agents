@@ -2197,6 +2197,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.sidebar.exportProjectConfig': '导出项目配置…',
   'ui.sidebar.exportProjectConfigTitle': '导出项目配置',
   'ui.sidebar.exportProjectConfigDone': '项目配置已导出',
+  'ui.sidebar.exportProjectConfigFailed': '无法导出项目配置',
   'ui.sidebar.importProjectConfig': '导入项目配置…',
   'ui.sidebar.importProjectConfigTitle': '导入项目配置',
   'ui.sidebar.importProjectConfigDone': '项目已作为新项目导入',
@@ -4574,6 +4575,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.scrollToBottom': '跳到最新',
   'chatMode.editPrompt': '编辑并重新发送',
   'chatMode.export': '导出为 Markdown',
+  'chatMode.exportFailed': '无法导出聊天',
   'chatMode.you': '你',
   'chatMode.tools.orchestrationOff':
     '编排已关闭。开启后，此聊天中的 Claude 可以把工作委派给其他智能体并在 Alethe 看板上打开 shell。',
