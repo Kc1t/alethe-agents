@@ -9,7 +9,7 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::AppHandle;
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::projects::profiles::profile_data_dir_for_id;
@@ -301,7 +301,7 @@ fn export_backup_from_dir(
     }
     let file = fs::File::create(&target).map_err(|e| e.to_string())?;
     let mut zip = ZipWriter::new(file);
-    let opts = FileOptions::default().compression_method(CompressionMethod::Deflated);
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
     let mut report = BackupReport {
         image_links_kept: context.images.failed.clone(),
         ..BackupReport::default()
@@ -433,7 +433,7 @@ fn add_dir_to_zip<W: Write + io::Seek>(
     zip: &mut ZipWriter<W>,
     root: &Path,
     dir: &Path,
-    opts: FileOptions,
+    opts: SimpleFileOptions,
     images: &HashMap<String, String>,
     report: &mut BackupReport,
 ) -> Result<(), String> {
@@ -519,6 +519,7 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
     let mut archive = ZipArchive::new(file).map_err(|e| e.to_string())?;
     if !archive
         .file_names()
+        .filter_map(Result::ok)
         .any(|name| name.replace('\\', "/") == "projects.json")
     {
         return Err("backup_missing_projects".to_string());
@@ -538,7 +539,7 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-        let entry_name = entry.name().to_string();
+        let entry_name = entry.name().map_err(|e| e.to_string())?.into_owned();
 
         if report.agent_sessions.take(&mut entry) {
             continue;

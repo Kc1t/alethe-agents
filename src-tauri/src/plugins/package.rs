@@ -110,7 +110,7 @@ pub fn extract_zip_bounded(
         if entry.is_dir() {
             continue;
         }
-        let relative = safe_entry_path(entry.name())?;
+        let relative = safe_entry_path(&entry.name().map_err(|e| format!("bad_entry:{e}"))?)?;
         written = written.saturating_add(entry.size());
         if written > max_bytes {
             return Err("unpacked_too_large".to_string());
@@ -247,7 +247,7 @@ mod tests {
         let mut buffer = Vec::new();
         {
             let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buffer));
-            let options: zip::write::FileOptions = Default::default();
+            let options = zip::write::SimpleFileOptions::default();
             for (name, body) in entries {
                 use std::io::Write;
                 writer.start_file(*name, options).unwrap();

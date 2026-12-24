@@ -204,7 +204,7 @@ fn the_manifest_carries_the_profile_and_its_local_state() {
     assert_eq!(
         archive
             .file_names()
-            .filter(|name| *name == MANIFEST_NAME)
+            .filter(|name| name.as_deref().is_ok_and(|name| name == MANIFEST_NAME))
             .count(),
         1
     );

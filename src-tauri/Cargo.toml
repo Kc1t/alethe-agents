@@ -39,7 +39,9 @@ tokio-tungstenite = "0.26"
 futures-util = "0.3"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 which = "6"
-zip = "0.6"
+# Deflate only: it is what Alethe writes and what plugin and ai-memory packages use. The backend is
+# the one the `flate2` below brings.
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2", "time"] }
 tar = "0.4"
 flate2 = "1"
 sha2 = "0.10"
