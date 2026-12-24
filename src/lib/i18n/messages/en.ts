@@ -1475,6 +1475,10 @@ export const en = {
   'pluginPane.removing': 'Uninstalling…',
   'pluginPane.bundledHint':
     'This plugin is built into Alethe. You can disable it, but it cannot be uninstalled.',
+  'plugins.crashedTitle': '{name} was turned off',
+  'plugins.crashedBody':
+    'It failed while drawing its screen, so Alethe turned it off to keep the rest working. You can turn it on again in Plugins. Error: {reason}',
+  'pluginsTab.problem': 'Not working: {reason}',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchShort': 'Search plugins',
   'pluginsTab.explore': 'Explore',
@@ -3332,6 +3336,7 @@ export const en = {
   'errorBoundary.title': 'Something broke here',
   'errorBoundary.body':
     'This part of the interface hit an error. The rest of the app keeps working.',
+  'errorBoundary.bodyRoot': 'Alethe hit an error and could not go on. Reload to open it again.',
   'errorBoundary.retry': 'Try again',
   'errorBoundary.reload': 'Reload',
   'menu.openLogs': 'Open logs',
