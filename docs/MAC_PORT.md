@@ -42,6 +42,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `backend` · fix: write the opencode bridge plugin in the opencode 2.x format
   - Files: `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`, and its cleanup disposes the tool hook. opencode 2.x refuses the old named-export format, and 1.x can't load the 2.x one, so when `opencode --version` reports 1.x write the named-export `AletheBridgePlugin` instead, also sending `X-Alethe-Token`.
+- `pending` · `backend` · `c724d503` fix: dispose the opencode bridge tool hook when the plugin stops
+  - Files: `src-tauri/src/agents/opencode_bridge.rs`
+  - Mac port: covered by the entry above.
 - `pending` · `ui` · feat(crash): offer to resume the agents that were working when Alethe crashed
   - Files: `src/lib/crashResume/workingAgents.ts`, `src/lib/crashResume/resumeAgents.ts`, `src/components/CrashResumeModal/index.tsx`
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
@@ -72,7 +75,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/usage/opencode.rs`, `src/components/HomeView/ProviderUsageCards.tsx`, `src/lib/usage/usageProviders.ts`
   - Contract: preferences gain `usageAccess.opencode`, `usageShowOpenCode` and `topbarShowOpenCodeUsage` (synced in the settings scope); a profile saved before them keeps OpenCode usage off.
   - Mac port: read OpenCode Go limits with `opencode api GET /api/experimental/usage/limits` (`data.go.rolling|weekly|monthly` with `percent`, `limited`, `resetsAt` in ms; `data: null` means no OpenCode account sign-in, a workspace without `go` means no Go subscription, and a `limited` window shows as 100%) and show them as an OpenCode Go usage card and an optional topbar pill.
-- `pending` · `ui` · feat(chat): send a queued message to the agent while it works
+- `pending` · `ui` · `6fbcfcf8` fix: tell apart OpenCode usage failures and show a limited window as full
+  - Files: `src-tauri/src/usage/opencode.rs`, `src/components/HomeView/ProviderUsageCards.tsx`
+  - Mac port: covered by the OpenCode Go usage entry above.
+- `pending` · `ui` · `0e96c810` feat: list Pure Red theme in the plugin catalogue
+  - Files: `plugins.json`
+- `pending` · `ui` · `2516f493` feat(chat): send a queued message to the agent while it works
   - Files: `src/stores/chatStore.queue.ts`, `src/stores/chatStore.deliver.ts`, `src/lib/chat/chatInterject.ts`, `src/components/ChatView/ChatQueue.tsx`, `src-tauri/src/chat/mod.rs`
   - Mac port: start Claude chats with `--replay-user-messages`; Send now writes the user message with a `uuid` and `priority: "now"` during the turn, and when Claude echoes that uuid (`isReplay`) the message leaves the queue and splits the running reply at that point. After writing it, and again on each `task_started` until it is read, send the `background_tasks` control request so a long command does not hold it. A `result` that arrives while a handed message is unread does not end the turn. Codex uses `turn/steer` with `expectedTurnId`. Slash commands and `!` runs keep waiting, and a message the process never read stays queued.
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
