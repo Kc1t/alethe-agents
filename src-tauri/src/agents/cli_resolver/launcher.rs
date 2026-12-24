@@ -81,6 +81,8 @@ fn resolve_cli_launcher(command: &str) -> Option<PathBuf> {
             dirs.push(home.join(".cargo").join("bin"));
             // Official Grok Build installer links into ~/.grok/bin.
             dirs.push(home.join(".grok").join("bin"));
+            // MiMo Code's installer uses a folder of its own and only edits the shell profile.
+            dirs.push(home.join(".mimocode").join("bin"));
         }
         // A desktop launcher can start the app with a minimal PATH without the Homebrew prefixes.
         dirs.extend(homebrew_dirs());
