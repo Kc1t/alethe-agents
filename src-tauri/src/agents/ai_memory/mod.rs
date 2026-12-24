@@ -8,6 +8,7 @@
 //! The newer one manages the service itself — which release to fetch for this machine, and the
 //! `serve` child — shaped after `router9.rs`, which does the same job for 9router.
 
+use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::sync::Mutex;
 
@@ -27,9 +28,9 @@ mod release;
 
 use archive::cleanup_on_extract_failure;
 pub use archive::{extract_tar_gz, extract_tar_gz_bounded};
-use binary::installed_binary;
 pub(crate) use binary::{base_command, command_for};
 pub use binary::{binary_name, install_dir, managed_binary, pick_command};
+use binary::{installed_binary, managed_data_dir_in};
 pub(crate) use hooks::{claude_hooks, invalidate_hook_config_cache};
 use mcp::{codex_mcp_block, mcp_server_spec, mcp_transport, opencode_mcp_entry, short_hash};
 use probe::{endpoint_alive, probe_version, remember_major};
@@ -88,11 +89,7 @@ pub fn ai_memory_detect(
     let running = endpoint_alive(DEFAULT_ENDPOINT);
     // Same aliveness check `ai_memory_start` uses to decide a tracked child is still running. A
     // poisoned lock means we cannot claim the server is ours, so `false`.
-    let ours = state
-        .0
-        .lock()
-        .map(|mut guard| matches!(guard.as_mut().map(|child| child.try_wait()), Some(Ok(None))))
-        .unwrap_or(false);
+    let ours = managed_running(state.inner());
 
     Ok(AiMemoryStatus {
         installed,
@@ -241,13 +238,19 @@ pub fn parse_counts(stdout: &str) -> Counts {
 /// The `ai-memory serve` child Alethe started, if any.
 ///
 /// This is process-global — one child for the whole app — while the data directory it was launched
-/// with (`managed_data_dir`) is per-profile. Switching profiles does not restart Alethe
-/// (`ProfilesModal.tsx`'s `switchProfile` only re-hydrates the store from the new profile's
-/// `projects.json`), so a server started under profile A keeps running, and keeps holding its port,
-/// after a switch to profile B. Not fixed here — flagged so the next change to profile switching
-/// accounts for it.
+/// with (`managed_data_dir`) is per-profile and stays recorded beside it, so profile deletion can
+/// tell which profile the child serves. The profile commands stop it when the active profile changes;
+/// after the window reloads, the auto-start hook launches it again when the new profile has ai-memory
+/// enabled.
+struct ManagedAiMemory {
+    child: Child,
+    data_dir: Option<PathBuf>,
+}
+
 #[derive(Default)]
-pub struct AiMemoryProcess(pub Mutex<Option<Child>>);
+pub struct AiMemoryProcess {
+    child: Mutex<Option<ManagedAiMemory>>,
+}
 
 /// Downloads the asset for this platform, checks it against the hash the release publishes, and
 /// unpacks it into the profile folder. Returns the path to the binary.
@@ -321,18 +324,52 @@ pub fn ai_memory_counts(app: AppHandle, command: Option<String>) -> Result<Optio
     Ok(Some(parse_counts(&String::from_utf8_lossy(&output.stdout))))
 }
 
-#[tauri::command(async)]
-pub fn ai_memory_start(
-    app: AppHandle,
-    state: tauri::State<'_, AiMemoryProcess>,
+fn inspect_running<T>(
+    state: &AiMemoryProcess,
+    inspect: impl FnOnce(&ManagedAiMemory) -> T,
+) -> Option<T> {
+    let Ok(mut guard) = state.child.lock() else {
+        return None;
+    };
+    match guard.as_mut() {
+        Some(managed) => match managed.child.try_wait() {
+            Ok(None) => Some(inspect(managed)),
+            Ok(Some(_)) => {
+                *guard = None;
+                None
+            }
+            Err(_) => None,
+        },
+        None => None,
+    }
+}
+
+pub(crate) fn managed_running(state: &AiMemoryProcess) -> bool {
+    inspect_running(state, |_| true).unwrap_or(false)
+}
+
+pub(crate) fn serves_profile(state: &AiMemoryProcess, profile_dir: &Path) -> bool {
+    let expected = managed_data_dir_in(profile_dir);
+    inspect_running(state, |managed| {
+        managed.data_dir.as_deref() == Some(expected.as_path())
+    })
+    .unwrap_or(false)
+}
+
+pub(crate) fn start_managed(
+    app: &AppHandle,
+    state: &AiMemoryProcess,
     port: Option<u16>,
 ) -> Result<(), String> {
     let port = port.unwrap_or(DEFAULT_PORT);
-    let (cmd, data_dir) = command_for(&app, None);
+    let (cmd, data_dir) = command_for(app, None);
 
-    let mut guard = state.0.lock().map_err(|_| "ai_memory_lock".to_string())?;
-    if let Some(child) = guard.as_mut() {
-        if matches!(child.try_wait(), Ok(None)) {
+    let mut guard = state
+        .child
+        .lock()
+        .map_err(|_| "ai_memory_lock".to_string())?;
+    if let Some(managed) = guard.as_mut() {
+        if matches!(managed.child.try_wait(), Ok(None)) {
             return Ok(());
         }
     }
@@ -352,17 +389,29 @@ pub fn ai_memory_start(
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| format!("ai_memory_spawn:{e}"))?;
-    *guard = Some(child);
+    *guard = Some(ManagedAiMemory {
+        child,
+        data_dir: data_dir.as_deref().map(PathBuf::from),
+    });
     Ok(())
+}
+
+#[tauri::command(async)]
+pub fn ai_memory_start(
+    app: AppHandle,
+    state: tauri::State<'_, AiMemoryProcess>,
+    port: Option<u16>,
+) -> Result<(), String> {
+    start_managed(&app, state.inner(), port)
 }
 
 /// Kills the child Alethe started, if there is one. Shared by the command and by app exit, so
 /// quitting never leaves a server holding the port.
 pub fn stop_managed(state: &AiMemoryProcess) {
-    if let Ok(mut guard) = state.0.lock() {
-        if let Some(mut child) = guard.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+    if let Ok(mut guard) = state.child.lock() {
+        if let Some(mut managed) = guard.take() {
+            let _ = managed.child.kill();
+            let _ = managed.child.wait();
         }
     }
 }

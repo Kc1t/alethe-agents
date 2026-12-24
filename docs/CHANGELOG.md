@@ -139,6 +139,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **ai-memory profiles.** Switching to another profile, or deleting the active one, now stops the
+  ai-memory server Alethe started, so the next profile cannot read or write the previous profile's
+  memory. If the deletion cannot finish, the server starts again for the profile that stayed active
+  ([#306](https://github.com/Kc1t/alethe-agents/issues/306)).
 - **Clickable agent links.** Links that agents print as terminal hyperlinks (OSC 8, shown with a
   dashed underline, as Claude Code now does) open the link actions menu again; clicking them used
   to do nothing.

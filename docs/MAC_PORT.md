@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(ai-memory): stop the managed server on profile changes
+  - Files: `src-tauri/src/agents/ai_memory/mod.rs`, `src-tauri/src/projects/profiles/mod.rs`
+  - Mac port: keep the data directory next to the managed ai-memory child; stop that child when
+    the active profile changes or when its profile is deleted, restart it when a failed deletion
+    leaves the original profile active, and let the enabled profile start it again after the reload.
+
 - `pending` · `backend` · fix: pass the OpenCode bridge its endpoint and token
   - Files: `src/lib/agents/opencodeBridgeEnv.ts`, `src/components/XTermView/xtermSession.launchPrep.ts`, `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: when the Mac app launches `opencode` in a terminal, set `ALETHE_BRIDGE_ENDPOINT` to the agent listener base URL and `ALETHE_BRIDGE_TOKEN` to its token, on the first launch and on every relaunch; the bridge plugin sends the token as `X-Alethe-Token` to `POST /opencode-status`.

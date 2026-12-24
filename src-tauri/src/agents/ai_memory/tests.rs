@@ -4,6 +4,8 @@ use super::mcp::{transport_for, McpTransport};
 use super::probe::{parse_major, probe_version_with_timeout, VERSION_PROBE_TIMEOUT};
 use super::*;
 use direct_spawn::version_probe_command;
+use std::path::Path;
+use std::process::Stdio;
 use std::time::Duration;
 
 // Inline module: the spawn guard in `process/child_env.rs` skips `#[cfg(test)] mod` blocks, and
@@ -415,4 +417,34 @@ fn a_store_with_nothing_in_it_reads_as_zero_not_as_an_error() {
         (counts.pages, counts.sessions, counts.observations),
         (0, 0, 0)
     );
+}
+
+#[test]
+fn the_managed_child_remembers_its_profile_store_until_stopped() {
+    #[cfg(windows)]
+    let script = "Start-Sleep -Seconds 60";
+    #[cfg(not(windows))]
+    let script = "exec sleep 60";
+
+    let child = version_probe_command(script)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("sleep process");
+    let process = AiMemoryProcess::default();
+    let profile = Path::new("/profile-a");
+    let data_dir = managed_data_dir_in(profile);
+    *process.child.lock().unwrap() = Some(ManagedAiMemory {
+        child,
+        data_dir: Some(data_dir),
+    });
+
+    assert!(managed_running(&process));
+    assert!(serves_profile(&process, profile));
+    assert!(!serves_profile(&process, Path::new("/profile-b")));
+
+    stop_managed(&process);
+    assert!(!managed_running(&process));
+    assert!(process.child.lock().unwrap().is_none());
 }
