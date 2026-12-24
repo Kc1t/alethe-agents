@@ -202,6 +202,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 - **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
   WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
+- **Installing an agent on Linux works from the first option.** Claude Code, Codex, Cursor,
+  Antigravity, MiMo Code, Kiro and Grok Build now offer the vendor's Linux script. Before, the first
+  option was a PowerShell command that failed in the terminal.
 
 ## [1.7.9] — 2026-12-13
 

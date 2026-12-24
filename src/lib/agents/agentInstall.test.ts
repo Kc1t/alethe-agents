@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   AGENT_INSTALL_CATALOG,
@@ -13,6 +13,9 @@ import {
   wslInstallMethodsFor,
 } from './agentInstall'
 
+const WINDOWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+const LINUX_UA = 'Mozilla/5.0 (X11; Linux x86_64)'
+
 const BARE: InstallToolchain = {
   node: null,
   npm: false,
@@ -22,6 +25,25 @@ const BARE: InstallToolchain = {
   bun: false,
   pnpm: false,
 }
+
+const FULL: InstallToolchain = {
+  ...BARE,
+  node: 'v22.3.0',
+  npm: true,
+  winget: true,
+  scoop: true,
+  choco: true,
+}
+
+const AGENTS = Object.keys(AGENT_INSTALL_CATALOG) as Array<keyof typeof AGENT_INSTALL_CATALOG>
+
+beforeEach(() => {
+  vi.stubGlobal('navigator', { userAgent: WINDOWS_UA })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('installMethodsFor', () => {
   it('offers the native installer first even when npm is available', () => {
@@ -95,6 +117,58 @@ describe('installMethodsFor', () => {
   })
 })
 
+describe('installMethodsFor on Linux', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { userAgent: LINUX_UA })
+  })
+
+  it('never offers PowerShell scripts or Windows package managers', () => {
+    const methods = AGENTS.flatMap((agent) => installMethodsFor(agent, FULL))
+    expect(methods.length).toBeGreaterThan(0)
+    for (const method of methods) {
+      expect(['native', 'npm']).toContain(method.id)
+      expect(method.command).not.toMatch(/\b(irm|iex|winget|scoop|choco)\b|\.ps1|win32=true/)
+    }
+    expect(nodeInstallMethods(FULL)).toEqual([])
+  })
+
+  it('offers the vendor shell script first, then npm', () => {
+    expect(installMethodsFor('claude', FULL).map((method) => method.command)).toEqual([
+      'curl -fsSL https://claude.ai/install.sh | bash',
+      'npm install -g @anthropic-ai/claude-code',
+    ])
+  })
+
+  it.each(['claude', 'codex', 'cursor', 'antigravity', 'mimo', 'kiro', 'grok'] as const)(
+    'installs %s with no toolchain at all',
+    (agent) => {
+      const methods = installMethodsFor(agent, BARE)
+      expect(methods.map((method) => method.shell)).toEqual(['posix'])
+      expect(methods[0].command).toMatch(/^curl -fsSL https:\/\/\S+ \| (\w+=1 )?(ba)?sh$/)
+      expect(needsNodeToolchain(agent, BARE)).toBe(false)
+    },
+  )
+
+  it('asks for Node when npm is the only way in', () => {
+    expect(installMethodsFor('copilot', { ...FULL, npm: false })).toEqual([])
+    expect(needsNodeToolchain('copilot', { ...FULL, npm: false })).toBe(true)
+  })
+
+  it('removes an agent through npm, never through a script', () => {
+    expect(uninstallMethodsFor('claude', FULL).map((method) => method.command)).toEqual([
+      'npm uninstall -g @anthropic-ai/claude-code',
+    ])
+  })
+})
+
+describe('installMethodsFor on Windows', () => {
+  it('never offers a script written for a POSIX shell', () => {
+    for (const agent of AGENTS) {
+      for (const method of installMethodsFor(agent, FULL)) expect(method.shell).not.toBe('posix')
+    }
+  })
+})
+
 describe('needsNodeToolchain', () => {
   it('flags npm-only agents when npm is missing', () => {
     expect(needsNodeToolchain('freebuff', BARE)).toBe(true)
@@ -145,20 +219,16 @@ describe('uninstallMethodsFor', () => {
 })
 
 describe('non-interactive installers', () => {
-  const FULL: InstallToolchain = {
-    ...BARE,
-    node: 'v22.3.0',
-    npm: true,
-    winget: true,
-    scoop: true,
-    choco: true,
-  }
-  const agents = Object.keys(AGENT_INSTALL_CATALOG) as Array<keyof typeof AGENT_INSTALL_CATALOG>
-  const installs = [
-    ...agents.flatMap((agent) => installMethodsFor(agent, FULL)),
-    ...nodeInstallMethods(FULL),
-  ]
-  const uninstalls = agents.flatMap((agent) => uninstallMethodsFor(agent, FULL))
+  let installs: ReturnType<typeof installMethodsFor>
+  let uninstalls: ReturnType<typeof uninstallMethodsFor>
+
+  beforeEach(() => {
+    installs = [
+      ...AGENTS.flatMap((agent) => installMethodsFor(agent, FULL)),
+      ...nodeInstallMethods(FULL),
+    ]
+    uninstalls = AGENTS.flatMap((agent) => uninstallMethodsFor(agent, FULL))
+  })
 
   // The install log is read-only: a prompt there can never be answered (#235).
   it('never leaves winget or choco waiting on a confirmation prompt', () => {
@@ -184,12 +254,7 @@ describe('non-interactive installers', () => {
 })
 
 describe('installCommandLine', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('forwards the installer’s own exit status on Windows', () => {
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
     // Without this, PowerShell reports success for an installer that failed, and the run is
     // recorded as a working install that is not there.
     expect(installCommandLine('npm install -g opencode-ai')).toBe(

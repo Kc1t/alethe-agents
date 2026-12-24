@@ -13,10 +13,15 @@ export type InstallToolchain = {
 
 export type InstallMethodId = 'native' | 'npm' | 'winget' | 'scoop' | 'choco'
 
+/** Shell a vendor script is written for: PowerShell on Windows, a POSIX shell everywhere else. */
+export type InstallShell = 'powershell' | 'posix'
+
 export type InstallMethod = {
   id: InstallMethodId
   command: string
   requires?: keyof InstallToolchain
+  /** Set on `native` scripts only; the package managers are told apart by their id. */
+  shell?: InstallShell
   /**
    * CLI to probe to decide whether the install worked. Defaults to the agent's own command; a
    * toolchain install (Node) has to be verified against the toolchain instead.
@@ -35,16 +40,20 @@ export type AgentInstallCatalogEntry = {
 
 const METHOD_ORDER: InstallMethodId[] = ['native', 'npm', 'winget', 'scoop', 'choco']
 
+const WINDOWS_ONLY_METHODS: InstallMethodId[] = ['winget', 'scoop', 'choco']
+
 // Commands are fixed literals, never user input: they are handed straight to a
 // shell PTY. Verified against each vendor's official install documentation.
 // The install log is read-only, so a command must never stop on a prompt: winget asks to accept
-// its source agreements on first use and choco asks before running a package script. The package
-// id stays last because the uninstall command is derived from it.
+// its source agreements on first use, choco asks before running a package script, and the Codex shell
+// script offers to start Codex. The package id stays last because the uninstall command is derived
+// from it.
 export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalogEntry>> = {
   claude: {
     docsUrl: 'https://code.claude.com/docs/en/setup',
     methods: [
-      { id: 'native', command: 'irm https://claude.ai/install.ps1 | iex' },
+      { id: 'native', shell: 'powershell', command: 'irm https://claude.ai/install.ps1 | iex' },
+      { id: 'native', shell: 'posix', command: 'curl -fsSL https://claude.ai/install.sh | bash' },
       {
         id: 'winget',
         command:
@@ -57,7 +66,16 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   codex: {
     docsUrl: 'https://github.com/openai/codex',
     methods: [
-      { id: 'native', command: 'irm https://chatgpt.com/codex/install.ps1 | iex' },
+      {
+        id: 'native',
+        shell: 'powershell',
+        command: 'irm https://chatgpt.com/codex/install.ps1 | iex',
+      },
+      {
+        id: 'native',
+        shell: 'posix',
+        command: 'curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh',
+      },
       { id: 'npm', command: 'npm install -g @openai/codex', requires: 'npm' },
     ],
   },
@@ -75,16 +93,43 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   },
   cursor: {
     docsUrl: 'https://cursor.com/docs/cli/installation',
-    methods: [{ id: 'native', command: "irm 'https://cursor.com/install?win32=true' | iex" }],
+    methods: [
+      {
+        id: 'native',
+        shell: 'powershell',
+        command: "irm 'https://cursor.com/install?win32=true' | iex",
+      },
+      { id: 'native', shell: 'posix', command: 'curl -fsSL https://cursor.com/install | bash' },
+    ],
   },
   antigravity: {
     docsUrl: 'https://antigravity.google/docs/cli/install',
-    methods: [{ id: 'native', command: 'irm https://antigravity.google/cli/install.ps1 | iex' }],
+    methods: [
+      {
+        id: 'native',
+        shell: 'powershell',
+        command: 'irm https://antigravity.google/cli/install.ps1 | iex',
+      },
+      {
+        id: 'native',
+        shell: 'posix',
+        command: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+      },
+    ],
   },
   mimo: {
     docsUrl: 'https://github.com/XiaomiMiMo/MiMo-Code',
     methods: [
-      { id: 'native', command: 'irm https://mimo.xiaomi.com/install.ps1 | iex' },
+      {
+        id: 'native',
+        shell: 'powershell',
+        command: 'irm https://mimo.xiaomi.com/install.ps1 | iex',
+      },
+      {
+        id: 'native',
+        shell: 'posix',
+        command: 'curl -fsSL https://mimo.xiaomi.com/install | bash',
+      },
       { id: 'npm', command: 'npm install -g @mimo-ai/cli', requires: 'npm' },
     ],
   },
@@ -102,7 +147,14 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   },
   kiro: {
     docsUrl: 'https://kiro.dev/cli/',
-    methods: [{ id: 'native', command: "irm 'https://cli.kiro.dev/install.ps1' | iex" }],
+    methods: [
+      {
+        id: 'native',
+        shell: 'powershell',
+        command: "irm 'https://cli.kiro.dev/install.ps1' | iex",
+      },
+      { id: 'native', shell: 'posix', command: 'curl -fsSL https://cli.kiro.dev/install | bash' },
+    ],
   },
   kimi: {
     docsUrl: 'https://www.kimi.com/code/docs/en/kimi-code-cli/guides/getting-started.html',
@@ -111,7 +163,8 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   grok: {
     docsUrl: 'https://docs.x.ai/build/overview',
     methods: [
-      { id: 'native', command: 'irm https://x.ai/cli/install.ps1 | iex' },
+      { id: 'native', shell: 'powershell', command: 'irm https://x.ai/cli/install.ps1 | iex' },
+      { id: 'native', shell: 'posix', command: 'curl -fsSL https://x.ai/cli/install.sh | bash' },
       { id: 'npm', command: 'npm install -g @xai-official/grok', requires: 'npm' },
     ],
   },
@@ -125,9 +178,15 @@ export function installDocsUrl(agent: AgentType): string | undefined {
   return AGENT_INSTALL_CATALOG[agent]?.docsUrl
 }
 
+function runsOnThisSystem(method: InstallMethod): boolean {
+  if (method.shell === 'posix') return !isWindows()
+  if (method.shell === 'powershell' || WINDOWS_ONLY_METHODS.includes(method.id)) return isWindows()
+  return true
+}
+
 /**
  * Methods that will actually work on this machine, best first. A method without
- * `requires` needs nothing beyond a shell, so it always qualifies.
+ * `requires` needs nothing beyond the shell it is written for.
  */
 export function installMethodsFor(
   agent: AgentType,
@@ -137,6 +196,7 @@ export function installMethodsFor(
   if (!entry) return []
   return entry.methods
     .filter((method) => {
+      if (!runsOnThisSystem(method)) return false
       if (!method.requires) return true
       if (!toolchain) return false
       return Boolean(toolchain[method.requires])
@@ -172,23 +232,18 @@ export function needsNodeToolchain(agent: AgentType, toolchain: InstallToolchain
 /** Node installers that work on this machine, best first. Empty means "send them to the website". */
 export function nodeInstallMethods(toolchain: InstallToolchain | null): InstallMethod[] {
   if (!toolchain) return []
-  return NODE_INSTALL_METHODS.filter((method) =>
-    method.requires ? Boolean(toolchain[method.requires]) : true,
+  return NODE_INSTALL_METHODS.filter(
+    (method) =>
+      runsOnThisSystem(method) && (method.requires ? Boolean(toolchain[method.requires]) : true),
   )
 }
 
-// PowerShell-only installer shapes: `irm`/`iwr` and their full cmdlet names, piped into `iex`.
-const POWERSHELL_INSTALLER =
-  /(^|[\s|])(irm|iwr|iex|invoke-restmethod|invoke-webrequest|invoke-expression)([\s|]|$)/i
-
-const WINDOWS_ONLY_METHODS: InstallMethodId[] = ['winget', 'scoop', 'choco']
-
+/** Methods offered inside a WSL distro. Vendor scripts are left out; only plain commands run there. */
 export function wslInstallMethodsFor(agent: AgentType): InstallMethod[] {
   const methods = AGENT_INSTALL_CATALOG[agent]?.methods ?? []
-  return methods.filter((method) => {
-    if (WINDOWS_ONLY_METHODS.includes(method.id)) return false
-    return !POWERSHELL_INSTALLER.test(method.command)
-  })
+  return methods.filter(
+    (method) => method.id !== 'native' && !WINDOWS_ONLY_METHODS.includes(method.id),
+  )
 }
 
 // Every documented install command ends in the package or package id, so the uninstall counterpart
