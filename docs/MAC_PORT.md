@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(ai-memory): stop the managed server on profile changes
+  - Files: `src-tauri/src/agents/ai_memory/mod.rs`, `src-tauri/src/projects/profiles/mod.rs`
+  - Mac port: keep the data directory next to the managed ai-memory child; stop that child when
+    the active profile changes or when its profile is deleted, restart it when a failed deletion
+    leaves the original profile active, and let the enabled profile start it again after the reload.
+
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

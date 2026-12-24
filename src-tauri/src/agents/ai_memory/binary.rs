@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use tauri::AppHandle;
 
@@ -45,8 +45,12 @@ pub fn pick_command(
 
 /// The data directory for a copy Alethe installed. A copy the person installed themselves keeps its
 /// data where they put it, so this is never passed for one of those.
+pub(crate) fn managed_data_dir_in(profile_dir: &Path) -> PathBuf {
+    profile_dir.join("ai-memory-data")
+}
+
 pub(super) fn managed_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_data_dir(app)?.join("ai-memory-data"))
+    Ok(managed_data_dir_in(&profile_data_dir(app)?))
 }
 
 /// The command to run and, only for a copy Alethe installed, the data directory to give it.

@@ -465,8 +465,17 @@ pub fn get_active_profile(app: AppHandle) -> Result<ProfileMeta, String> {
 }
 
 #[tauri::command]
-pub fn set_active_profile(app: AppHandle, profile_id: String) -> Result<ProfilesState, String> {
-    set_active_profile_id(&app, &profile_id)
+pub fn set_active_profile(
+    app: AppHandle,
+    ai_memory: tauri::State<'_, crate::agents::ai_memory::AiMemoryProcess>,
+    profile_id: String,
+) -> Result<ProfilesState, String> {
+    let previous_profile_id = active_profile_state(&app).ok().map(|profile| profile.id);
+    let state = set_active_profile_id(&app, &profile_id)?;
+    if previous_profile_id.as_deref() != Some(profile_id.as_str()) {
+        crate::agents::ai_memory::stop_managed(ai_memory.inner());
+    }
+    Ok(state)
 }
 
 #[tauri::command]
@@ -487,8 +496,42 @@ pub fn rename_profile(
 /// prompt (or on a pending voice key read), so it runs on the blocking pool instead of the main
 /// thread that sync commands use.
 #[tauri::command]
-pub async fn delete_profile(app: AppHandle, profile_id: String) -> Result<ProfilesState, String> {
-    crate::voice_providers::keys::blocking(move || delete_profile_state(&app, &profile_id)).await
+pub async fn delete_profile(
+    app: AppHandle,
+    ai_memory: tauri::State<'_, crate::agents::ai_memory::AiMemoryProcess>,
+    profile_id: String,
+) -> Result<ProfilesState, String> {
+    let deleting_active = active_profile_state(&app)
+        .map(|profile| profile.id == profile_id)
+        .unwrap_or(false);
+    let serves_deleted_profile = profile_data_dir_for_id(&app, &profile_id)
+        .ok()
+        .map(|dir| crate::agents::ai_memory::serves_profile(ai_memory.inner(), &dir))
+        .unwrap_or(false);
+    let restart_after_failure =
+        deleting_active && crate::agents::ai_memory::managed_running(ai_memory.inner());
+    // The server can hold the profile's binary or database open, which makes the staging rename
+    // fail on Windows. When deletion fails after that, the profile is whole again and the server
+    // restarts.
+    if deleting_active || serves_deleted_profile {
+        crate::agents::ai_memory::stop_managed(ai_memory.inner());
+    }
+
+    let delete_app = app.clone();
+    let delete_profile_id = profile_id.clone();
+    let result = crate::voice_providers::keys::blocking(move || {
+        delete_profile_state(&delete_app, &delete_profile_id)
+    })
+    .await;
+    if result.is_err() && restart_after_failure {
+        let still_active = active_profile_state(&app)
+            .map(|profile| profile.id == profile_id)
+            .unwrap_or(false);
+        if still_active {
+            let _ = crate::agents::ai_memory::start_managed(&app, ai_memory.inner(), None);
+        }
+    }
+    result
 }
 
 fn normalize_profile_name(name: Option<&str>) -> String {
