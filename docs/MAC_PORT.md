@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(plugins): keep the app up when a plugin crashes and turn that plugin off
+  - Files: `src/components/PluginBoundary/index.tsx`, `src/lib/plugins/host.ts`, `src/lib/plugins/manifestCheck.ts`, `src-tauri/src/plugins/mod.rs`
+  - Mac port: read a missing or null manifest `spec` as empty (the Mac registry ignores it already; its `description` and `capabilities` are optional now). Plugins do not render inside the native app, so there is no crash to contain yet.
+- `pending` · `ui` · fix(plugins): list a local plugin whose manifest has no spec
+  - Files: `src/lib/plugins/pluginMarket.ts`
+  - Mac port: treat a missing or null manifest `spec` as empty when reading the author for the plugin list.
 - `pending` · `contract` · fix(chat): keep queued messages across restarts and crashes
   - Files: `src/stores/chatStore.persistence.ts`, `src/stores/chatStore.ts`, `src/components/ChatView/ChatQueue.tsx`
   - Contract: the local chat store list gains an optional top-level `queued` map (conversation id → `{ id, text, attachments }[]`), written immediately whenever the queue changes; entries for unknown conversations are dropped on load. Chats are not synced.

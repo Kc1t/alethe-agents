@@ -21,11 +21,11 @@ import {
   pluginsList,
 } from '../tauri'
 import { createPluginAgents } from './agents'
-import { PLUGIN_API_VERSION } from './constants'
 import { pluginIcon } from './icons'
 import { loadLocalPlugin } from './localTransport'
+import { activationEvents, STARTUP_EVENT, validateManifest } from './manifestCheck'
 import { openContributedModal, revealContributedView } from './navigation'
-import { canInvoke, grants, isValidCapability } from './permissions'
+import { canInvoke, grants } from './permissions'
 import { pluginComponents } from './presentation'
 import {
   commandContributions,
@@ -49,10 +49,6 @@ import type {
 } from './types'
 import { createPluginVoice } from './voice'
 import { createPluginWorkspace } from './workspace'
-
-const STARTUP_EVENT = 'onStartupFinished'
-const VIEW_EVENT = 'onView:'
-const COMMAND_EVENT = 'onCommand:'
 
 type PluginLoader = () => Promise<PluginModule>
 
@@ -97,11 +93,6 @@ export function subscribePlugins(listener: () => void): () => void {
 
 export function getPluginEntries(): readonly PluginRuntimeEntry[] {
   return snapshot
-}
-
-export function activationEvents(manifest: PluginManifest): string[] {
-  const declared = manifest.activation ?? []
-  return declared.length > 0 ? declared : [STARTUP_EVENT]
 }
 
 export function currentAppearance(): PluginAppearance {
@@ -264,45 +255,6 @@ function createContext(manifest: PluginManifest): PluginContext {
       })
     },
   }
-}
-
-function validateManifest(manifest: PluginManifest): string | null {
-  if (
-    !Number.isInteger(manifest.apiVersion) ||
-    manifest.apiVersion < 1 ||
-    manifest.apiVersion > PLUGIN_API_VERSION
-  ) {
-    return `unsupported_api_version:${manifest.apiVersion}`
-  }
-  const invalid = manifest.capabilities.filter((capability) => !isValidCapability(capability))
-  if (invalid.length > 0) return `invalid_capability:${invalid.join(',')}`
-
-  const views = manifest.contributes?.views ?? []
-  const commands = manifest.contributes?.commands ?? []
-  if (views.length > 0 && !grants(manifest.capabilities, 'ui.sidebarTab')) {
-    return `capability_denied:${manifest.id}:ui.sidebarTab`
-  }
-  if (commands.length > 0 && !grants(manifest.capabilities, 'ui.command')) {
-    return `capability_denied:${manifest.id}:ui.command`
-  }
-
-  const viewIds = new Set(views.map((view) => view.id))
-  const commandIds = new Set(commands.map((command) => command.id))
-  for (const event of activationEvents(manifest)) {
-    if (event === STARTUP_EVENT) continue
-    if (event.startsWith(VIEW_EVENT)) {
-      if (!viewIds.has(event.slice(VIEW_EVENT.length))) return `unknown_activation_target:${event}`
-      continue
-    }
-    if (event.startsWith(COMMAND_EVENT)) {
-      if (!commandIds.has(event.slice(COMMAND_EVENT.length))) {
-        return `unknown_activation_target:${event}`
-      }
-      continue
-    }
-    return `unknown_activation_event:${event}`
-  }
-  return null
 }
 
 /**
@@ -578,6 +530,29 @@ export async function setPluginEnabled(id: string, enabled: boolean): Promise<vo
     await deactivate(record)
     undeclareContributions(record)
   }
+  refresh()
+}
+
+/**
+ * Called when something a plugin draws throws. A local plugin is turned off and stays off until
+ * the person turns it on again, so one that always fails cannot do it on every launch. A bundled
+ * one only records the reason: it ships with the app and has no fixed version to wait for.
+ */
+export async function reportPluginCrash(id: string, error: unknown): Promise<void> {
+  const record = records.get(id)
+  if (!record?.enabled) return
+  const reason = error instanceof Error ? error.message : String(error)
+  if (record.source === 'local') {
+    // Turns `enabled` off before its first await, so a second failing surface returns above.
+    await setPluginEnabled(id, false)
+    const locale = getLocale()
+    const { name } = record.manifest
+    useUiStore.getState().pushToast({
+      title: translateDynamic(locale, 'plugins.crashedTitle', { name }),
+      body: translateDynamic(locale, 'plugins.crashedBody', { reason: reason.slice(0, 200) }),
+    })
+  }
+  record.error = reason
   refresh()
 }
 

@@ -91,7 +91,13 @@ export function PluginsSidebar() {
                     <span className={styles.offBadge}>{t('pluginsTab.offBadge')}</span>
                   ) : null}
                 </div>
-                {row.description ? <p className={styles.description}>{row.description}</p> : null}
+                {row.problem ? (
+                  <p className={`${styles.description} ${styles.problem}`} title={row.problem}>
+                    {t('pluginsTab.problem', { reason: row.problem })}
+                  </p>
+                ) : row.description ? (
+                  <p className={styles.description}>{row.description}</p>
+                ) : null}
                 <p className={styles.meta}>
                   {row.installed ? t('pluginsTab.installed') : t('pluginsTab.available')}
                   {row.author ? ` · ${t('prefs.pluginsCatalogBy', { author: row.author })}` : ''}

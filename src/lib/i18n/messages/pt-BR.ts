@@ -3345,6 +3345,8 @@ export const ptBR: Record<MessageKey, string> = {
   /* ---- error boundary + logs ---- */
   'errorBoundary.title': 'Algo quebrou aqui',
   'errorBoundary.body': 'Esta parte da interface deu erro. O resto do app continua funcionando.',
+  'errorBoundary.bodyRoot':
+    'O Alethe deu erro e não conseguiu continuar. Recarregue para abrir de novo.',
   'errorBoundary.retry': 'Tentar de novo',
   'errorBoundary.reload': 'Recarregar',
   'menu.openLogs': 'Abrir logs',
@@ -5116,4 +5118,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.continueHere': 'Continuar aqui',
   'chatMode.error.notInstalled':
     'O {agent} não foi encontrado. Instale o CLI, faça login e tente de novo.',
+  'plugins.crashedTitle': '{name} foi desativado',
+  'plugins.crashedBody':
+    'Ele falhou ao desenhar a própria tela, então o Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',
+  'pluginsTab.problem': 'Não está funcionando: {reason}',
 }

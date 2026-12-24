@@ -169,6 +169,10 @@
   line-height: 1.45;
 }
 
+.problem {
+  color: var(--status-offline);
+}
+
 .meta {
   margin: 6px 0 0;
   color: var(--fg-faint);
