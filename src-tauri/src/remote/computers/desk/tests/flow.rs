@@ -1,9 +1,11 @@
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use super::super::super::LinkErrorKind;
 use super::super::outgoing::Progress;
-use super::super::LINK_TIME;
+use super::super::{lock, LINK_TIME};
 use super::{wait, Computer, Seat};
 
 fn progress(seat: &Seat) -> Progress {
@@ -96,6 +98,58 @@ fn giving_up_here_takes_it_off_the_other_screen() {
     wait(here.desk.cancel());
     assert!(here.desk.asked().is_none() && there.desk.seen().is_none());
     assert!(!there.desk.answer_person(true));
+}
+
+/// Delivers one request to `address` and closes without giving its answer back.
+fn swallow_one_answer(address: &str) -> (String, std::thread::JoinHandle<()>) {
+    let relay = TcpListener::bind("127.0.0.1:0").expect("relay");
+    let url = format!("http://{}", relay.local_addr().expect("address"));
+    let to = address.trim_start_matches("http://").to_string();
+    let passing = std::thread::spawn(move || {
+        let (mut from, _) = relay.accept().expect("a caller");
+        let mut there = std::net::TcpStream::connect(to).expect("the other computer");
+        let mut back = there.try_clone().expect("the way back");
+        let mut asking = from.try_clone().expect("the way there");
+        std::thread::spawn(move || {
+            let mut chunk = [0; 4096];
+            while let Ok(read @ 1..) = asking.read(&mut chunk) {
+                if there.write_all(&chunk[..read]).is_err() {
+                    break;
+                }
+            }
+        });
+        assert!(back.read(&mut [0; 4096]).expect("an answer") > 0);
+        from.shutdown(std::net::Shutdown::Both).expect("closed");
+        let _ = from.flush();
+    });
+    (url, passing)
+}
+
+#[test]
+fn an_answer_lost_at_the_end_still_links_both() {
+    let (here, there) = (Seat::new("Laptop"), Seat::new("Tower"));
+    let (_listener, tower) = there.listen();
+    wait(here.desk.ask(&tower)).expect("asked");
+    here.desk.confirm();
+    assert!(there.desk.answer_person(true));
+
+    let (relay, passing) = swallow_one_answer(&tower.address);
+    let reach = |address: String| {
+        lock(&here.desk.outgoing).as_mut().expect("asked").address = address;
+    };
+    reach(relay);
+    assert!(here.follow_once());
+    passing.join().expect("passed on");
+    assert_eq!(there.computer.linked.store.computers().len(), 1);
+    assert_eq!(progress(&here), Progress::Waiting);
+
+    reach(tower.address.clone());
+    assert!(!here.follow_once());
+    assert_eq!(progress(&here), Progress::Linked);
+    let ours = here.computer.linked.store.computers();
+    let theirs = there.computer.linked.store.computers();
+    assert_eq!((ours.len(), theirs.len()), (1, 1));
+    assert_eq!(ours[0].id, theirs[0].id);
 }
 
 #[test]

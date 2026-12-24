@@ -44,7 +44,7 @@ impl Progress {
 #[derive(Clone)]
 pub(super) struct Outgoing {
     request: String,
-    address: String,
+    pub address: String,
     machine_id: String,
     pub name: String,
     pub platform: String,
@@ -163,7 +163,13 @@ impl Desk {
                 end(Progress::Expired);
                 return false;
             }
-            Err(error) if error.kind == LinkErrorKind::Unreachable => return true,
+            // Unanswered, it may have linked there: asking again gives the same link.
+            Err(error)
+                if [LinkErrorKind::Unreachable, LinkErrorKind::Unanswered]
+                    .contains(&error.kind) =>
+            {
+                return true
+            }
             Err(error) => {
                 end(Progress::Failed(error.kind));
                 return false;
