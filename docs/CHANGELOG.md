@@ -69,6 +69,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **"Are you sure?" questions show up again.** In the installed app the question never appeared and
+  the action went ahead: deleting files, projects and terminals, discarding Git changes, merging
+  pull requests, importing a backup, erasing all data and others. Now nothing happens until you
+  confirm, and Cancel, or a question that could not be shown, leaves everything as it was.
 - **Queued chat messages survive a restart.** Messages waiting in a chat's queue are saved right
   away and come back after Alethe closes or crashes. A queue left from an interrupted turn shows a
   **Send now** button, and a new message sent while a queue waits goes after it instead of jumping

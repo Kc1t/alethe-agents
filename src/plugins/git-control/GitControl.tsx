@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import {
   getPtyCwd,
   gitCommit,
@@ -125,7 +126,7 @@ export function GitControl({ projectId, cwd, ptyId, terminalName }: GitControlPr
     }
     if (status.staged.length === 0) {
       if (allStageable.length === 0) return
-      if (!window.confirm(t('git.confirm.stageAllCommit'))) return
+      if (!(await confirmAction(t('git.confirm.stageAllCommit')))) return
     }
     await run(async () => {
       if (status.staged.length === 0) await gitStage(status.repoRoot, allStageable)

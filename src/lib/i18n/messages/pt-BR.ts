@@ -47,6 +47,7 @@ export const ptBR: Record<MessageKey, string> = {
   'common.skip': 'Pular',
   'common.close': 'Fechar',
   'common.cancel': 'Cancelar',
+  'common.confirm': 'Confirmar',
   'common.save': 'Salvar',
   'common.create': 'Criar',
   'common.remove': 'Remover',

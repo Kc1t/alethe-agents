@@ -24,6 +24,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'common.skip': '跳过',
   'common.close': '关闭',
   'common.cancel': '取消',
+  'common.confirm': '确认',
   'common.save': '保存',
   'common.create': '创建',
   'common.remove': '移除',

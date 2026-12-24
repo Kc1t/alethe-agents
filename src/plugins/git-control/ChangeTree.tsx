@@ -11,6 +11,7 @@ import {
 import { useMemo, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import { type GitFileChange, openInFileExplorer } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -49,8 +50,9 @@ export function ChangeGroup({
   if (items.length === 0) return null
   const paths = uniquePaths(items)
   const primaryTitle = kind === 'staged' ? t('git.unstageAll') : t('git.stageAll')
-  const confirmDiscard = (selected: string[]) => {
-    if (onDiscard && window.confirm(t('git.confirm.discard', { count: selected.length })))
+  const confirmDiscard = async (selected: string[]) => {
+    if (!onDiscard) return
+    if (await confirmAction(t('git.confirm.discard', { count: selected.length })))
       onDiscard(selected)
   }
   return (
@@ -100,7 +102,7 @@ export function ChangeGroup({
               depth={0}
               disabled={disabled}
               onPrimary={onPrimary}
-              onDiscard={onDiscard ? confirmDiscard : undefined}
+              onDiscard={onDiscard ? (paths) => void confirmDiscard(paths) : undefined}
             />
           ))}
         </div>

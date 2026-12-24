@@ -710,6 +710,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
     include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
     before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
+- `skip` (the Mac app asks through its own native alerts; this is a bug of the Tauri webview) · `platform` · fix(dialog): wait for the answer before a destructive action
+  - Files: `src/lib/platform/dialog.ts`
 
 ## Since 1.7.0
 
