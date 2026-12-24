@@ -2,6 +2,7 @@ import type React from 'react'
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import { evaluateMergeGuard } from '../../lib/pullRequestMerge'
 import { githubPrFind, githubPrMerge, gitStatus, type PullRequestSummary } from '../../lib/tauri'
 import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore'
@@ -90,7 +91,8 @@ export function useMergePullRequests(
     const repo = proj ? getProjectRepoRoot(proj) : ''
     if (!repo) return
 
-    if (!confirm(t('merge.prMergeConfirm', { number: pr.number, title: pr.title }))) return
+    if (!(await confirmAction(t('merge.prMergeConfirm', { number: pr.number, title: pr.title }))))
+      return
 
     try {
       const latestOpenPrs = await githubPrFind(repo, pr.headBranch)

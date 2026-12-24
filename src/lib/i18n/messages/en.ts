@@ -44,6 +44,7 @@ export const en = {
   'common.skip': 'Skip',
   'common.close': 'Close',
   'common.cancel': 'Cancel',
+  'common.confirm': 'Confirm',
   'common.save': 'Save',
   'common.create': 'Create',
   'common.remove': 'Remove',
@@ -243,7 +244,9 @@ export const en = {
     'Agent conversations inside the backup: {count}. They can hold file contents, command output and pasted keys, so share this file with care.',
   'menu.backupFilter': 'Alethe backup',
   'menu.confirmIncludeAgentSessions':
-    'Also include the Claude Code and Codex conversations your tabs resume from? They let the tabs pick up their chats on another computer, but they can hold file contents, command output and pasted keys or tokens. OK includes them; Cancel exports without them.',
+    'Also include the Claude Code and Codex conversations your tabs resume from? They let the tabs pick up their chats on another computer, but they can hold file contents, command output and pasted keys or tokens.',
+  'menu.includeAgentSessions': 'Include conversations',
+  'menu.excludeAgentSessions': 'Export without them',
   'menu.confirmReset':
     'Erase ALL app state (projects, scrollback, settings)? This cannot be undone.',
   'menu.confirmFactoryReset':

@@ -121,6 +121,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **"Are you sure?" questions show up again.** In the installed app the question never appeared and
+  the action went ahead: deleting files, projects and terminals, discarding Git changes, merging
+  pull requests, importing a backup, erasing all data and others. Now nothing happens until you
+  confirm, and Cancel, or a question that could not be shown, leaves everything as it was.
 - **Voice plugin 0.1.1 in the catalogue.** Installing Voice 0.1.0 blacked out the window, because its
   manifest had no `spec`. The catalogue now offers 0.1.1, which has one and also works on the
   versions of Alethe already installed.

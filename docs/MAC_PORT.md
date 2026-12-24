@@ -771,6 +771,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · fix(graphify): show an existing empty graph instead of a false generation timeout
   - Files: `src/stores/graphifyStore.ts`
   - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
+- `skip` (the Mac app asks through its own native alerts; this is a bug of the Tauri webview) · `platform` · fix(dialog): wait for the answer before a destructive action
+  - Files: `src/lib/platform/dialog.ts`
 
 ## Since 1.7.0
 
