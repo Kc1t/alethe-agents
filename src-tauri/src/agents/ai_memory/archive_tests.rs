@@ -234,7 +234,7 @@ fn the_plugin_extraction_path_is_unchanged() {
     let mut buffer = Vec::new();
     {
         let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buffer));
-        let options: zip::write::SimpleFileOptions = Default::default();
+        let options = zip::write::SimpleFileOptions::default();
         use std::io::Write;
         writer.start_file("file.bin", options).unwrap();
         // Write more than PLUGIN_MAX_UP bytes

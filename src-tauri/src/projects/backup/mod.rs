@@ -519,6 +519,7 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
     let mut archive = ZipArchive::new(file).map_err(|e| e.to_string())?;
     if !archive
         .file_names()
+        .filter_map(Result::ok)
         .any(|name| name.replace('\\', "/") == "projects.json")
     {
         return Err("backup_missing_projects".to_string());
@@ -538,7 +539,7 @@ fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportRepo
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-        let entry_name = entry.name().to_string();
+        let entry_name = entry.name().map_err(|e| e.to_string())?.into_owned();
 
         if report.agent_sessions.take(&mut entry) {
             continue;

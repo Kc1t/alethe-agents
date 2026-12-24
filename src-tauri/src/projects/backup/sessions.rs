@@ -214,7 +214,9 @@ impl ImportedSessions {
     /// Restores a transcript entry, never into the profile; false when the entry is not one.
     /// Skips instead of aborting: the profile is already half-written at this point.
     pub(crate) fn take<R: Read>(&mut self, entry: &mut ZipFile<'_, R>) -> bool {
-        let name = entry.name().to_string();
+        let Ok(name) = entry.name().map(|name| name.into_owned()) else {
+            return false;
+        };
         if !is_session_entry(&name) {
             return false;
         }
