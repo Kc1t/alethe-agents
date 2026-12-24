@@ -37,11 +37,14 @@ import { startPermissionMode } from '../../ChatView/chatOptions'
 import { AgentIcon } from '../../icons/AgentIcons'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
+import { isResumableAgent } from '../sessions/useAgentSessions'
 import { WslHint } from '../shared/WslHint'
 import { WslPathPicker } from '../shared/WslPathPicker'
 import { NewTerminalAdvancedOptions } from './NewTerminalAdvancedOptions'
 import { NEW_GRID, UNGROUPED_GRID } from './newTerminalConstants'
 import styles from './NewTerminalModal.module.css'
+import { createResumedTerminal, recentTerminalFolders } from './newTerminalResume'
+import { ResumeChatField, type ResumeChoice } from './ResumeChatField'
 import { RowSelect, type RowSelectOption } from './RowSelect'
 import { SubmitError } from './SubmitError'
 import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
@@ -105,6 +108,7 @@ export function NewTerminalModal() {
   const [selectedGridId, setSelectedGridId] = useState(UNGROUPED_GRID)
   const [newGridName, setNewGridName] = useState('')
   const [gridError, setGridError] = useState('')
+  const [resumeChoice, setResumeChoice] = useState<ResumeChoice | null>(null)
 
   const only = context?.only
   const isPlannerContext = context?.titleKey === 'term.newPlannerTitle'
@@ -125,25 +129,7 @@ export function NewTerminalModal() {
     'shell'
   const selectedAgent = allAgents.find((agent) => agent.type === type) ?? allAgents[0]
   const inheritedCwd = useMemo(() => getProjectDefaultCwd(project, projects), [project, projects])
-  const recentFolders = useMemo(() => {
-    const folders = new Map<string, { path: string; lastUsedAt: number }>()
-    for (const candidate of projects) {
-      for (const terminal of candidate.terminals) {
-        const paths = [terminal.cwd, ...terminal.tabs.map((tab) => tab.cwd)]
-        for (const path of paths) {
-          const trimmed = path?.trim()
-          if (!trimmed) continue
-          const key = trimmed.replace(/[\\/]+$/, '').toLowerCase()
-          const lastUsedAt = terminal.lastUsedAt ?? 0
-          const previous = folders.get(key)
-          if (!previous || lastUsedAt > previous.lastUsedAt) {
-            folders.set(key, { path: trimmed, lastUsedAt })
-          }
-        }
-      }
-    }
-    return [...folders.values()].sort((a, b) => b.lastUsedAt - a.lastUsedAt).slice(0, 4)
-  }, [projects])
+  const recentFolders = useMemo(() => recentTerminalFolders(projects), [projects])
 
   const startMode: SessionMode = lastMode === 'chat' && canChat ? 'chat' : 'terminal'
   const startPreferred =
@@ -185,6 +171,7 @@ export function NewTerminalModal() {
     )
     setNewGridName('')
     setGridError('')
+    setResumeChoice(null)
   }, [
     open,
     context?.projectId,
@@ -221,6 +208,7 @@ export function NewTerminalModal() {
     setSelectedGridId(UNGROUPED_GRID)
     setNewGridName('')
     setGridError('')
+    setResumeChoice(null)
   }
 
   // Without a key the injected environment would be empty, so the toggle would silently do nothing.
@@ -231,6 +219,13 @@ export function NewTerminalModal() {
     router9.remoteKeySaved,
   )
   const routingRemote = router9.config.mode === 'remote'
+  const resumeCwd = cwd.trim() || inheritedCwd
+  const canResume = !chatting && !orchestrating && isResumableAgent(type) && Boolean(resumeCwd)
+  // A choice made for another agent or folder no longer points at a chat that pane can open.
+  const resume =
+    canResume && resumeChoice?.agent === type && resumeChoice.cwd === resumeCwd
+      ? resumeChoice
+      : null
 
   const guarded = useGuardedSubmit(async () => {
     if (!context?.projectId) return
@@ -290,7 +285,9 @@ export function NewTerminalModal() {
     // before adding the terminal so no restart is needed.
     if (orchestrating) enableOrchestratorFeature()
     setPreferences({ lastTerminalCreation: creation })
-    const terminal = await createAgentTerminal(context.projectId, { ...creation, gridId })
+    const terminal = resume
+      ? createResumedTerminal(context.projectId, { ...creation, gridId }, resume)
+      : await createAgentTerminal(context.projectId, { ...creation, gridId })
     if (orchestrating && !workersOnScreen) {
       const canvas = createOrchestratorPane(context.projectId, finalCwd)
       groupPanes(context.projectId, [terminal.id, canvas.id], { kind: 'orchestration' })
@@ -397,7 +394,7 @@ export function NewTerminalModal() {
     icon: <AgentIcon type={agent.type} size={17} theme={terminalTheme} />,
   }))
 
-  const folderPaths = [inheritedCwd, ...recentFolders.map((folder) => folder.path)].filter(
+  const folderPaths = [inheritedCwd, ...recentFolders].filter(
     (path, index, list) =>
       Boolean(path) &&
       list.findIndex((other) => other.toLowerCase() === path.toLowerCase()) === index,
@@ -552,6 +549,15 @@ export function NewTerminalModal() {
             />
             {wslTarget ? <WslHint distro={wslTarget.distro} /> : null}
           </div>
+
+          {canResume && isResumableAgent(type) ? (
+            <ResumeChatField
+              agent={type}
+              cwd={resumeCwd}
+              value={resume}
+              onChange={setResumeChoice}
+            />
+          ) : null}
         </div>
 
         {showAdvanced ? (
