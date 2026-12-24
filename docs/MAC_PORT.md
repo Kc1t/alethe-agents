@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(backup): find missing project folders after importing a backup
+  - Files: `src/lib/projects/backupFolders.ts`, `src/lib/projects/relocate.ts`, `src/stores/projectsStore.projectSlices.ts`, `src/components/MainMenu/index.tsx`
+  - Mac port: before exporting the active profile, fill `githubUrl` from `git remote get-url origin` for projects without one. After an import, set `pendingRelocation.originalPath` = `defaultCwd` on each project whose folder does not exist and say how many (existing fields, no format change). Relocating a project also rewrites the `cwd` of its terminals and sub-tabs that were inside the old folder (case-insensitive on Windows paths).
+
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
   - Files: `src/components/XTermView/useXtermSession.ts`
 

@@ -1,3 +1,4 @@
+import { message } from '@tauri-apps/plugin-dialog'
 import {
   Download,
   FileArchive,
@@ -25,6 +26,7 @@ import { AGENT_SANDBOX_ENABLED } from '../../lib/featureFlags'
 import { useT } from '../../lib/i18n'
 import { pickFile, saveFile } from '../../lib/platform/dialog'
 import { announceBackup, exportProfileState, importProfileState } from '../../lib/projects/backup'
+import { flagMissingProjectFolders } from '../../lib/projects/backupFolders'
 import {
   exportLogs,
   killPty,
@@ -260,6 +262,13 @@ export function MainMenu() {
             resetTerminalRuntime()
             await importProfileState(source)
             await hydrate()
+            const missing = await flagMissingProjectFolders()
+            if (missing > 0) {
+              await message(t('backup.missingFoldersBody', { count: missing }), {
+                title: t('backup.missingFoldersTitle'),
+                kind: 'warning',
+              })
+            }
             window.location.reload()
           })
         }

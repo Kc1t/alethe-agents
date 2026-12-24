@@ -237,6 +237,9 @@ export const ptBR: Record<MessageKey, string> = {
   'menu.factoryReset': 'Apagar todos os dados (instalação nova)…',
   'menu.exportBackupTitle': 'Exportar backup',
   'menu.importBackupTitle': 'Importar backup',
+  'backup.missingFoldersTitle': 'Pastas não encontradas nesta máquina',
+  'backup.missingFoldersBody':
+    '{count} projetos apontam para pastas que não existem aqui. Abra as configurações de cada projeto para localizar a pasta ou clonar de novo.',
   'backup.savedTitle': 'Backup salvo',
   'backup.complete':
     'Projetos, configurações, tema, nome e foto do perfil e o histórico dos terminais estão todos no arquivo.',

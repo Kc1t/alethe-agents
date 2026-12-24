@@ -2,6 +2,7 @@
 import { nanoid } from 'nanoid'
 
 import { normalizeProjectGrids } from '../lib/layout/projectGrids'
+import { relocateProjectFolders } from '../lib/projects/relocate'
 import { collectTerminalPtyIds } from '../lib/terminals/terminalFactory'
 import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type { Project } from '../lib/types'
@@ -48,6 +49,7 @@ type ProjectsSlice = Pick<
   | 'setProjectLocalOverrides'
   | 'setProjectToolingManifest'
   | 'relocateProject'
+  | 'flagMissingProjectFolders'
 >
 
 export function createProjectsSlice(ctx: SliceCtx): ProjectsSlice {
@@ -152,8 +154,15 @@ export function createProjectsSlice(ctx: SliceCtx): ProjectsSlice {
     setProjectToolingManifest: (id, toolingManifest) =>
       updateProject(id, (p) => ({ ...p, toolingManifest })),
 
-    relocateProject: (id, path) =>
-      updateProject(id, (p) => ({ ...p, defaultCwd: path, pendingRelocation: undefined })),
+    relocateProject: (id, path) => updateProject(id, (p) => relocateProjectFolders(p, path)),
+
+    flagMissingProjectFolders: (ids) => {
+      for (const id of ids) {
+        updateProject(id, (p) =>
+          p.defaultCwd ? { ...p, pendingRelocation: { originalPath: p.defaultCwd } } : p,
+        )
+      }
+    },
 
     renameProject: (id, name) => {
       updateProject(id, (p) => ({ ...p, name }))
