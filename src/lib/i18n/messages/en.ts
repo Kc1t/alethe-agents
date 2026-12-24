@@ -1527,6 +1527,12 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'Alethe asks "Are you sure?" again before it deletes files, projects or terminals, discards Git changes, imports a backup or erases your data. In earlier versions the question never appeared and the action went ahead.',
+  'whatsNew.v1711.note2':
+    'A plugin that crashes no longer blacks out the app. It shows its error in its own place and is turned off, and the rest keeps working.',
+  'whatsNew.v1711.note3':
+    'On Windows with 1.7.8 or earlier? That version cannot update itself. Install this one by hand once and the next ones install on their own.',
   'whatsNew.v1710.note1':
     "Orchestration in the chat shows each worker's logo and model, and clicking a worker opens a short summary right there: time, cost, what it is doing, files touched and its report.",
   'whatsNew.v1710.note2':

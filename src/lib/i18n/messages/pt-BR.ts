@@ -1555,6 +1555,12 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'O Alethe voltou a perguntar "Tem certeza?" antes de apagar arquivos, projetos ou terminais, descartar mudanças do Git, importar um backup ou apagar seus dados. Nas versões anteriores a pergunta não aparecia e a ação seguia.',
+  'whatsNew.v1711.note2':
+    'Um plugin que falha não apaga mais a janela inteira. O erro aparece no lugar dele, o plugin é desativado e o resto continua funcionando.',
+  'whatsNew.v1711.note3':
+    'Está no Windows com a 1.7.8 ou anterior? Ela não consegue se atualizar sozinha. Instale esta versão à mão uma vez e as próximas se instalam sozinhas.',
   'whatsNew.v1710.note1':
     'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
   'whatsNew.v1710.note2':
