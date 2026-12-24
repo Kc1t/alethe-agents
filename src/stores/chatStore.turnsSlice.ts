@@ -47,6 +47,7 @@ export function createTurnsSlice({
   openInFocused,
   ensureProcess,
   flushQueue,
+  sendQueuedNow,
 }: ChatSliceCtx): TurnsSlice {
   return {
     send: async (pane, text, attachments = []) => {
@@ -169,7 +170,7 @@ export function createTurnsSlice({
       }
     },
 
-    sendQueued: (conversationId) => flushQueue(conversationId, true),
+    sendQueued: sendQueuedNow,
 
     unqueue: (conversationId, queuedId) =>
       set((state) => ({

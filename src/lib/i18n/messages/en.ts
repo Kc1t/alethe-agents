@@ -5008,6 +5008,8 @@ export const en = {
   'chatMode.queue.title': 'Queued ({count})',
   'chatMode.outline': 'Messages in this conversation',
   'chatMode.queue.sendNow': 'Send now',
+  'chatMode.queue.sendNowHint': 'The agent reads it now; what is running keeps going',
+  'chatMode.queue.sending': 'Sending…',
   'chatMode.queue.remove': 'Remove from the queue',
   'chatMode.mention.loading': 'Reading the project files…',
   'chatMode.mention.empty': 'No matching file',

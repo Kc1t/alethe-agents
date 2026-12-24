@@ -5068,6 +5068,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.queue.title': 'Na fila ({count})',
   'chatMode.outline': 'Mensagens desta conversa',
   'chatMode.queue.sendNow': 'Enviar agora',
+  'chatMode.queue.sendNowHint': 'O agente lê agora; o que está rodando continua',
+  'chatMode.queue.sending': 'Enviando…',
   'chatMode.queue.remove': 'Tirar da fila',
   'chatMode.mention.loading': 'Lendo os arquivos do projeto…',
   'chatMode.mention.empty': 'Nenhum arquivo encontrado',

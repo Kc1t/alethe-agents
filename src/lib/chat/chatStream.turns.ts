@@ -68,7 +68,7 @@ function promptText(entry: Json): string | null {
   return text
 }
 
-function closeTurnAt(conv: ChatConversation, at: number): ChatConversation {
+export function closeTurnAt(conv: ChatConversation, at: number): ChatConversation {
   const open = lastOpenAssistant(conv.messages)
   if (!open) return conv
   const endedAt = Math.max(at, open.startedAt)

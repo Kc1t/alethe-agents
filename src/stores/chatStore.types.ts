@@ -78,6 +78,8 @@ export type ChatState = {
   codexSkills: CodexSkill[] | null
   fileIndex: Record<string, { files: string[]; at: number }>
   queued: Record<string, QueuedMessage[]>
+  /** Queued message id -> id it was handed to the running turn with, until the agent reads it. */
+  steering: Record<string, string>
   approvals: Record<string, ChatApproval[]>
   load: () => Promise<void>
   loadCodexModels: () => Promise<void>
@@ -87,7 +89,7 @@ export type ChatState = {
   loadCodexSkills: () => Promise<void>
   loadFiles: (cwd: string) => Promise<void>
   unqueue: (conversationId: string, queuedId: string) => void
-  sendQueued: (conversationId: string) => void
+  sendQueued: (conversationId: string, queuedId: string) => Promise<void>
   answerApproval: (
     conversationId: string,
     requestId: string | number,

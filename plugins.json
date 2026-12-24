@@ -95,7 +95,7 @@
       "author": "SrAmaral",
       "repo": "Kc1t/alethe-voice",
       "downloadUrl": "https://github.com/Kc1t/alethe-voice/releases/latest",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "minApiVersion": 3,
       "capabilities": [
         "ui.overlay",
@@ -119,8 +119,8 @@
         "invoke:voice_openrouter_models"
       ],
       "package": {
-        "url": "https://github.com/Kc1t/alethe-voice/releases/download/v0.1.0/alethe-voice-0.1.0.zip",
-        "sha256": "11a7bd6c0e58195844ac731667ede15f76976f5acff4900850b46d196f92d6d3"
+        "url": "https://github.com/Kc1t/alethe-voice/releases/download/v0.1.1/alethe-voice-0.1.1.zip",
+        "sha256": "45073132abf765b7c090f164e3c1034e3658b9bda2a3d01570e3e27c3557ee70"
       }
     },
     {
