@@ -6,13 +6,17 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{guard, now_ms, Observer};
+use super::{guard, now_ms, Backend, Observer};
+use antigravity::record_antigravity;
 use claude::record_claude;
 use codex::record_codex;
+use opencode::record_opencode;
 use text::{keep_head, keep_tail};
 
+mod antigravity;
 mod claude;
 mod codex;
+mod opencode;
 mod retention;
 mod text;
 
@@ -226,7 +230,7 @@ pub struct Hub {
 }
 
 impl Hub {
-    pub fn record(&self, job_id: &str, cwd: &str, claude: bool, message: &Value) {
+    pub(super) fn record(&self, job_id: &str, cwd: &str, backend: Backend, message: &Value) {
         let now = now_ms();
         let mut locked = guard(&self.state);
         let state = &mut *locked;
@@ -244,11 +248,13 @@ impl Hub {
         };
         state.clock += 1;
         activity.touched = state.clock;
-        if claude {
-            record_claude(activity, message, cwd, now);
-        } else {
-            record_codex(activity, message, cwd, now);
-        }
+        let recorder = match backend {
+            Backend::Codex => record_codex,
+            Backend::Claude => record_claude,
+            Backend::OpenCode => record_opencode,
+            Backend::Antigravity => record_antigravity,
+        };
+        recorder(activity, message, cwd, now);
         if activity.dirty && !state.pending.iter().any(|pending| pending == job_id) {
             state.pending.push(job_id.to_string());
             self.wake.notify_one();

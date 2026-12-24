@@ -125,6 +125,9 @@ export type Terminal = {
   /** The plugin this pane shows the profile of, on a `plugin` pane. */
   pluginId?: string
 
+  /** The person chose to orchestrate when creating this session, so its agent does not ask. */
+  orchestrate?: boolean
+
   workerJobId?: string
   // The chat conversation a `chat` pane shows.
   chatConversationId?: string

@@ -1,5 +1,6 @@
 import type { OrchestratorJob, OrchestratorPlanner } from '../tauri'
 import type { Project } from '../types'
+import { terminalPlannerIds } from './plannerIds'
 
 export type RunLane = 'blocked' | 'running' | 'queued' | 'interrupted' | 'failed' | 'finished'
 
@@ -238,6 +239,7 @@ export function boardPlannerIds(project: Project | undefined, boardTerminalId: s
     (terminal) => terminal.id === plannerId && terminal.id !== boardTerminalId,
   )
   if (!planner) return []
+  if (planner.kind === 'chat') return terminalPlannerIds(planner)
   const tabs = [...planner.tabs].sort(
     (a, b) => Number(b.id === planner.activeTabId) - Number(a.id === planner.activeTabId),
   )
@@ -246,11 +248,12 @@ export function boardPlannerIds(project: Project | undefined, boardTerminalId: s
 
 export type PlannerTarget = { projectId: string; terminalId: string }
 
-// A planner id is the pty id of the terminal its agent runs in; that terminal is what to reveal.
+// A planner id is the pty id of the terminal its agent runs in (or a chat's conversation id); that
+// pane is what to reveal.
 export function findPlannerTerminal(projects: Project[], ptyId: string): PlannerTarget | null {
   for (const project of projects) {
     for (const terminal of project.terminals) {
-      if (terminal.tabs.some((tab) => tab.ptyId === ptyId)) {
+      if (terminalPlannerIds(terminal).includes(ptyId)) {
         return { projectId: project.id, terminalId: terminal.id }
       }
     }

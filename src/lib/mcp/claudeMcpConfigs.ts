@@ -1,5 +1,6 @@
 import { useProjectsStore } from '../../stores/projectsStore'
 import { agentLabel } from '../agents/agentProviders'
+import { orchestrationWasChosen } from '../orchestrator/plannerIds'
 import { toWslGuestPath, wslTargetFor } from '../platform/wsl'
 import { onPtyForgotten } from '../pty/ptyForgetters'
 import {
@@ -8,6 +9,7 @@ import {
   aiMemoryMcpConfigPath,
   graphifyEnsureGraph,
   graphifyMcpConfigPath,
+  orchestrateCommandDir,
   orchestratorMcpConfigPath,
   playwrightMcpConfigPath,
 } from '../tauri'
@@ -38,6 +40,8 @@ export function graphifyRepoOf(project: Project | undefined, terminalCwd?: strin
 export type ClaudeLaunchExtras = {
   mcpConfigPaths: string[]
   hooksSettingsPath: string | undefined
+  /** The folder with the `/orchestrate` command, while the orchestrator is on. */
+  commandDir: string | undefined
   /** Whether the MCP servers include the orchestrator's `alethe_*` tools. */
   orchestrator: boolean
 }
@@ -97,23 +101,30 @@ export async function claudeLaunchExtras({
       plannerLabelFor(ptyId, 'claude'),
       'claude',
       cwd ?? null,
+      orchestrationWasChosen(useProjectsStore.getState().projects, ptyId),
     ).catch(() => undefined)
   }
+  const orchestrateDir = async (): Promise<string | undefined> => {
+    if (!enabledFeatures.orchestrator) return undefined
+    return orchestrateCommandDir().catch(() => undefined)
+  }
 
-  const [graphify, aiMemory, playwright, orchestratorPath, hooksSettingsPath] = await Promise.all([
-    graphifyPath(),
-    aiMemoryPath(),
-    playwrightPath(),
-    orchestratorConfigPath(),
-    // Tags the pane's hooks with its pty, so SessionStart/UserPromptSubmit keep it on the right
-    // conversation; with the orchestrator on, the same file carries the subagent and tool hooks.
-    agentHooksSettingsPath(
-      ptyId,
-      enabledFeatures.orchestrator,
-      undefined,
-      voiceConversationHooksEnabled(),
-    ).catch(() => undefined),
-  ])
+  const [graphify, aiMemory, playwright, orchestratorPath, hooksSettingsPath, commandDir] =
+    await Promise.all([
+      graphifyPath(),
+      aiMemoryPath(),
+      playwrightPath(),
+      orchestratorConfigPath(),
+      // Tags the pane's hooks with its pty, so SessionStart/UserPromptSubmit keep it on the right
+      // conversation; with the orchestrator on, the same file carries the subagent and tool hooks.
+      agentHooksSettingsPath(
+        ptyId,
+        enabledFeatures.orchestrator,
+        undefined,
+        voiceConversationHooksEnabled(),
+      ).catch(() => undefined),
+      orchestrateDir(),
+    ])
   const mcpConfigPaths = [graphify, aiMemory, playwright, orchestratorPath].filter(
     (path): path is string => Boolean(path),
   )
@@ -124,10 +135,16 @@ export async function claudeLaunchExtras({
       hooksSettingsPath: hooksSettingsPath
         ? (toWslGuestPath(hooksSettingsPath) ?? undefined)
         : undefined,
+      commandDir: commandDir ? (toWslGuestPath(commandDir) ?? undefined) : undefined,
       orchestrator: Boolean(orchestratorPath),
     }
   }
-  return { mcpConfigPaths, hooksSettingsPath, orchestrator: Boolean(orchestratorPath) }
+  return {
+    mcpConfigPaths,
+    hooksSettingsPath,
+    commandDir,
+    orchestrator: Boolean(orchestratorPath),
+  }
 }
 
 /** Ptys whose running Claude was launched with the orchestrator tools. */

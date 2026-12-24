@@ -43,16 +43,10 @@ pub(super) fn next_from_inbox(
     let job = inner.jobs.get_mut(job_id)?;
     let stdin = job.stdin.clone()?;
     let thread_id = job.thread_id.clone()?;
-    let is_claude = job.agent == "claude";
+    let backend = Backend::of(&job.agent);
     let message = job.inbox.pop_front()?;
-    if is_claude {
-        return Some((
-            stdin,
-            json!({
-                "type": "user",
-                "message": { "role": "user", "content": [{ "type": "text", "text": message }] }
-            }),
-        ));
+    if backend != Backend::Codex {
+        return Some((stdin, backend.user_turn(&message)));
     }
     stage_turn_start(inner, job_id, &thread_id, &message).ok()
 }

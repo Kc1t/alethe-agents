@@ -211,13 +211,21 @@ export async function orchestratorMcpConfigPath(
   plannerLabel: string,
   plannerAgent: string,
   plannerCwd: string | null = null,
+  /** The person already chose to orchestrate in this session. */
+  orchestrate = false,
 ): Promise<string> {
   return invoke<string>('orchestrator_mcp_config_path', {
     plannerId,
     plannerLabel,
     plannerAgent,
     plannerCwd,
+    orchestrate,
   })
+}
+
+/** The folder that gives a Claude session the `/orchestrate` command through `--add-dir`. */
+export async function orchestrateCommandDir(): Promise<string> {
+  return invoke<string>('orchestrate_command_dir')
 }
 
 export async function orchestratorJobs(): Promise<OrchestratorSnapshot> {

@@ -36,12 +36,87 @@ pub(super) fn kill_tree(child: &mut Child) {
             let _ = taskkill.wait();
         }
     }
+    // A CLI installed through npm is a small launcher around the real program, which a kill of the
+    // launcher alone would leave working. Only a worker started as the head of its own group is
+    // taken down as one, so this never reaches Alethe's own group.
+    #[cfg(unix)]
+    if let Ok(pid) = i32::try_from(child.id()) {
+        if pid > 1 && unsafe { libc::getpgid(pid) } == pid {
+            unsafe { libc::kill(-pid, libc::SIGKILL) };
+        }
+    }
     let _ = child.kill();
+}
+
+/// Starts the process as the head of its own group, so `kill_tree` can end all of it on Unix.
+/// Windows needs nothing: `taskkill /T` already follows the tree.
+pub(super) fn lead_own_group(command: &mut Command) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    #[cfg(not(unix))]
+    let _ = command;
+}
+
+fn hide_window(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = command;
+}
+
+/// Whether a CLI's help lists `flag`. A CLI that does not answer in time counts as not having it.
+pub(super) fn help_mentions(program: &std::path::Path, args: &[&str], flag: &str) -> bool {
+    let mut command = Command::new(program);
+    command
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    command.env_remove(PLANNER_ENV);
+    lead_own_group(&mut command);
+    hide_window(&mut command);
+    let Ok(mut child) = command.spawn() else {
+        return false;
+    };
+    // Some CLIs print their help on stderr. Both are read at once so neither pipe fills up.
+    let (sender, receiver) = channel();
+    let pipes: [Option<Box<dyn Read + Send>>; 2] = [
+        child.stdout.take().map(|pipe| Box::new(pipe) as _),
+        child.stderr.take().map(|pipe| Box::new(pipe) as _),
+    ];
+    for mut pipe in pipes.into_iter().flatten() {
+        let sender = sender.clone();
+        thread::spawn(move || {
+            let mut text = Vec::new();
+            let _ = pipe.read_to_end(&mut text);
+            let _ = sender.send(String::from_utf8_lossy(&text).into_owned());
+        });
+    }
+    drop(sender);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut found = false;
+    while !found {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let Ok(text) = receiver.recv_timeout(left) else {
+            break;
+        };
+        found = text.split_whitespace().any(|word| word == flag);
+    }
+    kill_tree(&mut child);
+    let _ = child.wait();
+    found
 }
 
 #[cfg(test)]
 mod process_tests {
-    use super::{exited_within, kill_tree};
+    use super::{exited_within, help_mentions, kill_tree};
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
@@ -76,5 +151,42 @@ mod process_tests {
             exited_within(&mut child, Duration::from_secs(10)),
             "the process survived the kill"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_worker_in_its_own_group_takes_what_it_started_with_it() {
+        let marker = std::env::temp_dir().join(format!("alethe-group-{}", std::process::id()));
+        let _ = std::fs::remove_file(&marker);
+        let mut command = Command::new("sh");
+        // The outer shell stands for the npm launcher, the inner one for the program doing the work.
+        command.args([
+            "-c",
+            &format!("sh -c 'sleep 1; touch {}' ; true", marker.display()),
+        ]);
+        super::lead_own_group(&mut command);
+        let mut child = command.spawn().expect("a launcher");
+        std::thread::sleep(Duration::from_millis(300));
+
+        kill_tree(&mut child);
+        let _ = child.wait();
+
+        std::thread::sleep(Duration::from_millis(1500));
+        assert!(!marker.exists(), "the program outlived its launcher");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_help_is_read_from_either_pipe_and_matched_by_the_whole_flag() {
+        let sh = std::path::Path::new("sh");
+        let mentions = |script: &str| help_mentions(sh, &["-c", script], "--standalone");
+        assert!(mentions(
+            "echo '  --standalone   Run with a private server'"
+        ));
+        assert!(mentions(
+            "echo '  --standalone   Run with a private server' >&2"
+        ));
+        assert!(!mentions("echo '  --standalone-mode   Something else'"));
+        assert!(!mentions("exit 1"));
     }
 }

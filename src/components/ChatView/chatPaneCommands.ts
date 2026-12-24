@@ -147,6 +147,23 @@ export function chatPaneCommands({
       description: t('chatMode.slash.plan'),
       run: () => actions.setPermissionMode(pane, 'plan'),
     },
+    // The same words for every agent: the orchestrator's own instructions say how.
+    ...(useProjectsStore.getState().preferences.enabledFeatures.orchestrator
+      ? [
+          {
+            name: 'orchestrate',
+            description: t('chatMode.slash.orchestrate'),
+            hint: t('chatMode.slash.orchestrateHint'),
+            run: (value: string) => {
+              const task = value.trim() || t('chatMode.slash.orchestrateThis')
+              void actions.send(
+                pane,
+                `${t('chatMode.slash.orchestratePrompt')}${PARAGRAPH_BREAK}${task}`,
+              )
+            },
+          },
+        ]
+      : []),
     {
       name: 'mcp',
       aliases: ['agents', 'skills', 'help'],

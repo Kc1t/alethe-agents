@@ -307,6 +307,7 @@ pub fn run() {
             voice_hud::voice_hud_moved,
             voice_hud::voice_shortcut_set,
             orchestrator::orchestrator_mcp_config_path,
+            orchestrator::orchestrate_command_dir,
             orchestrator::orchestrator_jobs,
             orchestrator::orchestrator_set_concurrency,
             orchestrator::orchestrator_apply_settings,

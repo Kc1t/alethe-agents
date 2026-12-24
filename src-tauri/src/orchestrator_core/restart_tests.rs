@@ -189,8 +189,8 @@ fn restarting_a_queued_worker_leaves_one_worker_waiting() {
 }
 
 use super::{
-    claude_worker_args, codex_models, disable_plugins, guard, thread_resume_params,
-    thread_start_params, Core, OrchestrationSettings,
+    codex_models, disable_plugins, guard, thread_resume_params, thread_start_params, Backend, Core,
+    OrchestrationSettings,
 };
 use serde_json::json;
 
@@ -322,7 +322,7 @@ fn the_codex_model_list_keeps_visible_models_and_their_efforts() {
 #[test]
 fn a_claude_worker_is_launched_on_the_delegated_model() {
     assert_eq!(
-        claude_worker_args(Some("session-1"), Some("claude-sonnet-5-5"), Some("high")),
+        Backend::Claude.worker_args(Some("session-1"), Some("claude-sonnet-5-5"), Some("high")),
         [
             "--resume",
             "session-1",
@@ -332,5 +332,5 @@ fn a_claude_worker_is_launched_on_the_delegated_model() {
             "high"
         ]
     );
-    assert!(claude_worker_args(None, None, None).is_empty());
+    assert!(Backend::Claude.worker_args(None, None, None).is_empty());
 }

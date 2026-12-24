@@ -1,5 +1,6 @@
 import { createContext, useContext, useId } from 'react'
 
+import { agentLabel } from '../../lib/agents/agentProviders'
 import type { DiagramStyle } from '../../lib/chat/chatOrchestration'
 import type { EarlierAttempt } from '../../lib/chat/orchestrationHistory'
 import { useT } from '../../lib/i18n'
@@ -368,7 +369,7 @@ export function OrchestrationDiagram({
               <text x={cx + 62} y={y + 26} className={styles.title}>
                 {worker.agent === 'claude' || worker.agent === 'codex'
                   ? agentName(t, worker.agent)
-                  : worker.agent}
+                  : agentLabel(worker.agent)}
               </text>
               <text x={cx + 62} y={y + 46} className={styles.label}>
                 {wrap(meta, 30, 1)[0]}

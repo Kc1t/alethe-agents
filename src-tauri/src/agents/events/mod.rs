@@ -153,6 +153,7 @@ pub async fn codex_mcp_config_write(
     planner_id: String,
     planner_label: String,
     planner_agent: String,
+    orchestrate: Option<bool>,
 ) -> Result<(), String> {
     let state = app.state::<crate::orchestrator::OrchestratorState>();
     state
@@ -162,6 +163,7 @@ pub async fn codex_mcp_config_write(
             label: planner_label,
             agent: planner_agent,
             cwd: Some(repo.clone()),
+            orchestrate: orchestrate.unwrap_or_default(),
         });
     run_blocking("codex_mcp_config_write", move || {
         codex_mcp_config_write_inner(repo, planner_id)

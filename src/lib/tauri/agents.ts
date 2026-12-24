@@ -98,8 +98,16 @@ export async function codexMcpConfigWrite(
   plannerId: string,
   plannerLabel: string,
   plannerAgent: string,
+  /** The person already chose to orchestrate in this session. */
+  orchestrate = false,
 ): Promise<void> {
-  await invoke('codex_mcp_config_write', { repo, plannerId, plannerLabel, plannerAgent })
+  await invoke('codex_mcp_config_write', {
+    repo,
+    plannerId,
+    plannerLabel,
+    plannerAgent,
+    orchestrate,
+  })
 }
 
 export type InstalledAgent = { name: string; from_alethe: boolean }

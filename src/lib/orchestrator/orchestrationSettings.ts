@@ -6,9 +6,11 @@ import {
   type OrchestrationRole,
   type OrchestrationSettings,
   type OrchestrationSkillSettings,
+  type OrchestrationStart,
   type QuotaGate,
   type RoutingRule,
   type RoutingSettings,
+  type WorkerAgent,
 } from '../types'
 
 const DEFAULTS = DEFAULT_PREFERENCES.orchestration
@@ -23,6 +25,23 @@ export const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
  * its models. Without them a role could only run on the model's default effort.
  */
 export const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+
+/** What `agy --effort` takes (Antigravity 1.6). */
+export const ANTIGRAVITY_EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+
+/** Every CLI a role can run on, in the order the settings list them. */
+export const WORKER_AGENTS = [
+  'codex',
+  'claude',
+  'opencode',
+  'antigravity',
+] as const satisfies readonly WorkerAgent[]
+
+export const ORCHESTRATION_STARTS = [
+  'ask',
+  'auto',
+  'manual',
+] as const satisfies readonly OrchestrationStart[]
 
 /** A week. Past what any worker budget needs, and far below what the orchestrator can hold. */
 export const MAX_TIMEOUT_SECONDS = 7 * 24 * 60 * 60
@@ -86,11 +105,13 @@ export function isValidRole(role: unknown): role is OrchestrationRole {
     unknown
   >
   if (typeof name !== 'string' || !isOrchestrationName(name)) return false
-  if (agent !== 'codex' && agent !== 'claude') return false
+  if (!WORKER_AGENTS.some((entry) => entry === agent)) return false
   if (!optionalName(model) || !optionalName(effort) || typeof readOnly !== 'boolean') return false
   if (timeoutSeconds !== null && !wholeSeconds(timeoutSeconds)) return false
   if (!ORCHESTRATORS.includes(orchestrator)) return false
-  // The headless Claude launch bypasses permissions and has no read-only mode.
+  // OpenCode picks its effort with the model.
+  if (agent === 'opencode' && effort !== null) return false
+  // Only Codex has a sandbox; the other headless launches bypass permissions.
   return agent === 'codex' || !readOnly
 }
 
@@ -133,6 +154,7 @@ export function normalizeOrchestrationSettings(raw: unknown): OrchestrationSetti
     ),
     routing: normalizeRoutingSettings(source.routing),
     skill: normalizeSkillSettings(source.skill),
+    start: ORCHESTRATION_STARTS.find((mode) => mode === source.start) ?? DEFAULTS.start,
   }
 }
 

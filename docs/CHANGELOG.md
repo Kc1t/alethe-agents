@@ -12,6 +12,21 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **OpenCode and Antigravity as workers.** Orchestration can now hand work to OpenCode and
+  Antigravity (`agy`) next to Codex and Claude, when their CLIs are installed. They can be corrected
+  while they work, take more work on the same session, and show their commands, files, tokens and
+  report on the board. Roles in Preferences ▸ Orchestration can run on them too. Read-only and
+  ask-for-approval stay exclusive to Codex, which is the only one with a sandbox.
+- **The agent asks before orchestrating.** When a task could be split between agents, Claude and
+  Codex now offer it once, with who would take each part, instead of waiting for you to ask or
+  starting on their own. Preferences ▸ Orchestration ▸ Before using workers changes it to start
+  without asking, or only when you ask.
+- **`/orchestrate`.** Claude terminals opened with orchestration on have an `/orchestrate` command
+  that splits a task between the agents you name, or the ones available, and brings back one
+  result. In chats it works with both Claude and Codex.
+- **Orchestrate in New session.** The dialog has an Orchestrate switch for terminals and chats, with
+  two styles: Minimal keeps the workers inside the session, Board puts the canvas next to it. It
+  replaces the Orchestration option of Open as and remembers your last choice.
 - **Message outline in chat.** A long chat shows one short line per message you sent along its right
   edge, with the one you are reading drawn longer. Hovering shows the messages, and clicking one
   scrolls straight to it. It hides in narrow panes.

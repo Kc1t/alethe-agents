@@ -123,6 +123,10 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     usageAccess: normalizeUsageAccess(raw?.usageAccess),
     orchestration: normalizeOrchestrationSettings(preferences.orchestration),
     workersOnScreen: raw?.workersOnScreen === true,
+    lastOrchestration:
+      raw?.lastOrchestration === 'minimal' || raw?.lastOrchestration === 'board'
+        ? raw.lastOrchestration
+        : 'off',
     expandFocusedPane: raw?.expandFocusedPane === true,
     leftSidebarVisible: raw?.leftSidebarVisible ?? true,
     rightSidebarVisible: raw?.rightSidebarVisible ?? true,

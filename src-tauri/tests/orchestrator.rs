@@ -13,6 +13,8 @@ mod orchestrator_core;
 mod briefing;
 #[path = "orchestrator/claude_workers.rs"]
 mod claude_workers;
+#[path = "orchestrator/cli_workers.rs"]
+mod cli_workers;
 #[path = "orchestrator/codex.rs"]
 mod codex;
 #[path = "orchestrator/common.rs"]

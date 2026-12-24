@@ -32,6 +32,7 @@ vi.mock('../tauri', () => ({
   aiMemoryMcpConfigPath: (mocks.aiMemory = lookup('aiMemory', 'fail')),
   playwrightMcpConfigPath: lookup('playwright', 'playwright.json'),
   orchestratorMcpConfigPath: lookup('orchestrator', 'orchestrator.json'),
+  orchestrateCommandDir: lookup('command', 'C:/Alethe/claude-commands'),
   agentHooksSettingsPath: lookup('hooks', 'hooks.json'),
 }))
 vi.mock('../platform/wsl', () => ({ wslTargetFor: () => null, toWslGuestPath: (p: string) => p }))
@@ -43,7 +44,14 @@ describe('claudeLaunchExtras', () => {
     const pending = claudeLaunchExtras({ ptyId: 'pty-1', cwd: 'D:/repo', graphifyRepo: 'D:/repo' })
     await vi.waitFor(() =>
       expect(gate.started).toEqual(
-        expect.arrayContaining(['graphify', 'aiMemory', 'playwright', 'orchestrator', 'hooks']),
+        expect.arrayContaining([
+          'graphify',
+          'aiMemory',
+          'playwright',
+          'orchestrator',
+          'command',
+          'hooks',
+        ]),
       ),
     )
     gate.open()
@@ -51,6 +59,7 @@ describe('claudeLaunchExtras', () => {
     expect(await pending).toEqual({
       mcpConfigPaths: ['graphify.json', 'playwright.json', 'orchestrator.json'],
       hooksSettingsPath: 'hooks.json',
+      commandDir: 'C:/Alethe/claude-commands',
       orchestrator: true,
     })
   })

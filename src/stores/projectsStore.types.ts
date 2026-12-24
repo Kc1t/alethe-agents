@@ -183,6 +183,7 @@ export type ProjectsState = ProjectsFile & {
       gsdSyncViewer?: boolean
       ephemeralConflictAgent?: boolean
       ephemeralUtility?: boolean
+      orchestrate?: boolean
     },
   ) => Terminal
 
@@ -202,6 +203,7 @@ export type ProjectsState = ProjectsFile & {
         runtimeProfile?: AgentRuntimeProfile
         useRouter9?: boolean
       }
+      orchestrate?: boolean
     },
   ) => Promise<Terminal>
 
@@ -224,7 +226,13 @@ export type ProjectsState = ProjectsFile & {
   createPluginPane: (projectId: string, pluginId: string, name: string) => Terminal
   createChatPane: (
     projectId: string,
-    args: { conversationId: string; name: string; cwd: string; gridId?: string },
+    args: {
+      conversationId: string
+      name: string
+      cwd: string
+      gridId?: string
+      orchestrate?: boolean
+    },
   ) => Terminal
   setChatPaneConversation: (projectId: string, terminalId: string, conversationId: string) => void
   turnTerminalIntoChat: (projectId: string, terminalId: string, conversationId: string) => void

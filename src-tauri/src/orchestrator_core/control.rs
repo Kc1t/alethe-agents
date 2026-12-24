@@ -225,23 +225,16 @@ impl Core {
                     job.status = STATUS_RUNNING.to_string();
                     job.outcome = None;
                     job.ended_at = None;
-                    // A turn this side interrupted delivered nothing, so what it had written stays
-                    // as the report until the next turn says more; a budget running out mid-way
-                    // must not lose it.
-                    job.report = if announce {
-                        String::new()
-                    } else if job.reply.trim().is_empty() {
-                        std::mem::take(&mut job.report)
-                    } else {
-                        tail(job.reply.trim(), REPLY_LIMIT)
-                    };
-                    job.reply.clear();
+                    carry_report_over(job, announce);
                     // A steer continues the turn it interrupted, on that turn's budget.
                     if announce {
                         job.turn += 1;
                     }
                 }
             } else {
+                if !terminal {
+                    run_again_for_inbox(&mut inner, job_id, announce);
+                }
                 release_oldest_parked(&mut inner);
             }
             self.notify(&inner);
@@ -286,4 +279,34 @@ impl Core {
             self.spawn_worker(&job_id);
         }
     }
+}
+
+/// A turn this side interrupted delivered nothing, so what it had written stays as the report until
+/// the next turn says more; a budget running out mid-way must not lose it.
+fn carry_report_over(job: &mut Job, announced: bool) {
+    job.report = if announced {
+        String::new()
+    } else if job.reply.trim().is_empty() {
+        std::mem::take(&mut job.report)
+    } else {
+        tail(job.reply.trim(), REPLY_LIMIT)
+    };
+    job.reply.clear();
+}
+
+/// A worker with no process left to write to is started again on its own session for what is
+/// waiting: its CLI takes one message per run, or it was stopped so a correction could reach it.
+/// It goes to the front of the queue, for the slot it has just given back.
+fn run_again_for_inbox(inner: &mut Inner, job_id: &str, announced: bool) {
+    let Some(job) = inner.jobs.get_mut(job_id) else {
+        return;
+    };
+    if job.stdin.is_some() || job.thread_id.is_none() || job.inbox.is_empty() {
+        return;
+    }
+    job.status = STATUS_QUEUED.to_string();
+    job.outcome = None;
+    job.ended_at = None;
+    carry_report_over(job, announced);
+    inner.queue.push_front(job_id.to_string());
 }
