@@ -202,6 +202,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 - **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
   WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
+- **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
+  the profile changes, and an import that fails puts the profile back as it was. The files it
+  replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
 
 ## [1.7.9] — 2026-12-13
 

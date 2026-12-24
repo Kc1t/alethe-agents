@@ -13,7 +13,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::projects::profiles::profile_data_dir_for_id;
-use crate::system::paths::{activity_stats_file_path, app_data_dir};
+use crate::system::paths::app_data_dir;
 
 const MANIFEST_NAME: &str = "alethe-backup.json";
 const MANIFEST_FORMAT: u32 = 1;
@@ -364,6 +364,7 @@ const DEVICE_BOUND_ROOTS: &[&str] = &[
     "browser-session",
     "speech-models",
     "tools",
+    import::KEPT_DIR,
     "cloud_sync.json",
     "sync-state.json",
 ];
@@ -506,94 +507,12 @@ fn read_manifest<R: Read + io::Seek>(archive: &mut ZipArchive<R>) -> Option<Back
 #[tauri::command]
 pub async fn import_backup(app: AppHandle, source_path: String) -> Result<ImportReport, String> {
     run_blocking("import_backup", move || {
-        import_backup_inner(app, source_path)
+        import::import_backup_inner(app, source_path)
     })
     .await
 }
 
-fn import_backup_inner(app: AppHandle, source_path: String) -> Result<ImportReport, String> {
-    let dir = app_data_dir(&app)?;
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-
-    let file = fs::File::open(&source_path).map_err(|e| e.to_string())?;
-    let mut archive = ZipArchive::new(file).map_err(|e| e.to_string())?;
-    if !archive
-        .file_names()
-        .any(|name| name.replace('\\', "/") == "projects.json")
-    {
-        return Err("backup_missing_projects".to_string());
-    }
-    let manifest = read_manifest(&mut archive);
-    let mut report = ImportReport::default();
-
-    // State that the backup does not carry must not survive the import.
-    let scrollback = dir.join("scrollback");
-    if scrollback.exists() {
-        fs::remove_dir_all(&scrollback).map_err(|e| e.to_string())?;
-    }
-    let activity_stats = activity_stats_file_path(&app)?;
-    if activity_stats.exists() {
-        fs::remove_file(activity_stats).map_err(|e| e.to_string())?;
-    }
-
-    for i in 0..archive.len() {
-        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-        let entry_name = entry.name().to_string();
-
-        if report.agent_sessions.take(&mut entry) {
-            continue;
-        }
-
-        // Legacy WebView caches stay out, and no path may escape the profile directory.
-        if is_runtime_archive_entry(&entry_name)
-            || is_device_bound_entry(&entry_name)
-            || is_manifest_entry(&entry_name)
-            || Path::new(&entry_name).is_absolute()
-            || entry_name.contains("..")
-        {
-            continue;
-        }
-
-        let dest = dir.join(&entry_name);
-        if entry.is_dir() {
-            fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
-            continue;
-        }
-        if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let mut out = fs::File::create(&dest).map_err(|e| e.to_string())?;
-        io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
-        let _ = read_remaining(&mut entry);
-    }
-
-    crate::projects::cloud_sync::reset_sync_state(&dir)?;
-
-    let profile_id = crate::projects::profiles::ensure_profiles_index(&app)?.active_profile_id;
-    crate::integrations::spotify::migrate_profile_plaintext_files(
-        &dir,
-        &profile_id,
-        &crate::system::secure_store::OsSecretStore,
-    )?;
-
-    if let Some(manifest) = manifest {
-        report.local_storage = manifest.local_storage;
-        if let Some(name) = manifest.profile_name.filter(|name| !name.trim().is_empty()) {
-            // A name another profile already uses keeps the current one.
-            if crate::projects::profiles::rename_profile_state(&app, &profile_id, name.clone())
-                .is_ok()
-            {
-                report.profile_name = Some(name);
-            }
-        }
-    }
-    Ok(report)
-}
-
-fn read_remaining<R: Read>(r: &mut R) -> io::Result<u64> {
-    io::copy(r, &mut io::sink())
-}
-
+mod import;
 mod sessions;
 #[cfg(test)]
 mod tests;

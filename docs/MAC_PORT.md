@@ -796,6 +796,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · fix(graphify): show an existing empty graph instead of a false generation timeout
   - Files: `src/stores/graphifyStore.ts`
   - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
+- `pending` · `contract` · fix(backup): make backup import safer to interrupt
+  - Files: `src-tauri/src/projects/backup/import.rs`, `src-tauri/src/system/archive_entry.rs`
+  - Contract: a profile folder may hold `import-backups/<yyyymmdd-hhmmss-mmm>/` with the files the last three imports replaced; it never goes into a backup and is ignored when one is imported. The backup format does not change.
+  - Mac port: unpack into a temporary folder, check it, move the replaced files into the dated folder, then put the new ones in place with `projects.json` last; put everything back when a step fails, and restore agent transcripts only after that.
 
 ## Since 1.7.0
 
