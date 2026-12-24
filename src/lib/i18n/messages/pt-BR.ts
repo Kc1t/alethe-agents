@@ -2134,6 +2134,11 @@ export const ptBR: Record<MessageKey, string> = {
   'term.bootMemoryWait':
     'Aguardando memória ({available} MB livres; necessário {threshold} MB) · {seconds}s',
   'term.chooseFolder': 'Escolher pasta',
+  'term.resumeChatLabel': 'Histórico do chat',
+  'term.resumeChatPick': 'Continuar um chat existente',
+  'term.resumeChatChange': 'Trocar',
+  'term.resumeChatStartFresh': 'Começar do zero',
+  'term.resumeChatSearch': 'Buscar por nome, primeira mensagem ou ID',
   'term.nameOptional': 'Nome (opcional)',
   'term.folderCwd': 'Pasta (cwd)',
   'term.shellDefaultPlaceholder': '(default da shell)',

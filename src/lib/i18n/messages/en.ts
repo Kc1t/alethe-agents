@@ -2100,6 +2100,11 @@ export const en = {
   'term.bootMemoryWait':
     'Waiting for memory ({available} MB free; {threshold} MB needed) · {seconds}s',
   'term.chooseFolder': 'Choose folder',
+  'term.resumeChatLabel': 'Chat history',
+  'term.resumeChatPick': 'Continue an existing chat',
+  'term.resumeChatChange': 'Change',
+  'term.resumeChatStartFresh': 'Start fresh',
+  'term.resumeChatSearch': 'Search by name, first message, or ID',
   'term.nameOptional': 'Name (optional)',
   'term.folderCwd': 'Folder (cwd)',
   'term.shellDefaultPlaceholder': '(shell default)',

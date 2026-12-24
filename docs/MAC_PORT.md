@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(terminal): continue an existing chat from New terminal
+  - Files: `src/components/modals/panes/ResumeChatField.tsx`, `src/components/modals/panes/newTerminalResume.ts`, `src/components/modals/sessions/useAgentSessions.ts`
+  - Mac port: in New terminal, for Claude Code and Codex in terminal mode, "Continue an existing chat" loads the chats saved for the chosen folder (the same list as Recent chats) with a search on title, first message and ID. Picking one creates the pane in that folder without auto-isolation (a new worktree would not find the chat), named after the chat, with the tab's session id set so it launches with resume. Changing agent or folder drops the pick.
+
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
   - Files: `src/components/XTermView/useXtermSession.ts`
 
