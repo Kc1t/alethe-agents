@@ -1,0 +1,118 @@
+name: Voice engine
+
+# Builds the voice engine from its own repository and signs it here, where the updater key already
+# lives: the app checks the engine archive against that key before running it. The signed archives
+# are left as a workflow artifact and go to the alethe-voice-engine release by hand.
+on:
+  push:
+    branches: [voice-engine-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ENGINE_REPOSITORY: Kc1t/alethe-voice-engine
+  ENGINE_COMMIT: c4689280b4c99fe2a22a81c631deb6a2fcf8ae17
+
+jobs:
+  # No secret reaches this job, which compiles third-party code.
+  build:
+    name: Build ${{ matrix.label }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: windows-latest
+            label: Windows x64
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            binary: alethe-voice-engine.exe
+          - platform: ubuntu-22.04
+            label: Linux x64
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            binary: alethe-voice-engine
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ env.ENGINE_REPOSITORY }}
+          ref: ${{ env.ENGINE_COMMIT }}
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libspeechd-dev
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked --workspace
+
+      - name: Build
+        run: cargo build --release --locked -p alethe-voice-engine --target ${{ matrix.target }}
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(cargo pkgid -p alethe-voice-engine | sed 's/.*[#@]//')"
+          NAME="alethe-voice-engine-v${VERSION}-${{ matrix.target }}.${{ matrix.archive }}"
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" dist/
+          cd dist
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            7z a -tzip "$NAME" "${{ matrix.binary }}"
+          else
+            tar -czf "$NAME" "${{ matrix.binary }}"
+          fi
+          rm "${{ matrix.binary }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  sign:
+    name: Sign
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install the signer from the lockfile
+        run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: unsigned-*
+          path: dist
+          merge-multiple: true
+
+      - name: Sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for file in dist/*; do
+            npx tauri signer sign "$file" > /dev/null
+            test -s "$file.sig"
+          done
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-engine-signed
+          path: dist/*
+          if-no-files-found: error
