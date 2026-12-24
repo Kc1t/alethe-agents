@@ -205,6 +205,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Installing an agent on Linux works from the first option.** Claude Code, Codex, Cursor,
   Antigravity, MiMo Code, Kiro and Grok Build now offer the vendor's Linux script. Before, the first
   option was a PowerShell command that failed in the terminal.
+- **Exporting to a new file works.** Exporting a chat to Markdown, a project config or a sync file
+  failed unless a file with that name already existed, and the chat export did not even say so. All
+  three now create the file, and show an error if it cannot be written.
 
 ## [1.7.9] — 2026-12-13
 

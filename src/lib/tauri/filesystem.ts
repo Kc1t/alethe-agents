@@ -49,6 +49,11 @@ export async function writeTextFile(path: string, content: string): Promise<void
   await invoke('write_text_file', { path, content })
 }
 
+/** Saves an export to a path from the save dialog; the file may not exist yet. */
+export async function exportTextFile(path: string, content: string): Promise<void> {
+  await invoke('export_text_file', { path, content })
+}
+
 export async function writeProjectMarker(projectDir: string, content: string): Promise<void> {
   await invoke('write_project_marker', { projectDir, content })
 }

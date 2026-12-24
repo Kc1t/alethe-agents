@@ -2635,6 +2635,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.sidebar.exportProjectConfig': 'Exportar configuração…',
   'ui.sidebar.exportProjectConfigTitle': 'Exportar configuração do projeto',
   'ui.sidebar.exportProjectConfigDone': 'Configuração do projeto exportada',
+  'ui.sidebar.exportProjectConfigFailed': 'Não foi possível exportar a configuração do projeto',
   'ui.sidebar.importProjectConfig': 'Importar configuração…',
   'ui.sidebar.importProjectConfigTitle': 'Importar configuração de projeto',
   'ui.sidebar.importProjectConfigDone': 'Projeto importado como um novo projeto',
@@ -5108,6 +5109,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.scrollToBottom': 'Ir para o mais recente',
   'chatMode.editPrompt': 'Editar e enviar de novo',
   'chatMode.export': 'Exportar em Markdown',
+  'chatMode.exportFailed': 'Não foi possível exportar o chat',
   'chatMode.you': 'Você',
   'chatMode.tools.orchestrationOff':
     'A orquestração está desligada. Ligue e o Claude deste chat pode delegar trabalho para outros agentes e abrir shells no board da Alethe.',

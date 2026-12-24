@@ -17,5 +17,6 @@ pub(crate) mod secure_store;
 pub(crate) mod single_instance_probe;
 pub(crate) mod stats;
 pub(crate) mod telemetry;
+pub(crate) mod text_export;
 pub(crate) mod validation;
 pub(crate) mod wsl;

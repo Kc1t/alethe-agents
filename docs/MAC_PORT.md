@@ -798,6 +798,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 - `skip` (the Mac app already offers the vendors' shell scripts) · `platform` · fix(agents): offer each vendor's Linux install script on Linux
   - Files: `src/lib/agents/agentInstall.ts`, `src-tauri/src/agents/cli_resolver/launcher.rs`
+- `skip` (the Mac app does not use this command) · `ui` · fix(export): create the file when exporting a chat, a project config or a sync file
+  - Files: `src-tauri/src/system/text_export.rs`, `src/components/ChatView/ChatPane.tsx`, `src/components/ProjectSidebar/sidebarProjectMenu.tsx`, `src/components/modals/sync/FileCard.tsx`
 
 ## Since 1.7.0
 

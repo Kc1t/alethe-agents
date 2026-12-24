@@ -383,6 +383,7 @@ pub fn run() {
             system::filesystem::home_directory,
             system::filesystem::read_text_file,
             system::filesystem::write_text_file,
+            system::text_export::export_text_file,
             system::filesystem::find_relative_path,
             system::filesystem::write_project_marker,
             system::filesystem::read_project_marker,

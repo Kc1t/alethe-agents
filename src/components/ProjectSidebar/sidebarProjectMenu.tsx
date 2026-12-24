@@ -17,7 +17,7 @@ import {
 
 import { pickFile, saveFile } from '../../lib/platform/dialog'
 import { groupMoveTargets } from '../../lib/sidebar/groupMoveTargets'
-import { readTextFile, writeTextFile } from '../../lib/tauri'
+import { exportTextFile, readTextFile } from '../../lib/tauri'
 import type { Project, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -105,10 +105,13 @@ export function createProjectMenu(deps: SidebarMenuDeps): (project: Project) => 
             filters: [{ name: t('ui.sidebar.projectConfigFilter'), extensions: ['json'] }],
           })
           if (!target) return
-          await writeTextFile(target, JSON.stringify(project, null, 2))
-          useUiStore
-            .getState()
-            .pushToast({ title: t('ui.sidebar.exportProjectConfigDone'), body: '' })
+          const { pushToast } = useUiStore.getState()
+          try {
+            await exportTextFile(target, JSON.stringify(project, null, 2))
+            pushToast({ title: t('ui.sidebar.exportProjectConfigDone'), body: '' })
+          } catch (error) {
+            pushToast({ title: t('ui.sidebar.exportProjectConfigFailed'), body: String(error) })
+          }
         })(),
     },
     {
