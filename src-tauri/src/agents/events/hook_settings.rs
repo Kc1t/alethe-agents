@@ -39,23 +39,7 @@ pub(super) fn build_hooks(
     voice: bool,
 ) -> serde_json::Map<String, serde_json::Value> {
     let url = format!("{endpoint}/hook");
-    let entry = |timeout: u64, voice_only: bool| {
-        let mut headers = serde_json::json!({
-            "X-Alethe-Token": token,
-            "X-Alethe-Planner": planner_id,
-        });
-        if voice_only {
-            headers["X-Alethe-Voice-Only"] = serde_json::Value::String("1".to_string());
-        }
-        serde_json::json!([
-            { "hooks": [ {
-                "type": "http",
-                "url": url,
-                "timeout": timeout,
-                "headers": headers
-            } ] }
-        ])
-    };
+    let entry = |timeout: u64, voice_only: bool| http_entry(&url, token, planner_id, timeout, voice_only);
 
     let mut hooks = serde_json::Map::new();
     // Claude Code skips http handlers on SessionStart, so curl posts the same stdin payload.
@@ -108,6 +92,49 @@ pub(super) fn build_hooks(
         }
     }
     hooks
+}
+
+fn http_entry(
+    url: &str,
+    token: &str,
+    planner_id: &str,
+    timeout: u64,
+    voice_only: bool,
+) -> serde_json::Value {
+    let mut headers = serde_json::json!({
+        "X-Alethe-Token": token,
+        "X-Alethe-Planner": planner_id,
+    });
+    if voice_only {
+        headers["X-Alethe-Voice-Only"] = serde_json::Value::String("1".to_string());
+    }
+    serde_json::json!([
+        { "hooks": [ {
+            "type": "http",
+            "url": url,
+            "timeout": timeout,
+            "headers": headers
+        } ] }
+    ])
+}
+
+/// Remote control v2 decides approvals from a paired phone, so a Claude terminal launched while
+/// it is on also asks Alethe through `PermissionRequest`. The listener answers at once, with no
+/// decision, unless a phone is connected. Marked like the voice events: the board ignores it.
+pub(super) fn add_remote_hooks(
+    hooks: &mut serde_json::Map<String, serde_json::Value>,
+    endpoint: &str,
+    token: &str,
+    planner_id: &str,
+) {
+    if hooks.contains_key("PermissionRequest") {
+        return;
+    }
+    let url = format!("{endpoint}/hook");
+    hooks.insert(
+        "PermissionRequest".to_string(),
+        http_entry(&url, token, planner_id, PERMISSION_HOOK_TIMEOUT_SECS, true),
+    );
 }
 
 pub(super) fn claude_hooks_settings(

@@ -18,7 +18,7 @@ mod permissions;
 mod voice_hooked;
 
 use codex::{codex_hooks_config_write_inner, codex_mcp_config_write_inner};
-use hook_settings::{claude_hooks_settings, hook_settings_dir, write_private_file};
+use hook_settings::{add_remote_hooks, claude_hooks_settings, hook_settings_dir, write_private_file};
 pub use listener::start_listener;
 use listener::{init_token, listener_endpoint, wait_for_listener_port};
 pub use permissions::release_all_permissions;
@@ -68,6 +68,18 @@ pub fn agent_permission_decide(
     pending_permissions().decide(&request_id, behavior, message.as_deref())
 }
 
+/// Answers a permission request held for remote control v2. `body` is the hook's JSON reply;
+/// `None` hands the request back to Claude's own prompt. Fails when nothing is held under `id`
+/// (it was settled meanwhile).
+pub(crate) fn remote_permission_answer(id: &str, body: Option<String>) -> Result<(), String> {
+    pending_permissions().answer(id, body)
+}
+
+/// Hands held requests back to Claude's own prompt (the last phone went away).
+pub(crate) fn remote_permission_release(ids: &[String]) {
+    pending_permissions().release_ids(ids);
+}
+
 #[tauri::command]
 pub fn voice_set_targets(
     app: AppHandle,
@@ -105,17 +117,27 @@ pub fn agent_hooks_settings_path(
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
     let voice = voice.unwrap_or(false);
+    let remote = crate::remote::v2::approvals_enabled();
     let variant = match (orchestrator, voice) {
         (true, false) => "full",
         (true, true) => "full-voice",
         (false, false) => "session",
         (false, true) => "session-voice",
     };
+    let remote_suffix = if remote { "-remote" } else { "" };
     let path = hook_settings_dir()?.join(format!(
-        "alethe-agent-hooks-{port}-{variant}-{safe_planner}.json"
+        "alethe-agent-hooks-{port}-{variant}{remote_suffix}-{safe_planner}.json"
     ));
     let mut settings =
         claude_hooks_settings(&endpoint, init_token(), &planner_id, orchestrator, voice);
+    if remote {
+        if let Some(hooks) = settings
+            .get_mut("hooks")
+            .and_then(|value| value.as_object_mut())
+        {
+            add_remote_hooks(hooks, &endpoint, init_token(), &planner_id);
+        }
+    }
     // Capture rides in the same file, so one writer owns it and the scope is this terminal.
     // `merge_hooks` refuses an unfamiliar shape rather than writing a broken file.
     let ai_port = ai_memory_port.unwrap_or(crate::agents::ai_memory::DEFAULT_PORT);

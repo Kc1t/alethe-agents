@@ -307,15 +307,38 @@ pub fn start_listener(app: AppHandle) {
                         hook_log_line(&body),
                     );
                     if event_name == "PermissionRequest" {
-                        if let Some(planner) =
-                            planner.filter(|planner| pending_permissions().is_target(planner))
-                        {
-                            let id = pending_permissions().hold(
-                                planner,
+                        let voice = planner
+                            .as_deref()
+                            .is_some_and(|planner| pending_permissions().is_target(planner));
+                        let tool = payload.string("tool_name").unwrap_or_default();
+                        let remote = planner.as_deref().is_some_and(|planner| {
+                            crate::remote::v2::wants_permission(planner, &tool)
+                        });
+                        if let Some(planner) = planner.filter(|_| voice || remote) {
+                            let id = pending_permissions().hold_for(
+                                planner.clone(),
                                 Box::new(request),
                                 Instant::now(),
+                                remote,
                             );
-                            payload.insert("permissionRequestId", &id);
+                            if remote {
+                                crate::remote::v2::permission_held(
+                                    &planner,
+                                    &id,
+                                    crate::remote::v2::HeldRequest {
+                                        tool,
+                                        input: payload.raw("tool_input").map(str::to_owned),
+                                        suggestions: payload
+                                            .raw("permission_suggestions")
+                                            .map(str::to_owned),
+                                    },
+                                );
+                            }
+                            // The voice panel answers what carries an id; a phone-only hold is
+                            // shown to the window like any unheld request.
+                            if voice {
+                                payload.insert("permissionRequestId", &id);
+                            }
                             hook_payload::emit(&app, &payload);
                             continue;
                         }

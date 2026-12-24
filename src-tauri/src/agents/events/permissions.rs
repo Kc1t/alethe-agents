@@ -73,6 +73,8 @@ struct HeldPermission {
     planner: String,
     deadline: Instant,
     responder: Box<dyn PermissionResponder>,
+    /// A paired phone (remote control v2) shows it too: changing the voice targets keeps it.
+    remote: bool,
 }
 
 /// Permission requests waiting for a voice or panel answer. The listener loop is serial, so a
@@ -98,7 +100,7 @@ impl PendingPermissions {
         if let Ok(mut targets) = self.targets.lock() {
             *targets = next.clone();
         }
-        self.release_where(|held| !next.contains(&held.planner))
+        self.release_where(|_, held| !held.remote && !next.contains(&held.planner))
     }
 
     pub(crate) fn hold(
@@ -107,11 +109,23 @@ impl PendingPermissions {
         responder: Box<dyn PermissionResponder>,
         now: Instant,
     ) -> String {
+        self.hold_for(planner, responder, now, false)
+    }
+
+    /// Holds a request that a paired phone may answer (`remote`), the voice panel, or both.
+    pub(crate) fn hold_for(
+        &self,
+        planner: String,
+        responder: Box<dyn PermissionResponder>,
+        now: Instant,
+        remote: bool,
+    ) -> String {
         let id = nanoid::nanoid!(16);
         let held = HeldPermission {
             planner,
             deadline: now + PERMISSION_HOLD,
             responder,
+            remote,
         };
         match self.held.lock() {
             Ok(mut map) => {
@@ -152,32 +166,45 @@ impl PendingPermissions {
         behavior: PermissionBehavior,
         message: Option<&str>,
     ) -> Result<(), String> {
+        self.answer(id, permission_decision_body(behavior, message))?;
+        crate::remote::v2::permission_settled(id, Some(behavior));
+        Ok(())
+    }
+
+    /// Answers a held request with a ready hook reply (`None`: no decision).
+    pub(crate) fn answer(&self, id: &str, body: Option<String>) -> Result<(), String> {
         let held = self
             .held
             .lock()
             .map_err(|_| "the permission map is poisoned".to_string())?
             .remove(id)
             .ok_or_else(|| format!("no pending permission request {id}"))?;
-        held.responder
-            .answer(permission_decision_body(behavior, message));
+        held.responder.answer(body);
         Ok(())
     }
 
+    pub(crate) fn release_ids(&self, ids: &[String]) -> Vec<String> {
+        self.release_where(|id, _| ids.iter().any(|wanted| wanted == id))
+    }
+
     pub(crate) fn release_expired(&self, now: Instant) -> Vec<String> {
-        self.release_where(|held| held.deadline <= now)
+        self.release_where(|_, held| held.deadline <= now)
     }
 
     pub(crate) fn release_all(&self) -> Vec<String> {
-        self.release_where(|_| true)
+        self.release_where(|_, _| true)
     }
 
     /// Answers outside the lock, so a slow socket never blocks a concurrent decide.
-    fn release_where(&self, mut predicate: impl FnMut(&HeldPermission) -> bool) -> Vec<String> {
+    fn release_where(
+        &self,
+        mut predicate: impl FnMut(&str, &HeldPermission) -> bool,
+    ) -> Vec<String> {
         let released: Vec<(String, HeldPermission)> = match self.held.lock() {
             Ok(mut map) => {
                 let ids: Vec<String> = map
                     .iter()
-                    .filter(|(_, held)| predicate(held))
+                    .filter(|(id, held)| predicate(id, held))
                     .map(|(id, _)| id.clone())
                     .collect();
                 ids.into_iter()
@@ -190,6 +217,9 @@ impl PendingPermissions {
             .into_iter()
             .map(|(id, held)| {
                 held.responder.answer(None);
+                if held.remote {
+                    crate::remote::v2::permission_settled(&id, None);
+                }
                 id
             })
             .collect()

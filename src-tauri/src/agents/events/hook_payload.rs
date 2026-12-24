@@ -44,6 +44,18 @@ impl HookPayload {
             .unwrap_or_default()
     }
 
+    /// A top-level string field.
+    pub(super) fn string(&self, key: &str) -> Option<String> {
+        self.fields
+            .get(key)
+            .and_then(|raw| serde_json::from_str::<String>(raw.get()).ok())
+    }
+
+    /// A top-level field as raw JSON text.
+    pub(super) fn raw(&self, key: &str) -> Option<&str> {
+        self.fields.get(key).map(|raw| raw.get())
+    }
+
     pub(super) fn insert<T: Serialize + ?Sized>(&mut self, key: &str, value: &T) {
         if let Ok(raw) = serde_json::value::to_raw_value(value) {
             self.fields.insert(key.to_string(), raw);

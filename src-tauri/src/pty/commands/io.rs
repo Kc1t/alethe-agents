@@ -138,7 +138,7 @@ pub async fn resize_pty(
         if pty_debug_enabled() {
             let _ = append_spawn_log(&app, &format!("[pty-debug] {id}: resize_pty {cols}x{rows}"));
         }
-        let (master, writer, is_opencode, nudge_lock) = {
+        let (master, writer, is_opencode, nudge_lock, scrollback) = {
             let sessions = sessions
                 .lock()
                 .map_err(|_| "PTY sessions lock poisoned".to_string())?;
@@ -150,6 +150,7 @@ pub async fn resize_pty(
                 Arc::clone(&session.writer),
                 session.command.as_deref() == Some("opencode"),
                 Arc::clone(&session.opencode_nudge_lock),
+                Arc::clone(&session.scrollback),
             )
         };
 
@@ -164,6 +165,7 @@ pub async fn resize_pty(
             return Ok(());
         }
 
+        crate::pty::scrollback::notify_resized(&scrollback, cols, rows);
         remote_hub.publish(&id, || {
             serde_json::json!({
                 "type": "pty_resize",

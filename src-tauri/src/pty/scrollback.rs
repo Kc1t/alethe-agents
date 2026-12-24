@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tauri::AppHandle;
@@ -34,6 +35,34 @@ pub struct ScrollbackBuffer {
     /// it reads the profiles index, which is too costly to do on every flush.
     pub(crate) path: Option<PathBuf>,
     pub(crate) path_generation: u64,
+
+    /// Bytes this PTY wrote since it started: the offset of remote control v2's terminal stream.
+    pub(crate) written: u64,
+    /// Identifies this PTY's stream; a later PTY gets a higher one.
+    pub(crate) stream_epoch: u64,
+    /// Set while a paired phone watches this terminal. Called under this lock, so output and
+    /// size changes reach it in the order the PTY produced them.
+    pub(crate) tap: Option<Arc<dyn OutputTap>>,
+}
+
+/// Receives a PTY's output as it is written (remote control v2).
+pub(crate) trait OutputTap: Send + Sync {
+    fn output(&self, epoch: u64, offset: u64, data: &[u8]);
+    fn resized(&self, cols: u16, rows: u16);
+}
+
+/// A stream epoch above every earlier one: the spawn time in milliseconds, bumped on a tie.
+fn next_stream_epoch() -> u64 {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    let now = crate::agents::provider_common::now_ms();
+    let mut last = LAST.load(Ordering::Relaxed);
+    loop {
+        let next = now.max(last + 1);
+        match LAST.compare_exchange_weak(last, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => return next,
+            Err(seen) => last = seen,
+        }
+    }
 }
 
 impl ScrollbackBuffer {
@@ -46,6 +75,9 @@ impl ScrollbackBuffer {
             rewrite_needed: false,
             path: None,
             path_generation: 0,
+            written: 0,
+            stream_epoch: next_stream_epoch(),
+            tap: None,
         }
     }
 }
@@ -109,6 +141,11 @@ pub fn push_scrollback(
         .lock()
         .map_err(|_| "PTY scrollback lock poisoned".to_string())?;
     push_ring(&mut buffer.data, data);
+    let offset = buffer.written;
+    buffer.written += data.len() as u64;
+    if let Some(tap) = &buffer.tap {
+        tap.output(buffer.stream_epoch, offset, data);
+    }
     if push_pending(&mut buffer.pending, data) {
         buffer.rewrite_needed = true;
     }
@@ -132,6 +169,15 @@ pub fn push_scrollback(
         Err(std::sync::mpsc::TrySendError::Disconnected(_)) => {}
     }
     Ok(())
+}
+
+/// Tells a watching phone that the PTY's size changed, in order with its output.
+pub(crate) fn notify_resized(scrollback: &Mutex<ScrollbackBuffer>, cols: u16, rows: u16) {
+    if let Ok(buffer) = scrollback.lock() {
+        if let Some(tap) = &buffer.tap {
+            tap.resized(cols.max(1), rows.max(1));
+        }
+    }
 }
 
 /// Sends what is still pending when the PTY ends. It appends, like every flush, so the file keeps
