@@ -44,6 +44,36 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
 - Multi-tab terminals force the lane visible.
 - New tabs can be created as Shell, Claude Code, Codex, or OpenCode.
 
+## Supported Agents
+
+| | Agent | CLI | |
+|:-:|---|---|---|
+| <img src="../src/assets/claude-code.png" width="28" height="28" alt=""> | **Claude Code** | `claude` | Session resume, usage cards, local history |
+| <img src="../src/assets/codex.png" width="28" height="28" alt=""> | **Codex** | `codex` | Session resume, usage cards |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/copilot-dark.svg"><img src="./assets/agents/copilot-light.svg" width="28" height="28" alt=""></picture> | **GitHub Copilot CLI** | `copilot` | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/cursor-dark.svg"><img src="./assets/agents/cursor-light.svg" width="28" height="28" alt=""></picture> | **Cursor** | `cursor-agent` | Session resume |
+| <img src="../src/assets/antigravity.png" width="28" height="28" alt=""> | **Antigravity** | `agy` | Usage cards |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/opencode-dark.png"><img src="./assets/agents/opencode-light.png" width="28" height="28" alt=""></picture> | **OpenCode** | `opencode` | Session resume |
+| <img src="../src/assets/kiro.svg" width="28" height="28" alt=""> | **Kiro CLI** | `kiro-cli` | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/kimi-dark.svg"><img src="./assets/agents/kimi-light.svg" width="28" height="28" alt=""></picture> | **Kimi Code** | `kimi` | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/grok-dark.svg"><img src="./assets/agents/grok-light.svg" width="28" height="28" alt=""></picture> | **Grok Build** | `grok` | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/codewhale-dark.svg"><img src="./assets/agents/codewhale-light.svg" width="28" height="28" alt=""></picture> | **Codewhale** | `codewhale` | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/mimo-dark.svg"><img src="./assets/agents/mimo-light.svg" width="28" height="28" alt=""></picture> | **Mimo** | `mimo` | |
+| <img src="./assets/agents/freebuff.png" width="28" height="28" alt=""> | **Freebuff** | `freebuff` | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/shell-dark.svg"><img src="./assets/agents/shell-light.svg" width="28" height="28" alt=""></picture> | **Shell** | pwsh / bash / zsh | The plain terminal, same pane model |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/agents/wsl-dark.svg"><img src="./assets/agents/wsl-light.svg" width="28" height="28" alt=""></picture> | **WSL** | `wsl.exe` | The default distro, as a plain shell (Windows) |
+
+Missing CLIs can be installed, updated, and uninstalled from inside Alethe — it probes the machine
+for Node, npm, WinGet, Scoop, and Chocolatey and offers only the methods that actually work there,
+preferring each vendor's official installer. Already-installed CLIs are discovered across PATH,
+registry, npm/pnpm/Volta/fnm/nvm/Bun/Cargo/Scoop/Chocolatey, and can be pointed at a custom path.
+A plugin can add an agent of its own to this list.
+
+Agents can optionally be routed through [9router](https://github.com/decolua/9router), a local proxy
+that spreads traffic across providers with automatic fallback. Alethe installs and runs a private,
+version-pinned copy without touching your global npm packages. Routing is off by default and applies
+only to terminals opened after it is switched on.
+
 ## Agents and Launchers
 
 - CLI launcher resolution before spawning an agent.
@@ -67,6 +97,58 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
 - Reattach scrollback after app restart.
 - List local Claude session metadata when available.
 - Open history modals from agent panes.
+- **Recent chats** lists the conversations of a pane's working directory and reopens any of them.
+- A Claude Code conversation can be **handed off to Codex** (and back) through a locally redacted
+  context packet — no copy-pasting the thread by hand. Redaction is best effort, so review the packet
+  before starting the target agent.
+
+## MCP Servers and Skills
+
+- **MCP tab**: every MCP server configured on the machine, grouped by server and showing which agents
+  have it — read from Claude Code, Codex, Cursor, OpenCode, and Antigravity configs. Add, remove,
+  copy a server from one agent to another, search the official registry, and ask each agent to verify
+  it can really reach a server. Every write is backed up, re-parsed, and committed atomically.
+- **Skills tab**: the skills installed for each agent, with links and shared stores resolved so a
+  shared skill shows up once.
+- **Graphify**: a code graph of the project, served to the agents as an MCP server.
+
+## Plugins
+
+- Official plugins (Todo List, Git Control, Theme Pack) ship inside the installer and can be switched
+  off in **Preferences ▸ Plugins**, without a restart.
+- A plugin can add a workspace pane, a sidebar tab, a command palette entry, a theme, or an agent.
+- The catalogue lists plugins published by other people, with their permissions spelled out. Every
+  package is pinned to a SHA-256 checksum, arrives switched off, and goes through a trust dialog.
+
+See the [plugin guide](PLUGINS.md) to install, make, and publish one.
+
+## Git and Pull Requests
+
+- Git panel per project: status, stage, commit, branches, and diffs in a pane.
+- Worktrees for parallel tasks.
+- **Pull Request review**: the merge panel finds the open GitHub PR for an agent worktree through the
+  local `gh` CLI, opens its metadata, and can start an AI review inside the same isolated worktree —
+  read-only, with no commits, pushes, merges, or GitHub comments. Squash-merging stays an explicit
+  human action, blocked when the head SHA moved, the PR is a draft, or GitHub reports conflicts. No
+  GitHub token is stored; authentication is delegated to `gh`.
+
+## Orchestration
+
+- **Orchestration board**: a lead agent delegates units of work to Claude and Codex workers that
+  Alethe runs in parallel — each optionally in its own git worktree, each reporting status, cost,
+  tokens and diff on its card, and each able to ask you before it leaves its sandbox. Off by default.
+
+The orchestration skill and its playbooks are covered in [`ORCHESTRATION.md`](ORCHESTRATION.md).
+
+## Remote Control and Sync
+
+- **Remote Control**: an authenticated LAN web view, paired by QR code, to follow and answer agents
+  from your phone. It is off by default and uses unencrypted HTTP/WebSocket transport on the LAN, so
+  enable it only on a trusted network. Clean profiles are read-only; answering agents requires a
+  separate input opt-in, and shell input has its own additional opt-in.
+- **Cloud sync** of your preferences through a GitHub sign-in, optional. Voice commands and local
+  dictation come from the optional **Jev** plugin, and agents that speak their replies from the
+  optional **Agent Voice** plugin.
 
 ## Project Sidebar
 
@@ -142,6 +224,19 @@ Custom grids support `colSpan`, `rowSpan`, drag-and-drop swapping, and resizable
 - Open the local app-data folder.
 - Open the spawn log.
 - Reset local app data.
+
+## Terminal Command
+
+Install the `alethe` command from **Settings ▸ Integrations ▸ Terminal command**:
+
+```bash
+alethe                # opens the current folder as a project
+alethe ~/some/project # opens the given folder
+```
+
+If the folder is already a project, it is brought into the workspace instead of duplicated. If Alethe
+is already running, the existing window is focused. The command lands in `~/.local/bin/alethe`
+(Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
 
 ## Local Telemetry and Privacy
 

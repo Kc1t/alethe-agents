@@ -47,6 +47,13 @@ Group
 - **Pane**: a terminal rendered inside a container.
 - **Terminal**: a persistent unit with cwd, sub-tabs, PTY state, and scrollback.
 - **Sub-tab**: an internal tab inside a terminal, usually mapped to one agent or shell.
+- **PTY**: the real backend process, alive independently of the UI.
+
+## Product Philosophy
+
+A focused core with optional capabilities, closer to Obsidian than to a maximalist IDE. Non-essential
+features ship behind feature flags or opt-in settings, and a clean installation stays a first-class
+experience. Coherence over volume.
 
 ## Persistence
 

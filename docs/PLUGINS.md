@@ -1,8 +1,118 @@
-# Plugin System (RFC-012)
+# Alethe Plugins
 
-Alethe loads features as plugins so the core does not have to own every one of them. Official
-plugins ship inside the app, are enabled by default, and can be turned off. Turning one off removes
-its surfaces immediately — no restart.
+A plugin adds something to Alethe without changing its core: a sidebar tab, a command, a theme, a
+workspace pane, or a new agent CLI. This guide starts with installing and making one. The rest is the
+full reference.
+
+- **Use:** [install a plugin](#install-a-plugin)
+- **Make:** [your first plugin](#your-first-plugin) · [examples](#examples) · [publish it](#publish-it)
+- **Reference:** [manifest](#manifest) · [activation](#activation) · [capabilities](#capabilities) ·
+  [contribution points](#contribution-points) · [storage](#storage) ·
+  [workspace and terminals](#workspace-terminals-toasts-and-events) ·
+  [voice](#voice-contextvoice) · [catalogue rules](#publishing-a-plugin)
+
+## Install a plugin
+
+1. Open the marketplace in **Preferences ▸ Plugins** and pick one. The same list is on the
+   [website](https://www.aletheagents.io/plugins).
+2. Press *Install*. Alethe checks the package against the SHA-256 in the catalogue before unpacking
+   it.
+3. Turn it on. Before it runs, a trust dialog lists what it asks for.
+
+A plugin runs inside the app with the same reach as Alethe itself. The permission list tells you what
+it declares; it does not isolate it. Only turn on plugins you have a reason to trust.
+
+Todo List, Git Control, and Theme Pack already come with the app, turned on. Turning a plugin off
+removes what it added right away, without a restart.
+
+## Your first plugin
+
+You need two files and no build step. Create a folder named exactly like the plugin's `id`:
+
+```text
+my.hello/
+├── plugin.json
+└── main.js
+```
+
+`plugin.json` says what the plugin adds and what it needs:
+
+```json
+{
+  "id": "my.hello",
+  "name": "My Hello",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "kind": "ui",
+  "entry": "main.js",
+  "capabilities": ["ui.sidebarTab"],
+  "contributes": {
+    "views": [
+      { "id": "my.hello.panel", "container": "rightSidebar", "title": "Hello", "icon": "sparkles" }
+    ]
+  }
+}
+```
+
+`main.js` draws the tab, using the React that Alethe already loads:
+
+```js
+window.alethe.registerPlugin('my.hello', {
+  activate(context) {
+    const { createElement } = window.alethe.react
+    context.registerView('my.hello.panel', ({ cwd }) =>
+      createElement('p', { style: { padding: 16 } }, `Folder: ${cwd ?? 'none'}`),
+    )
+  },
+})
+```
+
+To run it, open **Preferences ▸ Plugins ▸ Import plugin**, choose the folder, and turn the plugin on.
+A **Hello** tab appears in the right sidebar. After changing the code, import the folder again and
+turn the plugin off and on.
+
+From here, [`docs/examples/notes-plugin/`](examples/notes-plugin) adds a command, saved data, and
+translations, still in plain JavaScript. For TypeScript and a bundler, start from
+[Jev](https://github.com/Kc1t/alethe-jev).
+
+## Publish it
+
+The code stays in your repository. What you send here is one entry in
+[`plugins.json`](../plugins.json).
+
+1. Zip the plugin folder and take its hash:
+   `zip -r my-plugin.zip my-plugin && sha256sum my-plugin.zip`
+   ([PowerShell version](#building-the-package)).
+2. Attach the zip to a release in your repository.
+3. Open a pull request adding the entry, with `package.url` and `package.sha256` so it installs from
+   inside Alethe. Hash again whenever the zip changes.
+4. Once merged, it reaches everyone within six hours, or immediately on *Refresh*.
+
+```json
+{
+  "id": "my.hello",
+  "name": "My Hello",
+  "description": "Shows the current folder in the sidebar.",
+  "author": "you",
+  "repo": "you/my-hello",
+  "downloadUrl": "https://github.com/you/my-hello/releases/latest",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "capabilities": ["ui.sidebarTab"],
+  "package": {
+    "url": "https://github.com/you/my-hello/releases/download/v1.0.0/my-hello.zip",
+    "sha256": "<64 hex characters>"
+  }
+}
+```
+
+A person reads the pull request, but being listed is not an audit. The plugin still arrives switched
+off. Every field and rule is in [Publishing a plugin](#publishing-a-plugin).
+
+## How plugins work
+
+Official plugins ship inside the app, are enabled by default, and can be turned off. Turning one off
+removes its surfaces immediately, with no restart. The design is recorded as RFC-012.
 
 A plugin **announces** what it contributes in its manifest, and **implements** it in code. That
 split is what lets the shell draw a plugin's sidebar tab before the plugin has been loaded, and only

@@ -51,10 +51,10 @@
 > the Windows and Linux app.
 
 > [!IMPORTANT]
-> Alethe is an early public release. The desktop app is free, open source, and local-first, not
-> local-only: update checks and provider usage polling are on by default, while other network features
-> are optional or action-triggered. Manual GitHub Gist Sync is already available; first-party hosted
-> sync or cloud backup may be offered separately later. See the
+> Alethe is an early public release: free, open source, and local-first, not local-only.
+> “Local-first” describes workspace persistence, not an internet-free guarantee:
+> update checks and provider usage polling are on by default, and other network features are optional
+> or triggered by you. Manual GitHub Gist Sync is already available. See the
 > [privacy and data-flow guide](./docs/PRIVACY.md).
 
 <div align="center">
@@ -65,256 +65,133 @@ https://github.com/user-attachments/assets/e5e52485-51e8-476c-acf3-4a5a5400dacf
 
 ## What Alethe Is
 
-One agent in one terminal is easy. Five agents across three repositories is the actual job — and
-that is where terminal tabs stop working: sessions get lost, MCP servers drift out of sync between
-agents, and nobody knows which agent is doing what, where.
+One agent in one terminal is easy. With five agents across three repositories, terminal tabs stop
+working: sessions get lost, MCP servers drift out of sync, and nobody knows which agent is doing
+what, where.
 
-**Alethe is a desktop workspace built for that.** Every agent runs in a real PTY inside a persistent
-project layout, keeps its own session and history, and stays alive when you rearrange the UI. On top
-of that, Alethe manages the things agents share: their CLIs, their MCP servers, their skills, and the
-conversations you move between them.
-
-Windows-first desktop app for Windows and Linux, local-first, built with Tauri, Rust, React, and `xterm.js`.
-“Local-first” describes workspace persistence, not an internet-free guarantee; see
-[`docs/PRIVACY.md`](./docs/PRIVACY.md) for current network defaults, credentials, and retention.
-
-## Supported Platforms
+**Alethe is a desktop workspace built for that.** Every agent runs in a real PTY inside a saved
+project layout, keeps its own session and history, and stays alive when you rearrange the UI. Built
+with Tauri, Rust, React, and `xterm.js` for Windows and Linux.
 
 <table>
   <tr>
-    <th width="33.33%">macOS</th>
-    <th width="33.33%">Windows</th>
-    <th width="33.33%">Linux</th>
+    <td width="50%"><img src="./docs/screenshots/alethe-windows.png" alt="Alethe running on Windows" width="100%"></td>
+    <td width="50%"><img src="./docs/screenshots/alethe-linux.png" alt="Alethe running on Linux" width="100%"></td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="https://github.com/Kc1t/alethe-agents-mac"><b>Alethe for macOS</b></a><br>
-      Native SwiftUI app, built in its own repository:
-      <a href="https://github.com/Kc1t/alethe-agents-mac">Kc1t/alethe-agents-mac</a>
-    </td>
-    <td align="center">
-      <img src="./docs/screenshots/alethe-windows.png" alt="Alethe running on Windows" width="100%">
-    </td>
-    <td align="center">
-      <img src="./docs/screenshots/alethe-linux.png" alt="Alethe running on Linux" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/Kc1t/alethe-agents-mac">Get it from alethe-agents-mac</a></td>
-    <td align="center">Available on Windows</td>
-    <td align="center">Available on Linux</td>
+    <td align="center">Windows</td>
+    <td align="center">Linux</td>
   </tr>
 </table>
 
 ## Agents
 
-| | Agent | CLI | |
-|:-:|---|---|---|
-| <img src="./src/assets/claude-code.png" width="28" height="28" alt=""> | **Claude Code** | `claude` | Session resume, usage cards, local history |
-| <img src="./src/assets/codex.png" width="28" height="28" alt=""> | **Codex** | `codex` | Session resume, usage cards |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/copilot-dark.svg"><img src="./docs/assets/agents/copilot-light.svg" width="28" height="28" alt=""></picture> | **GitHub Copilot CLI** | `copilot` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/cursor-dark.svg"><img src="./docs/assets/agents/cursor-light.svg" width="28" height="28" alt=""></picture> | **Cursor** | `cursor-agent` | Session resume |
-| <img src="./src/assets/antigravity.png" width="28" height="28" alt=""> | **Antigravity** | `agy` | Usage cards |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/opencode-dark.png"><img src="./docs/assets/agents/opencode-light.png" width="28" height="28" alt=""></picture> | **OpenCode** | `opencode` | Session resume |
-| <img src="./src/assets/kiro.svg" width="28" height="28" alt=""> | **Kiro CLI** | `kiro-cli` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/kimi-dark.svg"><img src="./docs/assets/agents/kimi-light.svg" width="28" height="28" alt=""></picture> | **Kimi Code** | `kimi` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/grok-dark.svg"><img src="./docs/assets/agents/grok-light.svg" width="28" height="28" alt=""></picture> | **Grok Build** | `grok` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/codewhale-dark.svg"><img src="./docs/assets/agents/codewhale-light.svg" width="28" height="28" alt=""></picture> | **Codewhale** | `codewhale` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/mimo-dark.svg"><img src="./docs/assets/agents/mimo-light.svg" width="28" height="28" alt=""></picture> | **Mimo** | `mimo` | |
-| <img src="./docs/assets/agents/freebuff.png" width="28" height="28" alt=""> | **Freebuff** | `freebuff` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/shell-dark.svg"><img src="./docs/assets/agents/shell-light.svg" width="28" height="28" alt=""></picture> | **Shell** | pwsh / bash / zsh | The plain terminal, same pane model |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/wsl-dark.svg"><img src="./docs/assets/agents/wsl-light.svg" width="28" height="28" alt=""></picture> | **WSL** | `wsl.exe` | The default distro, as a plain shell (Windows) |
+<table>
+  <tr>
+    <td align="center" width="14.28%"><img src="./src/assets/claude-code.png" width="32" height="32" alt=""><br><sub>Claude Code</sub></td>
+    <td align="center" width="14.28%"><img src="./src/assets/codex.png" width="32" height="32" alt=""><br><sub>Codex</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/copilot-dark.svg"><img src="./docs/assets/agents/copilot-light.svg" width="32" height="32" alt=""></picture><br><sub>Copilot CLI</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/cursor-dark.svg"><img src="./docs/assets/agents/cursor-light.svg" width="32" height="32" alt=""></picture><br><sub>Cursor</sub></td>
+    <td align="center" width="14.28%"><img src="./src/assets/antigravity.png" width="32" height="32" alt=""><br><sub>Antigravity</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/opencode-dark.png"><img src="./docs/assets/agents/opencode-light.png" width="32" height="32" alt=""></picture><br><sub>OpenCode</sub></td>
+    <td align="center" width="14.28%"><img src="./src/assets/kiro.svg" width="32" height="32" alt=""><br><sub>Kiro CLI</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/kimi-dark.svg"><img src="./docs/assets/agents/kimi-light.svg" width="32" height="32" alt=""></picture><br><sub>Kimi Code</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/grok-dark.svg"><img src="./docs/assets/agents/grok-light.svg" width="32" height="32" alt=""></picture><br><sub>Grok Build</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/codewhale-dark.svg"><img src="./docs/assets/agents/codewhale-light.svg" width="32" height="32" alt=""></picture><br><sub>Codewhale</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/mimo-dark.svg"><img src="./docs/assets/agents/mimo-light.svg" width="32" height="32" alt=""></picture><br><sub>Mimo</sub></td>
+    <td align="center" width="14.28%"><img src="./docs/assets/agents/freebuff.png" width="32" height="32" alt=""><br><sub>Freebuff</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/shell-dark.svg"><img src="./docs/assets/agents/shell-light.svg" width="32" height="32" alt=""></picture><br><sub>Shell</sub></td>
+    <td align="center" width="14.28%"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/wsl-dark.svg"><img src="./docs/assets/agents/wsl-light.svg" width="32" height="32" alt=""></picture><br><sub>WSL</sub></td>
+  </tr>
+</table>
 
-Missing CLIs can be installed, updated, and uninstalled from inside Alethe — it probes the machine
-for Node, npm, WinGet, Scoop, and Chocolatey and offers only the methods that actually work there,
-preferring each vendor's official installer. Already-installed CLIs are discovered across PATH,
-registry, npm/pnpm/Volta/fnm/nvm/Bun/Cargo/Scoop/Chocolatey, and can be pointed at a custom path.
-A plugin can add an agent of its own to this list.
-
-Agents can optionally be routed through [9router](https://github.com/decolua/9router), a local proxy
-that spreads traffic across providers with automatic fallback. Alethe installs and runs a private,
-version-pinned copy without touching your global npm packages. Routing is off by default and applies
-only to terminals opened after it is switched on.
+Alethe finds the CLIs you already have and installs, updates, or removes the others. A plugin can add
+an agent that is not on this list. [What each one supports](./docs/FEATURES.md#supported-agents).
 
 ## What It Does
 
-**Run agents in parallel**
+- **Agents in parallel.** Each one gets its own pane or sub-tab, working directory, and session.
+  Closing a container hides it; the process keeps running.
+- **Sessions that come back.** Claude Code, Codex, Cursor, and OpenCode resume after a crash or a
+  restart, with their scrollback.
+- **Handoff.** Move a Claude Code conversation to Codex, and back, through a locally redacted context
+  packet. Redaction is best effort, so review the packet first.
+- **MCP servers and skills in one place.** See which agent has what, and copy a server from one agent
+  to another.
+- **Git and worktrees.** Status, commits, branches, and diffs per project, a worktree per parallel
+  task, and pull request review through your local `gh`.
+- **Memory under control.** RAM readout in the title bar; disable a terminal or suspend a whole group.
+- **Remote Control.** Follow and answer agents from your phone. It is off by default and uses
+  unencrypted HTTP/WebSocket transport on the LAN, so enable it only on a trusted network. Clean
+  profiles are read-only until you allow input.
+- **Beside the terminals.** Files, Markdown, diffs, an embedded browser, todos, themes, and isolated
+  profiles, in English, Portuguese, and Chinese.
 
-- Projects, groups, and subgroups organize repositories; each open project becomes a container with
-  its own panes.
-- One agent per pane, or several agents as sub-tabs inside the same pane — each with its own PTY,
-  working directory, and session.
-- Auto, spotlight, sidebar, and custom grid layouts, editable directly on the grid.
-- Closing a container hides it; the process keeps running.
+The full list is in [`docs/FEATURES.md`](./docs/FEATURES.md).
 
-**Keep the context**
+## Plugins
 
-- Sessions of Claude Code, Codex, Cursor, and OpenCode resume after a crash or a restart.
-- **Recent chats** lists the conversations of a pane's working directory and reopens any of them.
-- A Claude Code conversation can be **handed off to Codex** (and back) through a locally redacted
-  context packet — no copy-pasting the thread by hand. Redaction is best effort, so review the packet
-  before starting the target agent.
-- Scrollback is persisted per PTY, so reattaching shows what happened before.
+Todo List, Git Control, and Theme Pack ship with the app. Others, like
+[Jev](https://github.com/Kc1t/alethe-jev) (voice commands), install in one click from the catalogue
+inside Alethe. A plugin shows what it can access and stays off until you turn it on.
 
-**Manage what the agents share**
-
-- **MCP tab**: every MCP server configured on the machine, grouped by server and showing which agents
-  have it — read from Claude Code, Codex, Cursor, OpenCode, and Antigravity configs. Add, remove,
-  copy a server from one agent to another, search the official registry, and ask each agent to verify
-  it can really reach a server. Every write is backed up, re-parsed, and committed atomically.
-- **Skills tab**: the skills installed for each agent, with links and shared stores resolved so a
-  shared skill shows up once.
-- **Graphify**: a code graph of the project, served to the agents as an MCP server.
-
-**Extend it with plugins**
-
-- Features load as **plugins**, not hard-wired code. Official ones — Todo List, Git Control, Theme
-  Pack — ship inside the installer and can be switched off in Preferences ▸ Plugins, with their
-  surfaces appearing and disappearing without a restart.
-- A plugin can contribute a workspace pane, a sidebar tab, a command palette entry, a full theme, or
-  a new agent provider. It declares what it needs in its manifest, and the app refuses anything it
-  did not ask for.
-- **Plugin catalogue**: plugins published by other people are listed inside Alethe with their
-  permissions spelled out, and a listing that ships a package installs — and updates — in one click.
-  The index pins every package to a SHA-256 checksum, so what runs is what the listing was reviewed
-  against. An installed plugin arrives switched off and goes through a trust dialog before it runs.
-
-**Publishing a plugin**
-
-A plugin is a folder whose name matches the `id` in its `plugin.json`, next to a `main.js` bundle
-that binds against `window.alethe` (React included — never bundle your own). The manifest declares
-the tabs, commands and capabilities; the code implements them.
-
-1. **Try it locally.** Drop the folder into `<profile>/plugins/<id>/`, or use Preferences ▸ Plugins
-   ▸ *Import plugin*. It arrives switched off — enabling it goes through the trust dialog.
-2. **Ship a zip.** Zip the plugin folder, take its SHA-256, and attach it to a release:
-   `zip -r my-plugin.zip my-plugin && sha256sum my-plugin.zip`.
-3. **Get it listed.** Open a pull request against this repository adding one entry to
-   [`plugins.json`](plugins.json) with `id`, `name`, `downloadUrl` and — to make it installable from
-   inside Alethe — `package.url` and `package.sha256`. Re-hash whenever the zip changes.
-4. Once merged, the listing reaches everyone within six hours, or immediately on *Refresh*.
-
-Listing is a human reading your pull request, not an audit: the plugin still arrives disabled and
-still goes through the trust dialog. `docs/examples/notes-plugin/` is a working plugin in plain
-JavaScript with no build step; the [plugin guide](docs/PLUGINS.md) has the full contract.
-
-For a plugin with a real toolchain, [Jev](https://github.com/Kc1t/alethe-jev) is the reference
-external plugin: its own repository, TypeScript, React and CSS Modules built by Vite into one
-script, released as a checksummed zip and installed from the catalogue.
-[Agent Voice](https://github.com/Kc1t/alethe-agent-voice) builds the same way on plugin API 3,
-following terminal output and using the app's own agent icons and dropdowns.
-
-**Stay in control**
-
-- RAM readout in the title bar; disable a terminal or suspend a whole group to get memory back.
-- Git panel per project — status, stage, commit, branches, diffs in a pane — plus worktrees for
-  parallel tasks.
-- **Pull Request review**: the merge panel finds the open GitHub PR for an agent worktree through the
-  local `gh` CLI, opens its metadata, and can start an AI review inside the same isolated worktree —
-  read-only, with no commits, pushes, merges, or GitHub comments. Squash-merging stays an explicit
-  human action, blocked when the head SHA moved, the PR is a draft, or GitHub reports conflicts. No
-  GitHub token is stored; authentication is delegated to `gh`.
-- Content panes beside the terminals: file explorer, Markdown, diffs, images, video, embedded browser.
-- Todos per project with a Pomodoro timer, isolated profiles, local backup export/import, UI and
-  terminal themes, EN, pt-BR, and zh-CN.
-- **Orchestration board**: a lead agent delegates units of work to Claude and Codex workers that
-  Alethe runs in parallel — each optionally in its own git worktree, each reporting status, cost,
-  tokens and diff on its card, and each able to ask you before it leaves its sandbox. Off by default.
-- **Cloud sync** of your preferences through a GitHub sign-in, optional. Voice commands and local
-  dictation come from the optional **Jev** plugin, and agents that speak their replies from the
-  optional **Agent Voice** plugin.
-- **Remote Control**: an authenticated LAN web view, paired by QR code, to follow and answer agents
-  from your phone. It is off by default and uses unencrypted HTTP/WebSocket transport on the LAN, so
-  enable it only on a trusted network. Clean profiles are read-only; answering agents requires a
-  separate input opt-in, and shell input has its own additional opt-in.
-- Spotify Now Playing, using your own Spotify app credentials in **Preferences ▸ Spotify** with
-  `http://127.0.0.1:8888/callback` as the redirect URI. Current releases store those credentials in
-  local profile files; see the privacy guide before exporting or sharing profile data.
+**[Browse the plugins](https://www.aletheagents.io/plugins)** ·
+**[Make and publish your own](./docs/PLUGINS.md)**
 
 ## Orchestration
 
-Alethe ships [`alethe`](https://github.com/Kc1t/alethe-orchestrate-skill), its official
-orchestration skill. The agent you talk to becomes the lead: it picks a playbook, writes bounded
-briefs, and hands them to cheaper Claude Code, Codex, Antigravity or Kimi workers, then reads back
-only their results. Install it from the Skills window, for every project or inside one repository,
-and tune it under **Preferences ▸ Orchestration**.
+The agent you talk to can lead the others: it splits the task, hands each part to a cheaper Claude
+Code, Codex, Antigravity, or Kimi worker, and reads back only the results.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/orchestration/how-it-works-dark.svg">
-    <img src="./docs/assets/orchestration/how-it-works-light.svg" alt="You ask your agent to orchestrate a refactor. The lead agent picks a playbook, writes the briefs and dry-runs the plan, then orchestrate.py runs one wave of workers: Claude Code on haiku, read-only; Codex at low effort, writing in its own worktree; Antigravity, read-only. They leave result.md, diff.patch and outcome.json while full transcripts stay on disk. The lead reads only the results, checks, integrates and marks them, runs the next wave, and finally writes the orchestration report" width="900">
+    <img src="./docs/assets/orchestration/how-it-works-light.svg" alt="You ask your agent to orchestrate a refactor. The lead agent picks a playbook, writes the briefs and dry-runs the plan, then runs one wave of workers. They leave results, a patch and an outcome file while full transcripts stay on disk. The lead reads only the results, checks and integrates them, runs the next wave, and writes the orchestration report" width="900">
   </picture>
 </p>
 
-Every orchestration follows a playbook. **Preferences ▸ Playbooks** shows each one as a canvas of
-blocks: drag workers, checks and conditions from the palette, connect their ports, and drop a
-condition on a worker to switch its model. Conditions cover the task, quota (a provider low or
-spare, a window past a percent) and cost (budget low, the model's price per million tokens, the
-spend so far). Pick a task, check result, budget and spend to light the path that would run, switch
-between the base, savings and aggressive profiles, and read Claude and Codex quota live. Saving
-writes `alethe-playbooks.yaml`, the file the skill plans with.
-
-<p align="center">
-  <img src="./docs/assets/orchestration/playbook-scout-then-build.png" alt="The scout-then-build playbook as a flow: planner, four scouts, a checker when they disagree, planner, builder, and a fixer when checks fail" width="100%">
-</p>
-
-Workers hand back results, not transcripts, so the lead's context stays small and the spend is
-what each CLI reported, never an estimate.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/orchestration/savings-dark.svg">
-    <img src="./docs/assets/orchestration/savings-light.svg" alt="Two hand-drawn bar charts. Left: one Claude haiku worker on the same one-line task used 76,160 tokens and $0.16 with version 11, and 38,157 tokens and $0.08 with version 12. Right: in a real two-worker run, 5.0 KB of worker transcripts stayed on disk while the lead read 595 bytes of results" width="820">
-  </picture>
-</p>
-
-**The skill also works without Alethe.** It is a standalone agent skill with its own repository,
-[Kc1t/alethe-orchestrate-skill](https://github.com/Kc1t/alethe-orchestrate-skill), and runs in
-Claude Code, Codex and any agent that reads `SKILL.md`:
+This is the [`alethe`](https://github.com/Kc1t/alethe-orchestrate-skill) skill. Install it from the
+Skills window, or use it without the app in Claude Code, Codex, and any agent that reads `SKILL.md`:
 
 ```sh
 npx skills add Kc1t/alethe-orchestrate-skill
 ```
 
-Its [README](https://github.com/Kc1t/alethe-orchestrate-skill#readme) covers the Claude Code and
-Codex plugins, the `/alethe` commands, the playbooks and the cost report. Changes to the skill go to
-that repository first; `npm run skill:sync` brings them into Alethe.
-
-## Core Concepts
-
-| | |
-|---|---|
-| **Group** | A collection of projects that opens, collapses, and suspends together. |
-| **Project** | A saved working context: terminals, layout, color, local state. |
-| **Container** | The visible frame of an opened project. Closing it does not kill anything. |
-| **Pane** | A terminal view inside a container. |
-| **Sub-tab** | A separate agent or shell session inside the same pane. |
-| **PTY** | The real backend process, alive independently of the UI. |
-
-## Product Philosophy
-
-A focused core with optional capabilities, closer to Obsidian than to a maximalist IDE. Non-essential
-features ship behind feature flags or opt-in settings, and a clean installation stays a first-class
-experience. Coherence over volume.
+Playbooks, model switching, and cost are covered in
+[`docs/ORCHESTRATION.md`](./docs/ORCHESTRATION.md).
 
 ## Install
 
-Use the published installers from [Releases](https://github.com/Kc1t/alethe-agents/releases).
+Download the installer from [Releases](https://github.com/Kc1t/alethe-agents/releases). For macOS, use
+[alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac).
 
 > [!WARNING]
-> Windows builds are **not code-signed yet**, so Defender may flag `alethe.exe` as
-> `Trojan:Win32/Bearfoos.A!ml` and quarantine it. The `!ml` suffix denotes a machine-learning
-> heuristic rather than a publisher signature, and terminal-multiplexer behavior such as spawning
-> child processes and creating PTYs can produce false positives. Verify that the download came from
-> the official Releases page; do not bypass a warning for an artifact from another source.
+> Windows builds are **not code-signed yet**, so Defender may quarantine `alethe.exe` as
+> `Trojan:Win32/Bearfoos.A!ml`. Verify that the download came from the official Releases page; do not
+> bypass a warning for an artifact from another source.
+
+<details>
+<summary>Why this happens and how to restore the file</summary>
+
+<br>
+
+The `!ml` suffix denotes a machine-learning heuristic rather than a publisher signature, and
+terminal-multiplexer behavior such as spawning child processes and creating PTYs can produce false
+positives.
 
 To recover it: **Windows Security → Virus & threat protection → Protection history → Actions →
 Restore**, then add an exclusion for `%LOCALAPPDATA%\Alethe` (and `src-tauri/target` if you build
 from source). Reports of incorrect detection go to
-[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). Signing is on the
-[roadmap](#roadmap).
+[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission).
 
-## Run From Source
+</details>
+
+### Run from source
+
+You need Node.js 18+ and Rust stable, plus Visual Studio Build Tools on Windows or the
+[Tauri system dependencies](./CONTRIBUTING.md#prerequisites) on Linux.
 
 ```sh
 git clone https://github.com/Kc1t/alethe-agents.git
@@ -323,120 +200,35 @@ npm install
 npm run app
 ```
 
-Requirements: Node.js 18+, Rust stable, Visual Studio Build Tools on Windows, Tauri system
-dependencies on Linux:
-
-```sh
-sudo apt install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-```
-
-```sh
-npm run app          # desktop app with hot reload
-npm run dev          # frontend only
-npm run build        # typecheck + build frontend
-npm run tauri build  # installers → src-tauri/target/release/bundle/
-```
-
-## Terminal Command
-
-Install the `alethe` command from **Settings ▸ Integrations ▸ Terminal command**:
-
-```bash
-alethe                # opens the current folder as a project
-alethe ~/some/project # opens the given folder
-```
-
-If the folder is already a project, it is brought into the workspace instead of duplicated. If Alethe
-is already running, the existing window is focused. The command lands in `~/.local/bin/alethe`
-(Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
-
-## Roadmap
-
-- [x] Multi-agent workspace with projects, groups, containers, and sub-tabs.
-- [x] Real PTYs with spawn, attach, resize, scrollback, and session resume.
-- [x] Agent install/update/uninstall, MCP and skills management.
-- [x] Releases for Windows and Linux (macOS ships as the native [alethe-agents-mac](https://github.com/Kc1t/alethe-agents-mac) app).
-- [ ] Windows release signing.
-- [ ] Broader Linux validation on real machines.
-- [ ] First-party hosted cloud sync/backup (manual GitHub Gist Sync is already available).
-
 ## Contributing
 
-Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, project layout, and
-house rules. The easiest ways to help:
+Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setup, project layout, and
+house rules.
 
-- Pick an issue labeled [`good first issue`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) — comment to claim it.
-- Report a bug with clear reproduction steps, or request a feature with the workflow it improves.
-- Improve docs, screenshots, and platform validation — Linux is the least tested.
+- Pick a [`good first issue`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) issue and comment to claim it.
+- Report a bug with steps to reproduce it, or request a feature with the workflow it improves.
+- Test on Linux, the platform with the least coverage.
+- Built something with Alethe? Add it to [`SHOWCASE.md`](SHOWCASE.md).
 
-For larger changes, open an issue first so the direction can be discussed.
+For larger changes, open an issue first. Next up: Windows release signing, broader Linux validation,
+and first-party hosted sync.
 
-## Built with Alethe
-
-Projects and products built with Alethe as the workspace — agents running in parallel, shells alongside them, sessions resumed across days.
-
-<!-- showcase:start -->
-
-_Nothing here yet._ Built something with Alethe? Add it to [`SHOWCASE.md`](SHOWCASE.md) — it's one line and a pull request, and you end up in the contributors list too.
-
-<!-- showcase:end -->
-
-See [`SHOWCASE.md`](SHOWCASE.md) for the full list and how to submit.
-
-## Watch Alethe in Action
-
-See Alethe in real development workflows and learn how to orchestrate coding agents in parallel.
+## Videos
 
 <table>
   <tr>
-    <th width="38%">Video</th>
-    <th>What you will see</th>
+    <td width="33.33%"><a href="https://www.youtube.com/watch?v=8jvrucR7QCU&amp;t=54s"><img src="https://i.ytimg.com/vi/8jvrucR7QCU/hqdefault.jpg" alt="Stop Using One AI Agent at a Time: Orchestrate AI Agents" width="100%"></a></td>
+    <td width="33.33%"><a href="https://www.youtube.com/watch?v=ujW-e6w3NQA"><img src="https://i.ytimg.com/vi/ujW-e6w3NQA/hqdefault.jpg" alt="How to Orchestrate AI Agents with a FREE Skill" width="100%"></a></td>
+    <td width="33.33%"><a href="https://www.youtube.com/watch?v=reUN7CkMbgM&amp;t=100s"><img src="https://i.ytimg.com/vi/reUN7CkMbgM/hqdefault.jpg" alt="A Day in the Life of a Software Developer, Devlog 1" width="100%"></a></td>
   </tr>
   <tr>
-    <td>
-      <a href="https://www.youtube.com/watch?v=8jvrucR7QCU&amp;t=54s">
-        <img src="https://i.ytimg.com/vi/8jvrucR7QCU/hqdefault.jpg" alt="Stop Using One AI Agent at a Time: Orchestrate AI Agents" width="100%">
-      </a>
-    </td>
-    <td>
-      <strong><a href="https://www.youtube.com/watch?v=8jvrucR7QCU&amp;t=54s">Stop Using One AI Agent at a Time: Orchestrate AI Agents</a></strong>
-      <br><br>
-      A practical introduction to coordinating multiple AI coding agents instead of working with only one at a time.
-      <br><br>
-      <sub>Kauã Miguel - Dev · Portuguese</sub>
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://www.youtube.com/watch?v=ujW-e6w3NQA">
-        <img src="https://i.ytimg.com/vi/ujW-e6w3NQA/hqdefault.jpg" alt="How to Orchestrate AI Agents with a FREE Skill" width="100%">
-      </a>
-    </td>
-    <td>
-      <strong><a href="https://www.youtube.com/watch?v=ujW-e6w3NQA">How to Orchestrate AI Agents with a FREE Skill</a></strong>
-      <br><br>
-      A tutorial on orchestrating AI coding agents with the free Alethe Orchestrate skill.
-      <br><br>
-      <sub>Kauã Miguel - Dev · Portuguese</sub>
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://www.youtube.com/watch?v=reUN7CkMbgM&amp;t=100s">
-        <img src="https://i.ytimg.com/vi/reUN7CkMbgM/hqdefault.jpg" alt="A Day in the Life of a Software Developer — Devlog 1" width="100%">
-      </a>
-    </td>
-    <td>
-      <strong><a href="https://www.youtube.com/watch?v=reUN7CkMbgM&amp;t=100s">A Day in the Life of a Software Developer — Devlog 1</a></strong>
-      <br><br>
-      A real-world developer workflow showing Alethe as part of the day-to-day coding process.
-      <br><br>
-      <sub>Guilherme Dev · Portuguese</sub>
-    </td>
+    <td>Stop Using One AI Agent at a Time<br><sub>Kauã Miguel - Dev · Portuguese</sub></td>
+    <td>How to Orchestrate AI Agents with a FREE Skill<br><sub>Kauã Miguel - Dev · Portuguese</sub></td>
+    <td>A Day in the Life of a Software Developer<br><sub>Guilherme Dev · Portuguese</sub></td>
   </tr>
 </table>
 
-## Also On Mobile
+Remote Control on a phone:
 
 https://github.com/user-attachments/assets/ae3aed75-2ead-43c4-a9ca-fd29d83b7e1d
 
@@ -510,20 +302,9 @@ Thanks to everyone helping shape Alethe.
 
 ## License
 
-The source code is distributed under **AGPL-3.0-or-later**. Modifications and covered derivative
-works that are distributed, or made available to users over a network, must provide their
-corresponding source under the same license. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+**AGPL-3.0-or-later**. If you distribute a modified version, or offer it over a network, you must
+provide its source under the same license. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-Official hosted services, such as sync, backup, billing, or cloud features, may be proprietary and
-offered separately. The code license does not grant rights to the **Alethe** name, logo, application
-icon, or official branding. Modified builds must be independently branded, and commercial use of
-the Alethe brand requires prior written permission from Kauã Miguel. See
-[`TRADEMARK.md`](TRADEMARK.md).
-
-## Community
-
-- Security reports: [`SECURITY.md`](SECURITY.md)
-- Privacy and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md)
-- Maintainer: [Kc1t](https://github.com/Kc1t)
-- Project: <https://github.com/Kc1t/alethe-agents>
-- Bugs and feature requests: <https://github.com/Kc1t/alethe-agents/issues>
+Official hosted services may be proprietary and offered separately. The license does not cover the
+**Alethe** name, logo, or icon: modified builds need their own branding, and commercial use of the
+brand requires written permission from Kauã Miguel. See [`TRADEMARK.md`](TRADEMARK.md).
