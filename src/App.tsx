@@ -366,7 +366,9 @@ export default function App() {
             }}
           >
             <div className={styles.sidebarContent} data-hidden={!leftSidebarVisible}>
-              <ProjectSidebar />
+              <ErrorBoundary label="left-sidebar">
+                <ProjectSidebar />
+              </ErrorBoundary>
             </div>
           </Panel>
           <Separator
@@ -480,7 +482,9 @@ export default function App() {
                 }}
               >
                 <div className={styles.sidebarContent} data-hidden={!rightSidebarVisible}>
-                  <RightSidebar />
+                  <ErrorBoundary label="right-sidebar">
+                    <RightSidebar />
+                  </ErrorBoundary>
                 </div>
               </Panel>
             </>

@@ -128,6 +128,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Voice plugin 0.1.1 in the catalogue.** Installing Voice 0.1.0 blacked out the window, because its
   manifest had no `spec`. The catalogue now offers 0.1.1, which has one and also works on the
   versions of Alethe already installed.
+- **A broken plugin no longer blacks out the app.** A plugin that crashes while it draws shows its
+  error in its own place, and one you installed is turned off with a notice, while the rest of the
+  app keeps working. You can turn it on again in Plugins.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source

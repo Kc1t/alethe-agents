@@ -427,3 +427,22 @@ fn refuses_a_traversing_id_oversized_and_non_json_bodies() {
     assert_eq!(storage_read_in(&root, "a.b").unwrap(), None);
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_manifest_without_a_spec_reads_as_an_empty_one() {
+    let root = temp_root("no-spec");
+    for (id, spec) in [("absent", ""), ("null", r#","spec":null"#)] {
+        let dir = root.join(id);
+        fs::create_dir_all(&dir).unwrap();
+        let body = format!(r#"{{"id":"{id}","name":"Voice","version":"0.1.0","kind":"ui"{spec}}}"#);
+        fs::write(dir.join(MANIFEST_FILE), body).unwrap();
+    }
+
+    let all = list_in(&root).unwrap();
+
+    assert_eq!(all.len(), 2);
+    for plugin in all {
+        assert_eq!(plugin.manifest.spec, serde_json::json!({}));
+    }
+    fs::remove_dir_all(&root).unwrap();
+}

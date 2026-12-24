@@ -67,6 +67,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · feat(chat): send a queued message to the agent while it works
   - Files: `src/stores/chatStore.queue.ts`, `src/stores/chatStore.deliver.ts`, `src/lib/chat/chatInterject.ts`, `src/components/ChatView/ChatQueue.tsx`, `src-tauri/src/chat/mod.rs`
   - Mac port: start Claude chats with `--replay-user-messages`; Send now writes the user message with a `uuid` and `priority: "now"` during the turn, and when Claude echoes that uuid (`isReplay`) the message leaves the queue and splits the running reply at that point. After writing it, and again on each `task_started` until it is read, send the `background_tasks` control request so a long command does not hold it. A `result` that arrives while a handed message is unread does not end the turn. Codex uses `turn/steer` with `expectedTurnId`. Slash commands and `!` runs keep waiting, and a message the process never read stays queued.
+- `pending` · `ui` · fix(plugins): keep the app up when a plugin crashes and turn that plugin off
+  - Files: `src/components/PluginBoundary/index.tsx`, `src/lib/plugins/host.ts`, `src/lib/plugins/manifestCheck.ts`, `src-tauri/src/plugins/mod.rs`
+  - Mac port: read a missing or null manifest `spec` as empty (the Mac registry ignores it already; its `description` and `capabilities` are optional now). Plugins do not render inside the native app, so there is no crash to contain yet.
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.

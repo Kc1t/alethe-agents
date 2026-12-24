@@ -1520,6 +1520,10 @@ export const ptBR: Record<MessageKey, string> = {
   'pluginsTab.explore': 'Explorar',
   'pluginsTab.exploreEmpty': 'Todos os plugins do catálogo já estão instalados.',
   'pluginsTab.installedEmpty': 'Nenhum plugin instalado ainda. Encontre alguns em Explorar.',
+  'plugins.crashedTitle': '{name} foi desativado',
+  'plugins.crashedBody':
+    'Ele falhou ao desenhar a própria tela, então o Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',
+  'pluginsTab.problem': 'Não está funcionando: {reason}',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchPlaceholder': 'Pesquisar nome, autor, descrição ou permissões',
   'pluginsTab.refresh': 'Atualizar a lista de plugins',
@@ -3399,6 +3403,8 @@ export const ptBR: Record<MessageKey, string> = {
   /* ---- error boundary + logs ---- */
   'errorBoundary.title': 'Algo quebrou aqui',
   'errorBoundary.body': 'Esta parte da interface deu erro. O resto do app continua funcionando.',
+  'errorBoundary.bodyRoot':
+    'O Alethe deu erro e não conseguiu continuar. Recarregue para abrir de novo.',
   'errorBoundary.retry': 'Tentar de novo',
   'errorBoundary.reload': 'Recarregar',
   'menu.openLogs': 'Abrir logs',
