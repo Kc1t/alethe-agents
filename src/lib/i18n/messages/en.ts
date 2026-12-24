@@ -233,6 +233,9 @@ export const en = {
   'menu.factoryReset': 'Erase all data (fresh install)…',
   'menu.exportBackupTitle': 'Export backup',
   'menu.importBackupTitle': 'Import backup',
+  'backup.missingFoldersTitle': 'Folders not found on this machine',
+  'backup.missingFoldersBody':
+    "{count} projects point to folders that do not exist here. Open each project's settings to locate the folder or clone it again.",
   'backup.savedTitle': 'Backup saved',
   'backup.complete':
     'Projects, settings, theme, profile name and photo, and terminal history are all in the file.',

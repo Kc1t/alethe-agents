@@ -2,6 +2,7 @@ import { useUiStore } from '../../stores/uiStore'
 import { getLocale, type Locale, translate } from '../i18n'
 import { restoreScopedStorage, scopedStorageSnapshot } from '../storageNamespace'
 import { type BackupReport, exportBackup, exportProfileBackup, importBackup } from '../tauri/misc'
+import { recordProjectRemotes } from './backupFolders'
 
 const LISTED_FILES = 3
 
@@ -13,6 +14,7 @@ export async function exportProfileState(
   options: ExportOptions = {},
 ): Promise<BackupReport> {
   const includeAgentSessions = options.includeAgentSessions ?? false
+  if (!profileId) await recordProjectRemotes()
   return profileId
     ? exportProfileBackup(
         profileId,

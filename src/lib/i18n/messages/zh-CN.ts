@@ -200,6 +200,9 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'menu.factoryReset': '擦除所有数据（全新安装）…',
   'menu.exportBackupTitle': '导出备份',
   'menu.importBackupTitle': '导入备份',
+  'backup.missingFoldersTitle': '此设备上找不到这些文件夹',
+  'backup.missingFoldersBody':
+    '{count} 个项目指向此处不存在的文件夹。打开每个项目的设置以定位文件夹或重新克隆。',
   'backup.savedTitle': '备份已保存',
   'backup.complete': '项目、设置、主题、个人资料名称和头像以及终端历史都已保存在文件中。',
   'backup.skipped': '未包含的正在使用的文件（{count} 个）：{files}。',
