@@ -116,7 +116,7 @@ pub(super) fn help_mentions(program: &std::path::Path, args: &[&str], flag: &str
 
 #[cfg(test)]
 mod process_tests {
-    use super::{exited_within, help_mentions, kill_tree};
+    use super::{exited_within, kill_tree};
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
@@ -179,7 +179,7 @@ mod process_tests {
     #[test]
     fn the_help_is_read_from_either_pipe_and_matched_by_the_whole_flag() {
         let sh = std::path::Path::new("sh");
-        let mentions = |script: &str| help_mentions(sh, &["-c", script], "--standalone");
+        let mentions = |script: &str| super::help_mentions(sh, &["-c", script], "--standalone");
         assert!(mentions(
             "echo '  --standalone   Run with a private server'"
         ));

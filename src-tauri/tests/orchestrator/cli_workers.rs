@@ -1,14 +1,11 @@
 //! OpenCode and Antigravity workers, against stand-ins that replay what the real CLIs print.
 
 use std::path::Path;
-use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use super::common::{call, job_field, silent_launcher, wait_for_status, workspace};
+use super::common::{call, job_field, silent_launcher, workspace};
 use super::orchestrator_core::{Core, Launcher};
-
-const LIMIT: Duration = Duration::from_secs(10);
 
 fn events(list: &[Value]) -> String {
     list.iter().map(|event| format!("{event}\n")).collect()
@@ -177,7 +174,12 @@ fn a_call_without_an_agent_runs_on_a_cli_that_is_installed() {
 /// The rest needs a stand-in that reads its input and keeps a log, which `sh` writes simply.
 #[cfg(unix)]
 mod scripted {
+    use std::time::Duration;
+
+    use super::super::common::wait_for_status;
     use super::*;
+
+    const LIMIT: Duration = Duration::from_secs(10);
 
     /// Runs `body` with `$log` set to a file that collects one line per thing worth asserting on.
     fn script(kind: &str, dir: &Path, body: &str) -> Launcher {
