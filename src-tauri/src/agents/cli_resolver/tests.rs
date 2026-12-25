@@ -6,7 +6,7 @@ use super::path_env::dedupe_paths;
 #[cfg(windows)]
 use super::path_env::{expand_windows_env_vars, split_windows_path_expanded};
 #[cfg(not(windows))]
-use super::search_dirs::fnm_alias_bin_dirs;
+use super::search_dirs::{fnm_alias_bin_dirs, user_bin_dirs};
 use super::terminal::{default_shell, is_powershell};
 use super::*;
 
@@ -237,5 +237,15 @@ fn a_command_with_an_extension_is_tried_as_written_before_the_script_extensions(
     assert_eq!(
         launcher_file_names("claude"),
         ["claude.cmd", "claude.exe", "claude.bat", "claude.ps1"]
+    );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn user_bin_dirs_covers_the_official_opencode_installer() {
+    let dirs = user_bin_dirs();
+    assert!(
+        dirs.iter().any(|dir| dir.ends_with(".opencode/bin")),
+        "{dirs:?}"
     );
 }

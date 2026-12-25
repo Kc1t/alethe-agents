@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix: find OpenCode in its installer folder
+  - Files: `src-tauri/src/agents/cli_resolver/search_dirs.rs`
+  - Mac port: when looking for the `opencode` CLI, also search `~/.opencode/bin`, where its official installer puts it; an app opened from Finder does not get the PATH set in the shell's rc file.
+
 - `pending` · `contract` · `6f49c466` fix(backup): make backup import safer to interrupt
   - Files: `src-tauri/src/projects/backup/import.rs`, `src-tauri/src/system/archive_entry.rs`
   - Contract: a profile folder may hold `import-backups/<yyyymmdd-hhmmss-mmm>/` with the files the last three imports replaced; it never goes into a backup and is ignored when one is imported. The backup format does not change.
