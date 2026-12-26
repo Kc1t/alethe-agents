@@ -38,8 +38,10 @@ async function boot(label: string): Promise<string> {
   mocks.label = label
   vi.resetModules()
   await import('./main')
-  const tree = mocks.render.mock.calls[0][0] as { props: { children: { type: { name: string } } } }
-  return tree.props.children.type.name
+  type Node = { type: { name: string }; props: { children: Node } }
+  const root = (mocks.render.mock.calls[0][0] as Node).props.children
+  // The app shell sits inside the last error boundary, so a crash still leaves a way out.
+  return root.type.name === 'ErrorBoundary' ? root.props.children.type.name : root.type.name
 }
 
 describe('window entry', () => {

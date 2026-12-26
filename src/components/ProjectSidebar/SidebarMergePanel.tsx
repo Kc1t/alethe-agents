@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { useGsdSyncSessionsWatcher } from '../../hooks/useGsdSyncSessions'
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import {
   killPtyTree,
   readTextFile,
@@ -246,7 +247,7 @@ export function SidebarMergePanel() {
     if (!proj) return
     const repo = getProjectRepoRoot(proj)
     if (!repo) return
-    if (!confirm(t('merge.rejectConfirm', { branch: item.branchName }))) return
+    if (!(await confirmAction(t('merge.rejectConfirm', { branch: item.branchName })))) return
     // Same here: only closes the detail popup after the native confirm passes.
     setCenterModalOpen(false)
 

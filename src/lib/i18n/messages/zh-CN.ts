@@ -24,6 +24,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'common.skip': '跳过',
   'common.close': '关闭',
   'common.cancel': '取消',
+  'common.confirm': '确认',
   'common.save': '保存',
   'common.create': '创建',
   'common.remove': '移除',
@@ -1231,6 +1232,10 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'pomodoro.settingsShortBreakMinutes': '短暂休息（分钟）',
   'pomodoro.settingsLongBreakMinutes': '长休息（分钟）',
   'pomodoro.titlebarOpen': '打开番茄钟',
+  'plugins.crashedTitle': '{name} 已停用',
+  'plugins.crashedBody':
+    '它在绘制自己的界面时出错，Alethe 已将其停用，以免影响其他部分。你可以在“插件”中重新启用。错误：{reason}',
+  'pluginsTab.problem': '无法正常工作：{reason}',
   'pluginsTab.title': '插件',
   'pluginsTab.searchPlaceholder': '搜索插件',
   'pluginsTab.refresh': '刷新插件列表',
@@ -2908,6 +2913,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   /* ---- error boundary + logs ---- */
   'errorBoundary.title': '这里坏了',
   'errorBoundary.body': '界面的这一部分出现了错误。应用的其余部分仍然可以正常工作。',
+  'errorBoundary.bodyRoot': 'Alethe 出现错误，无法继续运行。请重新加载。',
   'errorBoundary.retry': '再试一次',
   'errorBoundary.reload': '重新加载',
   'menu.openLogs': '打开日志',

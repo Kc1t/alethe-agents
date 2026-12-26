@@ -19,6 +19,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ChatToolsPanel } from '../ChatView/ChatToolsPanel'
 import { ContributedView } from '../ContributedView'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { McpPanel } from '../McpPanel'
 import { PluginsSidebar } from '../PluginsSidebar'
 import { PullRequestsSidebar } from '../PullRequestsSidebar'
@@ -215,24 +216,27 @@ export function RightSidebar() {
         </button>
       </div>
       <div className={styles.tabContent}>
-        {mode === 'markdown' ? <MarkdownSidebarViewer /> : null}
-        {mode === 'chat' && chatViewActive ? <ChatToolsPanel /> : null}
-        {mode === 'gsdSync' && gsdSyncAvailable ? <GsdSyncSidebarContent /> : null}
-        {mode === 'mcp' && mcpEnabled ? <McpPanel /> : null}
-        {mode === 'prs' && prsEnabled ? <PullRequestsSidebar /> : null}
-        {mode === 'agents' && agentsPanelEnabled ? <AgentsPanel /> : null}
-        {mode === 'plugins' ? <PluginsSidebar /> : null}
-        {contributedTab ? (
-          <section className={styles.contributedPanel}>
-            <ContributedView
-              view={contributedTab}
-              projectId={activeProject?.id ?? null}
-              cwd={sidebarSubTab?.cwd || sidebarTerminal?.cwd || null}
-              ptyId={sidebarSubTab?.ptyId ?? null}
-              terminalName={sidebarTerminal?.name ?? null}
-            />
-          </section>
-        ) : null}
+        {/* Per tab, so the others still open when one fails. */}
+        <ErrorBoundary key={mode} label={`right-sidebar:${mode}`}>
+          {mode === 'markdown' ? <MarkdownSidebarViewer /> : null}
+          {mode === 'chat' && chatViewActive ? <ChatToolsPanel /> : null}
+          {mode === 'gsdSync' && gsdSyncAvailable ? <GsdSyncSidebarContent /> : null}
+          {mode === 'mcp' && mcpEnabled ? <McpPanel /> : null}
+          {mode === 'prs' && prsEnabled ? <PullRequestsSidebar /> : null}
+          {mode === 'agents' && agentsPanelEnabled ? <AgentsPanel /> : null}
+          {mode === 'plugins' ? <PluginsSidebar /> : null}
+          {contributedTab ? (
+            <section className={styles.contributedPanel}>
+              <ContributedView
+                view={contributedTab}
+                projectId={activeProject?.id ?? null}
+                cwd={sidebarSubTab?.cwd || sidebarTerminal?.cwd || null}
+                ptyId={sidebarSubTab?.ptyId ?? null}
+                terminalName={sidebarTerminal?.name ?? null}
+              />
+            </section>
+          ) : null}
+        </ErrorBoundary>
       </div>
     </aside>
   )

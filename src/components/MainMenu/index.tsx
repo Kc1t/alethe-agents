@@ -23,7 +23,7 @@ import { useOnEscape } from '../../hooks/useOnEscape'
 import { seedDemoWorkspace } from '../../lib/devSeed'
 import { AGENT_SANDBOX_ENABLED } from '../../lib/featureFlags'
 import { useT } from '../../lib/i18n'
-import { pickFile, saveFile } from '../../lib/platform/dialog'
+import { confirmAction, pickFile, saveFile } from '../../lib/platform/dialog'
 import { announceBackup, exportProfileState, importProfileState } from '../../lib/projects/backup'
 import {
   exportLogs,
@@ -71,13 +71,13 @@ export function MainMenu() {
   }
 
   const reset = async () => {
-    if (!window.confirm(t('menu.confirmReset'))) return
+    if (!(await confirmAction(t('menu.confirmReset')))) return
     await resetAppData()
     window.location.reload()
   }
 
   const factoryReset = async () => {
-    if (!window.confirm(t('menu.confirmFactoryReset'))) return
+    if (!(await confirmAction(t('menu.confirmFactoryReset')))) return
     await wipeAllAppData()
     try {
       localStorage.clear()
@@ -248,7 +248,7 @@ export function MainMenu() {
               filters: [{ name: t('menu.backupFilter'), extensions: ['zip'] }],
             })
             if (!source) return
-            if (!window.confirm(t('menu.confirmImport'))) return
+            if (!(await confirmAction(t('menu.confirmImport')))) return
             const currentPtyIds = new Set(
               projects.flatMap((project) =>
                 project.terminals.flatMap((terminal) =>

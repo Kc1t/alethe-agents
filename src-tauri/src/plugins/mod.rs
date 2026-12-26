@@ -138,8 +138,22 @@ pub struct PluginManifest {
     #[serde(default, skip_serializing_if = "ManifestContributes::is_empty")]
     pub contributes: ManifestContributes,
 
-    #[serde(default)]
+    /// Always an object once read: a manifest may leave it out or write `null`,
+    /// and the UI reads fields straight off it.
+    #[serde(default = "empty_spec", deserialize_with = "spec_or_empty")]
     pub spec: serde_json::Value,
+}
+
+fn empty_spec() -> serde_json::Value {
+    serde_json::Value::Object(serde_json::Map::new())
+}
+
+fn spec_or_empty<'de, D>(deserializer: D) -> Result<serde_json::Value, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let spec = serde_json::Value::deserialize(deserializer)?;
+    Ok(if spec.is_null() { empty_spec() } else { spec })
 }
 
 #[derive(Debug, Clone, Serialize)]

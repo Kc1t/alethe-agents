@@ -15,7 +15,7 @@ import {
   Workflow,
 } from 'lucide-react'
 
-import { pickFile, saveFile } from '../../lib/platform/dialog'
+import { confirmAction, pickFile, saveFile } from '../../lib/platform/dialog'
 import { groupMoveTargets } from '../../lib/sidebar/groupMoveTargets'
 import { readTextFile, writeTextFile } from '../../lib/tauri'
 import type { Project, Terminal } from '../../lib/types'
@@ -251,9 +251,9 @@ export function createProjectMenu(deps: SidebarMenuDeps): (project: Project) => 
       label: t('ui.sidebar.deleteProject'),
       icon: <Trash2 size={14} />,
       danger: true,
-      onClick: () => {
+      onClick: async () => {
         if (
-          window.confirm(
+          await confirmAction(
             t('ui.sidebar.confirmDeleteProject', {
               name: project.name,
               count: project.terminals.length,
