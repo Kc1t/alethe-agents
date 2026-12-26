@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the blocks palette above the YAML drawer
+  - Files: `src/components/modals/preferences/playbooks/Palette.tsx`, `src/components/modals/preferences/playbooks/NodeCanvas.tsx`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): keep and show the newer skill fields in the visual editor
+  - Files: `src/lib/playbooks/state.ts`, `src/lib/playbooks/validate.ts`, `src/components/modals/preferences/playbooks/GlobalEditors.tsx`
+- `pending` · `contract` · feat(skills): sync the bundled alethe skill to version 24
+  - Files: `src-tauri/src/plugins/skills/bundled.rs`, `src-tauri/assets/skills/alethe/`, `src-tauri/assets/skills/sources.json`
 - `pending` · `ui` · fix(plugins): keep the app up when a plugin crashes and turn that plugin off
   - Files: `src/components/PluginBoundary/index.tsx`, `src/lib/plugins/host.ts`, `src/lib/plugins/manifestCheck.ts`, `src-tauri/src/plugins/mod.rs`
   - Mac port: read a missing or null manifest `spec` as empty (the Mac registry ignores it already; its `description` and `capabilities` are optional now). Plugins do not render inside the native app, so there is no crash to contain yet.

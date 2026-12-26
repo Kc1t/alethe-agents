@@ -88,6 +88,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **The bundled alethe skill is now version 24.** Installing it from MCP & Skills gives the current
+  skill: Antigravity quota readings, consent before costly orchestrations, native OpenCode and
+  Copilot workers, and checks that keep workers inside their worktree.
+- **The playbooks editor keeps what the newer skill writes.** OpenCode and Copilot are built-in
+  providers, the provider panel shows an adapter's prompt flag and denied arguments and each
+  model's cost and efforts, effort pickers offer only the efforts the chosen model accepts, and
+  saving keeps settings the editor does not show, such as the skill's `passive` block.
 - **Orchestration settings, reorganized.** Every orchestration setting now lives on the
   Orchestration page, split into tabs: Strategies, Agents, Limits, Routing and Shortcuts. Agents
   replaces the former Roles and Rules sections, and each agent opens in place in one list. Strategies
@@ -141,6 +148,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **The blocks palette no longer covers the YAML file.** With `alethe-playbooks.yaml` open in the
+  playbooks editor, the palette now ends above the drawer instead of hiding the left part of the
+  file text.
 - **New models show up in the chat without a restart.** The chat's model menu asks Claude and
   Codex for their models again when it opens and the list is more than ten minutes old, so a model
   released while Alethe is open appears there. A new chat that was on the newest Opus moves to the
