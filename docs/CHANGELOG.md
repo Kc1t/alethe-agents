@@ -148,6 +148,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Claude in WSL runs the capture hooks.** Windows paths in the capture hook commands now use
+  their `/mnt/<drive>/...` paths so the distro can execute them.
 - **The blocks palette no longer covers the YAML file.** With `alethe-playbooks.yaml` open in the
   playbooks editor, the palette now ends above the drawer instead of hiding the left part of the
   file text.

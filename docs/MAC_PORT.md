@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Windows WSL integration only) ? `platform` ? `5ec7fdfd` fix(wsl): run the Claude hook commands of a WSL terminal through their /mnt path
+  - Files: `src-tauri/src/agents/events/wsl_hooks.rs`, `src-tauri/src/system/wsl/mount_paths.rs`
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the blocks palette above the YAML drawer
   - Files: `src/components/modals/preferences/playbooks/Palette.tsx`, `src/components/modals/preferences/playbooks/NodeCanvas.tsx`
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): keep and show the newer skill fields in the visual editor

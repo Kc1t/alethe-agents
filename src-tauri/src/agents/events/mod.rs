@@ -16,6 +16,7 @@ mod hook_settings;
 mod listener;
 mod permissions;
 mod voice_hooked;
+mod wsl_hooks;
 
 use codex::{codex_hooks_config_write_inner, codex_mcp_config_write_inner};
 use hook_settings::{claude_hooks_settings, hook_settings_dir, write_private_file};
@@ -93,6 +94,7 @@ pub fn agent_hooks_settings_path(
     ai_memory_enabled: Option<bool>,
     ai_memory_port: Option<u16>,
     voice: Option<bool>,
+    wsl: Option<bool>,
 ) -> Result<String, String> {
     let orchestrator = orchestrator.unwrap_or(true);
     let port = wait_for_listener_port()
@@ -129,6 +131,9 @@ pub fn agent_hooks_settings_path(
                 eprintln!("[ai_memory] hooks not merged: {error}");
             }
         }
+    }
+    if wsl.unwrap_or(false) {
+        wsl_hooks::convert_hook_commands_to_wsl(&mut settings);
     }
     let body = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     hook_settings_files()
