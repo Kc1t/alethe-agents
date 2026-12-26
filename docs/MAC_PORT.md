@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(router9): show a 9router started outside Alethe as running
+  - Files: `src-tauri/src/integrations/router9.rs`, `src/lib/router9.ts`, `src/components/Router9/Router9Settings.tsx`
+  - Contract: `router9_status` adds `externalRunning`, true when the app's own child is not running
+    but the port answers `GET /api/version` with HTTP 200 and a `currentVersion` field. Treat that
+    as running, hide start/stop for it, and drop the port-in-use warning.
+
 - `skip` (Windows WSL integration only) ? `platform` ? `5ec7fdfd` fix(wsl): run the Claude hook commands of a WSL terminal through their /mnt path
   - Files: `src-tauri/src/agents/events/wsl_hooks.rs`, `src-tauri/src/system/wsl/mount_paths.rs`
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the blocks palette above the YAML drawer

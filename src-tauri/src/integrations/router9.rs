@@ -5,6 +5,7 @@
 //! on its own: the app never installs, updates, or launches 9router without a click.
 
 use std::fs;
+use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
@@ -23,6 +24,7 @@ pub const DEFAULT_PORT: u16 = 20128;
 
 const PACKAGE: &str = "9router";
 const PORT_PROBE_TIMEOUT_MS: u64 = 400;
+const VERSION_RESPONSE_MAX_BYTES: u64 = 8192;
 
 #[derive(Default)]
 pub struct Router9Process(Mutex<Option<Child>>);
@@ -45,6 +47,9 @@ pub struct Router9Status {
     external: Router9Install,
     /// The child this app started is still alive.
     running: bool,
+    /// A 9router this app did not start answers on the port (a terminal, tray or login item
+    /// launched it). Alethe can route through it but cannot stop it.
+    external_running: bool,
     /// Something answers on the port. With `running` false this means another process owns it.
     port_in_use: bool,
     port: u16,
@@ -123,6 +128,36 @@ fn launch_args(port: u16) -> Vec<String> {
     ]
 }
 
+/// Asks the process on `port` for 9router's `/api/version`, so a port held by some other program
+/// is not mistaken for a running 9router.
+fn external_router9_answers(port: u16) -> bool {
+    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+    let timeout = Duration::from_millis(PORT_PROBE_TIMEOUT_MS);
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, timeout) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(timeout));
+    let _ = stream.set_write_timeout(Some(timeout));
+    let request =
+        format!("GET /api/version HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+    if stream.write_all(request.as_bytes()).is_err() {
+        return false;
+    }
+    let mut raw = Vec::new();
+    let _ = stream
+        .take(VERSION_RESPONSE_MAX_BYTES)
+        .read_to_end(&mut raw);
+    is_router9_version_response(&String::from_utf8_lossy(&raw))
+}
+
+fn is_router9_version_response(raw: &str) -> bool {
+    let ok = raw
+        .lines()
+        .next()
+        .is_some_and(|line| line.split_whitespace().nth(1) == Some("200"));
+    ok && raw.contains("\"currentVersion\"")
+}
+
 fn quote(path: &Path) -> String {
     format!("\"{}\"", path.to_string_lossy())
 }
@@ -190,6 +225,7 @@ fn router9_status_blocking(
     let port = port.unwrap_or(DEFAULT_PORT);
     let dir = install_dir(app)?;
     let version = installed_version(&dir);
+    let port_in_use = port_in_use(port);
 
     Ok(Router9Status {
         managed: Router9Install {
@@ -199,7 +235,8 @@ fn router9_status_blocking(
         },
         external: external_install(),
         running,
-        port_in_use: port_in_use(port),
+        external_running: !running && port_in_use && external_router9_answers(port),
+        port_in_use,
         port,
         install_dir: dir.to_string_lossy().into_owned(),
         data_dir: data_dir(app)?.to_string_lossy().into_owned(),
@@ -333,5 +370,23 @@ mod tests {
         };
         assert_eq!(value_of("--host"), "127.0.0.1");
         assert_eq!(value_of("--port"), "20199");
+    }
+
+    #[test]
+    fn recognises_a_9router_version_reply() {
+        let reply = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n\
+                     {\"currentVersion\":\"0.5.119\",\"latestVersion\":\"0.5.119\",\"hasUpdate\":false}";
+        assert!(is_router9_version_response(reply));
+    }
+
+    #[test]
+    fn rejects_other_programs_and_errors_on_the_port() {
+        assert!(!is_router9_version_response(
+            "HTTP/1.1 200 OK\r\n\r\n{\"ok\":true}"
+        ));
+        assert!(!is_router9_version_response(
+            "HTTP/1.1 404 Not Found\r\n\r\n{\"currentVersion\":\"x\"}"
+        ));
+        assert!(!is_router9_version_response(""));
     }
 }

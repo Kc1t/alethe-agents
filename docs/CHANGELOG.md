@@ -148,6 +148,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **9router started outside Alethe.** A 9router launched from a terminal, the tray or a login item
+  now shows as running in the title bar, Preferences and New Terminal, instead of off with a
+  port-in-use warning. Alethe routes through it but leaves stopping it to whatever started it.
 - **Claude in WSL runs the capture hooks.** Windows paths in the capture hook commands now use
   their `/mnt/<drive>/...` paths so the distro can execute them.
 - **The blocks palette no longer covers the YAML file.** With `alethe-playbooks.yaml` open in the
