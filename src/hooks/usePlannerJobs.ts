@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { terminalPlannerIds } from '../lib/orchestrator/plannerIds'
 import { openOrchestrationWindow, type OrchestratorJob } from '../lib/tauri'
 import type { Terminal } from '../lib/types'
-import { chatPlannerId } from '../stores/chatStore'
 import { retainOrchestratorFeed, useOrchestratorFeedStore } from '../stores/orchestratorFeedStore'
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
@@ -20,9 +20,7 @@ const EMPTY_JOBS: readonly OrchestratorJob[] = []
 const EMPTY_PLANNER_IDS: ReadonlySet<string> = new Set()
 
 export function plannerIdsOf(terminal: Terminal): string[] {
-  if (terminal.kind === 'chat')
-    return terminal.chatConversationId ? [chatPlannerId(terminal.chatConversationId)] : EMPTY_IDS
-  const ids = terminal.tabs.map((tab) => tab.ptyId).filter((id): id is string => Boolean(id))
+  const ids = terminalPlannerIds(terminal)
   return ids.length > 0 ? ids : EMPTY_IDS
 }
 

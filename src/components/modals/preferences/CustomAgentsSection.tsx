@@ -19,6 +19,7 @@ import {
   validateCustomAgent,
 } from '../../../lib/agents/customAgents'
 import { type MessageKey, useT } from '../../../lib/i18n'
+import { confirmAction } from '../../../lib/platform/dialog'
 import { pickFile } from '../../../lib/platform/dialog'
 import type { AgentType, CustomAgentDefinition, CustomAgentIconSpec } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
@@ -287,8 +288,9 @@ export function CustomAgentsSection({ enabledCount }: { enabledCount: number }) 
     closeForm()
   }
 
-  const onRemove = (definition: CustomAgentDefinition) => {
-    if (!window.confirm(t('prefs.customAgentConfirmRemove', { label: definition.label }))) return
+  const onRemove = async (definition: CustomAgentDefinition) => {
+    if (!(await confirmAction(t('prefs.customAgentConfirmRemove', { label: definition.label }))))
+      return
     removeCustomAgent(definition.id)
     invalidateCustomAgentIconAsset(definition.id)
     if (editingId === definition.id) closeForm()

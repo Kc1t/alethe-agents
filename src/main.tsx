@@ -9,6 +9,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 
 import App from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { VoiceHud } from './components/VoiceHud'
 import { loadTerminalFonts } from './components/XTermView/terminalFont'
 import { watchActiveLocale } from './lib/i18n'
@@ -85,10 +86,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {voiceHud ? (
       <VoiceHud />
-    ) : boardPane ? (
-      <OrchestrationWindowRoot terminalId={boardPane} />
     ) : (
-      <App />
+      // The last net: without it React unmounts everything and the window is left black.
+      <ErrorBoundary label="app" root>
+        {boardPane ? <OrchestrationWindowRoot terminalId={boardPane} /> : <App />}
+      </ErrorBoundary>
     )}
   </React.StrictMode>,
 )

@@ -142,23 +142,3 @@ pub(super) fn codex_models(result: &Value) -> Value {
         .collect();
     Value::Array(models)
 }
-
-/// What a Claude worker's command line adds to its launcher: the session to resume, if any, and the
-/// model and effort the planner chose.
-pub(super) fn claude_worker_args(
-    resume_thread: Option<&str>,
-    model: Option<&str>,
-    effort: Option<&str>,
-) -> Vec<String> {
-    let mut args = Vec::new();
-    if let Some(thread_id) = resume_thread {
-        args.extend(["--resume".to_string(), thread_id.to_string()]);
-    }
-    if let Some(model) = model {
-        args.extend(["--model".to_string(), model.to_string()]);
-    }
-    if let Some(effort) = effort {
-        args.extend(["--effort".to_string(), effort.to_string()]);
-    }
-    args
-}

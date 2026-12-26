@@ -54,7 +54,7 @@ pub fn tools() -> Value {
     json!([
         {
             "name": "alethe_delegate",
-            "description": "Hand independent units of work to Codex or Claude workers that Alethe runs as separate processes. These are NOT your own subagents: they are a different agent on its own token budget, so their reading and writing costs you nothing but the task text. Prefer this over launching subagents of your own for the same work. They also outlive the turn, can be corrected mid-run with alethe_steer, and can each take an isolated git worktree. Returns job ids immediately; the workers run in parallel. Delegate when the work splits into units that each need their own reading and judgement, and there are at least two of them: one unit per area of the codebase, per service, per feature. Send every unit in ONE call so they run at the same time, and make each task self contained. Always say what the work is in kind, and set effortClass when you can tell how much thinking it needs. Name neither role nor model and Alethe picks the role from the person's routing rules - kind, effortClass and the live quotas decide; a role or model you name always wins over the rules. To run a worker phase of one of the person's playbooks (see alethe_playbooks), pass playbook and phase instead: the phase, its rules, your facts and the live quotas then pick agent, model, effort, readOnly and isolate, and the response says why. Do NOT delegate work that is uniform across its inputs, that one command or script does in a single pass, or that is quicker to finish than to describe.",
+            "description": "Hand independent units of work to Codex, Claude, OpenCode or Antigravity workers that Alethe runs as separate processes. These are NOT your own subagents: they are a different agent on its own token budget, so their reading and writing costs you nothing but the task text. Prefer this over launching subagents of your own for the same work. They also outlive the turn, can be corrected mid-run with alethe_steer, and can each take an isolated git worktree. Returns job ids immediately; the workers run in parallel. Delegate when the work splits into units that each need their own reading and judgement, and there are at least two of them: one unit per area of the codebase, per service, per feature. Send every unit in ONE call so they run at the same time, and make each task self contained. Always say what the work is in kind, and set effortClass when you can tell how much thinking it needs. Name neither role nor model and Alethe picks the role from the person's routing rules - kind, effortClass and the live quotas decide; a role or model you name always wins over the rules. To run a worker phase of one of the person's playbooks (see alethe_playbooks), pass playbook and phase instead: the phase, its rules, your facts and the live quotas then pick agent, model, effort, readOnly and isolate, and the response says why. Do NOT delegate work that is uniform across its inputs, that one command or script does in a single pass, or that is quicker to finish than to describe.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -65,8 +65,8 @@ pub fn tools() -> Value {
                     },
                     "agent": {
                         "type": "string",
-                        "enum": ["codex", "claude"],
-                        "description": "Which CLI runs the worker. Defaults to codex. A Claude worker runs without an approval channel (bypasses permissions) and does not yet report a live diff. Each vendor meters a different set of windows - Codex a 5 hour and a weekly one, Claude those two plus a separate weekly budget for Opus - so how much room one has left says nothing about the other. Do not reason about that from here: every response these tools return carries a fitness block with the current reading and names the side with room in headroom. Read it and prefer that side when one is running out."
+                        "enum": ["codex", "claude", "opencode", "antigravity"],
+                        "description": "Which CLI runs the worker, among the ones installed: your instructions list them. Defaults to codex, or to an installed one without it. Antigravity is the CLI people call agy. Claude, OpenCode and Antigravity workers run without an approval channel (they bypass permissions) and report their diff when a turn ends, not live. Fitness is known for Codex and Claude only. Each vendor meters a different set of windows - Codex a 5 hour and a weekly one, Claude those two plus a separate weekly budget for Opus - so how much room one has left says nothing about the other. Do not reason about that from here: every response these tools return carries a fitness block with the current reading and names the side with room in headroom. Read it and prefer that side when one is running out."
                     },
                     "cwd": { "type": "string", "description": "Working directory. Defaults to your own terminal's folder; pass it when Alethe does not know that folder." },
                     "rules": {
@@ -80,7 +80,7 @@ pub fn tools() -> Value {
                     },
                     "askForApproval": {
                         "type": "boolean",
-                        "description": "Make each worker stop and ask you before it reaches outside its own working directory - the network, another folder, anything the sandbox would otherwise refuse. Work inside the directory still proceeds on its own. Use it whenever the work touches a repository that matters. A worker that is asking shows up as blocked and is answered with alethe_answer."
+                        "description": "Make each worker stop and ask you before it reaches outside its own working directory - the network, another folder, anything the sandbox would otherwise refuse. Work inside the directory still proceeds on its own. Use it whenever the work touches a repository that matters. A worker that is asking shows up as blocked and is answered with alethe_answer. Not available for OpenCode and Antigravity workers."
                     },
                     "webSearch": {
                         "type": "boolean",
@@ -88,11 +88,11 @@ pub fn tools() -> Value {
                     },
                     "model": {
                         "type": "string",
-                        "description": "The model each worker runs, as the chosen CLI names it (for example a Codex model for agent codex, a Claude model for agent claude). Omit it to use the CLI's own default. Pick a different model when the unit needs one - such as an independent review by another model than the one that wrote the code."
+                        "description": "The model each worker runs, as the chosen CLI names it (for example a Codex model for agent codex, a Claude model for agent claude, provider/model for agent opencode). Omit it to use the CLI's own default. Pick a different model when the unit needs one - such as an independent review by another model than the one that wrote the code."
                     },
                     "effort": {
                         "type": "string",
-                        "description": "Reasoning effort. For Codex, one the model supports (commonly low, medium, high or xhigh); for Claude, low, medium, high, xhigh or max. Omit it to keep the CLI's own setting."
+                        "description": "Reasoning effort. For Codex, one the model supports (commonly low, medium, high or xhigh); for Claude, low, medium, high, xhigh or max; for Antigravity, one the model supports (none, low, medium, high, xhigh or max). Not available for OpenCode, whose models carry it in their name. Omit it to keep the CLI's own setting."
                     },
                     "kind": {
                         "type": "string",
@@ -106,7 +106,7 @@ pub fn tools() -> Value {
                     },
                     "readOnly": {
                         "type": "boolean",
-                        "description": "Start each Codex worker in a read-only sandbox: it can read files and run commands, but cannot write. Use it for reviews and audits that must not change anything. Cannot be combined with askForApproval, and not available for Claude workers."
+                        "description": "Start each Codex worker in a read-only sandbox: it can read files and run commands, but cannot write. Use it for reviews and audits that must not change anything. Cannot be combined with askForApproval. Codex workers only."
                     },
                     "timeoutSeconds": {
                         "type": "number",

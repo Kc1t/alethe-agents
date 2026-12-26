@@ -48,6 +48,7 @@ const TOP_FIELDS = [
   'playbooks',
   'routing',
   'sources',
+  'passive',
 ]
 const PHASE_FIELDS = [
   'id',
@@ -199,7 +200,7 @@ export function playbooksProblems(data: unknown): Invalid[] {
   ;['principles', 'sources'].forEach((field) => {
     if (has(data, field)) strings(data[field], field)
   })
-  ;['setup', 'models', 'adapters', 'routes', 'routing'].forEach((field) => {
+  ;['setup', 'models', 'adapters', 'routes', 'routing', 'passive'].forEach((field) => {
     if (has(data, field)) mapping(data[field], field)
   })
   if (has(data, 'quota')) quota(data.quota, 'quota')

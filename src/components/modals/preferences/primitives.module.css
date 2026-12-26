@@ -5,8 +5,8 @@
   scroll-margin-top: 24px;
 }
 .section + .section {
-  margin-top: calc(var(--radius-md) * 3);
-  padding-top: calc(var(--radius-md) * 3);
+  margin-top: 24px;
+  padding-top: 24px;
   border-top: 1px solid var(--border-soft);
 }
 .section:focus .sectionHeading h2 {
@@ -48,7 +48,7 @@
   transform: rotate(-45deg);
 }
 .sectionHeading {
-  margin-bottom: calc(var(--radius-md) * 2);
+  margin-bottom: 16px;
 }
 .section[data-collapsed] .sectionHeading {
   margin-bottom: 0;

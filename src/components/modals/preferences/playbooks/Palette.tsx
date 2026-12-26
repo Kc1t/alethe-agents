@@ -121,10 +121,12 @@ type Dragging = { block: Block; x: number; y: number; sx: number; sy: number; mo
 
 export function Palette({
   open,
+  reserved = false,
   onToggle,
   onDrop,
 }: {
   open: boolean
+  reserved?: boolean
   onToggle: () => void
   onDrop: (block: Block, clientX: number, clientY: number) => void
 }) {
@@ -201,7 +203,15 @@ export function Palette({
 
   return (
     <>
-      <div className={open ? styles.palette : `${styles.palette} ${styles.paletteClosed}`}>
+      <div
+        className={[
+          styles.palette,
+          open ? '' : styles.paletteClosed,
+          open && reserved ? styles.paletteReserved : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <button
           type="button"
           className={styles.paletteToggle}

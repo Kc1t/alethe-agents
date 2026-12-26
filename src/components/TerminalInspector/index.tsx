@@ -18,6 +18,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
 import { useT } from '../../lib/i18n'
 import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
+import { confirmAction } from '../../lib/platform/dialog'
 import { getPtyCwd, openInBrowser, openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { SubTab, Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -146,9 +147,9 @@ function InspectorBody({ projectId, terminal }: { projectId: string; terminal: T
     if (isFocusMode) setFocusedTerminal(null)
   }
 
-  const onDeletePane = () => {
+  const onDeletePane = async () => {
     const key = isWebPane ? 'webPane.confirmClose' : 'ui.markdown.confirmClose'
-    if (!window.confirm(t(key, { name: terminal.name }))) return
+    if (!(await confirmAction(t(key, { name: terminal.name })))) return
     deleteTerminal(projectId, terminal.id)
     if (isFocusMode) setFocusedTerminal(null)
   }

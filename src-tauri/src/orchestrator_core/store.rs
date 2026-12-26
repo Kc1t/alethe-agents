@@ -89,6 +89,7 @@ impl Core {
                     label: text("label").unwrap_or_else(|| id.clone()),
                     agent: text("agent").unwrap_or_default(),
                     cwd: text("cwd"),
+                    orchestrate: false,
                     id,
                 },
             );

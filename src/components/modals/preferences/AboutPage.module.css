@@ -1,5 +1,7 @@
 .stack {
   composes: stack from './settingsLayout.module.css';
+
+  gap: 12px;
 }
 
 .identity {
@@ -19,6 +21,9 @@
 
 .creatorCard {
   composes: row from './settingsLayout.module.css';
+
+  flex-wrap: nowrap;
+  justify-content: flex-start;
 }
 
 .creatorPhoto {
@@ -31,6 +36,7 @@
 }
 
 .creatorCopy {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -51,12 +57,11 @@
   margin: 4px 0 0;
   color: var(--text-secondary);
   font-size: 12px;
+  line-height: 1.5;
 }
 
 .linkRow {
   composes: actions from './settingsLayout.module.css';
-
-  flex-wrap: wrap;
 }
 
 .linkRow svg {
@@ -88,6 +93,9 @@
 
 .releaseRow {
   composes: row from './settingsLayout.module.css';
+
+  border: 0;
+  border-radius: 0;
 }
 
 .releaseMeta {
@@ -139,9 +147,6 @@
 
 .confirmActions {
   composes: actions from './settingsLayout.module.css';
-
-  flex-wrap: wrap;
-  align-items: center;
 }
 
 .infoList {
@@ -154,6 +159,8 @@
 .infoRow {
   composes: row from './settingsLayout.module.css';
 
+  border: 0;
+  border-radius: 0;
   font-size: 12px;
 }
 
@@ -183,13 +190,7 @@
 }
 
 .versionCard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
+  composes: row from './settingsLayout.module.css';
 }
 .versionCardCopy {
   display: flex;
@@ -252,7 +253,7 @@
   font-size: 12px;
 }
 .updateError {
-  margin-top: 8px;
+  margin: 0;
   color: var(--status-offline);
   font-size: 12px;
   word-break: break-word;

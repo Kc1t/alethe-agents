@@ -1,0 +1,32 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabs {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin-left: auto;
+  background: var(--border-strong);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  outline: none;
+}
+
+.description {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+}

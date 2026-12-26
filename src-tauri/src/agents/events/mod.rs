@@ -16,6 +16,7 @@ mod hook_settings;
 mod listener;
 mod permissions;
 mod voice_hooked;
+mod wsl_hooks;
 
 use codex::{codex_hooks_config_write_inner, codex_mcp_config_write_inner};
 use hook_settings::{claude_hooks_settings, hook_settings_dir, write_private_file};
@@ -93,6 +94,7 @@ pub fn agent_hooks_settings_path(
     ai_memory_enabled: Option<bool>,
     ai_memory_port: Option<u16>,
     voice: Option<bool>,
+    wsl: Option<bool>,
 ) -> Result<String, String> {
     let orchestrator = orchestrator.unwrap_or(true);
     let port = wait_for_listener_port()
@@ -130,6 +132,9 @@ pub fn agent_hooks_settings_path(
             }
         }
     }
+    if wsl.unwrap_or(false) {
+        wsl_hooks::convert_hook_commands_to_wsl(&mut settings);
+    }
     let body = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     hook_settings_files()
         .lock()
@@ -153,6 +158,7 @@ pub async fn codex_mcp_config_write(
     planner_id: String,
     planner_label: String,
     planner_agent: String,
+    orchestrate: Option<bool>,
 ) -> Result<(), String> {
     let state = app.state::<crate::orchestrator::OrchestratorState>();
     state
@@ -162,6 +168,7 @@ pub async fn codex_mcp_config_write(
             label: planner_label,
             agent: planner_agent,
             cwd: Some(repo.clone()),
+            orchestrate: orchestrate.unwrap_or_default(),
         });
     run_blocking("codex_mcp_config_write", move || {
         codex_mcp_config_write_inner(repo, planner_id)

@@ -15,6 +15,7 @@ export type ComposerMenu = {
   sections: MenuSection[]
   value: string
   onSelect: (value: string) => void
+  onOpen?: () => void
 }
 
 type Props = ComposerMenu & {
@@ -31,6 +32,7 @@ export function Menu({
   sections,
   value,
   onSelect,
+  onOpen,
   mono = false,
   align = 'left',
   wide = false,
@@ -61,7 +63,10 @@ export function Menu({
       <button
         type="button"
         className={`${chatViewStyles.pill} ${mono ? chatViewStyles.pillMono : ''} ${open ? chatViewStyles.pillOpen : ''}`}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (!open) onOpen?.()
+          setOpen(!open)
+        }}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}

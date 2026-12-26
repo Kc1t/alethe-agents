@@ -197,7 +197,11 @@ export async function resetLastSession(): Promise<ResetLastSessionResult> {
           : undefined
       const extraArgs = [
         ...buildResumeArgs(target.agent, target.extraArgs, sessionId),
-        ...claudeLaunchFlags(claudeExtras?.mcpConfigPaths, claudeExtras?.hooksSettingsPath),
+        ...claudeLaunchFlags(
+          claudeExtras?.mcpConfigPaths,
+          claudeExtras?.hooksSettingsPath,
+          claudeExtras?.commandDir,
+        ),
       ]
 
       useTerminalsStore.getState().beginRestart(target.ptyId)

@@ -219,50 +219,56 @@ function UpdatesSection({ version }: { version: string }) {
       title={t('prefs.aboutUpdatesTitle')}
       description={t('prefs.aboutUpdatesDesc')}
     >
-      {updateInfo ? (
-        <div className={about.updateBlock}>
-          <div className={about.updateAvailable}>
-            <DownloadCloud size={16} />
-            <span>
-              {t('prefs.aboutUpdateAvailable', {
-                version: updateInfo.version,
-                current: updateInfo.currentVersion,
-              })}
-            </span>
-          </div>
-          {updateInfo.notes ? <div className={about.updateNotes}>{updateInfo.notes}</div> : null}
-          {installing ? (
-            <div className={about.updateProgress} aria-hidden>
-              <div className={about.updateProgressBar} style={{ width: `${percent}%` }} />
+      <div className={about.stack}>
+        {updateInfo ? (
+          <div className={about.updateBlock}>
+            <div className={about.updateAvailable}>
+              <DownloadCloud size={16} />
+              <span>
+                {t('prefs.aboutUpdateAvailable', {
+                  version: updateInfo.version,
+                  current: updateInfo.currentVersion,
+                })}
+              </span>
             </div>
-          ) : null}
-          <Button
-            variant="primary"
-            type="button"
-            className={styles.alignStart}
-            onClick={() => void onInstall()}
-            disabled={installing}
-          >
-            {installing ? t('update.installing', { percent }) : t('update.installNow')}
-          </Button>
-        </div>
-      ) : (
-        <div className={about.updateBlock}>
-          <button
-            type="button"
-            className={`${styles.secondaryButton} ${styles.alignStart}`}
-            onClick={() => void onCheck()}
-            disabled={checking}
-          >
-            <RotateCcw size={15} />
-            {checking ? t('prefs.aboutChecking') : t('prefs.aboutCheckUpdates')}
-          </button>
-          {checkedUpToDate ? (
-            <span className={about.updateCheckedNote}>{t('prefs.aboutUpToDate', { version })}</span>
-          ) : null}
-        </div>
-      )}
-      {error ? <p className={about.updateError}>{t('update.error', { error })}</p> : null}
+            {updateInfo.notes ? <div className={about.updateNotes}>{updateInfo.notes}</div> : null}
+            {installing ? (
+              <div className={about.updateProgress} aria-hidden>
+                <div className={about.updateProgressBar} style={{ width: `${percent}%` }} />
+              </div>
+            ) : null}
+            <Button
+              variant="primary"
+              size="sm"
+              type="button"
+              className={styles.alignStart}
+              onClick={() => void onInstall()}
+              disabled={installing}
+            >
+              {installing ? t('update.installing', { percent }) : t('update.installNow')}
+            </Button>
+          </div>
+        ) : (
+          <div className={about.updateBlock}>
+            <Button
+              size="sm"
+              type="button"
+              className={styles.alignStart}
+              onClick={() => void onCheck()}
+              disabled={checking}
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              {checking ? t('prefs.aboutChecking') : t('prefs.aboutCheckUpdates')}
+            </Button>
+            {checkedUpToDate ? (
+              <span className={about.updateCheckedNote}>
+                {t('prefs.aboutUpToDate', { version })}
+              </span>
+            ) : null}
+          </div>
+        )}
+        {error ? <p className={about.updateError}>{t('update.error', { error })}</p> : null}
+      </div>
     </SettingsSection>
   )
 }

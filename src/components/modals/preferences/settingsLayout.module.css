@@ -1,21 +1,32 @@
 .stack {
-  composes: optionList from './PreferencesModal.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
 .list {
-  composes: optionList from './PreferencesModal.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
   max-width: 100%;
 }
 
 .row {
-  composes: optionRow from './PreferencesModal.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
   min-width: 0;
   max-width: 100%;
-  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 
@@ -26,9 +37,10 @@
 }
 
 .actions {
-  composes: cliActions from './PreferencesModal.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
-  justify-content: flex-end;
   min-width: 0;
   max-width: 100%;
 }
@@ -48,20 +60,31 @@
 }
 
 .grid {
-  composes: optionList from './PreferencesModal.module.css';
   display: grid;
+  gap: 8px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   min-width: 0;
 }
 
 .control {
-  composes: select from './PreferencesModal.module.css';
+  width: min(320px, 100%);
   min-width: 0;
   max-width: 100%;
   margin-inline-start: auto;
 }
 
 .copy {
-  composes: optionCopy from './PreferencesModal.module.css';
+  display: flex;
+  flex: 1 1 50%;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.copy strong {
+  font-size: 12px;
+}
+.copy span {
+  color: var(--fg-muted);
+  font-size: 10px;
 }

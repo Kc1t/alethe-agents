@@ -26,6 +26,7 @@ import {
 import { shellsForBoard } from '../../lib/orchestrator/orchestratorShells'
 import { resolveShortcuts } from '../../lib/orchestrator/orchestratorShortcuts'
 import { nativeSubagentJobs } from '../../lib/orchestrator/orchestratorSubagents'
+import { terminalPlannerIds } from '../../lib/orchestrator/plannerIds'
 import { orchestratorRestart, type OrchestratorSnapshot } from '../../lib/tauri'
 import type { Terminal } from '../../lib/types'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
@@ -138,9 +139,8 @@ export const OrchestratorPane = memo(function OrchestratorPane({
   const projectPtyIds = useMemo(() => {
     const ids = new Set<string>()
     if (!project) return ids
-    for (const term of project.terminals) {
-      for (const tab of term.tabs) if (tab.ptyId) ids.add(tab.ptyId)
-    }
+    // A chat delegates under its conversation's planner id, not a pty, so it counts too.
+    for (const term of project.terminals) for (const id of terminalPlannerIds(term)) ids.add(id)
     return ids
   }, [project])
 

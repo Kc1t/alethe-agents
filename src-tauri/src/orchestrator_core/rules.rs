@@ -9,6 +9,8 @@ pub struct RuleSet {
     pub id: String,
     pub name: String,
     pub text: String,
+    /// One line telling the planner when this set fits the work; empty says nothing.
+    pub when: String,
 }
 
 pub const GENERAL_ID: &str = "general";
@@ -16,25 +18,43 @@ pub const GENERAL_ID: &str = "general";
 const GENERAL: &str = include_str!("../../assets/rules/general.md");
 const BACKEND: &str = include_str!("../../assets/rules/backend.md");
 const FRONTEND: &str = include_str!("../../assets/rules/frontend.md");
+const REVIEW: &str = include_str!("../../assets/rules/review.md");
+const RESEARCH: &str = include_str!("../../assets/rules/research.md");
 
 /// What ships with Alethe. The person edits these or replaces them entirely.
 pub fn default_rule_sets() -> Vec<RuleSet> {
+    let set = |id: &str, name: &str, text: &str, when: &str| RuleSet {
+        id: id.into(),
+        name: name.into(),
+        text: text.into(),
+        when: when.into(),
+    };
     vec![
-        RuleSet {
-            id: GENERAL_ID.into(),
-            name: "General".into(),
-            text: GENERAL.into(),
-        },
-        RuleSet {
-            id: "backend".into(),
-            name: "Backend".into(),
-            text: BACKEND.into(),
-        },
-        RuleSet {
-            id: "frontend".into(),
-            name: "Frontend".into(),
-            text: FRONTEND.into(),
-        },
+        set(GENERAL_ID, "General", GENERAL, ""),
+        set(
+            "backend",
+            "Backend",
+            BACKEND,
+            "APIs, databases, business rules and authentication.",
+        ),
+        set(
+            "frontend",
+            "Frontend",
+            FRONTEND,
+            "Screens, components, styling and accessibility.",
+        ),
+        set(
+            "review",
+            "Review",
+            REVIEW,
+            "Reading a change for bugs and regressions, without editing it.",
+        ),
+        set(
+            "research",
+            "Research",
+            RESEARCH,
+            "Finding where things are and how they work before anything changes.",
+        ),
     ]
 }
 
@@ -142,11 +162,13 @@ mod tests {
                 id: "general".into(),
                 name: "General".into(),
                 text: "always".into(),
+                when: String::new(),
             },
             RuleSet {
                 id: "db".into(),
                 name: "Banco de Dados".into(),
                 text: "sql".into(),
+                when: String::new(),
             },
         ]
     }
@@ -184,6 +206,7 @@ mod tests {
             id: "db".into(),
             name: "Sessa\u{0303}o".into(),
             text: "sql".into(),
+            when: String::new(),
         }];
         assert_eq!(
             find_set(&with_marks, "sessão").map(|s| s.id.as_str()),
@@ -223,19 +246,29 @@ mod tests {
             id: "db".into(),
             name: "DB".into(),
             text: "sql".into(),
+            when: String::new(),
         }];
         let block = rules_block(&only_db, Some("DB")).expect("a block");
         assert!(block.contains("sql"), "{block}");
     }
 
     #[test]
-    fn the_shipped_sets_are_general_backend_and_frontend_with_content() {
+    fn the_shipped_sets_have_content_and_say_when_they_fit() {
         let defaults = default_rule_sets();
         let ids: Vec<&str> = defaults.iter().map(|set| set.id.as_str()).collect();
-        assert_eq!(ids, vec!["general", "backend", "frontend"]);
+        assert_eq!(
+            ids,
+            vec!["general", "backend", "frontend", "review", "research"]
+        );
         assert!(
             defaults.iter().all(|set| set.text.len() > 200),
             "assets are loaded, not empty"
+        );
+        assert!(
+            defaults
+                .iter()
+                .all(|set| (set.id == GENERAL_ID) == set.when.is_empty()),
+            "every set but General tells the planner when it fits"
         );
     }
 }

@@ -190,6 +190,7 @@ export function createXtermSessionStart(
             undefined,
             mcpConfigPaths,
             hooksSettingsPath,
+            claudeExtras?.commandDir,
           )
         : { args: preparedRuntime.args, sessionId: undefined, createdSession: false }
       const launchArgs = [...launch.args, ...router9Args]

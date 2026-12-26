@@ -1,5 +1,5 @@
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::json;
 
@@ -8,6 +8,8 @@ use super::common::{
     workspace,
 };
 use super::orchestrator_core::Core;
+
+const CLAUDE_RESULT_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[test]
 fn a_claude_worker_reports_its_result_and_tokens() {
@@ -34,7 +36,7 @@ fn a_claude_worker_reports_its_result_and_tokens() {
         &core,
         "job-01",
         "done",
-        Duration::from_secs(5)
+        CLAUDE_RESULT_TIMEOUT
     ));
 
     let snapshot = core.snapshot();
@@ -49,10 +51,19 @@ fn a_claude_worker_reports_its_result_and_tokens() {
     assert_eq!(job["tokens"]["last"]["outputTokens"], 5);
     assert_eq!(job["costUsd"], 0.0123);
 
-    let restored = Core::default();
-    restored.set_store(store);
-    restored.restore();
-    let restored_snapshot = restored.snapshot();
+    // The in-memory status is published before finish_turn persists it.
+    let deadline = Instant::now() + CLAUDE_RESULT_TIMEOUT;
+    let restored_snapshot = loop {
+        let restored = Core::default();
+        restored.set_store(store.clone());
+        restored.restore();
+        let snapshot = restored.snapshot();
+        if snapshot["jobs"][0]["status"] == "done" {
+            break snapshot;
+        }
+        assert!(Instant::now() < deadline, "completed job was not persisted");
+        std::thread::yield_now();
+    };
     let restored_job = &restored_snapshot["jobs"][0];
     assert_eq!(restored_job["tokens"]["total"]["totalTokens"], 15);
     assert_eq!(restored_job["costUsd"], 0.0123);

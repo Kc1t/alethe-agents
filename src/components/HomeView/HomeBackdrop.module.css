@@ -1,26 +1,103 @@
 .homeBackdrop {
   position: absolute;
-  z-index: 0;
+  z-index: -1;
   inset: 0 0 auto;
   height: clamp(560px, 72vh, 780px);
-  pointer-events: auto;
+  pointer-events: none;
   overflow: hidden;
-  opacity: 0.9;
   -webkit-mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
 }
 
-.homeBackdrop::after {
-  content: '';
+.squares {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--bg) 32%, transparent);
+  left: 50%;
+  top: 10px;
+}
+
+.square {
+  --square-bg: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --square-logo-bg: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --square-near-bg: color-mix(in srgb, var(--fg) 7%, var(--bg));
+  --square-hot-bg: color-mix(in srgb, var(--fg) 11%, var(--bg));
+  --logo-rest: 0.8;
+  --logo-hot: 1;
+  position: absolute;
+  left: calc(var(--x) * var(--square-pitch));
+  top: calc(var(--y) * var(--square-pitch));
+  width: var(--square-size);
+  height: var(--square-size);
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--square-bg);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.9s ease;
+}
+
+.square[data-behind] {
+  --square-near-bg: var(--square-bg);
+  --square-hot-bg: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  --logo-hot: 0.5;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.square[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.square[data-logo-shown] {
+  background: var(--square-logo-bg);
+}
+
+.square[data-logo-shown] .logo {
+  opacity: var(--logo-rest);
+  transform: none;
+}
+
+.square[data-light='near'] {
+  opacity: 1;
+  transform: none;
+  background: var(--square-near-bg);
+  transition-duration: 0.22s;
+}
+
+.square[data-light='hot'] {
+  opacity: 1;
+  transform: none;
+  background: var(--square-hot-bg);
+  transition-duration: 0.1s;
+}
+
+.square[data-light='hot'] .logo {
+  opacity: var(--logo-hot);
+  transform: scale(1.12);
+  transition-duration: 0.14s;
 }
 
 @container home (max-width: 900px) {
   .homeBackdrop {
     height: 620px;
-    opacity: 0.84;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .square,
+  .logo {
+    transition: none;
   }
 }

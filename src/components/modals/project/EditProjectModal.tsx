@@ -2,7 +2,7 @@ import { Bot, FolderSearch, GitBranch, GitMerge, Palette, Plug } from 'lucide-re
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { pickDirectory } from '../../../lib/platform/dialog'
+import { confirmAction, pickDirectory } from '../../../lib/platform/dialog'
 import {
   cloneGithubRepo,
   detectProjectStack,
@@ -176,7 +176,7 @@ export function EditProjectModal() {
   const handleRemoveWorktree = async (agentId: string) => {
     const repoPath = project.terminals[0]?.cwd
     if (!repoPath) return
-    if (!window.confirm(t('multiAgent.removeEnvConfirm', { agentId }))) return
+    if (!(await confirmAction(t('multiAgent.removeEnvConfirm', { agentId })))) return
     try {
       await worktreeRemove(repoPath, agentId, true)
       void loadWorktrees(repoPath)

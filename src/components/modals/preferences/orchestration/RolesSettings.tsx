@@ -82,7 +82,7 @@ export function RolesSettings() {
   return (
     <div className={styles.list}>
       {roles.length === 0 ? (
-        <p className={styles.empty}>{t('prefs.orchestrationRolesEmpty')}</p>
+        <p className={styles.intro}>{t('prefs.orchestrationRolesEmpty')}</p>
       ) : (
         roles.map((role, index) => {
           const name = role.name || String(index + 1)
@@ -116,10 +116,12 @@ export function RolesSettings() {
           )
         })
       )}
-      <Button size="sm" type="button" className={styles.addButton} onClick={addRole}>
-        <Plus size={14} />
-        {t('prefs.orchestrationAddRole')}
-      </Button>
+      <div className={styles.footer}>
+        <Button size="sm" type="button" onClick={addRole}>
+          <Plus size={14} />
+          {t('prefs.orchestrationAddRole')}
+        </Button>
+      </div>
     </div>
   )
 }

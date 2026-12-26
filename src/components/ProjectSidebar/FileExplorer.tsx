@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import { writeFileDragPayload } from '../../lib/platform/fileDrag'
 import { basename } from '../../lib/platform/paths'
 import {
@@ -169,11 +170,11 @@ export function FileExplorer({ projectId, cwd, ptyId, terminalName }: FileExplor
   const deleteEntry = async (entry: DirectoryEntry) => {
     setMenu(null)
     if (
-      !window.confirm(
+      !(await confirmAction(
         t(entry.is_dir ? 'files.deleteFolderConfirm' : 'files.deleteFileConfirm', {
           name: entry.name,
         }),
-      )
+      ))
     )
       return
     try {

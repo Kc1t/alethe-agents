@@ -4,6 +4,7 @@
 //! lives next to the UI instead of in a sidecar.
 
 mod board;
+mod command;
 pub(crate) mod setup;
 pub(crate) mod shell_host;
 mod skill_playbooks;
@@ -21,6 +22,7 @@ use crate::orchestrator_core::{Core, Launcher, OrchestrationSettings, Planner};
 use skill_policy::write_skill_policy;
 
 pub use board::*;
+pub use command::*;
 pub use skill_playbooks::*;
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
@@ -87,6 +89,12 @@ fn prepare(app: &AppHandle, state: &OrchestratorState) {
     if let Some(program) = cli_resolver::find_windows_cli_launcher("claude") {
         core.set_launcher(Launcher::claude_headless(program));
     }
+    if let Some(program) = cli_resolver::find_windows_cli_launcher("opencode") {
+        core.set_launcher(Launcher::opencode_run(program));
+    }
+    if let Some(program) = cli_resolver::find_windows_cli_launcher("antigravity") {
+        core.set_launcher(Launcher::antigravity_headless(program));
+    }
     core.set_shell_host(Arc::new(
         crate::orchestrator::shell_host::PtyShellHost::new(app.clone()),
     ));
@@ -111,6 +119,7 @@ pub fn orchestrator_mcp_config_path(
     planner_label: String,
     planner_agent: String,
     planner_cwd: Option<String>,
+    orchestrate: Option<bool>,
 ) -> Result<String, String> {
     let state = app.state::<OrchestratorState>();
     prepare(&app, &state);
@@ -119,6 +128,7 @@ pub fn orchestrator_mcp_config_path(
         label: planner_label,
         agent: planner_agent,
         cwd: planner_cwd,
+        orchestrate: orchestrate.unwrap_or_default(),
     });
     let endpoint = crate::agents::events::agent_hooks_endpoint()?;
     let token = crate::agents::events::agent_hooks_token();
@@ -216,6 +226,8 @@ pub struct RuleSetInput {
     pub id: String,
     pub name: String,
     pub text: String,
+    #[serde(default)]
+    pub when: String,
 }
 
 /// The person's sets, pushed from the frontend whenever they change. An empty list is a real
@@ -231,6 +243,7 @@ pub fn orchestrator_set_rule_sets(
                 id: set.id,
                 name: set.name,
                 text: set.text,
+                when: set.when.trim().to_string(),
             })
             .collect(),
     );
@@ -241,7 +254,7 @@ pub fn orchestrator_set_rule_sets(
 pub fn orchestrator_default_rule_sets() -> Value {
     json!(crate::orchestrator_core::default_rule_sets()
         .into_iter()
-        .map(|set| json!({ "id": set.id, "name": set.name, "text": set.text }))
+        .map(|set| json!({ "id": set.id, "name": set.name, "text": set.text, "when": set.when }))
         .collect::<Vec<_>>())
 }
 

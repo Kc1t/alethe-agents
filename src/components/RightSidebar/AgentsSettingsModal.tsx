@@ -44,7 +44,7 @@ export function AgentsSettingsModal({ open, onClose }: Props) {
               onClick={() => setTab(section.id)}
             >
               <Icon size={14} />
-              {t(section.title)}
+              {t(section.tab)}
             </Tab>
           )
         })}

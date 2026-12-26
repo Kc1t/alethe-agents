@@ -1,4 +1,16 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Coins,
+  Gauge,
+  type LucideIcon,
+  Plus,
+  Scale,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react'
 import { nanoid } from 'nanoid'
 import { useMemo, useState } from 'react'
 
@@ -28,15 +40,11 @@ import { FieldHint, FieldLabel } from '../../ui/Field'
 import { IconButton } from '../../ui/IconButton'
 import { IconLabel } from '../../ui/IconLabel'
 import { Input } from '../../ui/Input'
-import { OptionCard, OptionCardIndicator, OptionCardText } from '../../ui/OptionCard'
+import { ChoiceList } from './orchestration/ChoiceList'
+import { percentFrom, ROUTING_PRESET_LABEL } from './orchestration/quotaLimits'
 import { SettingRow, Switch } from './orchestration/rowControls'
 import styles from './RoutingSection.module.css'
 
-const PRESET_LABEL: Record<Exclude<RoutingPresetId, 'custom'>, MessageKey> = {
-  economy: 'prefs.routingPresetEconomy',
-  balanced: 'prefs.routingPresetBalanced',
-  performance: 'prefs.routingPresetPerformance',
-}
 const PRESET_DESC: Record<Exclude<RoutingPresetId, 'custom'>, MessageKey> = {
   economy: 'prefs.routingPresetEconomyDesc',
   balanced: 'prefs.routingPresetBalancedDesc',
@@ -60,12 +68,12 @@ const WINDOW_LABEL: Record<QuotaGate['window'], MessageKey> = {
   week: 'prefs.routingWindowWeek',
   opus: 'prefs.routingWindowOpus',
 }
-const BOTH_CRITICAL_LABEL: Record<RoutingSettings['onBothCritical'], MessageKey> = {
-  ask: 'prefs.routingOnBothCriticalAsk',
-  'run-cheapest': 'prefs.routingOnBothCriticalRunCheapest',
-  block: 'prefs.routingOnBothCriticalBlock',
+const PRESET_ICON: Record<RoutingPresetId, LucideIcon> = {
+  economy: Coins,
+  balanced: Scale,
+  performance: Gauge,
+  custom: SlidersHorizontal,
 }
-const BOTH_CRITICAL: readonly RoutingSettings['onBothCritical'][] = ['ask', 'run-cheapest', 'block']
 
 type RoutingAgent = OrchestrationRole['agent']
 
@@ -92,13 +100,6 @@ function roleOption(name: string, roles: readonly OrchestrationRole[]) {
       {name}
     </IconLabel>
   )
-}
-
-// A whole percent within [min, max], or undefined when the input is empty or out of range.
-function percentFrom(raw: string, min: number, max: number): number | undefined {
-  if (raw.trim() === '') return undefined
-  const value = Number(raw)
-  return Number.isInteger(value) && value >= min && value <= max ? value : undefined
 }
 
 const toggleValue = <T,>(list: T[], value: T): T[] =>
@@ -157,57 +158,31 @@ export function RoutingSection() {
 
   return (
     <div className={styles.stack}>
-      <div className={styles.presets}>
-        {ROUTING_PRESET_IDS.map((presetId) => (
-          <OptionCard
-            key={presetId}
-            type="button"
-            aria-pressed={routing.preset === presetId}
-            selected={routing.preset === presetId}
-            onClick={() => applyPreset(presetId)}
-          >
-            <OptionCardIndicator />
-            <OptionCardText>
-              <strong>{t(PRESET_LABEL[presetId])}</strong>
-              <small>{t(PRESET_DESC[presetId])}</small>
-            </OptionCardText>
-          </OptionCard>
-        ))}
-        <OptionCard
-          type="button"
-          disabled
-          aria-pressed={routing.preset === 'custom'}
-          title={t('prefs.routingCustomHint')}
-          selected={routing.preset === 'custom'}
-        >
-          <OptionCardIndicator />
-          <OptionCardText>
-            <strong>{t('prefs.routingPresetCustom')}</strong>
-            <small>{t('prefs.routingPresetCustomDesc')}</small>
-          </OptionCardText>
-        </OptionCard>
-      </div>
+      <ChoiceList
+        label={t('prefs.orchestrationPreviewRouting')}
+        value={routing.preset}
+        choices={[
+          ...ROUTING_PRESET_IDS.map((presetId) => ({
+            value: presetId,
+            icon: PRESET_ICON[presetId],
+            label: t(ROUTING_PRESET_LABEL[presetId]),
+            description: t(PRESET_DESC[presetId]),
+          })),
+          {
+            value: 'custom' as const,
+            icon: PRESET_ICON.custom,
+            label: t(ROUTING_PRESET_LABEL.custom),
+            description: t('prefs.routingPresetCustomDesc'),
+            disabled: true,
+            title: t('prefs.routingCustomHint'),
+          },
+        ]}
+        onChange={(presetId) => {
+          if (presetId !== 'custom') applyPreset(presetId)
+        }}
+      />
 
       <div className={styles.group}>
-        <SettingRow
-          label={t('prefs.routingCriticalThreshold')}
-          hint={t('prefs.routingCriticalThresholdHint')}
-        >
-          <Input
-            className={styles.number}
-            type="number"
-            min={10}
-            max={99}
-            step={1}
-            aria-label={t('prefs.routingCriticalThreshold')}
-            value={routing.criticalThreshold}
-            onChange={(event) => {
-              const percent = percentFrom(event.target.value, 10, 99)
-              if (percent !== undefined) saveRouting({ criticalThreshold: percent })
-            }}
-          />
-          <span className={styles.unit}>%</span>
-        </SettingRow>
         <SettingRow
           label={t('prefs.routingAllowOpusOnDeep')}
           hint={t('prefs.routingAllowOpusOnDeepHint')}
@@ -216,21 +191,6 @@ export function RoutingSection() {
             checked={routing.allowOpusOnDeep}
             label={t('prefs.routingAllowOpusOnDeep')}
             onChange={(allowOpusOnDeep) => saveRouting({ allowOpusOnDeep })}
-          />
-        </SettingRow>
-        <SettingRow label={t('prefs.routingOnBothCritical')}>
-          <Dropdown
-            rootClassName={styles.select}
-            value={routing.onBothCritical}
-            ariaLabel={t('prefs.routingOnBothCritical')}
-            options={BOTH_CRITICAL.map((value) => ({
-              value,
-              label: t(BOTH_CRITICAL_LABEL[value]),
-            }))}
-            onChange={(value) => {
-              const onBothCritical = BOTH_CRITICAL.find((entry) => entry === value)
-              if (onBothCritical) saveRouting({ onBothCritical })
-            }}
           />
         </SettingRow>
       </div>

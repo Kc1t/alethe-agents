@@ -21,8 +21,8 @@ context menu on every row.
 
 ## Opening things
 
-- `Ctrl+T` opens **New session**. Its first field, **Open as**, picks a plain terminal or an
-  orchestration; then the agent, then the folder. **Advanced** holds permissions, 9router routing,
+- `Ctrl+T` opens **New session**. Its first field, **Open as**, picks a chat or a terminal; then the
+  **Orchestrate** switch, the agent and the folder. **Advanced** holds permissions, 9router routing,
   the runtime profile and a manual folder path. **Create more** keeps the dialog open after it
   opens a terminal. `Ctrl+Enter` confirms.
 - `Ctrl+Alt+T` repeats the last terminal configuration without opening the dialog.
@@ -41,9 +41,19 @@ fullscreen; flat mode mixes panes from several projects.
 
 ## Orchestration
 
-- Turn it on in **Preferences -> Features -> Agent orchestration** (off by default), or choose
-  **Open as: Orchestration** in New session, which turns it on. The planner is a Claude Code or
-  Codex terminal; the optional **Goal** becomes its first message.
+- Turn it on in **Preferences -> Features -> Agent orchestration** (off by default), or turn on
+  **Orchestrate** in New session, which turns it on too. The planner is a Claude Code or Codex
+  session, terminal or chat. The style decides where its workers show: **Minimal** inside the
+  session, **Board** on a canvas next to it.
+- Workers run on Codex, Claude Code, OpenCode or Antigravity (`agy`), whichever are installed. Only
+  Codex has a read-only sandbox and can stop to ask for approval; OpenCode takes its effort from the
+  model's name.
+- **Before using workers**, in **Preferences -> Orchestration**, decides what an agent does when a
+  task could be split: ask first (the default), start without asking, or only when the person asks.
+  It applies to sessions opened afterwards.
+- `/orchestrate <task>` splits a task between the agents the person names, or the ones available. It
+  is there in Claude terminals opened while orchestration is on, and in Claude and Codex chats. In a
+  Codex terminal, asking for it in words does the same.
 - The **orchestration board** sits next to the planner. It shows each planner as a tab, every run
   and worker as a card, and Claude's own subagents and any shell the planner leaves running in
   the background.

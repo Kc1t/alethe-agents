@@ -9,8 +9,10 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 mod command_builder;
+mod mount_paths;
 mod path_dir;
 pub use command_builder::command_builder_for_wsl;
+pub use mount_paths::windows_paths_to_mnt;
 pub use path_dir::path_is_dir;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

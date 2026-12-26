@@ -135,13 +135,42 @@ pub(super) fn claude_token_count(usage: &Value) -> Value {
     })
 }
 
+/// One step's tokens, in the shape the board reads. The model's reasoning is output it paid for.
+pub(super) fn opencode_token_count(tokens: &Value) -> Value {
+    let cache = tokens.get("cache").unwrap_or(&Value::Null);
+    claude_token_count(&json!({
+        "input_tokens": token_value(tokens, "input"),
+        "output_tokens": token_value(tokens, "output")
+            .saturating_add(token_value(tokens, "reasoning")),
+        "cache_read_input_tokens": token_value(cache, "read"),
+        "cache_creation_input_tokens": token_value(cache, "write"),
+    }))
+}
+
+/// Antigravity's `output_tokens` already holds its thinking.
+pub(super) fn antigravity_token_count(usage: &Value) -> Value {
+    claude_token_count(&json!({
+        "input_tokens": token_value(usage, "input_tokens"),
+        "output_tokens": token_value(usage, "output_tokens"),
+        "cache_read_input_tokens": token_value(usage, "cache_read_tokens"),
+    }))
+}
+
 pub(super) fn add_token_counts(total: &Value, turn: &Value) -> Value {
-    let add = |key: &str| token_value(total, key).saturating_add(token_value(turn, key));
+    combine_token_counts(total, turn, u64::saturating_add)
+}
+
+pub(super) fn subtract_token_counts(total: &Value, before: &Value) -> Value {
+    combine_token_counts(total, before, u64::saturating_sub)
+}
+
+fn combine_token_counts(left: &Value, right: &Value, combine: fn(u64, u64) -> u64) -> Value {
+    let both = |key: &str| combine(token_value(left, key), token_value(right, key));
     json!({
-        "totalTokens": add("totalTokens"),
-        "inputTokens": add("inputTokens"),
-        "outputTokens": add("outputTokens"),
-        "cachedInputTokens": add("cachedInputTokens"),
-        "cacheCreationInputTokens": add("cacheCreationInputTokens"),
+        "totalTokens": both("totalTokens"),
+        "inputTokens": both("inputTokens"),
+        "outputTokens": both("outputTokens"),
+        "cachedInputTokens": both("cachedInputTokens"),
+        "cacheCreationInputTokens": both("cacheCreationInputTokens"),
     })
 }

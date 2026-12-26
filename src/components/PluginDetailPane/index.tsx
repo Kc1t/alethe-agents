@@ -19,15 +19,7 @@ export function PluginDetailPane({ terminal }: PaneProps) {
   return <PluginDetails pluginId={terminal.pluginId ?? ''} />
 }
 
-export function PluginDetails({
-  pluginId,
-  onUninstalled,
-  modal = false,
-}: {
-  pluginId: string
-  onUninstalled?: () => void
-  modal?: boolean
-}) {
+function PluginDetails({ pluginId }: { pluginId: string }) {
   const t = useT()
   const installed = usePlugins().find((entry) => entry.manifest.id === pluginId)
   const { entries, loading } = useCatalog()
@@ -79,7 +71,6 @@ export function PluginDetails({
       await refreshLocalPlugins()
       pushToast({ title: t('prefs.pluginsUninstallSuccess'), body: '' })
       setUninstallOpen(false)
-      onUninstalled?.()
     } catch (error) {
       pushToast({ title: t('prefs.pluginsUninstallError', { error: String(error) }), body: '' })
     } finally {
@@ -109,7 +100,7 @@ export function PluginDetails({
   }
 
   return (
-    <div className={`${styles.pane} ${modal ? styles.modalPane : ''}`}>
+    <div className={styles.pane}>
       <header className={styles.header}>
         <div className={styles.icon}>
           <Blocks size={22} />

@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react'
 
 import type { useRouter9Runtime } from '../../../hooks/useRouter9Runtime'
 import type { TFunction } from '../../../lib/i18n'
+import { router9IsUp } from '../../../lib/router9'
 import type { AgentType } from '../../../lib/types'
 import { Input } from '../../ui/Input'
 import { NEW_GRID, UNGROUPED_GRID } from './newTerminalConstants'
@@ -182,7 +183,7 @@ export function NewTerminalAdvancedOptions({
                 {useRouter9 ? t('term.unrestrictedOn') : t('term.unrestrictedOff')}
               </span>
             </button>
-            {useRouter9 && !routingRemote && !router9.status?.running ? (
+            {useRouter9 && !routingRemote && !router9IsUp(router9.status) ? (
               <button
                 type="button"
                 className={styles.router9Start}

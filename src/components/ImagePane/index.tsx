@@ -3,6 +3,7 @@ import { FolderOpen, GripVertical, Maximize2, Minimize2, Trash2 } from 'lucide-r
 import { memo, useRef } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import { pathSegments } from '../../lib/platform/paths'
 import { openInFileExplorer } from '../../lib/tauri'
 import type { Terminal as TerminalEntry } from '../../lib/types'
@@ -40,8 +41,8 @@ export const ImagePane = memo(function ImagePane({
     draggable.setNodeRef(node)
     droppable.setNodeRef(node)
   }
-  const onDelete = () => {
-    if (window.confirm(t('ui.markdown.confirmClose', { name: terminal.name }))) {
+  const onDelete = async () => {
+    if (await confirmAction(t('ui.markdown.confirmClose', { name: terminal.name }))) {
       deleteTerminal(projectId, terminal.id)
       if (isFocusMode) setFocusedTerminal(null)
     }

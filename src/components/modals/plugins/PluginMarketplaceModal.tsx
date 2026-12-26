@@ -88,6 +88,8 @@ export function PluginMarketplaceModal() {
 
   useEffect(() => {
     if (!open) return
+    const context = useUiStore.getState().modalContext as { pluginId?: string } | null
+    if (context?.pluginId) setSelected(context.pluginId)
     void load()
     return () => {
       // Reopening should not resume someone else's search from last week.

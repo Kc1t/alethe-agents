@@ -13,6 +13,8 @@ export type PluginMarketRow = {
   enabled: boolean
   outdated: boolean
   source: 'bundled' | 'local' | 'catalog'
+  /** Why the installed plugin is not working, or null. */
+  problem: string | null
 }
 
 export type PluginMarketStatus =
@@ -48,6 +50,7 @@ export function mergePluginMarket(
       enabled: entry.enabled,
       outdated: false,
       source: entry.source,
+      problem: entry.error,
     })
   }
   for (const listing of catalog) {
@@ -64,6 +67,7 @@ export function mergePluginMarket(
       enabled: local?.enabled ?? false,
       outdated: local !== undefined && listing.version !== '' && local.version !== listing.version,
       source: local?.source ?? 'catalog',
+      problem: local?.problem ?? null,
     })
   }
   return [...byId.values()]

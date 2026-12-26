@@ -16,7 +16,7 @@ export const providerLabel = (s: PlaybooksState, id: string) => s.catalog[id]?.l
 const modelIdOf = (model: unknown) =>
   isMap(model) ? (model.id as string | undefined) : (model as string | undefined)
 
-function recordedModels(s: PlaybooksState, id: string): unknown[] {
+export function recordedModels(s: PlaybooksState, id: string): unknown[] {
   const models = isMap(s.data.models) ? s.data.models[id] : undefined
   return Array.isArray(models) ? models : []
 }

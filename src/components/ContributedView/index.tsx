@@ -8,6 +8,7 @@ import {
   type SidebarTabProps,
   usePlugins,
 } from '../../lib/plugins'
+import { PluginBoundary } from '../PluginBoundary'
 import styles from './ContributedView.module.css'
 
 export type ContributedViewProps = SidebarTabProps & {
@@ -27,7 +28,13 @@ export function ContributedView({ view, ...props }: ContributedViewProps) {
   }, [view.id])
 
   const Component = view.component
-  if (Component) return <Component {...props} />
+  if (Component) {
+    return (
+      <PluginBoundary key={view.id} pluginId={view.pluginId} surface={`view:${view.id}`}>
+        <Component {...props} />
+      </PluginBoundary>
+    )
+  }
 
   // A view whose plugin failed must say so; an endless placeholder reads as a
   // hang and hides the reason.

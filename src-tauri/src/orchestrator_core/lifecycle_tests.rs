@@ -299,12 +299,14 @@ fn a_planner_without_cwd_delegates_into_its_own_terminal_folder() {
         label: "lead".into(),
         agent: "claude".into(),
         cwd: Some(dir.clone()),
+        orchestrate: false,
     });
     core.register_planner(Planner {
         id: "p".into(),
         label: "lead".into(),
         agent: "claude".into(),
         cwd: None,
+        orchestrate: false,
     });
     dispatch_tool(
         &core,
@@ -380,6 +382,7 @@ fn planners_long_gone_with_nothing_left_are_pruned() {
                 label: id.into(),
                 agent: "claude".into(),
                 cwd: None,
+                orchestrate: false,
             },
         );
     }

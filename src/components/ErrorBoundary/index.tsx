@@ -8,6 +8,11 @@ type Props = {
   children: ReactNode
   /** Optional log label, such as "view" or "modals". */
   label?: string
+  /** Around the whole app, where nothing else is left working. */
+  root?: boolean
+  /** Shown instead of the error card. `null` draws nothing. */
+  fallback?: ReactNode
+  onError?: (error: Error) => void
 }
 
 type State = {
@@ -36,6 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
       error.stack ?? info.componentStack ?? null,
       kind,
     )
+    this.props.onError?.(error)
   }
 
   private reset = () => this.setState({ error: null })
@@ -44,6 +50,7 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     const { error } = this.state
     if (!error) return this.props.children
+    if (this.props.fallback !== undefined) return this.props.fallback
 
     // Class components cannot use hooks; translate() reads the locale from the store.
     const locale = getLocale()
@@ -53,7 +60,9 @@ export class ErrorBoundary extends Component<Props, State> {
       <div className={styles.wrap} role="alert">
         <div className={styles.card}>
           <h2 className={styles.title}>{tr('errorBoundary.title')}</h2>
-          <p className={styles.body}>{tr('errorBoundary.body')}</p>
+          <p className={styles.body}>
+            {tr(this.props.root ? 'errorBoundary.bodyRoot' : 'errorBoundary.body')}
+          </p>
           {error.message ? <pre className={styles.detail}>{error.message}</pre> : null}
           <div className={styles.actions}>
             <button type="button" className={styles.btn} onClick={this.reset}>

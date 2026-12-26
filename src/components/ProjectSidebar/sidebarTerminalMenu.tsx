@@ -13,6 +13,7 @@ import {
 
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
 import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
+import { confirmAction } from '../../lib/platform/dialog'
 import { getPtyCwd, openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { Terminal } from '../../lib/types'
 import { useChatStore } from '../../stores/chatStore'
@@ -92,8 +93,8 @@ export function createTerminalMenu(
     }
   }
 
-  const confirmAndDeleteTerminal = (projectId: string, term: Terminal) => {
-    if (window.confirm(t('ui.sidebar.confirmDeleteTerminal', { name: term.name }))) {
+  const confirmAndDeleteTerminal = async (projectId: string, term: Terminal) => {
+    if (await confirmAction(t('ui.sidebar.confirmDeleteTerminal', { name: term.name }))) {
       void actions.deleteTerminalWithWorktreeCleanup(projectId, term.id)
     }
   }

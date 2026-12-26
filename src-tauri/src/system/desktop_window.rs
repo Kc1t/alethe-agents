@@ -9,7 +9,8 @@ use tauri_plugin_window_state::StateFlags;
 const REMEMBERED_WINDOW: &str = "main";
 
 pub fn with_desktop_plugins(builder: Builder<Wry>) -> Builder<Wry> {
-    // Only the Windows and Linux builds link the single-instance plugin (see Cargo.toml).
+    // The single-instance crate is only a dependency on Windows and Linux (Cargo.toml): macOS
+    // already keeps one instance per app bundle.
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
         crate::agents::cli_launch::handle_second_instance(app, argv, cwd);

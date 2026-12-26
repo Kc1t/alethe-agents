@@ -124,6 +124,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
               cwd: info.path,
               firstTab: { ...args.firstTab, cwd: info.path },
               worktreeAgentId: agentId,
+              orchestrate: args.orchestrate,
             })
           } catch (error) {
             console.warn(
@@ -432,6 +433,7 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
         kind: 'chat',
         chatConversationId: args.conversationId,
         ...(args.gridId ? { gridId: args.gridId } : {}),
+        ...(args.orchestrate ? { orchestrate: true } : {}),
       }
       update((state) => {
         if (!state.projects.some((p) => p.id === projectId)) return

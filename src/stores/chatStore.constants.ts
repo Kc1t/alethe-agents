@@ -5,6 +5,7 @@ export const MAX_PANES = 3
 export const WIDE_KEY = 'alethe.chat.wide'
 export const AGENT_KEY = 'alethe.chat.agent'
 export const THREAD_REQUEST_ID = 2
+export const MODEL_LIST_MAX_AGE_MS = 10 * 60_000
 
 export const DEFAULT_MODEL: Record<ChatAgent, string> = { claude: 'opus', codex: '' }
 

@@ -26,12 +26,12 @@ function t(locale: Locale) {
 }
 
 describe.each(['en', 'pt-BR'] as const)('remote control consent (%s)', (locale) => {
-  it('confirms a false-to-true change with the configured exposure details', () => {
-    const confirm = vi.fn(() => true)
+  it('confirms a false-to-true change with the configured exposure details', async () => {
+    const confirm = vi.fn(async (_message: string) => true)
     const setPreferences = vi.fn()
 
     expect(
-      requestRemoteControlPreference(true, preferences(), setPreferences, t(locale), confirm),
+      await requestRemoteControlPreference(true, preferences(), setPreferences, t(locale), confirm),
     ).toBe(true)
 
     expect(confirm).toHaveBeenCalledOnce()
@@ -44,27 +44,27 @@ describe.each(['en', 'pt-BR'] as const)('remote control consent (%s)', (locale) 
     expect(setPreferences).toHaveBeenCalledWith({ remoteEnabled: true })
   })
 
-  it('leaves the preference off when confirmation is cancelled', () => {
+  it('leaves the preference off when confirmation is cancelled', async () => {
     const setPreferences = vi.fn()
 
     expect(
-      requestRemoteControlPreference(
+      await requestRemoteControlPreference(
         true,
         preferences(),
         setPreferences,
         t(locale),
-        vi.fn(() => false),
+        vi.fn(async () => false),
       ),
     ).toBe(false)
     expect(setPreferences).not.toHaveBeenCalled()
   })
 
-  it('disables immediately without asking for confirmation', () => {
+  it('disables immediately without asking for confirmation', async () => {
     const confirm = vi.fn()
     const setPreferences = vi.fn()
 
     expect(
-      requestRemoteControlPreference(
+      await requestRemoteControlPreference(
         false,
         preferences({ remoteEnabled: true }),
         setPreferences,

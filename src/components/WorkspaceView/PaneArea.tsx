@@ -24,7 +24,8 @@ import type { GridLayout, LayoutMode, PaneGroup, Terminal } from '../../lib/type
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GridCellHandles } from '../GridCellHandles'
-import { registerCorePanes, TERMINAL_PANE_ID } from './corePanes'
+import { PluginBoundary } from '../PluginBoundary'
+import { CORE_PANE_OWNER, registerCorePanes, TERMINAL_PANE_ID } from './corePanes'
 import styles from './PaneArea.module.css'
 import { PersistentPanelGroup as Group } from './PersistentPanelGroup'
 import { useWorkspaceSurface } from './workspaceSurface'
@@ -83,9 +84,18 @@ function PaneContent({
   }
 
   const Component = contribution.component
-  const pane = (
+  const owner = paneContributions.ownerOf(kind)
+  const content = (
     <Component projectId={projectId} terminal={terminal} paneDragEnabled={paneDragEnabled} />
   )
+  const pane =
+    owner === CORE_PANE_OWNER ? (
+      content
+    ) : (
+      <PluginBoundary pluginId={owner} surface={`pane:${kind}`}>
+        {content}
+      </PluginBoundary>
+    )
   return contribution.fallback ? <Suspense fallback={contribution.fallback}>{pane}</Suspense> : pane
 }
 

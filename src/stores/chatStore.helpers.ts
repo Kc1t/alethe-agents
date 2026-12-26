@@ -1,8 +1,10 @@
 /** Pure helpers of the chat store: ids, preferences, planner wiring and Codex thread parameters. */
 import { type ChatLive, IDLE_LIVE } from '../lib/chat/chatStream'
 import { claudeLaunchExtras, graphifyRepoOf } from '../lib/mcp/claudeMcpConfigs'
+import { chatPlannerId, orchestrationWasChosen } from '../lib/orchestrator/plannerIds'
 import {
   agentHooksSettingsPath,
+  type ChatModelInfo,
   codexMcpConfigWrite,
   orchestratorMcpConfigPath,
 } from '../lib/tauri'
@@ -16,15 +18,23 @@ export function mentionedSkills(text: string, skills: CodexSkill[]): CodexSkill[
   return skills.filter((skill) => names.has(skill.name))
 }
 
-export function chatPlannerId(conversationId: string): string {
-  return `chat-${conversationId}`
+export function newestOpus(models: ChatModelInfo[] | null): string | undefined {
+  return models?.find((model) => model.id.includes('opus'))?.id
 }
+
+export { chatPlannerId }
 
 export async function codexPlanner(conv: ChatConversation): Promise<string | null> {
   if (!useProjectsStore.getState().preferences.enabledFeatures.orchestrator) return null
   const plannerId = chatPlannerId(conv.id)
   try {
-    await codexMcpConfigWrite(conv.cwd, plannerId, conv.title, 'codex')
+    await codexMcpConfigWrite(
+      conv.cwd,
+      plannerId,
+      conv.title,
+      'codex',
+      orchestrationWasChosen(useProjectsStore.getState().projects, plannerId),
+    )
     return plannerId
   } catch {
     return null
@@ -47,9 +57,13 @@ export async function chatMcpConfigs(conv: ChatConversation): Promise<string[]> 
   }).catch(() => null)
   if (!extras) return []
   if (extras.orchestrator) {
-    await orchestratorMcpConfigPath(plannerId, conv.title, 'claude', conv.cwd).catch(
-      () => undefined,
-    )
+    await orchestratorMcpConfigPath(
+      plannerId,
+      conv.title,
+      'claude',
+      conv.cwd,
+      orchestrationWasChosen(useProjectsStore.getState().projects, plannerId),
+    ).catch(() => undefined)
   }
   return extras.mcpConfigPaths
 }

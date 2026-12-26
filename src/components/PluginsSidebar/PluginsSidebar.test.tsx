@@ -1,41 +1,42 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PluginRuntimeEntry } from '../../lib/plugins/types'
+import type { CatalogState } from './useCatalog'
 
 const mocks = vi.hoisted(() => ({
-  uninstall: vi.fn(),
-  refresh: vi.fn(),
-  toast: vi.fn(),
   installed: [] as PluginRuntimeEntry[],
   enable: vi.fn(),
+  openModal: vi.fn(),
+  reload: vi.fn(),
+  failed: false,
 }))
 
 vi.mock('../../lib/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('../../lib/plugins', () => ({
   PLUGIN_API_VERSION: 1,
   usePlugins: () => mocks.installed,
-  refreshLocalPlugins: mocks.refresh,
   setPluginEnabled: mocks.enable,
 }))
-vi.mock('../../lib/tauri', () => ({
-  pluginUninstall: mocks.uninstall,
-  pluginCatalogOpen: vi.fn(),
-  pluginInstallFromCatalog: vi.fn(),
-}))
 vi.mock('../../stores/uiStore', () => ({
-  useUiStore: (selector: (state: unknown) => unknown) => selector({ pushToast: mocks.toast }),
+  useUiStore: (selector: (state: unknown) => unknown) => selector({ openModal_: mocks.openModal }),
 }))
 vi.mock('./useCatalog', () => ({
-  useCatalog: () => ({ entries: [], loading: false, stale: false, reload: vi.fn() }),
+  useCatalog: (): CatalogState => ({
+    entries: [],
+    loading: false,
+    stale: false,
+    failed: mocks.failed,
+    reload: mocks.reload,
+  }),
 }))
-vi.mock('../modals/preferences/pluginCapabilities', () => ({ CapabilityList: () => null }))
 
 import { PluginsSidebar } from '.'
 
-describe('plugin market profiles', () => {
+describe('PluginsSidebar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.failed = false
     mocks.installed = [
       {
         manifest: {
@@ -52,41 +53,12 @@ describe('plugin market profiles', () => {
         enabled: true,
       },
     ] as PluginRuntimeEntry[]
-    mocks.uninstall.mockResolvedValue(undefined)
-    mocks.refresh.mockResolvedValue(undefined)
   })
 
-  it('opens a modal without a project or grid pane and uninstalls after confirmation', async () => {
+  it('opens the marketplace on a plugin when its row is clicked', () => {
     render(<PluginsSidebar />)
     fireEvent.click(screen.getByRole('button', { name: /Test plugin/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Test plugin' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'prefs.pluginsUninstall' }))
-    expect(mocks.uninstall).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'prefs.pluginsUninstallConfirm' }))
-    await waitFor(() => expect(mocks.uninstall).toHaveBeenCalledWith('test-plugin'))
-    expect(mocks.refresh).toHaveBeenCalled()
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  })
-
-  it('keeps the profile open and reports uninstall failures', async () => {
-    mocks.uninstall.mockRejectedValue(new Error('remove failed'))
-    render(<PluginsSidebar />)
-    fireEvent.click(screen.getByRole('button', { name: /Test plugin/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'prefs.pluginsUninstall' }))
-    fireEvent.click(screen.getByRole('button', { name: 'prefs.pluginsUninstallConfirm' }))
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalled())
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-  })
-
-  it('offers disable instead of uninstall for bundled plugins', () => {
-    mocks.installed = [{ ...mocks.installed[0], source: 'bundled' }]
-    render(<PluginsSidebar />)
-    fireEvent.click(screen.getByRole('button', { name: /Test plugin/ }))
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByRole('button', { name: 'pluginPane.disable' })).toBeInTheDocument()
-    expect(
-      within(dialog).queryByRole('button', { name: 'prefs.pluginsUninstall' }),
-    ).not.toBeInTheDocument()
+    expect(mocks.openModal).toHaveBeenCalledWith('pluginMarketplace', { pluginId: 'test-plugin' })
   })
 
   it('narrows installed plugins by search and by the status menu', () => {
@@ -108,9 +80,20 @@ describe('plugin market profiles', () => {
     expect(mocks.enable).toHaveBeenCalledWith('test-plugin', false)
   })
 
-  it('keeps installed plugins out of Explore', () => {
+  it('keeps installed plugins out of Marketplace and opens the full marketplace from there', () => {
     render(<PluginsSidebar />)
-    fireEvent.click(screen.getByRole('tab', { name: 'pluginsTab.explore' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'market.browse' }))
     expect(screen.queryByRole('button', { name: /Test plugin/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'prefs.pluginsMarketplaceOpen' }))
+    expect(mocks.openModal).toHaveBeenCalledWith('pluginMarketplace', undefined)
+  })
+
+  it('offers to try again when the catalogue cannot be read', () => {
+    mocks.failed = true
+    render(<PluginsSidebar />)
+    fireEvent.click(screen.getByRole('tab', { name: 'market.browse' }))
+    expect(screen.getByText('market.error')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'market.retry' }))
+    expect(mocks.reload).toHaveBeenCalledWith(true)
   })
 })

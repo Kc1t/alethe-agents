@@ -21,6 +21,7 @@ function chatPaneFrom(terminal: Terminal, conversationId: string): Terminal {
     ...(terminal.gridId ? { gridId: terminal.gridId } : {}),
     ...(terminal.customName ? { customName: true } : {}),
     ...(terminal.topbarPinned ? { topbarPinned: true } : {}),
+    ...(terminal.orchestrate ? { orchestrate: true } : {}),
     ...(terminal.worktreeAgentId ? { worktreeAgentId: terminal.worktreeAgentId } : {}),
   }
 }

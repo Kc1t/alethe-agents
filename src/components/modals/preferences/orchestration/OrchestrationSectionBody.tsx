@@ -1,14 +1,34 @@
 import type { ReactElement } from 'react'
 
+import { useT } from '../../../../lib/i18n'
 import { RoutingSection } from '../RoutingSection'
+import { AgentsSettings } from './AgentsSettings'
 import type { OrchestrationSectionId } from './orchestration.constants'
+import styles from './OrchestrationSectionBody.module.css'
 import { RolesSettings } from './RolesSettings'
+import { Disclosure } from './rowControls'
+import { ShortcutsSettings } from './ShortcutsSettings'
 import { StrategySettings } from './StrategySettings'
 import { WorkersSettings } from './WorkersSettings'
 
 type Props = {
   id: OrchestrationSectionId
-  onOpenPlaybooks?: () => void
+  onOpenPlaybooks?: (playbook?: string) => void
+}
+
+function RoutingWithProfiles(): ReactElement {
+  const t = useT()
+  return (
+    <>
+      <RoutingSection />
+      <Disclosure label={t('prefs.orchestrationProfiles')}>
+        <div className={styles.profiles}>
+          <p className={styles.profilesHint}>{t('prefs.orchestrationProfilesHint')}</p>
+          <RolesSettings />
+        </div>
+      </Disclosure>
+    </>
+  )
 }
 
 export function OrchestrationSectionBody({ id, onOpenPlaybooks }: Props): ReactElement {
@@ -17,9 +37,11 @@ export function OrchestrationSectionBody({ id, onOpenPlaybooks }: Props): ReactE
       return <WorkersSettings />
     case 'strategy':
       return <StrategySettings onOpenPlaybooks={onOpenPlaybooks} />
-    case 'roles':
-      return <RolesSettings />
+    case 'agents':
+      return <AgentsSettings />
     case 'routing':
-      return <RoutingSection />
+      return <RoutingWithProfiles />
+    case 'shortcuts':
+      return <ShortcutsSettings />
   }
 }

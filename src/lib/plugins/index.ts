@@ -6,11 +6,11 @@ import type { PluginRuntimeEntry } from './types'
 export { PLUGIN_API_VERSION } from './constants'
 export {
   activateForView,
-  activationEvents,
   ensureActivated,
   getPluginEntries,
   initPluginHost,
   refreshLocalPlugins,
+  reportPluginCrash,
   runCommand,
   setPluginEnabled,
   subscribePlugins,
@@ -27,6 +27,7 @@ export {
   TODOS_PLUGIN_ID,
 } from './legacyMigration'
 export type { AletheGlobal } from './localTransport'
+export { activationEvents } from './manifestCheck'
 export { canInvoke, capabilityMatches, grants, isValidCapability } from './permissions'
 export {
   commandContributions,

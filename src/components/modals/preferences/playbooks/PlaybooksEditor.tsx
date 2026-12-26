@@ -1,4 +1,13 @@
-import { AlertTriangle, Plus, Route } from 'lucide-react'
+import {
+  AlertTriangle,
+  Info,
+  Plus,
+  Route,
+  Save,
+  SlidersHorizontal,
+  Square,
+  Undo2,
+} from 'lucide-react'
 import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 
 import { isLightTheme, useAppliedTheme } from '../../../../lib/appearance/themes'
@@ -311,6 +320,7 @@ export function PlaybooksEditor({
                 setSelectedId(null)
               }}
             >
+              <Info size={12} />
               {t('playbooks.details')}
             </button>
           )}
@@ -325,6 +335,7 @@ export function PlaybooksEditor({
               aria-checked={simple}
               onClick={() => setSimple(true)}
             >
+              <Square size={11} />
               {t('playbooks.mode.simple')}
             </button>
             <button
@@ -333,6 +344,7 @@ export function PlaybooksEditor({
               aria-checked={!simple}
               onClick={() => setSimple(false)}
             >
+              <SlidersHorizontal size={11} />
               {t('playbooks.mode.advanced')}
             </button>
           </div>
@@ -460,6 +472,7 @@ export function PlaybooksEditor({
                 title={blocked ? t('playbooks.saveBlocked') : undefined}
                 onClick={() => void save()}
               >
+                <Save size={12} />
                 {saving ? t('playbooks.saving') : t('playbooks.save')}
               </button>
               <button
@@ -468,6 +481,7 @@ export function PlaybooksEditor({
                 disabled={!edited || saving}
                 onClick={onDiscard}
               >
+                <Undo2 size={12} />
                 {t('playbooks.discard')}
               </button>
             </div>

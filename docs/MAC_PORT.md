@@ -47,11 +47,39 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · feat(onboarding): living welcome in the sample's terminal
   - Files: `src/lib/onboarding/welcomeScene/`, `src/components/XTermView/welcomeScene.ts`, `src/components/XTermView/useXtermSession.ts`
   - Contract: no command and no stored key. It draws over the plain name that `cat welcome.txt` printed, only in a shell whose folder ends in `Alethe/demo`, and finds it by the text of `WELCOME_LOGO`. `sprites.json` has the drawings: Alethe comes from her game, without the sword, and the agents from the app icons. On the Mac the same text is there; the drawing needs a layer over SwiftTerm that follows the row
+- `pending` · `backend` · fix(router9): show a 9router started outside Alethe as running
+  - Files: `src-tauri/src/integrations/router9.rs`, `src/lib/router9.ts`, `src/components/Router9/Router9Settings.tsx`
+  - Contract: `router9_status` adds `externalRunning`, true when the app's own child is not running
+    but the port answers `GET /api/version` with HTTP 200 and a `currentVersion` field. Treat that
+    as running, hide start/stop for it, and drop the port-in-use warning.
 
+- `skip` (Windows WSL integration only) ? `platform` ? `5ec7fdfd` fix(wsl): run the Claude hook commands of a WSL terminal through their /mnt path
+  - Files: `src-tauri/src/agents/events/wsl_hooks.rs`, `src-tauri/src/system/wsl/mount_paths.rs`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the blocks palette above the YAML drawer
+  - Files: `src/components/modals/preferences/playbooks/Palette.tsx`, `src/components/modals/preferences/playbooks/NodeCanvas.tsx`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): keep and show the newer skill fields in the visual editor
+  - Files: `src/lib/playbooks/state.ts`, `src/lib/playbooks/validate.ts`, `src/components/modals/preferences/playbooks/GlobalEditors.tsx`
+- `pending` · `contract` · feat(skills): sync the bundled alethe skill to version 24
+  - Files: `src-tauri/src/plugins/skills/bundled.rs`, `src-tauri/assets/skills/alethe/`, `src-tauri/assets/skills/sources.json`
+- `pending` · `ui` · fix(plugins): keep the app up when a plugin crashes and turn that plugin off
+  - Files: `src/components/PluginBoundary/index.tsx`, `src/lib/plugins/host.ts`, `src/lib/plugins/manifestCheck.ts`, `src-tauri/src/plugins/mod.rs`
+  - Mac port: read a missing or null manifest `spec` as empty (the Mac registry ignores it already; its `description` and `capabilities` are optional now). Plugins do not render inside the native app, so there is no crash to contain yet.
+- `pending` · `backend` · fix(orchestrator): keep a stopped worker from working or from ending the next one
+  - Files: `src-tauri/src/orchestrator_core/worker.rs`, `src-tauri/src/orchestrator_core/control.rs`, `src-tauri/src/orchestrator_core/cli_exit.rs`
+  - Mac port: number each process started for a job. Output and the exit of a process that is no longer the job's current one are ignored, and a job cancelled while its CLI starts has that process stopped as soon as it exists.
+- `pending` · `contract` · feat(orchestrator): ask before orchestrating, add /orchestrate and run OpenCode and Antigravity workers
+  - Files (OpenCode and Antigravity workers): `src-tauri/src/orchestrator_core/backend.rs`, `src-tauri/src/orchestrator_core/opencode.rs`, `src-tauri/src/orchestrator_core/antigravity.rs`, `src-tauri/src/orchestrator_core/cli_exit.rs`, `src-tauri/src/orchestrator_core/activity/opencode.rs`, `src-tauri/src/orchestrator_core/activity/antigravity.rs`, `src/components/modals/preferences/orchestration/RoleCard.tsx`
+  - Contract (OpenCode and Antigravity workers): a job's and a role's `agent` can be `opencode` or `antigravity` (`agy` is accepted as an alias in `alethe_delegate` and stored as `antigravity`). `readOnly` stays Codex only, `askForApproval` is refused for both, `effort` is refused for OpenCode. Without an agent, a call runs on Codex, else on the first CLI installed.
+  - Mac port (OpenCode and Antigravity workers): OpenCode is one process per turn: `opencode run --format json --auto [--session id] [--model m]`, plus `--standalone` when `run --help` lists it, prompt on stdin then closed, `PWD` set to the job's folder (it wins over the working directory), own process group so a kill reaches what an npm launcher started; the turn ends with the process. Antigravity stays open: `agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions [--conversation id] [--model m] [--effort e]`, plus `--no-server` when listed, one `{"event":"user","message":{…}}` line per turn, `result.usage` counts the whole conversation. Steering either stops the process and resumes the session with the correction. stderr explains an exit without an answer.
+  - Files (asking first and /orchestrate): `src-tauri/src/orchestrator_core/instructions.rs`, `src-tauri/src/orchestrator/command.rs`, `src-tauri/assets/orchestrate-command.md`, `src/lib/orchestrator/plannerIds.ts`, `src/lib/mcp/claudeMcpConfigs.ts`, `src/components/modals/preferences/orchestration/WorkersSettings.tsx`, `src/components/ChatView/chatPaneCommands.ts`
+  - Contract (asking first and /orchestrate): `orchestration.start` is `ask` (default), `auto` or `manual`; a terminal may carry `orchestrate: true`.
+  - Mac port (asking first and /orchestrate): the MCP instructions and the description of `alethe_delegate` change with the setting; a session created to orchestrate, or grouped with a board, is told not to ask. Claude terminals get `--add-dir=<app data>/claude-commands`, a folder holding `.claude/skills/orchestrate/SKILL.md`, only while orchestration is on; chats have a local `/orchestrate` that sends the request in words.
+  - Files (New session): `src/components/modals/panes/NewTerminalModal.tsx`, `src/components/modals/panes/NewTerminalOrchestration.tsx`, `src/lib/orchestrator/orchestratorRuns.ts`, `src/hooks/usePlannerJobs.ts`
+  - Mac port (New session): Open as offers chat and terminal only; an Orchestrate switch below it adds a style, Minimal (workers inside the session) or Board (canvas grouped next to it, skipped when workers open on screen). The preference `lastOrchestration` (`off`, `minimal`, `board`) remembers it. Boards count a chat's conversation as a planner.
 - `pending` · `backend` · fix: pass the OpenCode bridge its endpoint and token
   - Files: `src/lib/agents/opencodeBridgeEnv.ts`, `src/components/XTermView/xtermSession.launchPrep.ts`, `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: when the Mac app launches `opencode` in a terminal, set `ALETHE_BRIDGE_ENDPOINT` to the agent listener base URL and `ALETHE_BRIDGE_TOKEN` to its token, on the first launch and on every relaunch; the bridge plugin sends the token as `X-Alethe-Token` to `POST /opencode-status`.
-- `pending` · `backend` · fix: write the opencode bridge plugin in the opencode 2.x format
+- `pending` · `backend` · `c724d503` fix: write the opencode bridge plugin in the opencode 2.x format
   - Files: `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`, and its cleanup disposes the tool hook. opencode 2.x refuses the old named-export format, and 1.x can't load the 2.x one, so when `opencode --version` reports 1.x write the named-export `AletheBridgePlugin` instead, also sending `X-Alethe-Token`.
 - `pending` · `ui` · feat(crash): offer to resume the agents that were working when Alethe crashed
@@ -80,19 +108,47 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/lib/projects/backup.ts`, `src/components/MainMenu/index.tsx`, `src-tauri/src/projects/backup/sessions.rs`
   - Mac port: Export backup asks before including agent transcripts (off unless accepted; automatic backups never include them) and the saved notice says when the file holds them; a transcript that cannot be written on import is listed as skipped and its temp file removed.
 
-- `pending` · `ui` · feat: show OpenCode Go usage limits
+- `pending` · `ui` · `6fbcfcf8` feat: show OpenCode Go usage limits
   - Files: `src-tauri/src/usage/opencode.rs`, `src/components/HomeView/ProviderUsageCards.tsx`, `src/lib/usage/usageProviders.ts`
   - Contract: preferences gain `usageAccess.opencode`, `usageShowOpenCode` and `topbarShowOpenCodeUsage` (synced in the settings scope); a profile saved before them keeps OpenCode usage off.
   - Mac port: read OpenCode Go limits with `opencode api GET /api/experimental/usage/limits` (`data.go.rolling|weekly|monthly` with `percent`, `limited`, `resetsAt` in ms; `data: null` means no OpenCode account sign-in, a workspace without `go` means no Go subscription, and a `limited` window shows as 100%) and show them as an OpenCode Go usage card and an optional topbar pill.
-- `pending` · `ui` · feat(chat): send a queued message to the agent while it works
+- `pending` · `ui` · `2516f493` feat(chat): send a queued message to the agent while it works
   - Files: `src/stores/chatStore.queue.ts`, `src/stores/chatStore.deliver.ts`, `src/lib/chat/chatInterject.ts`, `src/components/ChatView/ChatQueue.tsx`, `src-tauri/src/chat/mod.rs`
   - Mac port: start Claude chats with `--replay-user-messages`; Send now writes the user message with a `uuid` and `priority: "now"` during the turn, and when Claude echoes that uuid (`isReplay`) the message leaves the queue and splits the running reply at that point. After writing it, and again on each `task_started` until it is read, send the `background_tasks` control request so a long command does not hold it. A `result` that arrives while a handed message is unread does not end the turn. Codex uses `turn/steer` with `expectedTurnId`. Slash commands and `!` runs keep waiting, and a message the process never read stays queued.
+- `skip` (catalogue entry only; the Mac app hosts no web plugins) · `ui` · `0e96c810` feat: list Pure Red theme in the plugin catalogue
+- `pending` · `contract` · feat(orchestration): agents with a "when to use" line and planner instructions
+  - Files: `src-tauri/src/orchestrator_core/rules.rs`, `src-tauri/src/orchestrator_core/instructions.rs`, `src/components/modals/preferences/orchestration/AgentsSettings.tsx`
+  - Contract: `preferences.workerRuleSets[].when` (optional string, one line; absent means none) and `preferences.orchestration.plannerInstructions` (string, at most 8000 characters, default empty). The shipped sets gain Review and Research (`src-tauri/assets/rules/review.md`, `research.md`) and a `when` each except General. The planner briefing lists `  - <name>: <when>` under "Rule sets" for every set with a `when`, and ends with "The person's own instructions for you as a planner:" plus the text when it is not blank.
+- `pending` · `ui` · feat(prefs): reorganize the Orchestration page into tabs with an Agents tab and a Preview
+  - Files: `src/components/modals/preferences/OrchestrationPage.tsx`, `src/components/modals/preferences/orchestration/AgentsSettings.tsx`, `src/components/modals/preferences/orchestration/OrchestrationPreview.tsx`, `src/components/modals/preferences/orchestration/ChoiceList.tsx`, `src/components/modals/preferences/orchestration/ShortcutsSettings.tsx`
+  - Mac port: Orchestration is a tab row in this order: Strategies (a single bordered list, one row per strategy with icon, name, one-line summary and a check on the selected one), Agents (one bordered list: Planner first, then General, a "Worker types" label and every other set; a row shows icon, name and its "when to use" and opens in place into name + when to use side by side, then instructions, with Restore default and Remove), Limits (now also the quota threshold and the all-providers-low policy), Routing (presets in the same list style as strategies; Custom is shown but not clickable; the former Roles editor sits below under a collapsed "Execution profiles", each role a row that opens into a three-column editor), Shortcuts (moved from the Multi-Agent page, renamed Telemetry), then a divider and a Preview tab pushed to the end. Preview is read-only: the strategy diagram, the agents the planner can call (Planner with the first line of its instructions, then each set with its when to use), the playbooks in `pickOrder` order (name, its `when`, and the distinct `runner` strategies of its non-lead phases, or "planner only"; a row opens the Playbooks editor with that playbook selected) and the limits in use, each linking to the tab that sets it. Under the strategy list, a line explains that a playbook runs each wave of workers with one of these strategies, next to the button that opens Playbooks. A settings search opens the tab that holds the setting.
+- `pending` · `ui` · feat(home): agent squares behind the top of Home
+  - Files: `src/components/HomeView/HomeBackdrop.tsx`, `src/components/HomeView/useHomeSquares.ts`, `src/components/HomeView/homeSquares.ts`, `src/components/HomeView/HomeBackdrop.module.css`
+  - Mac port: the ASCII art behind Home's hero is replaced by a 26 x 9 grid of 72 px rounded squares on an 80 px pitch, centred on the window and faded out at the bottom. Each square holds one of 11 agent logos (logo index `(2x + 5y) mod 11`, so neighbours never repeat). Squares beside the hero content (not overlapping it horizontally, above the hero's bottom) come and go on their own: about 36% lit, one swap every 320-640 ms, a square stays at least 2.6 s, a new one only where fewer than 2 neighbours are lit, 70% show their logo unless the same logo is already showing on that side. Any square under the mouse lights up with its 4 neighbours and fades slowly; squares behind the hero content light up dimmer. Colors are the foreground mixed 4-11% into the background. Reduced motion keeps the first random set still and only the mouse lighting.
+- `pending` · `ui` · feat(home): move What's new from the top bar to Home
+  - Files: `src/components/TitleBar/index.tsx`, `src/components/HomeView/index.tsx`, `src/components/HomeView/HomeWhatsNew.tsx`
+  - Mac port: the title bar no longer has the What's new button (nor its update dot; the sidebar update item still signals updates). Home gets a "What's new" section after Notifications: a header with an "All releases" action that opens the What's new sheet, then a bordered card with the latest release's version and date, its first 4 notes as a bulleted list, and a "+N more in this release" row that opens the same sheet.
+- `pending` · `ui` · fix(projects): list live Claude and Codex models in the merge agent picker
+  - Files: `src/lib/agents/providerModels.ts`, `src/components/modals/project/EditProjectAgentSettings.tsx`, `src/lib/agents.types.ts`, `src-tauri/src/agents/cli_resolver/models.rs`
+  - Mac port: the merge/conflict agent model picker in the project settings gets Claude models from `GET /v1/models` (same call as the chat) and Codex models from the Codex `model/list` (same as the orchestrator), with no hardcoded fallback; other providers still ask their CLI. The `claude models` / `codex models` probes and their Claude 3 / GPT-4o fallback lists are gone.
+- `pending` · `ui` · fix(chat): refresh the chat model lists when they get old
+  - Files: `src/stores/chatStore.ts`, `src/stores/chatStore.constants.ts`, `src/components/ChatView/ComposerMenu.tsx`, `src/components/ChatView/ChatPane.tsx`
+  - Mac port: the chat's Claude list (from `GET /v1/models` with the Claude Code OAuth token) and Codex list were fetched once per app run. Now opening the model menu fetches the list again when the last fetch is more than 10 minutes old; a failed fetch keeps the previous list. If the new-chat draft was on the newest Opus of the old list (or the `opus` alias), it moves to the newest Opus of the new list; any other picked model stays.
+- `pending` · `ui` · feat(ui): show the top bar Home and sidebar buttons as selected only on hover
+  - Files: `src/components/TitleBar/index.tsx`, `src/components/TitleBar/TitleBar.module.css`
+  - Mac port: the Home button and the left and right sidebar toggles in the title bar lose their selected look (filled background and border) when Home is open or a sidebar is shown; they only change on hover. `aria-pressed` still reports the state.
+- `pending` · `ui` · feat(ui): drop the notifications bell, history arrows and divider from the top bar
+  - Files: `src/components/TitleBar/index.tsx`, `src/components/TitleBar/WorkspaceTabStrip.tsx`, `src/components/TitleBar/TitleBar.module.css`
+  - Mac port: the title bar no longer has the notifications bell, the back and forward buttons before the workspace tabs, or the vertical divider after the sidebar toggle. Notification history stays on Home; Alt+Left and Alt+Right keep moving through the workspace tab history.
 - `pending` · `ui` · feat(prefs): show the app icon on the About page and drop the knight mark
   - Files: `src/components/modals/preferences/AboutPage.tsx`, `src/components/modals/preferences/AboutPage.module.css`
   - Mac port: the About page shows the app icon chosen in Appearance (32 px, rounded) next to the version. The white knight mark (`alethe-mark.svg`, `alethe-loading-mark.png`) is no longer part of the app; drop it wherever the Mac app uses it.
 - `pending` · `ui` · feat(ui): move Home to the top bar and turn Source Control on by default
   - Files: `src/components/TitleBar/index.tsx`, `src/components/ProjectSidebar/NormalSidebarNav.tsx`, `src/lib/plugins/legacyMigration.ts`
   - Mac port: the Home button moves from the sidebar tab list to the title bar, right after the sidebar toggle; once per install (marker `defaultsVersion` in the git-control plugin storage) enable the git-control plugin and set its view placement to the left sidebar.
+- `skip` (ported from the macOS app's PluginSettings and PluginsWebPanel) · `ui` · feat(plugins): bring the macOS Plugins settings and sidebar panel to Windows
+- `skip` (stylesheets of the web settings; the Mac app lays out its own) · `ui` · fix(settings): restore the spacing of About & updates and the pages that share its layout
+  - Files: `src/components/modals/preferences/settingsLayout.module.css`, `src/components/modals/preferences/AboutPage.tsx`
 - `skip` (ported from the macOS app's PluginsWebPanel) · `ui` · feat(plugins): bring the macOS plugins panel design to the Plugins sidebar
   - Files: `src/components/PluginsSidebar/index.tsx`, `src/components/PluginsSidebar/PluginsSidebar.module.css`
 - `pending` · `ui` · fix(plugins): list a local plugin whose manifest has no spec
@@ -797,6 +853,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
     include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
     before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
+- `skip` (the Mac app asks through its own native alerts; this is a bug of the Tauri webview) · `platform` · fix(dialog): wait for the answer before a destructive action
+  - Files: `src/lib/platform/dialog.ts`
 - `pending` · `ui` · fix(graphify): show an existing empty graph instead of a false generation timeout
   - Files: `src/stores/graphifyStore.ts`
   - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).

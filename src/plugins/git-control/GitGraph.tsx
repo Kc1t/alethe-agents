@@ -15,6 +15,7 @@ import { ContextMenu, type MenuItem } from '../../components/ProjectSidebar/Cont
 import { IconButton } from '../../components/ui/IconButton'
 import { readableError } from '../../lib/errors'
 import { type MessageKey, useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import {
   gitCherryPickCommit,
   type GitCommitEntry,
@@ -148,8 +149,8 @@ export function GitGraph({ repoRoot, onMutated }: { repoRoot: string; onMutated?
       kind: 'item',
       label: t('git.graph.menu.resetHard'),
       icon: <RotateCcw size={13} />,
-      onClick: () => {
-        if (window.confirm(t('git.graph.menu.resetHardConfirm'))) {
+      onClick: async () => {
+        if (await confirmAction(t('git.graph.menu.resetHardConfirm'))) {
           void runAction(() => gitResetToCommit(repoRoot, hash, 'hard'), 'git.graph.menu.resetDone')
         }
       },

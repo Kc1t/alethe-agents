@@ -60,11 +60,13 @@ fn two_sets() -> Vec<RuleSet> {
             id: GENERAL_ID.into(),
             name: "General".into(),
             text: "always this".into(),
+            when: String::new(),
         },
         RuleSet {
             id: "backend".into(),
             name: "Backend".into(),
             text: "server side".into(),
+            when: String::new(),
         },
     ]
 }
@@ -134,6 +136,7 @@ fn a_set_deleted_while_the_job_waited_costs_the_set_and_not_the_general_rules() 
         id: GENERAL_ID.into(),
         name: "General".into(),
         text: "always this".into(),
+        when: String::new(),
     }]);
 
     let text = first_turn_of(&core);

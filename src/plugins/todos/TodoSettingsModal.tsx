@@ -7,6 +7,7 @@ import { FieldRow } from '../../components/ui/Field'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import { pickDirectory } from '../../lib/platform/dialog'
 import { ensureTodoTemplate } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -74,8 +75,8 @@ export function TodoSettingsModal() {
     }
   }
 
-  const resetDefault = () => {
-    if (!window.confirm(t('todo.resetDefaultConfirm'))) return
+  const resetDefault = async () => {
+    if (!(await confirmAction(t('todo.resetDefaultConfirm')))) return
     resetTodosToDefault()
     closeModal()
   }

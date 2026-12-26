@@ -11,6 +11,7 @@ const store = vi.hoisted(() => {
       language: 'en',
       orchestratorShortcuts: null as unknown,
       workerRuleSets: null as RuleSet[] | null,
+      orchestration: { plannerInstructions: '' },
     },
     setPreferences: (patch: { workerRuleSets?: RuleSet[] | null }) => {
       state.preferences = { ...state.preferences, ...patch }
@@ -70,11 +71,11 @@ vi.mock('../../../lib/tauri', () => ({
   setPlanningAutocommit: vi.fn(async () => {}),
 }))
 
-import { MultiagentPage } from './MultiagentPage'
+import { AgentsSettings } from './orchestration/AgentsSettings'
 
 const ours: RuleSet[] = [
-  { id: 'general', name: 'General', text: 'general rules' },
-  { id: 'backend', name: 'Backend', text: 'backend rules' },
+  { id: 'general', name: 'General', text: 'general rules', when: '' },
+  { id: 'backend', name: 'Backend', text: 'backend rules', when: 'APIs and databases.' },
 ]
 
 let uuid = 0
@@ -86,6 +87,7 @@ beforeEach(() => {
     language: 'en',
     orchestratorShortcuts: null,
     workerRuleSets: null,
+    orchestration: { plannerInstructions: '' },
   }
   defaultRuleSets.mockReset()
 })
@@ -94,15 +96,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const setName = () => screen.getAllByLabelText('Set name')
-const addButton = () => screen.getByRole('button', { name: 'Add set' })
+const stored = () => store.state.preferences.workerRuleSets as RuleSet[]
+const addButton = () => screen.getByRole('button', { name: 'New agent' })
+const open = (name: string) => fireEvent.click(screen.getByRole('button', { name: `Edit ${name}` }))
 
-describe('rule sets when Alethe’s own could not be loaded', () => {
-  it('says so instead of claiming the person chose to have none, and refuses to add a set', async () => {
+describe('agents when Alethe’s own could not be loaded', () => {
+  it('says so instead of claiming the person chose to have none, and refuses to add one', async () => {
     // An empty editor here would be a lie: the core never received a list, so it is still serving
-    // ours — and a set added now would be stored as a list with no General in it at all.
+    // ours — and an agent added now would be stored as a list with no General in it at all.
     defaultRuleSets.mockRejectedValue(new Error('ipc down'))
-    render(<MultiagentPage />)
+    render(<AgentsSettings />)
 
     expect(await screen.findByText(/could not be loaded/i)).toBeInTheDocument()
     expect(screen.queryByText('No rules are sent with delegated work.')).not.toBeInTheDocument()
@@ -112,35 +115,40 @@ describe('rule sets when Alethe’s own could not be loaded', () => {
 
   it('offers a retry that brings the editor back without reopening Preferences', async () => {
     defaultRuleSets.mockRejectedValueOnce(new Error('ipc down')).mockResolvedValue(ours)
-    render(<MultiagentPage />)
+    render(<AgentsSettings />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
 
-    await waitFor(() => expect(setName()).toHaveLength(2))
+    expect(await screen.findByRole('button', { name: 'Edit Backend' })).toBeInTheDocument()
     expect(addButton()).toBeEnabled()
   })
 
   it('leaves the editor fully usable when the person already has a list of their own', async () => {
     store.state.preferences.workerRuleSets = ours
     defaultRuleSets.mockRejectedValue(new Error('ipc down'))
-    render(<MultiagentPage />)
+    render(<AgentsSettings />)
 
     await waitFor(() => expect(addButton()).toBeEnabled())
     expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument()
   })
 })
 
-describe('rule set names stay unique', () => {
-  it('names a newly added set so it never collides with an existing one', async () => {
+describe('agent names stay unique', () => {
+  it('names a new agent so it never collides with an existing one, and opens it', async () => {
     store.state.preferences.workerRuleSets = ours
     defaultRuleSets.mockResolvedValue(ours)
-    render(<MultiagentPage />)
+    render(<AgentsSettings />)
 
     fireEvent.click(addButton())
     fireEvent.click(addButton())
 
-    const stored = store.state.preferences.workerRuleSets as RuleSet[]
-    expect(stored.map((set) => set.name)).toEqual(['General', 'Backend', 'New set', 'New set 2'])
+    expect(stored().map((set) => set.name)).toEqual([
+      'General',
+      'Backend',
+      'New agent',
+      'New agent 2',
+    ])
+    expect(screen.getByRole('textbox', { name: 'Name of New agent 2' })).toBeInTheDocument()
   })
 
   it('refuses a duplicate name, restores the previous one and explains why', async () => {
@@ -148,33 +156,65 @@ describe('rule set names stay unique', () => {
     // be delivered — it must not be storable in the first place.
     store.state.preferences.workerRuleSets = ours
     defaultRuleSets.mockResolvedValue(ours)
-    render(<MultiagentPage />)
+    render(<AgentsSettings />)
 
-    const backend = setName()[1]
-    fireEvent.change(backend, { target: { value: 'general' } })
-    expect(backend).toHaveAttribute('aria-invalid', 'true')
+    open('Backend')
+    const name = screen.getByRole('textbox', { name: 'Name of Backend' })
+    fireEvent.change(name, { target: { value: 'general' } })
+    expect(name).toHaveAttribute('aria-invalid', 'true')
 
-    fireEvent.blur(backend)
+    fireEvent.blur(name)
 
-    expect(backend).toHaveValue('Backend')
+    expect(name).toHaveValue('Backend')
     expect(screen.getByText(/already taken/i)).toBeInTheDocument()
-    const stored = store.state.preferences.workerRuleSets as RuleSet[]
-    expect(stored.map((set) => set.name)).toEqual(['General', 'Backend'])
+    expect(stored().map((set) => set.name)).toEqual(['General', 'Backend'])
   })
 
   it('commits a free name, including a re-cased version of its own', async () => {
     store.state.preferences.workerRuleSets = ours
     defaultRuleSets.mockResolvedValue(ours)
-    render(<MultiagentPage />)
+    render(<AgentsSettings />)
 
-    const backend = setName()[1]
+    open('Backend')
+    const backend = screen.getByRole('textbox', { name: 'Name of Backend' })
     fireEvent.change(backend, { target: { value: 'BACKEND' } })
     expect(backend).not.toHaveAttribute('aria-invalid')
     fireEvent.blur(backend)
-    expect((store.state.preferences.workerRuleSets as RuleSet[])[1].name).toBe('BACKEND')
+    expect(stored()[1].name).toBe('BACKEND')
 
-    fireEvent.change(backend, { target: { value: 'Infra' } })
-    fireEvent.blur(backend)
-    expect((store.state.preferences.workerRuleSets as RuleSet[])[1].name).toBe('Infra')
+    const renamed = screen.getByRole('textbox', { name: 'Name of BACKEND' })
+    fireEvent.change(renamed, { target: { value: 'Infra' } })
+    fireEvent.blur(renamed)
+    expect(stored()[1].name).toBe('Infra')
+  })
+})
+
+describe('what the planner reads', () => {
+  it('saves when to use an agent and restores Alethe’s version of it', async () => {
+    store.state.preferences.workerRuleSets = [ours[0], { ...ours[1], text: 'my rules', when: '' }]
+    defaultRuleSets.mockResolvedValue(ours)
+    render(<AgentsSettings />)
+
+    expect(await screen.findByText('No “when to use” yet')).toBeInTheDocument()
+    open('Backend')
+    fireEvent.change(screen.getByRole('textbox', { name: 'When to use Backend' }), {
+      target: { value: 'Server code.' },
+    })
+    expect(stored()[1].when).toBe('Server code.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore default' }))
+    expect(stored()[1]).toMatchObject({ text: 'backend rules', when: 'APIs and databases.' })
+  })
+
+  it('keeps General and lets no one remove it', async () => {
+    defaultRuleSets.mockResolvedValue(ours)
+    render(<AgentsSettings />)
+
+    open(await screen.findByText('General').then(() => 'General'))
+    expect(screen.queryByRole('textbox', { name: 'Name of General' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Instructions for General' })).toHaveValue(
+      'general rules',
+    )
   })
 })

@@ -3,6 +3,24 @@
 use super::*;
 
 impl Core {
+    /// Codex reports its diff as it works. For the others it is read from git when a turn ends.
+    pub(super) fn refresh_diff(&self, job_id: &str) {
+        let cwd = guard(&self.inner)
+            .jobs
+            .get(job_id)
+            .map(|job| job.cwd.clone());
+        let Some(cwd) = cwd else { return };
+        let Ok(diff) = git(&PathBuf::from(cwd), &["diff", "HEAD"]) else {
+            return;
+        };
+        if diff.trim().is_empty() {
+            return;
+        }
+        if let Some(job) = guard(&self.inner).jobs.get_mut(job_id) {
+            job.diff = Some(retention::cap_diff(&diff));
+        }
+    }
+
     pub(super) fn on_worker_message(
         &self,
         job_id: &str,
@@ -277,9 +295,8 @@ impl Core {
                     .to_string();
                 let usage = message.get("usage");
                 let turn_cost = message.get("total_cost_usd").and_then(Value::as_f64);
-                let cwd = {
+                {
                     let mut inner = guard(&self.inner);
-                    let cwd = inner.jobs.get(job_id).map(|job| job.cwd.clone());
                     if let Some(job) = inner.jobs.get_mut(job_id) {
                         if let Some(usage) = usage {
                             let last = claude_token_count(usage);
@@ -297,18 +314,8 @@ impl Core {
                             job.cost_usd = Some(job.cost_usd.unwrap_or_default() + cost);
                         }
                     }
-                    cwd
-                };
-                if let Some(cwd) = cwd {
-                    if let Ok(diff) = git(&PathBuf::from(&cwd), &["diff", "HEAD"]) {
-                        if !diff.trim().is_empty() {
-                            let mut inner = guard(&self.inner);
-                            if let Some(job) = inner.jobs.get_mut(job_id) {
-                                job.diff = Some(retention::cap_diff(&diff));
-                            }
-                        }
-                    }
                 }
+                self.refresh_diff(job_id);
                 let summary = if result_text.is_empty() {
                     let inner = guard(&self.inner);
                     inner

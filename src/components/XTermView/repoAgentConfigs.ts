@@ -1,4 +1,5 @@
 import { plannerLabelFor } from '../../lib/mcp/claudeMcpConfigs'
+import { orchestrationWasChosen } from '../../lib/orchestrator/plannerIds'
 import {
   aiMemoryCodexConfigWrite,
   aiMemoryDetect,
@@ -69,9 +70,13 @@ export async function writeRepoAgentConfigs({
     await codexHooksConfigWrite(cwd, ptyId).catch(() => undefined)
     if (isDisposed()) return false
     // Registers this Codex terminal as a planner too, so it can call alethe_delegate.
-    await codexMcpConfigWrite(cwd, ptyId, plannerLabelFor(ptyId, command), command).catch(
-      () => undefined,
-    )
+    await codexMcpConfigWrite(
+      cwd,
+      ptyId,
+      plannerLabelFor(ptyId, command),
+      command,
+      orchestrationWasChosen(useProjectsStore.getState().projects, ptyId),
+    ).catch(() => undefined)
     if (isDisposed()) return false
   }
   return true

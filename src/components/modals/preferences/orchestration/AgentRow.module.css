@@ -1,0 +1,142 @@
+.row {
+  min-width: 0;
+}
+
+.rowOpen {
+  min-width: 0;
+  background: var(--bg-elevated);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 16px 8.5rem minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.row .head:hover {
+  background: var(--panel-hover);
+}
+
+.head:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.icon {
+  color: var(--fg-faint);
+}
+
+.rowOpen .icon {
+  color: var(--fg);
+}
+
+.name {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary,
+.summaryFaint {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryFaint {
+  color: var(--fg-faint);
+  font-style: italic;
+}
+
+.chevron {
+  color: var(--fg-faint);
+  transition: transform 120ms ease;
+}
+
+.rowOpen .chevron {
+  color: var(--fg-muted);
+  transform: rotate(90deg);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 14px 16px 40px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--fg-faint);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.warn {
+  color: var(--status-waiting);
+  font-size: 11px;
+}
+
+.text {
+  min-height: 140px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@container (max-width: 520px) {
+  .head {
+    grid-template-columns: 16px minmax(0, 1fr) 14px;
+  }
+
+  .summary,
+  .summaryFaint {
+    display: none;
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .body {
+    padding-left: 14px;
+  }
+}

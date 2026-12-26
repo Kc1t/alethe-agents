@@ -1,4 +1,5 @@
 import { BUILT_IN_PROVIDERS, type ProviderDef, routingPreset } from './catalog'
+import { ordered, TOP_KEYS } from './exportKeys'
 import { inventory, isMap } from './state.helpers'
 import {
   type Patterns,
@@ -118,7 +119,10 @@ function buildCatalog(data: Record<string, unknown>): Record<string, ProviderDef
       cli: isMap(adapter) && typeof adapter.command === 'string' ? adapter.command : id,
       adapter: 'custom',
       readOnly: false,
-      effort: false,
+      effort:
+        isMap(adapter) &&
+        typeof adapter.effortFlag === 'string' &&
+        adapter.effortFlag.startsWith('-'),
       reader: false,
       models: [],
       windows: [
@@ -361,17 +365,6 @@ const PHASE_KEYS = [
   'rules',
 ]
 
-function ordered(obj: Record<string, unknown>, keys: string[]): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
-  keys.forEach((k) => {
-    if (obj[k] !== undefined && obj[k] !== null) out[k] = obj[k]
-  })
-  Object.keys(obj).forEach((k) => {
-    if (!(k in out) && obj[k] !== undefined && obj[k] !== null) out[k] = obj[k]
-  })
-  return out
-}
-
 export function exportData(s: PlaybooksState): Record<string, unknown> {
   const playbooks: Record<string, unknown> = {}
   Object.values(s.workflows).forEach((w) => {
@@ -383,8 +376,8 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
           ordered(
             {
               ...p,
-              rules: p.rules?.length
-                ? p.rules.map((rule) => ({ if: rule.if, use: rule.use }))
+              rules: p.rules
+                ? p.rules.map((rule) => ordered({ ...rule }, ['if', 'use']))
                 : undefined,
             },
             PHASE_KEYS,
@@ -397,14 +390,15 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
   const d = s.data
   return ordered(
     {
-      version: 1,
+      ...d,
+      version: typeof d.version === 'number' ? d.version : 1,
       goal: d.goal ?? 'orchestrate-and-save',
       setup: d.setup,
       principles: d.principles ?? [],
       providers: s.providers,
       models: d.models,
       adapters: d.adapters,
-      routes: Object.keys(s.routes).length ? s.routes : undefined,
+      routes: Object.keys(s.routes).length ? s.routes : d.routes,
       tiers: s.tiers,
       quota: s.quota,
       budget: s.budgetRule,
@@ -415,7 +409,7 @@ export function exportData(s: PlaybooksState): Record<string, unknown> {
       routing: d.routing,
       sources: d.sources ?? [],
     },
-    [],
+    TOP_KEYS,
   )
 }
 

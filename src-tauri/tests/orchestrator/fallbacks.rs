@@ -219,6 +219,7 @@ fn with_planners(core: &Core) {
             label: agent.to_string(),
             agent: agent.to_string(),
             cwd: None,
+            orchestrate: false,
         });
     }
 }

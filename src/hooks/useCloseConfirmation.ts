@@ -42,7 +42,9 @@ const closeCoordinator = createCloseCoordinator({
       cancelLabel: translate(locale, 'appClose.cancel'),
     })
   },
-  confirmFallback: () => window.confirm(translate(getLocale(), 'appClose.message')),
+  // The question could not be shown: let the app close anyway, or it could never be closed. The
+  // workspace is saved before it quits.
+  confirmFallback: () => true,
   beforeClose: flushProjectsState,
   destroyWindow: () => appWindow.destroy(),
   quitApp: () => quitApp(),

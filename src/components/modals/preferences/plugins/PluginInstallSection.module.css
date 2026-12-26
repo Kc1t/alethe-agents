@@ -1,0 +1,74 @@
+.folderRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.folderPath {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.importRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hint {
+  color: var(--fg-faint);
+  font-size: 12px;
+}
+
+.advanced {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.advancedSummary {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.installForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.manifestInput {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 104px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+}
+
+.manifestInput:focus {
+  border-color: var(--accent);
+}
+
+.installActions {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -30,14 +30,6 @@
   font-size: 12px;
 }
 
-.presets {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  margin: 0;
-}
-
 .advancedToggle {
   display: inline-flex;
   align-items: center;

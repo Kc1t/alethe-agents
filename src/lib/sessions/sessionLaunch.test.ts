@@ -23,6 +23,29 @@ describe('buildAgentLaunch', () => {
     expect(second.args).toEqual(['--session-id', ids[1], '--dangerously-skip-permissions'])
   })
 
+  it('hands Claude the folder with its command joined to the flag, before a prompt', () => {
+    const launch = buildAgentLaunch(
+      'claude',
+      ['fix the login'],
+      'pane-session',
+      undefined,
+      ['orchestrator.json'],
+      'hooks.json',
+      'C:/Alethe/claude-commands',
+    )
+
+    expect(launch.args).toEqual([
+      '--resume',
+      'pane-session',
+      '--mcp-config',
+      'orchestrator.json',
+      '--settings',
+      'hooks.json',
+      '--add-dir=C:/Alethe/claude-commands',
+      'fix the login',
+    ])
+  })
+
   it('Claude resumes only the session assigned to its pane', () => {
     const launch = buildAgentLaunch(
       'claude',

@@ -1,14 +1,10 @@
 .card {
   min-width: 0;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-  transition: border-color 100ms;
+  container-type: inline-size;
 }
 
-.card:hover,
 .cardOpen {
-  border-color: var(--border-strong);
+  background: var(--bg-elevated);
 }
 
 .header {
@@ -16,7 +12,12 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding-right: 6px;
+  padding-right: 8px;
+  transition: background-color 120ms ease;
+}
+
+.card:not(.cardOpen) .header:hover {
+  background: var(--panel-hover);
 }
 
 .toggle {
@@ -25,7 +26,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 10px 6px 10px 12px;
+  padding: 9px 6px 9px 12px;
   border: 0;
   background: none;
   color: var(--fg);
@@ -41,7 +42,7 @@
   flex: none;
   max-width: 40%;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -54,8 +55,8 @@
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  color: var(--fg-muted);
-  font-size: 11.5px;
+  color: var(--fg-faint);
+  font: 11px var(--font-mono);
   white-space: nowrap;
 }
 
@@ -83,10 +84,17 @@
 
 .body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 12px 14px;
-  padding: 12px;
-  border-top: 1px solid var(--border-soft);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 16px;
+  padding: 6px 14px 16px 38px;
+}
+
+@container (max-width: 560px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 14px;
+  }
 }
 
 .field {

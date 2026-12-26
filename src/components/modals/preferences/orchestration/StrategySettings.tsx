@@ -1,6 +1,15 @@
-import { Route } from 'lucide-react'
+import {
+  Coins,
+  Compass,
+  GitBranch,
+  LifeBuoy,
+  type LucideIcon,
+  Route,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react'
 
-import { isLightTheme, useAppliedTheme } from '../../../../lib/appearance/themes'
 import { useT } from '../../../../lib/i18n'
 import type {
   AgentType,
@@ -14,21 +23,22 @@ import { AgentIcon } from '../../../icons/AgentIcons'
 import { Button } from '../../../ui/Button'
 import { Dropdown } from '../../../ui/Dropdown'
 import { IconLabel } from '../../../ui/IconLabel'
-import { StrategyArchitecture } from '../StrategyArchitecture'
+import { ChoiceList } from './ChoiceList'
+import { ORCHESTRATION_STRATEGIES } from './orchestration.constants'
 import orchestrationStyles from './Orchestration.module.css'
-import { ChoiceChips, Disclosure, SettingRow } from './rowControls'
+import { Disclosure, SettingRow } from './rowControls'
 import styles from './StrategySettings.module.css'
 import { useOrchestrationSettings } from './useOrchestrationSettings'
 
-const STRATEGIES: readonly OrchestrationStrategy[] = [
-  'auto',
-  'economy',
-  'balanced',
-  'quality',
-  'research',
-  'parallel',
-  'rescue',
-]
+const STRATEGY_ICON: Record<OrchestrationStrategy, LucideIcon> = {
+  auto: Sparkles,
+  economy: Coins,
+  balanced: Scale,
+  quality: ShieldCheck,
+  research: Compass,
+  parallel: GitBranch,
+  rescue: LifeBuoy,
+}
 const BACKENDS: readonly OrchestrationSkillSettings['backend'][] = ['auto', 'skill', 'mcp']
 const SWITCH_POLICIES: readonly OrchestrationSkillSettings['providerSwitch'][] = [
   'ask',
@@ -70,33 +80,27 @@ function providerOptions(emptyLabel: string, theme: Theme) {
 }
 
 type Props = {
-  onOpenPlaybooks?: () => void
+  onOpenPlaybooks?: (playbook?: string) => void
 }
 
 export function StrategySettings({ onOpenPlaybooks }: Props) {
   const t = useT()
   const { settings, saveSkill } = useOrchestrationSettings()
-  const router9 = useProjectsStore((state) => state.preferences.router9)
   const uiTheme = useProjectsStore((state) => state.preferences.uiTheme)
-  const appliedTheme = useAppliedTheme(uiTheme)
   const skill = settings.skill
 
   return (
     <div className={orchestrationStyles.stack}>
-      <ChoiceChips
+      <ChoiceList
         label={t('prefs.orchestrationSkillStrategy')}
         value={skill.defaultStrategy}
-        options={STRATEGIES.map((value) => ({
+        choices={ORCHESTRATION_STRATEGIES.map((value) => ({
           value,
+          icon: STRATEGY_ICON[value],
           label: t(`prefs.orchestrationSkillStrategy.${value}`),
+          description: t(`prefs.orchestrationSkillStrategyDesc.${value}`),
         }))}
         onChange={(defaultStrategy) => saveSkill({ defaultStrategy })}
-      />
-      <StrategyArchitecture
-        strategy={skill.defaultStrategy}
-        provider={skill.preferredProvider}
-        routedThrough9router={Boolean(router9?.enabled && router9.defaultForNewAgents)}
-        lightTheme={isLightTheme(appliedTheme)}
       />
 
       <div className={orchestrationStyles.group}>
@@ -167,10 +171,13 @@ export function StrategySettings({ onOpenPlaybooks }: Props) {
       </Disclosure>
 
       {onOpenPlaybooks ? (
-        <Button size="sm" type="button" className={styles.footerLink} onClick={onOpenPlaybooks}>
-          <Route size={14} />
-          {t('prefs.strategyDiagramOpenPlaybooks')}
-        </Button>
+        <div className={styles.footer}>
+          <p className={styles.footerHint}>{t('prefs.orchestrationStrategyPlaybooksHint')}</p>
+          <Button size="sm" type="button" onClick={() => onOpenPlaybooks()}>
+            <Route size={14} />
+            {t('prefs.strategyDiagramOpenPlaybooks')}
+          </Button>
+        </div>
       ) : null}
     </div>
   )

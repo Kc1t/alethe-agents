@@ -8,6 +8,7 @@ import {
   boardPlannerIds,
   countLanes,
   emptyCounts,
+  findPlannerTerminal,
   groupPlanners,
   groupRuns,
   RUN_LANE_ORDER,
@@ -402,5 +403,30 @@ describe('boardPlannerIds', () => {
   it('has no preference for a board that is not grouped with a terminal', () => {
     expect(boardPlannerIds({ ...project, paneGroups: [] } as Project, 'board')).toEqual([])
     expect(boardPlannerIds(undefined, 'board')).toEqual([])
+  })
+
+  it("follows a chat planner by its conversation's planner id", () => {
+    const withChat = {
+      ...project,
+      terminals: [
+        ...project.terminals,
+        {
+          id: 'chat-1',
+          name: 'Chat',
+          tabs: [],
+          activeTabId: '',
+          kind: 'chat',
+          chatConversationId: 'c1',
+        },
+      ],
+      paneGroups: [
+        { id: 'g2', kind: 'orchestration', paneIds: ['chat-1', 'board'], plannerId: 'chat-1' },
+      ],
+    } as unknown as Project
+    expect(boardPlannerIds(withChat, 'board')).toEqual(['chat-c1'])
+    expect(findPlannerTerminal([withChat], 'chat-c1')).toEqual({
+      projectId: 'proj-1',
+      terminalId: 'chat-1',
+    })
   })
 })

@@ -46,8 +46,10 @@ fn tool_result(id: &str, content: Value, is_error: Option<bool>) -> Value {
     json!({ "type": "user", "message": { "role": "user", "content": [block] } })
 }
 
+mod antigravity;
 mod claude;
 mod codex;
+mod opencode;
 
 #[test]
 fn the_buffer_keeps_the_newest_items_within_its_caps() {
@@ -267,13 +269,13 @@ fn the_hub_hands_each_job_its_own_changes_and_its_full_buffer() {
     hub.record(
         "job-01",
         CWD,
-        false,
+        Backend::Codex,
         &notify("turn/started", json!({ "turn": { "id": "t1" } })),
     );
     hub.record(
         "job-02",
         CWD,
-        true,
+        Backend::Claude,
         &assistant(
             "u1",
             None,
@@ -283,7 +285,7 @@ fn the_hub_hands_each_job_its_own_changes_and_its_full_buffer() {
     hub.record(
         "job-02",
         CWD,
-        true,
+        Backend::Claude,
         &tool_result(
             "toolu_1",
             json!("Exit code 2\nls: x: No such file"),
@@ -329,7 +331,7 @@ fn the_hub_forgets_the_least_recently_active_job_past_its_limit() {
         hub.record(
             &format!("job-{n:02}"),
             CWD,
-            false,
+            Backend::Codex,
             &notify("turn/started", json!({ "turn": { "id": "t" } })),
         );
     }
@@ -342,7 +344,7 @@ fn the_hub_forgets_the_least_recently_active_job_past_its_limit() {
     }
 
     let error = json!({ "error": { "message": "back again" } });
-    hub.record("job-00", CWD, false, &notify("error", error));
+    hub.record("job-00", CWD, Backend::Codex, &notify("error", error));
     let revived = hub.snapshot("job-00");
     assert_eq!(revived["items"][0]["id"], "error-2");
     assert_eq!(revived["items"][0]["seq"], 2);
@@ -359,7 +361,7 @@ fn the_flush_thread_batches_a_burst_into_few_updates() {
         hub.record(
             "job-01",
             CWD,
-            false,
+            Backend::Codex,
             &notify(
                 "item/agentMessage/delta",
                 json!({ "itemId": "m", "delta": delta }),
@@ -393,7 +395,7 @@ fn the_core_serves_and_emits_the_activity_its_workers_recorded() {
     core.activity.record(
         "job-01",
         CWD,
-        false,
+        Backend::Codex,
         &notify("turn/started", json!({ "turn": { "id": "t1" } })),
     );
     let served = core.job_activity("job-01");

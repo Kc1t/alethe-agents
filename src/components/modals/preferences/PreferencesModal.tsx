@@ -91,6 +91,7 @@ function OpenPreferencesModal() {
   const [query, setQuery] = useState('')
   const [resultCursor, setResultCursor] = useState(0)
   const [pendingTarget, setPendingTarget] = useState<string | null>(null)
+  const [playbookFocus, setPlaybookFocus] = useState<string | null>(null)
   const contributedSettings = useContributions(settingsContributions)
   const contentRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -331,11 +332,18 @@ function OpenPreferencesModal() {
           {page === 'integrations' ? <IntegrationsPage /> : null}
           {page === 'multiagent' ? <MultiagentPage /> : null}
           {page === 'orchestration' ? (
-            <OrchestrationPage onOpenPlaybooks={() => switchCategory('playbooks')} />
+            <OrchestrationPage
+              onOpenPlaybooks={(playbook) => {
+                setPlaybookFocus(playbook ?? null)
+                switchCategory('playbooks')
+              }}
+              settingTarget={pendingTarget}
+            />
           ) : null}
           {page === 'playbooks' ? (
             <PlaybooksPage
               guard={playbooksGuard}
+              initialPlaybook={playbookFocus}
               onOpenOrchestration={() => switchCategory('orchestration')}
             />
           ) : null}
@@ -346,7 +354,17 @@ function OpenPreferencesModal() {
         </Suspense>
       </ErrorBoundary>
     ),
-    [page, avatarUrl, initial, onManageAccounts, enabledCount, switchCategory, t],
+    [
+      page,
+      avatarUrl,
+      initial,
+      onManageAccounts,
+      enabledCount,
+      switchCategory,
+      pendingTarget,
+      playbookFocus,
+      t,
+    ],
   )
 
   return (

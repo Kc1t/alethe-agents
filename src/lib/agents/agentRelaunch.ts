@@ -63,6 +63,7 @@ export async function relaunchAgentPty({
     unsaved && sessionId ? () => sessionId : undefined,
     extras?.mcpConfigPaths,
     extras?.hooksSettingsPath,
+    extras?.commandDir,
   )
   useTerminalsStore.getState().beginRestart(ptyId)
   await restartPty({
