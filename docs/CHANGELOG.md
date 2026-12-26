@@ -183,6 +183,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Voice plugin 0.1.1 in the catalogue.** Installing Voice 0.1.0 blacked out the window, because its
   manifest had no `spec`. The catalogue now offers 0.1.1, which has one and also works on the
   versions of Alethe already installed.
+- **New models show up in the chat without a restart.** The chat's model menu asks Claude and
+  Codex for their models again when it opens and the list is more than ten minutes old, so a model
+  released while Alethe is open appears there. A new chat that was on the newest Opus moves to the
+  new one; a model you picked stays. A failed refresh keeps the last list.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source

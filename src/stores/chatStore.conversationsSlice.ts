@@ -13,7 +13,7 @@ import {
   WIDE_KEY,
 } from './chatStore.constants'
 import type { ChatSliceCtx } from './chatStore.engine'
-import { newId, paneConversation, writePreference } from './chatStore.helpers'
+import { newestOpus, newId, paneConversation, writePreference } from './chatStore.helpers'
 import { withoutKey } from './chatStore.records'
 import { detach, processes, starting } from './chatStore.runtime'
 import type { ChatState } from './chatStore.types'
@@ -155,8 +155,7 @@ export function createConversationsSlice({
       writePreference(AGENT_KEY, agent)
       const fallback =
         agent === 'claude'
-          ? (get().claudeModels?.find((item) => item.id.includes('opus'))?.id ??
-            DEFAULT_MODEL.claude)
+          ? (newestOpus(get().claudeModels) ?? DEFAULT_MODEL.claude)
           : DEFAULT_MODEL.codex
       set({ draftAgent: agent, draftModel: model ?? fallback, draftEffort: '' })
       if (agent === 'codex') void get().loadCodexModels()

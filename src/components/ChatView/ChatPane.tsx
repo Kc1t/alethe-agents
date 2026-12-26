@@ -356,6 +356,7 @@ export function ChatPane({
         sections: [{ heading: t('chatMode.model.heading'), options: models }],
         value: currentModel,
         onSelect: pickModel,
+        onOpen: () => void (agent === 'claude' ? loadClaudeModels() : loadCodexModels()),
       }}
       permissionMode={conv?.permissionMode ?? state.draftPermissionMode}
       modes={modes}

@@ -3,6 +3,7 @@ import { type ChatLive, IDLE_LIVE } from '../lib/chat/chatStream'
 import { claudeLaunchExtras, graphifyRepoOf } from '../lib/mcp/claudeMcpConfigs'
 import {
   agentHooksSettingsPath,
+  type ChatModelInfo,
   codexMcpConfigWrite,
   orchestratorMcpConfigPath,
 } from '../lib/tauri'
@@ -14,6 +15,10 @@ import { useProjectsStore } from './projectsStore'
 export function mentionedSkills(text: string, skills: CodexSkill[]): CodexSkill[] {
   const names = new Set(Array.from(text.matchAll(/\$([\w:.-]+)/g), (match) => match[1]))
   return skills.filter((skill) => names.has(skill.name))
+}
+
+export function newestOpus(models: ChatModelInfo[] | null): string | undefined {
+  return models?.find((model) => model.id.includes('opus'))?.id
 }
 
 export function chatPlannerId(conversationId: string): string {

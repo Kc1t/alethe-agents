@@ -10,10 +10,10 @@ import {
   orchestratorCodexModels,
 } from '../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../lib/types'
-import { AGENT_KEY, DEFAULT_MODEL, WIDE_KEY } from './chatStore.constants'
+import { AGENT_KEY, DEFAULT_MODEL, MODEL_LIST_MAX_AGE_MS, WIDE_KEY } from './chatStore.constants'
 import { createConversationsSlice } from './chatStore.conversationsSlice'
 import { type ChatSliceCtx, createChatEngine } from './chatStore.engine'
-import { liveOf, readPreference } from './chatStore.helpers'
+import { liveOf, newestOpus, readPreference } from './chatStore.helpers'
 import {
   loadChatStore,
   messagesLoader,
@@ -55,6 +55,10 @@ let saveSince = 0
 let loading: Promise<void> | null = null
 let codexModelsLoading: Promise<void> | null = null
 let claudeModelsLoading: Promise<void> | null = null
+let codexModelsAt = 0
+let claudeModelsAt = 0
+
+const fresh = (loadedAt: number) => Date.now() - loadedAt < MODEL_LIST_MAX_AGE_MS
 
 const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 'claude'
 
@@ -220,35 +224,37 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     },
 
     loadClaudeModels: () => {
-      if (get().claudeModels) return Promise.resolve()
+      if (get().claudeModels && fresh(claudeModelsAt)) return Promise.resolve()
       claudeModelsLoading ??= chatClaudeModels()
         .then((models) => {
+          const autoPicked = newestOpus(get().claudeModels)
           set({ claudeModels: models })
           const { draftAgent, draftModel } = get()
-          if (draftAgent === 'claude' && draftModel === DEFAULT_MODEL.claude) {
-            const opus = models.find((model) => model.id.includes('opus'))
-            if (opus) set({ draftModel: opus.id })
-          }
+          const opus = newestOpus(models)
+          const followsNewest = draftModel === DEFAULT_MODEL.claude || draftModel === autoPicked
+          if (draftAgent === 'claude' && followsNewest && opus) set({ draftModel: opus })
         })
         .catch((error) => {
           console.warn('[chat] claude models unavailable', error)
-          set({ claudeModels: [] })
+          if (!get().claudeModels) set({ claudeModels: [] })
         })
         .finally(() => {
+          claudeModelsAt = Date.now()
           claudeModelsLoading = null
         })
       return claudeModelsLoading
     },
 
     loadCodexModels: () => {
-      if (get().codexModels) return Promise.resolve()
+      if (get().codexModels && fresh(codexModelsAt)) return Promise.resolve()
       codexModelsLoading ??= orchestratorCodexModels()
         .then((models) => set({ codexModels: models }))
         .catch((error) => {
           console.warn('[chat] codex models unavailable', error)
-          set({ codexModels: [] })
+          if (!get().codexModels) set({ codexModels: [] })
         })
         .finally(() => {
+          codexModelsAt = Date.now()
           codexModelsLoading = null
         })
       return codexModelsLoading
