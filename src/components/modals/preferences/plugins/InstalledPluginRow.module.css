@@ -1,0 +1,124 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.titleLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.name {
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.version {
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.badge {
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--fg-muted);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.badgeBundled {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.description {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--status-offline);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.state {
+  color: var(--fg-faint);
+  font-size: 10px;
+}
+
+.capabilities {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.capabilitiesToggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.capabilitiesToggle:hover {
+  color: var(--fg);
+}
+
+.capabilitiesToggle svg {
+  transition: transform var(--anim-fast) ease;
+}
+
+.capabilitiesToggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.count {
+  font-weight: 400;
+}

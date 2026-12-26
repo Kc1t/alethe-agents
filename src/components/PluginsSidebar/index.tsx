@@ -11,7 +11,9 @@ import {
   type PluginMarketStatus,
   searchPluginMarket,
 } from '../../lib/plugins/pluginMarket'
-import { PluginDetailsModal } from './PluginDetailsModal'
+import { useUiStore } from '../../stores/uiStore'
+import { Button } from '../ui/Button'
+import { Switch } from '../ui/Switch'
 import styles from './PluginsSidebar.module.css'
 import { useCatalog } from './useCatalog'
 
@@ -96,24 +98,16 @@ function PluginRow({
           </span>
           {row.version ? <span className={styles.version}>{row.version}</span> : null}
           {row.outdated ? (
-            <span className={styles.update}>{t('pluginsTab.updateBadge')}</span>
+            <span className={styles.update}>{t('pluginsTab.status.updates')}</span>
           ) : null}
         </span>
         {row.description ? <span className={styles.description}>{row.description}</span> : null}
-        {!row.installed && row.author ? (
-          <span className={styles.author}>
-            {t('prefs.pluginsCatalogBy', { author: row.author })}
-          </span>
-        ) : null}
       </button>
       {onToggle ? (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={row.enabled}
-          aria-label={t('prefs.pluginsToggleLabel', { name: row.name })}
-          className={styles.switch}
-          onClick={onToggle}
+        <Switch
+          checked={row.enabled}
+          label={t('prefs.pluginsToggleLabel', { name: row.name })}
+          onChange={onToggle}
         />
       ) : null}
     </div>
@@ -122,12 +116,12 @@ function PluginRow({
 
 export function PluginsSidebar() {
   const t = useT()
+  const openModal = useUiStore((state) => state.openModal_)
   const installed = usePlugins()
-  const { entries, loading, stale, reload } = useCatalog()
+  const { entries, loading, stale, failed, reload } = useCatalog()
   const [query, setQuery] = useState('')
   const [page, setPage] = useState<Page>('installed')
   const [filter, setFilter] = useState<InstalledFilter>('installed')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const allRows = useMemo(() => mergePluginMarket(installed, entries), [installed, entries])
   const installedCount = allRows.filter((row) => row.installed).length
   const status: PluginMarketStatus = page === 'explore' ? 'available' : filter
@@ -135,14 +129,19 @@ export function PluginsSidebar() {
     () => searchPluginMarket(allRows, query, status, 'all', query ? 'relevance' : 'name'),
     [allRows, query, status],
   )
-  const selected = allRows.find((row) => row.id === selectedId)
+  const explore = page === 'explore'
+  const catalogDown = explore && failed && entries.length === 0
 
-  const emptyText =
-    page === 'explore' && loading
+  const openMarketplace = (pluginId?: string) =>
+    openModal('pluginMarketplace', pluginId ? { pluginId } : undefined)
+
+  const emptyText = catalogDown
+    ? t('market.error')
+    : explore && loading
       ? t('pluginsTab.loading')
       : query || filter !== 'installed'
         ? t('pluginsTab.empty')
-        : page === 'explore'
+        : explore
           ? t('pluginsTab.exploreEmpty')
           : t('pluginsTab.installedEmpty')
 
@@ -187,11 +186,11 @@ export function PluginsSidebar() {
         <button
           type="button"
           role="tab"
-          aria-selected={page === 'explore'}
-          className={`${styles.tab} ${page === 'explore' ? styles.tabOn : ''}`}
+          aria-selected={explore}
+          className={`${styles.tab} ${explore ? styles.tabOn : ''}`}
           onClick={() => setPage('explore')}
         >
-          {t('pluginsTab.explore')}
+          {t('market.browse')}
         </button>
       </div>
 
@@ -203,26 +202,33 @@ export function PluginsSidebar() {
       ) : null}
 
       <div className={styles.content}>
-        {rows.length === 0 ? (
+        {rows.length === 0 || catalogDown ? (
           <p className={styles.empty}>{emptyText}</p>
         ) : (
           rows.map((row) => (
             <PluginRow
               key={row.id}
               row={row}
-              onOpen={() => setSelectedId(row.id)}
+              onOpen={() => openMarketplace(row.id)}
               onToggle={row.installed ? () => void setPluginEnabled(row.id, !row.enabled) : null}
             />
           ))
         )}
+        {catalogDown ? (
+          <div className={styles.footer}>
+            <Button size="sm" type="button" onClick={() => void reload(true)}>
+              {t('market.retry')}
+            </Button>
+          </div>
+        ) : null}
+        {explore ? (
+          <div className={styles.footer}>
+            <Button size="sm" type="button" onClick={() => openMarketplace()}>
+              {t('prefs.pluginsMarketplaceOpen')}
+            </Button>
+          </div>
+        ) : null}
       </div>
-      {selectedId ? (
-        <PluginDetailsModal
-          pluginId={selectedId}
-          name={selected?.name ?? selectedId}
-          onClose={() => setSelectedId(null)}
-        />
-      ) : null}
     </aside>
   )
 }

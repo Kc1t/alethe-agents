@@ -115,6 +115,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   so it is reachable with the sidebar closed, and the sidebar keeps only project and tool tabs.
 - **Source Control on by default.** Source Control is turned on and placed in the left sidebar for
   everyone once; turning it off or moving it afterwards sticks.
+- **Plugins settings and sidebar, like the macOS app.** Preferences ▸ Plugins now follows the macOS layout:
+  installed plugins as cards with their source, an on/off switch and a "What it can do" list;
+  the marketplace; the plugin catalogue back on the page, with search, an Installed switch and
+  All filters, where a plugin's name opens it in the marketplace; and installing from a folder,
+  with the folder path next to Rescan and Open folder. The Plugins sidebar follows the macOS panel
+  too: its tabs are Installed and Marketplace, clicking a plugin opens it in the marketplace, and
+  the Marketplace tab ends with a button to the full marketplace and offers Try again when the
+  catalogue cannot be read.
 - **Plugins panel, redesigned.** The Plugins sidebar now matches the macOS app: one row with search,
   a status filter menu and refresh, Installed and Explore tabs, and compact rows with the version,
   an update tag and a switch to turn each installed plugin on or off. Clicking a plugin still opens
