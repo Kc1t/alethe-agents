@@ -4,39 +4,54 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 24px;
-  text-align: center;
+  justify-content: flex-end;
+  padding: 0 28px 14px;
   container-type: size;
 }
 
-.drawing {
-  display: flex;
-  justify-content: center;
+.free {
+  flex: none;
+  box-sizing: border-box;
   width: 100%;
-  margin-bottom: 14px;
+  max-width: 600px;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  font-size: 12.5px;
+}
+
+.next {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+  max-width: 600px;
+  margin-top: 14px;
 }
 
 .title {
   margin: 0;
   color: var(--fg);
-  font-size: 20px;
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .hint {
-  margin: 0;
-  color: var(--fg-faint);
-  font-size: 13.5px;
+  margin: 3px 0 0;
+  color: var(--fg-muted);
+  font-size: 12.5px;
 }
 
 .split {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 10px;
   padding: 7px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -50,11 +65,4 @@
 .split:hover {
   background: var(--bg-hover);
   color: var(--fg);
-}
-
-/* The drawing goes first when the pane is short: the message to send matters more */
-@container (max-height: 430px) {
-  .drawing {
-    display: none;
-  }
 }

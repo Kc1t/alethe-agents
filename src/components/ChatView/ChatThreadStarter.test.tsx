@@ -20,25 +20,34 @@ function setCodex(enabled: boolean) {
   setPreferences({ enabledAgents: { ...preferences.enabledAgents, codex: enabled } })
 }
 
+class Watcher {
+  observe() {}
+  disconnect() {}
+}
+
 describe('ChatThreadStarter', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubGlobal('IntersectionObserver', Watcher)
+    vi.stubGlobal('ResizeObserver', Watcher)
     useProjectsStore.getState().setPreferences({ language: 'en' })
   })
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     enableOrchestratorFeature.mockClear()
   })
 
-  it('plays the example to the end and changes nothing by itself', () => {
+  it('plays the demonstration over and over and changes nothing by itself', () => {
     const onWrite = vi.fn()
     render(<ChatThreadStarter conv={conv} onWrite={onWrite} />)
-    expect(screen.getAllByText('queued')).toHaveLength(3)
-    act(() => vi.advanceTimersByTime(1100))
-    expect(screen.getAllByText('working')).toHaveLength(3)
-    for (let step = 0; step < 5; step++) act(() => vi.advanceTimersByTime(1100))
-    expect(screen.getAllByText('done')).toHaveLength(3)
+    const count = (done: number) => screen.queryByText(`${done}/4 done`, { exact: false })
+    expect(count(0)).not.toBeNull()
+    act(() => vi.advanceTimersByTime(17_000))
+    expect(count(4)).not.toBeNull()
+    act(() => vi.advanceTimersByTime(12_000))
+    expect(count(0)).not.toBeNull()
     expect(onWrite).not.toHaveBeenCalled()
     expect(enableOrchestratorFeature).not.toHaveBeenCalled()
   })

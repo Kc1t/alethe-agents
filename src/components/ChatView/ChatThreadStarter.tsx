@@ -7,7 +7,7 @@ import { enableOrchestratorFeature } from '../../lib/orchestrator/orchestratorUs
 import type { ChatConversation } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './ChatThreadStarter.module.css'
-import { StarterOrchestration } from './StarterOrchestration'
+import { StarterDemo } from './StarterDemo'
 
 type ChatThreadStarterProps = {
   conv: ChatConversation
@@ -30,17 +30,20 @@ export function ChatThreadStarter({ conv, onWrite }: ChatThreadStarterProps) {
 
   return (
     <div className={styles.starter}>
-      <div className={styles.drawing}>
-        <StarterOrchestration lead={conv.agent} helper={hasOther ? other : conv.agent} />
+      <StarterDemo lead={conv.agent} helper={hasOther ? other : conv.agent} />
+      <p className={styles.free}>{t('onboarding.starter.demo.free')}</p>
+      <div className={styles.next}>
+        <div>
+          <h2 className={styles.title}>{t('onboarding.starter.ready')}</h2>
+          <p className={styles.hint}>{t('onboarding.starter.readyHint')}</p>
+        </div>
+        {splitting ? null : (
+          <button type="button" className={styles.split} onClick={trySplitting}>
+            <Workflow size={13} />
+            {t('onboarding.starter.example.try')}
+          </button>
+        )}
       </div>
-      <h2 className={styles.title}>{t('onboarding.starter.ready')}</h2>
-      <p className={styles.hint}>{t('onboarding.starter.readyHint', { agent })}</p>
-      {splitting ? null : (
-        <button type="button" className={styles.split} onClick={trySplitting}>
-          <Workflow size={13} />
-          {t('onboarding.starter.example.try')}
-        </button>
-      )}
     </div>
   )
 }

@@ -1,7 +1,0 @@
-.drawing {
-  display: block;
-  width: 100%;
-  max-width: 520px;
-  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
-  color: var(--fg-muted);
-}
