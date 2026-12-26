@@ -47,6 +47,8 @@ export const ptBR: Record<MessageKey, string> = {
   'common.skip': 'Pular',
   'common.close': 'Fechar',
   'common.cancel': 'Cancelar',
+  'common.confirm': 'Confirmar',
+  'common.ok': 'OK',
   'common.save': 'Salvar',
   'common.create': 'Criar',
   'common.remove': 'Remover',
@@ -1570,6 +1572,12 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'O Alethe voltou a perguntar "Tem certeza?" antes de apagar arquivos, projetos ou terminais, descartar mudanças do Git, importar um backup ou apagar seus dados. Nas versões anteriores a pergunta não aparecia e a ação seguia.',
+  'whatsNew.v1711.note2':
+    'Um plugin que falha não apaga mais a janela inteira. O erro aparece no lugar dele, o plugin é desativado e o resto continua funcionando.',
+  'whatsNew.v1711.note3':
+    'Está no Windows com a 1.7.8 ou anterior? Ela não consegue se atualizar sozinha. Instale esta versão à mão uma vez e as próximas se instalam sozinhas.',
   'whatsNew.v1710.note1':
     'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
   'whatsNew.v1710.note2':
@@ -3423,6 +3431,8 @@ export const ptBR: Record<MessageKey, string> = {
   /* ---- error boundary + logs ---- */
   'errorBoundary.title': 'Algo quebrou aqui',
   'errorBoundary.body': 'Esta parte da interface deu erro. O resto do app continua funcionando.',
+  'errorBoundary.bodyRoot':
+    'O Alethe deu erro e não conseguiu continuar. Recarregue para abrir de novo.',
   'errorBoundary.retry': 'Tentar de novo',
   'errorBoundary.reload': 'Recarregar',
   'menu.openLogs': 'Abrir logs',
@@ -5197,4 +5207,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.continueHere': 'Continuar aqui',
   'chatMode.error.notInstalled':
     'O {agent} não foi encontrado. Instale o CLI, faça login e tente de novo.',
+  'plugins.crashedTitle': '{name} foi desativado',
+  'plugins.crashedBody':
+    'Ele falhou ao desenhar a própria tela, então o Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',
+  'pluginsTab.problem': 'Não está funcionando: {reason}',
 }

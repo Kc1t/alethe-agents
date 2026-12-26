@@ -44,6 +44,8 @@ export const en = {
   'common.skip': 'Skip',
   'common.close': 'Close',
   'common.cancel': 'Cancel',
+  'common.confirm': 'Confirm',
+  'common.ok': 'OK',
   'common.save': 'Save',
   'common.create': 'Create',
   'common.remove': 'Remove',
@@ -1487,6 +1489,10 @@ export const en = {
   'pluginPane.removing': 'Uninstalling…',
   'pluginPane.bundledHint':
     'This plugin is built into Alethe. You can disable it, but it cannot be uninstalled.',
+  'plugins.crashedTitle': '{name} was turned off',
+  'plugins.crashedBody':
+    'It failed while drawing its screen, so Alethe turned it off to keep the rest working. You can turn it on again in Plugins. Error: {reason}',
+  'pluginsTab.problem': 'Not working: {reason}',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchShort': 'Search plugins',
   'pluginsTab.explore': 'Explore',
@@ -1538,6 +1544,12 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'Alethe asks "Are you sure?" again before it deletes files, projects or terminals, discards Git changes, imports a backup or erases your data. In earlier versions the question never appeared and the action went ahead.',
+  'whatsNew.v1711.note2':
+    'A plugin that crashes no longer blacks out the app. It shows its error in its own place and is turned off, and the rest keeps working.',
+  'whatsNew.v1711.note3':
+    'On Windows with 1.7.8 or earlier? That version cannot update itself. Install this one by hand once and the next ones install on their own.',
   'whatsNew.v1710.note1':
     "Orchestration in the chat shows each worker's logo and model, and clicking a worker opens a short summary right there: time, cost, what it is doing, files touched and its report.",
   'whatsNew.v1710.note2':
@@ -3378,6 +3390,7 @@ export const en = {
   'errorBoundary.title': 'Something broke here',
   'errorBoundary.body':
     'This part of the interface hit an error. The rest of the app keeps working.',
+  'errorBoundary.bodyRoot': 'Alethe hit an error and could not go on. Reload to open it again.',
   'errorBoundary.retry': 'Try again',
   'errorBoundary.reload': 'Reload',
   'menu.openLogs': 'Open logs',

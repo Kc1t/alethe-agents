@@ -1,6 +1,8 @@
 .wrap {
   flex: 1;
+  height: 100%;
   min-height: 0;
+  overflow: auto;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -51,6 +53,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
   margin-top: 4px;

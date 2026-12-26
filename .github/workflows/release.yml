@@ -98,9 +98,10 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'Alethe v__VERSION__'
-          # Placeholder only. The release-notes job below replaces it with
-          # docs/releases/<tag>.md once every platform has finished uploading.
-          releaseBody: 'Free desktop build of Alethe for Windows and Linux. Local app is free; cloud/sync services may be offered separately.'
+          # The release-notes job below replaces it on GitHub with docs/releases/<tag>.md, but this
+          # text also goes into latest.json, which the updater of old versions shows. Windows up to
+          # 1.7.8 cannot install an update by itself, so it says how to.
+          releaseBody: 'On Windows with 1.7.8 or earlier, install this version by hand once: https://github.com/Kc1t/alethe-agents/releases/latest. After that, updates install on their own.'
           # Promoted to a real release at the end of fix-updater-target, once every check ran.
           releaseDraft: true
           prerelease: false

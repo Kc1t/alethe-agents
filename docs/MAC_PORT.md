@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(plugins): keep the app up when a plugin crashes and turn that plugin off
+  - Files: `src/components/PluginBoundary/index.tsx`, `src/lib/plugins/host.ts`, `src/lib/plugins/manifestCheck.ts`, `src-tauri/src/plugins/mod.rs`
+  - Mac port: read a missing or null manifest `spec` as empty (the Mac registry ignores it already; its `description` and `capabilities` are optional now). Plugins do not render inside the native app, so there is no crash to contain yet.
 - `pending` · `backend` · fix: pass the OpenCode bridge its endpoint and token
   - Files: `src/lib/agents/opencodeBridgeEnv.ts`, `src/components/XTermView/xtermSession.launchPrep.ts`, `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: when the Mac app launches `opencode` in a terminal, set `ALETHE_BRIDGE_ENDPOINT` to the agent listener base URL and `ALETHE_BRIDGE_TOKEN` to its token, on the first launch and on every relaunch; the bridge plugin sends the token as `X-Alethe-Token` to `POST /opencode-status`.
@@ -785,6 +788,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Contract: on ai-memory 3.x, the `[mcp_servers.ai-memory]` args written to `<repo>/.codex/config.toml`
     include `--no-session-id` after `mcp-bridge`, as OpenCode's already do. Without it the bridge exits
     before answering `initialize`, because Codex sets no `CLAUDE_CODE_SESSION_ID`.
+- `skip` (the Mac app asks through its own native alerts; this is a bug of the Tauri webview) · `platform` · fix(dialog): wait for the answer before a destructive action
+  - Files: `src/lib/platform/dialog.ts`
 - `pending` · `ui` · fix(graphify): show an existing empty graph instead of a false generation timeout
   - Files: `src/stores/graphifyStore.ts`
   - Behavior: when `graphify_ensure_graph` reports the graph file already exists, read it once and display it even with zero nodes; only `generating`/`started` poll until nodes appear ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).

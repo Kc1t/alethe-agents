@@ -99,7 +99,13 @@ function PluginRow({
             <span className={styles.update}>{t('pluginsTab.updateBadge')}</span>
           ) : null}
         </span>
-        {row.description ? <span className={styles.description}>{row.description}</span> : null}
+        {row.problem ? (
+          <span className={`${styles.description} ${styles.problem}`} title={row.problem}>
+            {t('pluginsTab.problem', { reason: row.problem })}
+          </span>
+        ) : row.description ? (
+          <span className={styles.description}>{row.description}</span>
+        ) : null}
         {!row.installed && row.author ? (
           <span className={styles.author}>
             {t('prefs.pluginsCatalogBy', { author: row.author })}
