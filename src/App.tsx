@@ -39,6 +39,7 @@ import { useRemoteControlService } from './hooks/useRemoteControlService'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
 import { useSystemThemeSync } from './hooks/useSystemThemeSync'
+import { useWhatsNewAfterUpdate } from './hooks/useWhatsNewAfterUpdate'
 import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { resumeAgentCanvasMirror } from './lib/agents/agentCanvasMirror'
@@ -52,6 +53,9 @@ import { useUiStore } from './stores/uiStore'
 
 const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.ChatView })))
 const HomeView = lazy(() => loadHomeView().then((module) => ({ default: module.HomeView })))
+const WhatsNewView = lazy(() =>
+  import('./components/WhatsNewView').then((module) => ({ default: module.WhatsNewView })),
+)
 
 const TitleBar = memo(TitleBarView)
 const ProjectSidebar = memo(ProjectSidebarView)
@@ -165,6 +169,7 @@ export default function App() {
   useAgentsSidebarAutoOpen()
   useCliOpenRequests(hydrated)
   usePrefetchWhenIdle(hydrated)
+  useWhatsNewAfterUpdate(hydrated)
 
   useEffect(() => {
     void hydrate()
@@ -408,6 +413,8 @@ export default function App() {
                     <AgentSandbox />
                   ) : activeView === 'chat' ? (
                     <ChatView />
+                  ) : activeView === 'whatsNew' ? (
+                    <WhatsNewView />
                   ) : (
                     <WorkspaceView />
                   )}

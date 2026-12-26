@@ -1,8 +1,10 @@
 import type { MessageKey } from './en'
 import { onboardingPtBR } from './onboarding/pt-BR'
+import { whatsNewPtBR } from './whatsNew/pt-BR'
 
 export const ptBR: Record<MessageKey, string> = {
   ...onboardingPtBR,
+  ...whatsNewPtBR,
   'projectGrid.default': 'Padrão',
   'projectGrid.tabs': 'Grids',
   'projectGrid.newGrid': 'Novo grid',
@@ -1549,14 +1551,6 @@ export const ptBR: Record<MessageKey, string> = {
   'rightSidebar.markdownTabs': 'Arquivos Markdown abertos',
   'rightSidebar.closeMarkdownTab': 'Fechar aba Markdown',
   'rightSidebar.dropMarkdown': 'Solte arquivos Markdown para abri-los aqui',
-  'whatsNew.title': 'Novidades da v{version}',
-  'whatsNew.subtitle': 'A Alethe está ficando cada vez melhor.',
-  'whatsNew.body': 'Estas são as melhorias mais recentes do app.',
-  'whatsNew.pendingTitle': 'Uma versão nova está disponível',
-  'whatsNew.pendingBody': 'A versão {version} está disponível, mas ainda não foi baixada.',
-  'whatsNew.close': 'Entendi',
-  'whatsNew.update': 'Ver atualização',
-  'whatsNew.releaseHeading': 'v{version} — {date}',
   'whatsNew.v1711.note1':
     'A Alethe voltou a perguntar "Tem certeza?" antes de apagar arquivos, projetos ou terminais, descartar mudanças do Git, importar um backup ou apagar seus dados. Nas versões anteriores a pergunta não aparecia e a ação seguia.',
   'whatsNew.v1711.note2':

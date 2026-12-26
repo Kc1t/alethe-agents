@@ -1,7 +1,9 @@
 import { onboardingEn } from './onboarding/en'
+import { whatsNewEn } from './whatsNew/en'
 
 export const en = {
   ...onboardingEn,
+  ...whatsNewEn,
   'projectGrid.default': 'Default',
   'projectGrid.tabs': 'Grids',
   'projectGrid.newGrid': 'New grid',
@@ -1523,14 +1525,6 @@ export const en = {
   'rightSidebar.markdownTabs': 'Open Markdown files',
   'rightSidebar.closeMarkdownTab': 'Close Markdown tab',
   'rightSidebar.dropMarkdown': 'Drop Markdown files to open them here',
-  'whatsNew.title': "What's new in v{version}",
-  'whatsNew.subtitle': 'Alethe keeps getting sharper.',
-  'whatsNew.body': 'Here are the latest improvements in the app.',
-  'whatsNew.pendingTitle': 'A newer version is ready',
-  'whatsNew.pendingBody': 'Version {version} is available, but it has not been downloaded yet.',
-  'whatsNew.close': 'Got it',
-  'whatsNew.update': 'View update',
-  'whatsNew.releaseHeading': 'v{version} — {date}',
   'whatsNew.v1711.note1':
     'Alethe asks "Are you sure?" again before it deletes files, projects or terminals, discards Git changes, imports a backup or erases your data. In earlier versions the question never appeared and the action went ahead.',
   'whatsNew.v1711.note2':

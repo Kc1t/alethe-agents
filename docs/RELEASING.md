@@ -87,11 +87,19 @@ version section and a fresh empty `[Unreleased]` goes back on top.
 
 ### In-app What's New
 
-The panel behind the newspaper button reads `src/lib/platform/changelogData.ts`: one entry per release,
-newest first, each a short list of `whatsNew.v<version>.note<n>` keys translated in every locale
-file. Add the entry for the version you are about to stamp in its own commit, before
-`npm run release`. The list may run one release ahead of `package.json` in that window — the panel
-title follows the build version, not the list — and `npm test` fails a build whose version has no
+The What's new page opens by itself the first time each version runs, and from Home and Preferences ▸
+About. It reads `src/lib/platform/changelogData.ts`: one entry per release, newest first, each a
+short list of `whatsNew.v<version>.note<n>` keys translated in every locale. Home shows the first
+notes of the newest entry.
+
+A version with news also gets a `page`, in `src/lib/platform/releasePages/v<version>.ts`: a lead and
+parts with texts, pictures and buttons. Its texts live in `src/lib/i18n/messages/whatsNew/`, and its
+pictures in `src/assets/whats-new/v<version>/<name>.<locale>.webp`, with English as the fallback.
+Without a `page`, the notes are listed.
+
+Add the entry for the version you are about to stamp in its own commit, before `npm run release`, and
+set its real date. The list may run one release ahead of `package.json`: a build hides the notes of
+later versions, a development build shows them, and `npm test` fails a build whose version has no
 entry.
 
 ## Signing

@@ -1,9 +1,11 @@
 import type { MessageKey } from './en'
 import { onboardingZhCN } from './onboarding/zh-CN'
+import { whatsNewZhCN } from './whatsNew/zh-CN'
 
 // Keys missing here fall back to English
 export const zhCN: Partial<Record<MessageKey, string>> = {
   ...onboardingZhCN,
+  ...whatsNewZhCN,
   'projectGrid.default': '默认',
   'projectGrid.create': '创建网格',
   'projectGrid.rename': '重命名网格',
@@ -1219,14 +1221,6 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'rightSidebar.markdownTabs': '打开 Markdown 文件',
   'rightSidebar.closeMarkdownTab': '关闭 Markdown 标签',
   'rightSidebar.dropMarkdown': '拖放 Markdown 文件到这里打开',
-  'whatsNew.title': 'v{version} 有什么新内容',
-  'whatsNew.subtitle': 'Alethe 变得越来越尖锐。',
-  'whatsNew.body': '这里是应用程序的最新改进。',
-  'whatsNew.pendingTitle': '有一个更新的版本可用',
-  'whatsNew.pendingBody': '版本 {version} 可用，但尚未下载。',
-  'whatsNew.close': '明白了',
-  'whatsNew.update': '查看更新',
-  'whatsNew.releaseHeading': 'v{version} — {date}',
   'whatsNew.v178.note1':
     '网格标签：按项目开启后可在标签栏中切换命名网格，归档网格会让其中的终端进入休眠。',
   'whatsNew.v178.note2':

@@ -188,6 +188,8 @@ export type Preferences = {
   accountCreated: boolean
 
   alwaysStartOnHome: boolean
+  /** Opens the What's new page the first time each version runs. */
+  whatsNewAfterUpdate: boolean
 
   alwaysStartUnrestricted: boolean
   sidebarLayout: 'minimal' | 'sessions'
@@ -419,6 +421,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   profileImageUrl: '',
   accountCreated: false,
   alwaysStartOnHome: false,
+  whatsNewAfterUpdate: true,
   alwaysStartUnrestricted: false,
   sidebarLayout: 'sessions',
   defaultRuntimeProfile: 'lean',

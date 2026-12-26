@@ -12,6 +12,7 @@ const VIEW_LABELS = {
   workspace: 'Managing terminals',
   agentSandbox: 'Testing agent orchestration',
   chat: 'Chatting with an agent',
+  whatsNew: "Reading what's new",
 } as const
 
 export function useDiscordPresence() {

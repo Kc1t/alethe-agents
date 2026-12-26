@@ -1,0 +1,284 @@
+.page {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 15px;
+  line-height: 1.6;
+  outline: 0;
+  container-type: inline-size;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 720px) 184px;
+  gap: 0 56px;
+  justify-content: center;
+  padding: 32px 40px 72px;
+}
+
+.sheet header {
+  grid-column: 1 / -1;
+}
+
+.banner {
+  display: block;
+  width: 100%;
+  height: 176px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.title {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 26px;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.date {
+  margin: 8px 0 0;
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+
+.pick {
+  flex: none;
+  width: 160px;
+}
+
+.lead {
+  max-width: 66ch;
+  margin: 22px 0 0;
+  font-size: 16px;
+}
+
+.sheet article {
+  min-width: 0;
+  padding-top: 14px;
+}
+
+.part {
+  padding-top: 34px;
+}
+
+.part h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.part p {
+  max-width: 66ch;
+  margin: 0 0 12px;
+  color: var(--fg-muted);
+}
+
+.part b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.part code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.part figure {
+  overflow: hidden;
+  margin: 18px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.part figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 0 32px;
+  align-items: start;
+}
+
+.beside figure {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 14px;
+}
+
+.team span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.part ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part li {
+  padding: 13px 0;
+  border-top: 1px solid var(--border-soft);
+  color: var(--fg-muted);
+}
+
+.part li b {
+  display: block;
+}
+
+.sheet footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.sheet footer label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.sheet footer input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--fg);
+  cursor: pointer;
+}
+
+.sheet nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding-top: 52px;
+  font-size: 13px;
+}
+
+.sheet nav strong {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.sheet nav button {
+  display: block;
+  width: 100%;
+  padding: 5px 0 5px 12px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet nav button:hover {
+  color: var(--fg);
+}
+
+.sheet nav button[aria-current] {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+.short {
+  grid-template-columns: minmax(0, 720px);
+}
+
+.short nav {
+  display: none;
+}
+
+.short .part ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (max-width: 940px) {
+  .sheet {
+    grid-template-columns: minmax(0, 720px);
+  }
+
+  .sheet nav {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .sheet {
+    padding: 20px 20px 48px;
+  }
+
+  .beside,
+  .part ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .beside figure {
+    margin-top: 18px;
+  }
+
+  .title {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .title h1 {
+    font-size: 28px;
+  }
+}

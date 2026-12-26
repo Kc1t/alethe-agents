@@ -1,5 +1,5 @@
 import { intlLocale, useT } from '../../lib/i18n'
-import { CHANGELOG_RELEASES, formatReleaseDate } from '../../lib/platform/changelogData'
+import { formatReleaseDate, SHOWN_RELEASES } from '../../lib/platform/changelogData'
 import type { Locale } from '../../lib/types'
 import styles from './HomeWhatsNew.module.css'
 
@@ -12,7 +12,7 @@ type Props = {
 
 export function HomeWhatsNew({ language, onOpenAll }: Props) {
   const t = useT()
-  const release = CHANGELOG_RELEASES[0]
+  const release = SHOWN_RELEASES[0]
   if (!release) return null
   const hidden = release.noteKeys.length - NOTES_LIMIT
   return (

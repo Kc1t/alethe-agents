@@ -40,6 +40,7 @@ export function TitleBar() {
   const openModal = useUiStore((s) => s.openModal_)
   const activeView = useUiStore((s) => s.activeView)
   const setActiveView = useUiStore((s) => s.setActiveView)
+  const whatsNewOpen = useUiStore((s) => s.whatsNewOpen)
   const workspaceTabs = useProjectsStore((s) => s.workspace.tabs)
   const profiles = useProjectsStore((s) => s.profiles)
   const activeProfileId = useProjectsStore((s) => s.activeProfileId)
@@ -120,7 +121,7 @@ export function TitleBar() {
           <Home size={14} />
         </button>
       </div>
-      {workspaceTabs.length > 0 ? (
+      {workspaceTabs.length > 0 || whatsNewOpen ? (
         <WorkspaceTabStrip className={styles.groupTabs} onTabMenu={setTabMenu} />
       ) : null}
       <div className={styles.spacer} data-tauri-drag-region />

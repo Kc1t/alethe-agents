@@ -45,9 +45,10 @@ export function HomeView() {
     })),
   )
 
-  const { openModal, setActiveView, notifications, clearNotifications } = useUiStore(
+  const { openModal, openWhatsNew, setActiveView, notifications, clearNotifications } = useUiStore(
     useShallow((s) => ({
       openModal: s.openModal_,
+      openWhatsNew: s.openWhatsNew,
       setActiveView: s.setActiveView,
       notifications: s.notifications,
       clearNotifications: s.clearNotifications,
@@ -237,15 +238,11 @@ export function HomeView() {
         <section className={styles.section}>
           <div className={styles.sectionHeader}>
             {t('home.whatsNew')}
-            <button
-              type="button"
-              className={styles.sectionAction}
-              onClick={() => openModal('whatsNew')}
-            >
+            <button type="button" className={styles.sectionAction} onClick={openWhatsNew}>
               {t('home.whatsNewAll')}
             </button>
           </div>
-          <HomeWhatsNew language={language} onOpenAll={() => openModal('whatsNew')} />
+          <HomeWhatsNew language={language} onOpenAll={openWhatsNew} />
         </section>
       </div>
 

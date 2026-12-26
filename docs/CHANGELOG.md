@@ -101,8 +101,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **The app opens with something to do.** After the setup you land in a sample project in
   `~/Alethe/demo` with three panes: a terminal with a welcome, a page, and a conversation with the
   agent you chose. Your first message is already written: press Enter and the agent writes on the
-  page while you watch. Nothing is sent before that. The conversation also shows a drawing of a task
-  split between agents, and a button that writes a real request for two of them. Your own folder
+  page while you watch. Nothing is sent before that. Until then the conversation plays a
+  demonstration, over and over, of one task split between four agents, with its diagram: no AI is
+  called and no tokens are spent. A button writes a real request for two agents. Your own folder
   opens the same way, with its README. Skipped the setup? "Open the sample" is on the home screen.
 - **A living welcome in the sample's terminal.** The name of the app moves like water, and Alethe
   hops over the agents and wakes them up one by one. Rest the mouse on an agent to call her. She
@@ -138,6 +139,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   of squares from the website: squares with agent logos come and go on both sides of the greeting,
   and the squares under the mouse light up and fade, softer behind the text. With reduced motion
   the squares stay still and only light up under the mouse.
+- **A What's new page after every update.** The first time a new version runs, its news open as a tab
+  in the top bar, like the release notes in VS Code: what changed with pictures, buttons that open
+  each feature, an index on the side and the earlier versions in a list. It opens once per version,
+  never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
+  open the same page, which replaces the What's new dialog.
 - **What's new on Home.** Home has a What's new section with the first notes of the latest release
   and a link to every release. Preferences ▸ About still opens the full list.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance

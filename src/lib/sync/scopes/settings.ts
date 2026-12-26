@@ -19,6 +19,7 @@ export const SYNCED_PREFERENCE_KEYS = [
   'displayName',
   'profileImageUrl',
   'alwaysStartOnHome',
+  'whatsNewAfterUpdate',
   'alwaysStartUnrestricted',
   'topbarStyle',
   'viewPlacements',
