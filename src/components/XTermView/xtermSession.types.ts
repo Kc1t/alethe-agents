@@ -28,6 +28,8 @@ export type UseXtermSessionParams = {
   trustSessionId?: boolean
 
   readOnly?: boolean
+  /** Resume was pressed; without it a remount keeps an idle-suspended pane parked. */
+  resumeParked?: boolean
   runtimeProfile: AgentRuntimeProfile
   useRouter9?: boolean
   terminalTheme: Theme
@@ -43,6 +45,7 @@ export type UseXtermSessionParams = {
   usedResumeRef: MutableRefObject<boolean>
   earlyExitRetriedRef: MutableRefObject<boolean>
   forceFreshRef: MutableRefObject<boolean>
+  previousSessionIdsRef: MutableRefObject<string[] | undefined>
   onSpawnedRef: MutableRefObject<((id: string) => void) | undefined>
   onSessionIdRef: MutableRefObject<((id: string | undefined) => void) | undefined>
   onInitialInputSentRef: MutableRefObject<(() => void) | undefined>

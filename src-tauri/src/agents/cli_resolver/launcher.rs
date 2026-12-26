@@ -102,9 +102,10 @@ fn resolve_cli_launcher(command: &str) -> Option<PathBuf> {
         dirs.extend(split_windows_path_expanded(&rebuilt_path()));
         dirs.extend(agent_search_dirs());
 
+        let file_names = launcher_file_names(command);
         for dir in &dirs {
-            for extension in ["cmd", "exe", "bat", "ps1"] {
-                let candidate = dir.join(format!("{command}.{extension}"));
+            for name in &file_names {
+                let candidate = dir.join(name);
                 if candidate.is_file() {
                     return Some(candidate);
                 }
@@ -112,4 +113,17 @@ fn resolve_cli_launcher(command: &str) -> Option<PathBuf> {
         }
         None
     }
+}
+
+/// File names tried for `command` in each search directory. A command that already carries an
+/// extension (`wsl.exe`, the launcher behind the WSL tab) is tried as written first: appending
+/// `.exe` to it only ever produced `wsl.exe.exe`, so the WSL tab reported "not installed".
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(super) fn launcher_file_names(command: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    if std::path::Path::new(command).extension().is_some() {
+        names.push(command.to_string());
+    }
+    names.extend(["cmd", "exe", "bat", "ps1"].map(|extension| format!("{command}.{extension}")));
+    names
 }

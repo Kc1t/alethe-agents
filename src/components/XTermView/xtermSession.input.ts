@@ -101,6 +101,8 @@ export function createXtermInput(scope: XtermSessionScope): XtermInput {
       return
     }
     if (state.disposed || writeRecoveryPending || id !== ptyIdRef.current) return
+    // A parked pane has no process to write to; only Resume may bring it back.
+    if (useTerminalsStore.getState().byPtyId[id]?.parked) return
     writeRecoveryPending = true
     window.dispatchEvent(
       new CustomEvent('alethe:terminal-restart-request', { detail: { ptyId: id } }),

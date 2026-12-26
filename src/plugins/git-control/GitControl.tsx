@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import {
   getPtyCwd,
   gitCommit,
@@ -188,8 +189,8 @@ export function GitControl({ projectId, cwd, ptyId }: GitControlProps) {
   const actions: GitChangeActions = {
     stage: (paths) => void run(() => gitStage(root, paths)),
     unstage: (paths) => void run(() => gitUnstage(root, paths)),
-    discard: (items) => {
-      if (!window.confirm(t('git.confirm.discard', { count: items.length }))) return
+    discard: async (items) => {
+      if (!(await confirmAction(t('git.confirm.discard', { count: items.length })))) return
       const tracked = items.filter((item) => !item.untracked).map((item) => item.path)
       const untracked = items.filter((item) => item.untracked).map((item) => item.path)
       void run(async () => {

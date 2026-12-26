@@ -44,6 +44,8 @@ export const en = {
   'common.skip': 'Skip',
   'common.close': 'Close',
   'common.cancel': 'Cancel',
+  'common.confirm': 'Confirm',
+  'common.ok': 'OK',
   'common.save': 'Save',
   'common.create': 'Create',
   'common.remove': 'Remove',
@@ -239,7 +241,11 @@ export const en = {
   'backup.skipped': 'Files in use that were left out ({count}): {files}.',
   'backup.embeddedImages': 'Linked images saved inside the backup: {count}.',
   'backup.linksKept': 'Linked images that could not be downloaded and stay as links: {count}.',
+  'backup.agentSessions':
+    'Agent conversations inside the backup: {count}. They can hold file contents, command output and pasted keys, so share this file with care.',
   'menu.backupFilter': 'Alethe backup',
+  'menu.confirmIncludeAgentSessions':
+    'Also include the Claude Code and Codex conversations your tabs resume from? They let the tabs pick up their chats on another computer, but they can hold file contents, command output and pasted keys or tokens. OK includes them; Cancel exports without them.',
   'menu.confirmReset':
     'Erase ALL app state (projects, scrollback, settings)? This cannot be undone.',
   'menu.confirmFactoryReset':
@@ -636,6 +642,8 @@ export const en = {
   'prefs.settingsLabel': 'Settings',
   'prefs.searchPlaceholder': 'Search settings',
   'prefs.clearSearch': 'Clear search',
+  'prefs.maximizeWindow': 'Maximize window',
+  'prefs.restoreWindowSize': 'Restore window size',
   'prefs.noSearchResults': 'No settings found.',
   'prefs.editProfile': 'Edit profile',
   'prefs.profile': 'Profile',
@@ -862,7 +870,13 @@ export const en = {
   'prefs.resourcePolicySmartHint':
     'Visible, focused, recently spawned and working runtimes are always protected. Parked agents resume from their saved session.',
   'prefs.resourcePolicyManualHint':
-    'Alethe only measures usage. It never closes tabs, parks runtimes or pauses new spawns automatically.',
+    'Alethe only measures usage. It never closes tabs, parks runtimes or pauses new spawns automatically, unless you turn on Suspend idle agents below.',
+  'prefs.idleAgentSuspend': 'Suspend idle agents',
+  'prefs.idleAgentSuspendHint':
+    "Ends Claude Code and Codex tabs that printed nothing for a while and are not on screen, to free their memory (often 300–600 MB each). Suspending ends the agent's whole process tree, so dev servers or background shells it started stop too. Resume picks up the same conversation. Shells, working agents, agents waiting on a permission prompt and planners with running or blocked workers are never touched. When memory runs low, the 5-minute limit applies.",
+  'prefs.idleAgentSuspendAfter': 'Quiet for (minutes)',
+  'prefs.idleAgentSuspendDecrease': 'Suspend sooner',
+  'prefs.idleAgentSuspendIncrease': 'Suspend later',
   'prefs.spawnConcurrency': 'Parallel spawns',
   'prefs.spawnConcurrencyDesc':
     'How many terminals start at once. Lower if opening big groups freezes the app; higher to start faster.',
@@ -1536,6 +1550,12 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'Alethe asks "Are you sure?" again before it deletes files, projects or terminals, discards Git changes, imports a backup or erases your data. In earlier versions the question never appeared and the action went ahead.',
+  'whatsNew.v1711.note2':
+    'A plugin that crashes no longer blacks out the app. It shows its error in its own place and is turned off, and the rest keeps working.',
+  'whatsNew.v1711.note3':
+    'On Windows with 1.7.8 or earlier? That version cannot update itself. Install this one by hand once and the next ones install on their own.',
   'whatsNew.v1710.note1':
     "Orchestration in the chat shows each worker's logo and model, and clicking a worker opens a short summary right there: time, cost, what it is doing, files touched and its report.",
   'whatsNew.v1710.note2':
@@ -1927,6 +1947,12 @@ export const en = {
   'openrouter.alert.pace': "At this week's pace it lasts about {days} days.",
   'widget.usageUnavailable': 'usage unavailable',
   'widget.kimiUsageHint': 'Sign in with kimi login, then refresh to see your live quotas.',
+  'widget.opencodeUsageHint':
+    'Sign in with opencode auth login, provider OpenCode, method OpenCode account, then refresh to see your OpenCode Go limits.',
+  'widget.opencodeNotSignedIn': 'not signed in to an OpenCode account',
+  'widget.opencodeNoGo': 'the signed-in OpenCode workspace has no OpenCode Go subscription',
+  'widget.opencodeNotInstalled': 'opencode is not installed',
+  'widget.opencodeMonthly': 'month',
   'widget.kimiNotSignedIn': 'not signed in to Kimi',
   'widget.kimiMonthlyCode': 'monthly code',
   'widget.kimiMonthlyTotal': 'monthly total',
@@ -2270,6 +2296,8 @@ export const en = {
   'mod.noSessionsMatchFilter': 'No session matches this filter.',
   'mod.sessionFallback': 'Session {id}',
   'mod.msgsCount': '{count} msgs',
+  'mod.tabSessionCurrent': 'This terminal',
+  'mod.tabSessionPrevious': 'Earlier in this terminal',
   'mod.resumeHereTooltip': 'Kills the current PTY and respawns this session in this pane',
   'mod.resumeHere': 'Resume here',
   'ui.titlebar.menu': 'Menu',
@@ -2283,7 +2311,10 @@ export const en = {
   'ui.titlebar.removeFromTopbar': 'Remove from topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remove {name} from topbar',
   'ui.titlebar.pinTab': 'Pin tab',
+  'ui.titlebar.renameTab': 'Rename tab',
   'ui.titlebar.unpinTab': 'Unpin tab',
+  'ui.titlebar.moveTabLeft': 'Move left',
+  'ui.titlebar.moveTabRight': 'Move right',
   'ui.titlebar.pinnedTab': 'Pinned',
   'ui.titlebar.openMemoryAnalytics': 'Open memory analytics',
   'ui.titlebar.stallPill': 'Froze {seconds} s',
@@ -2321,6 +2352,7 @@ export const en = {
   'ui.titlebar.itemCodex': 'Codex usage',
   'ui.titlebar.itemAntigravity': 'Antigravity status',
   'ui.titlebar.itemKimi': 'Kimi usage',
+  'ui.titlebar.itemOpenCode': 'OpenCode usage',
   'ui.titlebar.itemOpenRouter': 'OpenRouter balance',
   'ui.titlebar.itemSync': 'Cloud sync',
   'ui.titlebar.itemProfile': 'Local profile',
@@ -2406,6 +2438,7 @@ export const en = {
   'ui.terminal.processEnded': 'Process ended',
   'ui.terminal.restart': 'Restart',
   'ui.terminal.resume': 'Resume',
+  'ui.terminal.parked': 'Suspended to free memory. Resume picks up the same conversation.',
   'ui.terminal.resuming': 'Resuming…',
   'ui.terminal.resumeFailed': 'Failed to resume terminal',
   'ui.terminal.noTab': 'No tab',
@@ -2617,6 +2650,9 @@ export const en = {
   'ui.sidebar.confirmDeleteGroupCascade':
     'Delete group "{name}" and the {count} project(s) inside? This can\'t be undone.',
   'ui.sidebar.rename': 'Rename',
+  'ui.sidebar.openPickedTogether': 'Open {count} chats together in a new tab',
+  'ui.sidebar.addPickedToCurrent': 'Add {count} chats to the current view',
+  'ui.sidebar.clearPicked': 'Clear selection',
   'ui.sidebar.hideFromSplit': 'Close split and stop PTY',
   'ui.sidebar.showInSplit': 'Show in split',
   'ui.sidebar.minimizeTerminal': 'Minimize (keep running in the background)',
@@ -3054,6 +3090,24 @@ export const en = {
   'crash.uncleanBody': 'Last reading before it died: {total} MB · {procs} processes · {time}',
   'crash.uncleanBodyWithOrphans':
     'Last reading before it died: {total} MB · {procs} processes · {time}. Cleaned up {orphans} leftover orphaned process(es).',
+  'crash.resumeAgentsTitle': 'Resume interrupted agents',
+  'crash.resumeStatusFailed': 'Failed',
+  'crash.resumeStatusSent': 'Notified',
+  'crash.resumeStatusSending': 'Sending',
+  'crash.resumeStatusQueued': 'Queued',
+  'crash.resumeAgentsRunning': 'Resuming agents: {done} of {total} done.',
+  'crash.resumeAgentsIntro':
+    'Alethe closed while these agents were working. Resuming sends each one the message below, one at a time: Alethe opens the agent, waits for its conversation to load, then sends it. Expect a few seconds per agent.',
+  'crash.resumeAgentsActionOne': 'Resume {count} agent',
+  'crash.resumeAgentsActionOther': 'Resume {count} agents',
+  'crash.resumeAgentsDismiss': 'Not now',
+  'crash.resumeAgentsMessage':
+    'Alethe closed unexpectedly while you were working. Continue the task from where you stopped.',
+  'crash.resumeAgentsDoneTitle': 'Agents resumed',
+  'crash.resumeAgentsDoneBodyOne': 'Resume message sent to {sent} agent.',
+  'crash.resumeAgentsDoneBodyOther': 'Resume message sent to {sent} agents.',
+  'crash.resumeAgentsPartialBody':
+    'Resume message sent to {sent} of {total} agents. Open the others to continue them by hand.',
   /* ---- voice engine ---- */
   'voiceEngine.downloadingTitle': 'Downloading the voice engine',
   'voiceEngine.downloadingBody':
@@ -4987,6 +5041,8 @@ export const en = {
   'chatMode.queue.title': 'Queued ({count})',
   'chatMode.outline': 'Messages in this conversation',
   'chatMode.queue.sendNow': 'Send now',
+  'chatMode.queue.sendNowHint': 'The agent reads it now; what is running keeps going',
+  'chatMode.queue.sending': 'Sending…',
   'chatMode.queue.remove': 'Remove from the queue',
   'chatMode.mention.loading': 'Reading the project files…',
   'chatMode.mention.empty': 'No matching file',

@@ -19,6 +19,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import { isLightTheme } from '../../lib/appearance/themes'
 import { useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import {
   listenFileChanged,
   openInFileExplorer,
@@ -159,8 +160,8 @@ export const MarkdownPane = memo(function MarkdownPane({
     paneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
   }, [focusReq, terminal.id])
 
-  const onDelete = () => {
-    if (window.confirm(t('ui.markdown.confirmClose', { name: terminal.name }))) {
+  const onDelete = async () => {
+    if (await confirmAction(t('ui.markdown.confirmClose', { name: terminal.name }))) {
       deleteTerminal(projectId, terminal.id)
       if (isFocusMode) setFocusedTerminal(null)
     }

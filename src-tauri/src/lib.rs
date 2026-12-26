@@ -553,6 +553,7 @@ pub fn run() {
             usage::codex::consume_codex_reset_credit,
             usage::antigravity::get_antigravity_usage,
             usage::kimi::get_kimi_usage,
+            usage::opencode::get_opencode_usage,
             usage::openrouter::get_openrouter_usage,
             usage::openrouter::openrouter_set_management_key,
             usage::openrouter::openrouter_delete_management_key,

@@ -11,6 +11,9 @@ export type TerminalSnapshot = {
   selection?: string
 }
 
+/** Why a pane was parked, when its parking asks for more than the default handling. */
+export type PtyParkReason = 'idle'
+
 export type PtyRuntime = {
   ptyId: string
   status: PtyStatus
@@ -20,6 +23,8 @@ export type PtyRuntime = {
   alive: boolean
 
   parked: boolean
+  /** Set when idle suspend parked the pane: it then waits for Resume instead of waking on remount. */
+  parkReason?: PtyParkReason
 
   spawnedAt: number
 
@@ -39,7 +44,8 @@ type TerminalsState = {
   setStatus: (ptyId: string, status: PtyStatus) => void
   recordIo: (ptyId: string) => void
   markExited: (ptyId: string) => void
-  markSuspended: (ptyId: string) => void
+  /** A pane parked again keeps the reason it already had unless a new one is given. */
+  markSuspended: (ptyId: string, reason?: PtyParkReason) => void
   unregister: (ptyId: string) => void
   focusPty: (ptyId: string) => void
   setSnapshot: (ptyId: string, snapshot: TerminalSnapshot | null) => void
@@ -89,6 +95,7 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
             ...base,
             alive: true,
             parked: false,
+            parkReason: undefined,
             status: 'waiting',
             lastTransitionAt: Date.now(),
             spawnedAt: Date.now(),
@@ -137,6 +144,7 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
             ...current,
             alive: false,
             parked: false,
+            parkReason: undefined,
             status: 'stopped',
             lastTransitionAt: Date.now(),
           },
@@ -144,7 +152,7 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
       }
     }),
 
-  markSuspended: (ptyId) =>
+  markSuspended: (ptyId, reason) =>
     set((state) => {
       const current = state.byPtyId[ptyId]
       if (!current) return state
@@ -155,6 +163,7 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
             ...current,
             alive: false,
             parked: true,
+            parkReason: reason ?? (current.parked ? current.parkReason : undefined),
             status: 'stopped',
             lastTransitionAt: Date.now(),
             poolState: 'ACTIVE',

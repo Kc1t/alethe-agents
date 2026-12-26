@@ -24,6 +24,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'common.skip': '跳过',
   'common.close': '关闭',
   'common.cancel': '取消',
+  'common.confirm': '确认',
+  'common.ok': '确定',
   'common.save': '保存',
   'common.create': '创建',
   'common.remove': '移除',
@@ -205,7 +207,11 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'backup.skipped': '未包含的正在使用的文件（{count} 个）：{files}。',
   'backup.embeddedImages': '已保存到备份中的链接图片：{count} 张。',
   'backup.linksKept': '无法下载、仍保留为链接的图片：{count} 张。',
+  'backup.agentSessions':
+    '备份中包含的代理对话：{count} 个。其中可能包含文件内容、命令输出和粘贴的密钥，请谨慎分享此文件。',
   'menu.backupFilter': 'Alethe 备份',
+  'menu.confirmIncludeAgentSessions':
+    '是否同时包含标签页用于恢复的 Claude Code 和 Codex 对话？它们能让标签页在另一台电脑上继续聊天，但可能包含文件内容、命令输出以及粘贴的密钥或令牌。“确定”表示包含；“取消”表示不包含它们导出。',
   'menu.confirmReset': '清除所有应用状态（项目、回滚、设置）？此操作无法撤销。',
   'menu.confirmFactoryReset':
     '删除所有内容——所有资料、账户、项目、回滚、设置和日志——以便应用像全新安装一样启动？此操作无法撤销。如果想保留任何内容，请先导出备份。',
@@ -569,6 +575,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.settingsLabel': '设置',
   'prefs.searchPlaceholder': '搜索设置',
   'prefs.clearSearch': '清除搜索',
+  'prefs.maximizeWindow': '最大化窗口',
+  'prefs.restoreWindowSize': '还原窗口大小',
   'prefs.noSearchResults': '未找到设置。',
   'prefs.editProfile': '编辑资料',
   'prefs.profile': '个人资料',
@@ -741,7 +749,13 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.resourcePolicySmartHint':
     '可见、专注、最近生成并正在运行的运行时始终受到保护。已停放的代理将从其保存的会话中恢复。',
   'prefs.resourcePolicyManualHint':
-    'Alethe 只测量使用情况。它从不自动关闭标签页、暂停运行时或暂停新生成的进程。',
+    'Alethe 只测量使用情况。除非你在下方开启“挂起空闲代理”，否则它从不自动关闭标签页、暂停运行时或暂停新生成的进程。',
+  'prefs.idleAgentSuspend': '挂起空闲代理',
+  'prefs.idleAgentSuspendHint':
+    '结束一段时间没有任何输出、且不在屏幕上的 Claude Code 和 Codex 标签页，以释放其内存（通常每个 300–600 MB）。挂起会结束代理的整个进程树，因此它启动的开发服务器或后台 Shell 也会停止。恢复后会继续同一对话。Shell、正在工作的代理、正在等待权限确认的代理，以及仍有工作进程运行或被阻塞的规划器永远不会受影响。内存不足时，按 5 分钟的限制处理。',
+  'prefs.idleAgentSuspendAfter': '无输出时长（分钟）',
+  'prefs.idleAgentSuspendDecrease': '更早挂起',
+  'prefs.idleAgentSuspendIncrease': '更晚挂起',
   'prefs.spawnConcurrency': '并行生成',
   'prefs.spawnConcurrencyDesc':
     '同时启动多少个终端。如果打开大组会导致应用冻结，就降低数量；想要更快启动，就提高数量。',
@@ -1928,6 +1942,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'mod.noSessionsMatchFilter': '没有会话符合此筛选条件。',
   'mod.sessionFallback': '会话 {id}',
   'mod.msgsCount': '{count} 条消息',
+  'mod.tabSessionCurrent': '当前终端',
+  'mod.tabSessionPrevious': '此终端之前的会话',
   'mod.resumeHereTooltip': '终止当前 PTY 并在此窗格中重新生成此会话',
   'mod.resumeHere': '在此恢复',
   'ui.titlebar.menu': '菜单',
@@ -1941,7 +1957,10 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.titlebar.removeFromTopbar': '从顶部栏移除',
   'ui.titlebar.removeNameFromTopbar': '从顶部栏移除 {name}',
   'ui.titlebar.pinTab': '固定标签',
+  'ui.titlebar.renameTab': '重命名标签',
   'ui.titlebar.unpinTab': '取消固定标签',
+  'ui.titlebar.moveTabLeft': '左移',
+  'ui.titlebar.moveTabRight': '右移',
   'ui.titlebar.pinnedTab': '已固定',
   'ui.titlebar.openMemoryAnalytics': '打开内存分析',
   'ui.titlebar.stallPill': '卡顿 {seconds} 秒',
@@ -2056,6 +2075,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.terminal.processEnded': '进程已结束',
   'ui.terminal.restart': '重启',
   'ui.terminal.resume': '简历',
+  'ui.terminal.parked': '已挂起以释放内存。恢复后会继续同一对话。',
   'ui.terminal.resuming': '继续…',
   'ui.terminal.resumeFailed': '未能恢复终端',
   'ui.terminal.noTab': '无标签',
@@ -2236,6 +2256,9 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'ui.sidebar.confirmDeleteGroupCascade':
     '是否删除群组“{name}”及其中的{count}个项目？此操作不可撤销。',
   'ui.sidebar.rename': '重命名',
+  'ui.sidebar.openPickedTogether': '在新标签中一起打开这 {count} 个聊天',
+  'ui.sidebar.addPickedToCurrent': '将这 {count} 个聊天添加到当前视图',
+  'ui.sidebar.clearPicked': '清除选择',
   'ui.sidebar.hideFromSplit': '关闭拆分并停止伪终端',
   'ui.sidebar.showInSplit': '以分屏显示',
   'ui.sidebar.minimizeTerminal': '最小化（在后台继续运行）',
@@ -2617,6 +2640,23 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'crash.uncleanBody': '最后一次读取前死亡：{total} MB · {procs} 个进程 · {time}',
   'crash.uncleanBodyWithOrphans':
     '死亡前的最后一次读取：{total} MB · {procs} 个进程 · {time}。清理了 {orphans} 个剩余的孤立进程。',
+  'crash.resumeAgentsTitle': '恢复被中断的智能体',
+  'crash.resumeStatusFailed': '失败',
+  'crash.resumeStatusSent': '已通知',
+  'crash.resumeStatusSending': '发送中',
+  'crash.resumeStatusQueued': '排队中',
+  'crash.resumeAgentsRunning': '正在恢复智能体：已完成 {done}/{total}。',
+  'crash.resumeAgentsIntro':
+    'Alethe 在这些智能体工作时关闭了。恢复会逐个向它们发送下面的消息：Alethe 打开智能体，等待其对话加载完成后再发送。每个智能体需要几秒钟。',
+  'crash.resumeAgentsActionOne': '恢复 {count} 个智能体',
+  'crash.resumeAgentsActionOther': '恢复 {count} 个智能体',
+  'crash.resumeAgentsDismiss': '暂不',
+  'crash.resumeAgentsMessage': 'Alethe 在你工作时意外关闭。请从中断的地方继续任务。',
+  'crash.resumeAgentsDoneTitle': '智能体已恢复',
+  'crash.resumeAgentsDoneBodyOne': '已向 {sent} 个智能体发送恢复消息。',
+  'crash.resumeAgentsDoneBodyOther': '已向 {sent} 个智能体发送恢复消息。',
+  'crash.resumeAgentsPartialBody':
+    '已向 {total} 个智能体中的 {sent} 个发送恢复消息。请手动打开其余的智能体继续。',
   /* ---- voice engine ---- */
   'voiceEngine.downloadingTitle': '正在下载语音引擎',
   'voiceEngine.downloadingBody': '语音插件需要它。只需下载一次，大约需要一分钟。',
@@ -3662,6 +3702,12 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'pluginPane.removing': '正在卸载…',
   'pluginPane.bundledHint': '此插件为 Alethe 内置。你可以停用它，但无法卸载。',
   'widget.kimiUsageHint': '使用 kimi login 登录，然后刷新以查看实时配额。',
+  'widget.opencodeUsageHint':
+    '使用 opencode auth login 登录（提供商选 OpenCode，方式选 OpenCode account），然后刷新以查看 OpenCode Go 限额。',
+  'widget.opencodeNotSignedIn': '未登录 OpenCode 账户',
+  'widget.opencodeNoGo': '已登录的 OpenCode 工作区没有 OpenCode Go 订阅',
+  'widget.opencodeNotInstalled': '未安装 opencode',
+  'widget.opencodeMonthly': '月',
   'widget.kimiNotSignedIn': '未登录 Kimi',
   'widget.kimiMonthlyCode': '每月代码',
   'widget.kimiMonthlyTotal': '每月总计',
@@ -3669,6 +3715,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'term.runAsAdminDescription':
     'Windows UAC 会请求确认。需要 gsudo 或以内联模式启用的 Windows Sudo。',
   'ui.titlebar.itemKimi': 'Kimi 用量',
+  'ui.titlebar.itemOpenCode': 'OpenCode 用量',
 
   /* ---- playbooks ---- */
   'playbooks.crumb': '编排',
@@ -4548,6 +4595,9 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.context.compact': '点击以压缩对话',
   'chatMode.queue.add': '加入队列，回复结束后发送',
   'chatMode.queue.title': '队列中（{count}）',
+  'chatMode.queue.sendNow': '立即发送',
+  'chatMode.queue.sendNowHint': '智能体会立即读取，正在运行的任务会继续',
+  'chatMode.queue.sending': '正在发送…',
   'chatMode.queue.remove': '从队列中移除',
   'chatMode.mention.loading': '正在读取项目文件…',
   'chatMode.mention.empty': '没有匹配的文件',

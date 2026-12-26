@@ -10,7 +10,7 @@ import {
   type Json,
   number,
   toolResultText,
-  updateOpenAssistant,
+  updateToolAnywhere,
   withOpenAssistant,
 } from './chatStream.shared'
 
@@ -126,19 +126,6 @@ function reasoningText(item: Json): string {
     .join('\n\n')
 }
 
-function updateTool(
-  conv: ChatConversation,
-  id: string,
-  change: (tool: ChatToolBlock) => ChatToolBlock,
-): ChatConversation {
-  return updateOpenAssistant(conv, (open) => ({
-    ...open,
-    blocks: open.blocks.map((block) =>
-      block.kind === 'tool' && block.id === id ? change(block) : block,
-    ),
-  }))
-}
-
 function planStep(raw: unknown): ChatPlanStep | null {
   const step = asRecord(raw)
   const text = asString(step?.step)
@@ -228,7 +215,7 @@ export function applyCodexEvent(
       const delta = asString(params.delta) ?? ''
       if (!id || !delta) return { conv, live }
       return {
-        conv: updateTool(conv, id, (tool) => ({
+        conv: updateToolAnywhere(conv, id, (tool) => ({
           ...tool,
           result: clip((tool.result ?? '') + delta),
         })),
@@ -285,7 +272,7 @@ export function applyCodexEvent(
       if (!id || !finished) return { conv, live }
       const { result, isError, exitCode } = codexToolResult(item)
       return {
-        conv: updateTool(conv, id, (tool) => ({
+        conv: updateToolAnywhere(conv, id, (tool) => ({
           ...tool,
           input: Object.values(finished.input).some(Boolean) ? finished.input : tool.input,
           diffs: finished.diffs ?? tool.diffs,

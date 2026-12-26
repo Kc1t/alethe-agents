@@ -47,6 +47,8 @@ export const ptBR: Record<MessageKey, string> = {
   'common.skip': 'Pular',
   'common.close': 'Fechar',
   'common.cancel': 'Cancelar',
+  'common.confirm': 'Confirmar',
+  'common.ok': 'OK',
   'common.save': 'Salvar',
   'common.create': 'Criar',
   'common.remove': 'Remover',
@@ -244,7 +246,11 @@ export const ptBR: Record<MessageKey, string> = {
   'backup.embeddedImages': 'Imagens linkadas salvas dentro do backup: {count}.',
   'backup.linksKept':
     'Imagens linkadas que não puderam ser baixadas e continuam como link: {count}.',
+  'backup.agentSessions':
+    'Conversas de agentes dentro do backup: {count}. Elas podem conter conteúdo de arquivos, saída de comandos e chaves coladas, então compartilhe este arquivo com cuidado.',
   'menu.backupFilter': 'Alethe backup',
+  'menu.confirmIncludeAgentSessions':
+    'Incluir também as conversas do Claude Code e do Codex que suas abas retomam? Elas deixam as abas continuarem os chats em outro computador, mas podem conter conteúdo de arquivos, saída de comandos e chaves ou tokens colados. OK inclui; Cancelar exporta sem elas.',
   'menu.confirmReset':
     'Apagar TODO o estado do app (projetos, scrollback, configs)? Não dá pra desfazer.',
   'menu.confirmFactoryReset':
@@ -651,6 +657,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.settingsLabel': 'Configurações',
   'prefs.searchPlaceholder': 'Buscar configurações',
   'prefs.clearSearch': 'Limpar busca',
+  'prefs.maximizeWindow': 'Maximizar janela',
+  'prefs.restoreWindowSize': 'Restaurar tamanho da janela',
   'prefs.noSearchResults': 'Nenhuma configuração encontrada.',
   'prefs.editProfile': 'Editar perfil',
   'prefs.profile': 'Perfil',
@@ -881,7 +889,13 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.resourcePolicySmartHint':
     'Runtimes visíveis, focados, recém-abertos ou trabalhando são sempre protegidos. Agentes estacionados retomam pela sessão salva.',
   'prefs.resourcePolicyManualHint':
-    'O Alethe apenas mede o consumo. Ele nunca fecha abas, estaciona runtimes nem pausa novos processos automaticamente.',
+    'O Alethe apenas mede o consumo. Ele nunca fecha abas, estaciona runtimes nem pausa novos processos automaticamente, a menos que você ligue Suspender agentes ociosos abaixo.',
+  'prefs.idleAgentSuspend': 'Suspender agentes ociosos',
+  'prefs.idleAgentSuspendHint':
+    'Encerra abas do Claude Code e do Codex que ficaram um tempo sem imprimir nada e não estão na tela, para liberar a memória delas (muitas vezes 300–600 MB cada). Suspender encerra toda a árvore de processos do agente, então servidores de desenvolvimento ou shells em segundo plano que ele iniciou também param. Retomar continua a mesma conversa. Shells, agentes trabalhando, agentes esperando uma permissão e planners com workers rodando ou bloqueados nunca são afetados. Com a memória baixa, vale o limite de 5 minutos.',
+  'prefs.idleAgentSuspendAfter': 'Sem saída por (minutos)',
+  'prefs.idleAgentSuspendDecrease': 'Suspender antes',
+  'prefs.idleAgentSuspendIncrease': 'Suspender depois',
   'prefs.spawnConcurrency': 'Spawns em paralelo',
   'prefs.spawnConcurrencyDesc':
     'Quantos terminais sobem de uma vez. Diminua se abrir grupos grandes travar o app; aumente pra subir mais rápido.',
@@ -1517,10 +1531,6 @@ export const ptBR: Record<MessageKey, string> = {
   'pluginsTab.explore': 'Explorar',
   'pluginsTab.exploreEmpty': 'Todos os plugins do catálogo já estão instalados.',
   'pluginsTab.installedEmpty': 'Nenhum plugin instalado ainda. Encontre alguns em Explorar.',
-  'plugins.crashedTitle': '{name} foi desativado',
-  'plugins.crashedBody':
-    'Ele falhou ao desenhar a própria tela, então o Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',
-  'pluginsTab.problem': 'Não está funcionando: {reason}',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchPlaceholder': 'Pesquisar nome, autor, descrição ou permissões',
   'pluginsTab.refresh': 'Atualizar a lista de plugins',
@@ -1568,6 +1578,12 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'O Alethe voltou a perguntar "Tem certeza?" antes de apagar arquivos, projetos ou terminais, descartar mudanças do Git, importar um backup ou apagar seus dados. Nas versões anteriores a pergunta não aparecia e a ação seguia.',
+  'whatsNew.v1711.note2':
+    'Um plugin que falha não apaga mais a janela inteira. O erro aparece no lugar dele, o plugin é desativado e o resto continua funcionando.',
+  'whatsNew.v1711.note3':
+    'Está no Windows com a 1.7.8 ou anterior? Ela não consegue se atualizar sozinha. Instale esta versão à mão uma vez e as próximas se instalam sozinhas.',
   'whatsNew.v1710.note1':
     'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
   'whatsNew.v1710.note2':
@@ -1960,6 +1976,12 @@ export const ptBR: Record<MessageKey, string> = {
   'openrouter.alert.pace': 'No ritmo desta semana, dura cerca de {days} dias.',
   'widget.usageUnavailable': 'uso indisponível',
   'widget.kimiUsageHint': 'Faça login com kimi login e atualize para ver suas quotas ao vivo.',
+  'widget.opencodeUsageHint':
+    'Faça login com opencode auth login, provedor OpenCode, método OpenCode account, e atualize para ver os limites do OpenCode Go.',
+  'widget.opencodeNotSignedIn': 'sem login numa conta OpenCode',
+  'widget.opencodeNoGo': 'o workspace OpenCode conectado não tem assinatura do OpenCode Go',
+  'widget.opencodeNotInstalled': 'opencode não está instalado',
+  'widget.opencodeMonthly': 'mês',
   'widget.kimiNotSignedIn': 'sem login no Kimi',
   'widget.kimiMonthlyCode': 'código mensal',
   'widget.kimiMonthlyTotal': 'total mensal',
@@ -2308,6 +2330,8 @@ export const ptBR: Record<MessageKey, string> = {
   'mod.noSessionsMatchFilter': 'Nenhuma sessão bate com esse filtro.',
   'mod.sessionFallback': 'Sessão {id}',
   'mod.msgsCount': '{count} msgs',
+  'mod.tabSessionCurrent': 'Este terminal',
+  'mod.tabSessionPrevious': 'Antes neste terminal',
   'mod.resumeHereTooltip': 'Mata o PTY atual e respawna esta sessão neste pane',
   'mod.resumeHere': 'Continuar aqui',
   'ui.titlebar.menu': 'Menu',
@@ -2321,7 +2345,10 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.removeFromTopbar': 'Remover da topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remover {name} da topbar',
   'ui.titlebar.pinTab': 'Fixar tab',
+  'ui.titlebar.renameTab': 'Renomear tab',
   'ui.titlebar.unpinTab': 'Desafixar tab',
+  'ui.titlebar.moveTabLeft': 'Mover para a esquerda',
+  'ui.titlebar.moveTabRight': 'Mover para a direita',
   'ui.titlebar.pinnedTab': 'Fixada',
   'ui.titlebar.openMemoryAnalytics': 'Abrir analytics de memória',
   'ui.titlebar.stallPill': 'Travou {seconds} s',
@@ -2359,6 +2386,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.itemCodex': 'Uso do Codex',
   'ui.titlebar.itemAntigravity': 'Status do Antigravity',
   'ui.titlebar.itemKimi': 'Uso do Kimi',
+  'ui.titlebar.itemOpenCode': 'Uso do OpenCode',
   'ui.titlebar.itemOpenRouter': 'Saldo do OpenRouter',
   'ui.titlebar.itemSync': 'Sincronização na nuvem',
   'ui.titlebar.itemProfile': 'Perfil local',
@@ -2446,6 +2474,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.terminal.processEnded': 'Processo encerrado',
   'ui.terminal.restart': 'Reiniciar',
   'ui.terminal.resume': 'Retomar',
+  'ui.terminal.parked': 'Suspenso para liberar memória. Retomar continua a mesma conversa.',
   'ui.terminal.resuming': 'Retomando…',
   'ui.terminal.resumeFailed': 'Falha ao retomar o terminal',
   'ui.terminal.noTab': 'Nenhuma tab',
@@ -2659,6 +2688,9 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.sidebar.confirmDeleteGroupCascade':
     'Apagar grupo "{name}" e os {count} projeto(s) dentro? Não dá pra desfazer.',
   'ui.sidebar.rename': 'Renomear',
+  'ui.sidebar.openPickedTogether': 'Abrir os {count} chats juntos numa nova tab',
+  'ui.sidebar.addPickedToCurrent': 'Adicionar os {count} chats à tela atual',
+  'ui.sidebar.clearPicked': 'Limpar seleção',
   'ui.sidebar.hideFromSplit': 'Fechar split e parar PTY',
   'ui.sidebar.showInSplit': 'Mostrar no split',
   'ui.sidebar.minimizeTerminal': 'Minimizar (continua rodando em segundo plano)',
@@ -3094,6 +3126,24 @@ export const ptBR: Record<MessageKey, string> = {
   'crash.uncleanBody': 'Última leitura antes de cair: {total} MB · {procs} processos · {time}',
   'crash.uncleanBodyWithOrphans':
     'Última leitura antes de cair: {total} MB · {procs} processos · {time}. Limpamos {orphans} processo(s) órfão(s) que ficaram rodando.',
+  'crash.resumeAgentsTitle': 'Retomar agentes interrompidos',
+  'crash.resumeStatusFailed': 'Falhou',
+  'crash.resumeStatusSent': 'Avisado',
+  'crash.resumeStatusSending': 'Enviando',
+  'crash.resumeStatusQueued': 'Na fila',
+  'crash.resumeAgentsRunning': 'Retomando agentes: {done} de {total} concluídos.',
+  'crash.resumeAgentsIntro':
+    'O Alethe fechou enquanto estes agentes trabalhavam. Retomar envia a mensagem abaixo para cada um, um de cada vez: o Alethe abre o agente, espera a conversa carregar e envia. Leva alguns segundos por agente.',
+  'crash.resumeAgentsActionOne': 'Retomar {count} agente',
+  'crash.resumeAgentsActionOther': 'Retomar {count} agentes',
+  'crash.resumeAgentsDismiss': 'Agora não',
+  'crash.resumeAgentsMessage':
+    'O Alethe fechou de repente enquanto você trabalhava. Continue a tarefa de onde parou.',
+  'crash.resumeAgentsDoneTitle': 'Agentes retomados',
+  'crash.resumeAgentsDoneBodyOne': 'Mensagem de retomada enviada a {sent} agente.',
+  'crash.resumeAgentsDoneBodyOther': 'Mensagem de retomada enviada a {sent} agentes.',
+  'crash.resumeAgentsPartialBody':
+    'Mensagem de retomada enviada a {sent} de {total} agentes. Abra os outros para continuar manualmente.',
   /* ---- voice engine ---- */
   'voiceEngine.downloadingTitle': 'Baixando o motor de voz',
   'voiceEngine.downloadingBody':
@@ -5023,10 +5073,10 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.renameHint': '<nome>',
   'chatMode.slash.export': 'Salvar a conversa em Markdown',
   'chatMode.slash.rewind': 'Desfazer sua última mensagem e voltar ela pro campo',
-  'chatMode.slash.orchestrate': 'Dividir uma tarefa entre os agentes que o Alethe pode rodar',
+  'chatMode.slash.orchestrate': 'Dividir uma tarefa entre os agentes que a Alethe pode rodar',
   'chatMode.slash.orchestrateHint': '<tarefa>',
   'chatMode.slash.orchestratePrompt':
-    'Orquestre isto com o Alethe: divida entre os agentes disponíveis, acompanhe cada um e me traga um resultado só.',
+    'Orquestre isto com a Alethe: divida entre os agentes disponíveis, acompanhe cada um e me traga um resultado só.',
   'chatMode.slash.orchestrateThis': 'A tarefa é a que estamos conversando.',
   'chatMode.slash.compact': 'Resumir a conversa para liberar contexto',
   'chatMode.slash.login': 'Entrar no {agent} por um terminal',
@@ -5048,6 +5098,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.queue.title': 'Na fila ({count})',
   'chatMode.outline': 'Mensagens desta conversa',
   'chatMode.queue.sendNow': 'Enviar agora',
+  'chatMode.queue.sendNowHint': 'O agente lê agora; o que está rodando continua',
+  'chatMode.queue.sending': 'Enviando…',
   'chatMode.queue.remove': 'Tirar da fila',
   'chatMode.mention.loading': 'Lendo os arquivos do projeto…',
   'chatMode.mention.empty': 'Nenhum arquivo encontrado',
@@ -5175,4 +5227,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.continueHere': 'Continuar aqui',
   'chatMode.error.notInstalled':
     'O {agent} não foi encontrado. Instale o CLI, faça login e tente de novo.',
+  'plugins.crashedTitle': '{name} foi desativado',
+  'plugins.crashedBody':
+    'Ele falhou ao desenhar a própria tela, então o Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',
+  'pluginsTab.problem': 'Não está funcionando: {reason}',
 }

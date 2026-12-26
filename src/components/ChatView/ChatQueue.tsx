@@ -1,28 +1,26 @@
 import { Paperclip, X } from 'lucide-react'
 
+import { joinsRunningTurn } from '../../lib/chat/chatInterject'
 import { useT } from '../../lib/i18n'
-import type { QueuedMessage } from '../../stores/chatStore'
+import { type QueuedMessage, useChatStore } from '../../stores/chatStore'
 import styles from './ChatQueue.module.css'
 
 type ChatQueueProps = {
   queued: QueuedMessage[]
   busy: boolean
   onUnqueue: (id: string) => void
-  onSendQueued: () => void
+  /** Null while a `!` command runs: nothing can join it. */
+  onSendQueued: ((id: string) => void) | null
 }
 
 export function ChatQueue({ queued, busy, onUnqueue, onSendQueued }: ChatQueueProps) {
   const t = useT()
+  const steering = useChatStore((state) => state.steering)
   if (queued.length === 0) return null
   return (
     <div className={styles.queue}>
       <span className={styles.queueHead}>
         {t('chatMode.queue.title', { count: queued.length })}
-        {busy ? null : (
-          <button type="button" className={styles.queueSend} onClick={onSendQueued}>
-            {t('chatMode.queue.sendNow')}
-          </button>
-        )}
       </span>
       {queued.map((item) => (
         <div key={item.id} className={styles.queueItem} title={item.text}>
@@ -33,15 +31,31 @@ export function ChatQueue({ queued, busy, onUnqueue, onSendQueued }: ChatQueuePr
               {item.attachments.length}
             </span>
           ) : null}
-          <button
-            type="button"
-            className={styles.queueRemove}
-            onClick={() => onUnqueue(item.id)}
-            title={t('chatMode.queue.remove')}
-            aria-label={t('chatMode.queue.remove')}
-          >
-            <X size={11} />
-          </button>
+          {steering[item.id] ? (
+            <span className={styles.queueMeta}>{t('chatMode.queue.sending')}</span>
+          ) : (
+            <>
+              {onSendQueued && (!busy || joinsRunningTurn(item.text)) ? (
+                <button
+                  type="button"
+                  className={styles.queueSend}
+                  onClick={() => onSendQueued(item.id)}
+                  title={busy ? t('chatMode.queue.sendNowHint') : undefined}
+                >
+                  {t('chatMode.queue.sendNow')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={styles.queueRemove}
+                onClick={() => onUnqueue(item.id)}
+                title={t('chatMode.queue.remove')}
+                aria-label={t('chatMode.queue.remove')}
+              >
+                <X size={11} />
+              </button>
+            </>
+          )}
         </div>
       ))}
     </div>

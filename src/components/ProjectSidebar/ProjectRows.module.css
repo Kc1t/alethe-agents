@@ -420,3 +420,10 @@
   border-radius: 50%;
   background: var(--status-waiting);
 }
+
+/* Picked with Ctrl/Cmd+click to open or add together. */
+.terminalPicked,
+.terminalPicked:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}

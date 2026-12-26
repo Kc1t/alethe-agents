@@ -6,6 +6,7 @@ import {
   type AgentCompletionLease,
 } from '../agents/agentCompletionMonitor'
 import { normalizeCwd } from '../platform/platform'
+import { forgetPtyChoicePrompt, recordPtyChoicePromptOutput } from '../pty/ptyChoicePrompt'
 import {
   type ActivityAgentSample,
   type ActivitySample,
@@ -105,7 +106,14 @@ function syncTrackedAgents(): void {
     })
     const entry: TrackedAgent = { ...meta, monitor, unlisten: null, unlistenActivity: null }
     tracked.set(ptyId, entry)
-    void listenPtyData(ptyId, (chunk) => monitor.handleOutput(chunk))
+    // Only the mounted pane writes the I/O clock from its own listeners. This one hears every
+    // agent, mounted or not, so idle checks see output from panes in other projects and sub-tabs.
+    const handleOutput = (chunk: string) => {
+      useTerminalsStore.getState().recordIo(ptyId)
+      recordPtyChoicePromptOutput(ptyId, chunk)
+      monitor.handleOutput(chunk)
+    }
+    void listenPtyData(ptyId, handleOutput)
       .then((unlisten) => {
         if (tracked.get(ptyId) !== entry) unlisten()
         else entry.unlisten = unlisten
@@ -118,7 +126,7 @@ function syncTrackedAgents(): void {
         tracked.delete(ptyId)
       })
 
-    void listenPtyActivity(ptyId, (chunk) => monitor.handleOutput(chunk))
+    void listenPtyActivity(ptyId, handleOutput)
       .then((unlisten) => {
         if (tracked.get(ptyId) !== entry) unlisten()
         else entry.unlistenActivity = unlisten
@@ -132,6 +140,7 @@ function syncTrackedAgents(): void {
       entry.monitor.dispose()
       tracked.delete(ptyId)
       bridgeActivePtyIds.delete(ptyId)
+      forgetPtyChoicePrompt(ptyId)
     }
   }
 }

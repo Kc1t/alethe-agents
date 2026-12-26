@@ -3,6 +3,11 @@ export function isWindows(): boolean {
   return /Windows/i.test(navigator.userAgent)
 }
 
+export function isLinux(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent)
+}
+
 export function normalizeCwd(path: string): string {
   const trimmed = path.trim().replace(/[\\/]+$/, '')
   const unprefixed = trimmed.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\/, '')

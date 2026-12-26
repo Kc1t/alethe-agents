@@ -29,6 +29,7 @@ import { useCloseConfirmation } from './hooks/useCloseConfirmation'
 import { useCloudSync } from './hooks/useCloudSync'
 import { useCodexSessionBridge } from './hooks/useCodexSessionBridge'
 import { useDiscordPresence } from './hooks/useDiscordPresence'
+import { useIdleAgentSuspend } from './hooks/useIdleAgentSuspend'
 import { useKeybindings } from './hooks/useKeybindings'
 import { useOpenRouterUsage } from './hooks/useOpenRouterUsage'
 import { useOrchestrationSettingsSync } from './hooks/useOrchestrationSettingsSync'
@@ -156,6 +157,7 @@ export default function App() {
   useRemoteControlService()
   useCloseConfirmation()
   useResourceSupervisor(hydrated)
+  useIdleAgentSuspend(hydrated)
   useAgentBrowserOffers(playwrightEnabled)
   useAgentHookBridge()
   useCodexSessionBridge()

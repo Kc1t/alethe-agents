@@ -110,6 +110,7 @@ describe('plugin market discovery', () => {
     ] as unknown as PluginRuntimeEntry[]
     expect(mergePluginMarket(installed, [])[0]).toMatchObject({ id: 'bare', author: '' })
   })
+
   it('carries why a plugin is not working, also when the catalogue lists it', () => {
     const installed = [
       {

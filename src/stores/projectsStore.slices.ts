@@ -8,6 +8,7 @@ import { syncCustomAgentProviders } from '../lib/agents/agentProviders'
 import { removeCustomAgentIconAsset } from '../lib/agents/customAgentIconAssets'
 import { sanitizeCustomAgents } from '../lib/agents/customAgents'
 import { ensureLocale } from '../lib/i18n'
+import { withSessionLineage } from '../lib/sessions/sessionLineage'
 import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminals/terminalFactory'
 import { cleanupPtys } from '../lib/terminals/terminalLifecycle'
 import type {
@@ -134,9 +135,7 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
       })),
 
     setSubTabSessionId: (projectId, terminalId, tabId, sessionId) =>
-      updateSubTab(projectId, terminalId, tabId, (s) =>
-        s.sessionId === sessionId ? s : { ...s, sessionId },
-      ),
+      updateSubTab(projectId, terminalId, tabId, (s) => withSessionLineage(s, sessionId)),
 
     setSubTabName: (projectId, terminalId, tabId, name) =>
       updateSubTab(projectId, terminalId, tabId, (s) => ({

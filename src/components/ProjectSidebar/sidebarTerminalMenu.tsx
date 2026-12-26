@@ -13,6 +13,7 @@ import {
 
 import { relaunchAgentPty } from '../../lib/agents/agentRelaunch'
 import { graphifyRepoOf } from '../../lib/mcp/claudeMcpConfigs'
+import { confirmAction } from '../../lib/platform/dialog'
 import { getPtyCwd, openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { Terminal } from '../../lib/types'
 import { useChatStore } from '../../stores/chatStore'
@@ -20,6 +21,7 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { sessionChatMenuItems } from '../ChatView/sessionChatMenu'
 import { type MenuItem } from './ContextMenu'
 import type { SidebarMenuDeps } from './sidebarMenus.types'
+import { pickedChatsMenu } from './sidebarPickMenu'
 
 export function createTerminalMenu(
   deps: SidebarMenuDeps,
@@ -91,13 +93,15 @@ export function createTerminalMenu(
     }
   }
 
-  const confirmAndDeleteTerminal = (projectId: string, term: Terminal) => {
-    if (window.confirm(t('ui.sidebar.confirmDeleteTerminal', { name: term.name }))) {
+  const confirmAndDeleteTerminal = async (projectId: string, term: Terminal) => {
+    if (await confirmAction(t('ui.sidebar.confirmDeleteTerminal', { name: term.name }))) {
       void actions.deleteTerminalWithWorktreeCleanup(projectId, term.id)
     }
   }
 
   const terminalMenu = (projectId: string, term: Terminal): MenuItem[] => {
+    const pickedMenu = pickedChatsMenu(deps, projectId, term.id)
+    if (pickedMenu) return pickedMenu
     const project = useProjectsStore.getState().projects.find((item) => item.id === projectId)
     const inSplit = openPaneSets[projectId]?.has(term.id) ?? false
     const activeTab = activeTerminalTab(term)

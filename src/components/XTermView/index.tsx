@@ -68,8 +68,10 @@ export type XTermViewProps = {
   gsdWatcherEnabled?: boolean
 
   trustSessionId?: boolean
+  previousSessionIds?: string[]
 
   readOnly?: boolean
+  resumeParked?: boolean
   runtimeProfile?: AgentRuntimeProfile
   useRouter9?: boolean
   terminalTheme?: Theme
@@ -97,8 +99,9 @@ export function XTermView({
   graphifyRepo,
   gsdWatcherEnabled,
   trustSessionId,
+  previousSessionIds,
   readOnly,
-
+  resumeParked,
   runtimeProfile = 'lean',
   useRouter9 = false,
   terminalTheme = 'dark',
@@ -126,6 +129,7 @@ export function XTermView({
 
   const onSpawnedRef = useRef(onSpawned)
   const onSessionIdRef = useRef(onSessionId)
+  const previousSessionIdsRef = useRef(previousSessionIds)
   const onInitialInputSentRef = useRef(onInitialInputSent)
   const onExitRef = useRef(onExit)
   const onLaunchErrorRef = useRef(onLaunchError)
@@ -133,6 +137,7 @@ export function XTermView({
   useEffect(() => {
     onSpawnedRef.current = onSpawned
     onSessionIdRef.current = onSessionId
+    previousSessionIdsRef.current = previousSessionIds
     onInitialInputSentRef.current = onInitialInputSent
     onExitRef.current = onExit
     onLaunchErrorRef.current = onLaunchError
@@ -373,6 +378,7 @@ export function XTermView({
     gsdWatcherEnabled,
     trustSessionId,
     readOnly,
+    resumeParked,
     runtimeProfile,
     useRouter9,
     terminalTheme,
@@ -388,6 +394,7 @@ export function XTermView({
     usedResumeRef,
     earlyExitRetriedRef,
     forceFreshRef,
+    previousSessionIdsRef,
     onSpawnedRef,
     onSessionIdRef,
     onInitialInputSentRef,

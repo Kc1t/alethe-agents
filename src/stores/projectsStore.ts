@@ -43,6 +43,7 @@ import {
   replaceCurrentHistorySnapshot,
   sanitizeWorkspaceSnapshot,
 } from '../lib/workspace/workspaceNavigation'
+import { placeOpenedTab, tabToDrop } from '../lib/workspace/workspaceTabOrder'
 import { createChatPanesSlice } from './projectsStore.chatPanes'
 import { migrate } from './projectsStore.migrations'
 import { createGroupsSlice, createProjectsSlice } from './projectsStore.projectSlices'
@@ -329,15 +330,11 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
     options?: { addTab?: boolean; pushHistory?: boolean },
   ): Partial<ProjectsState> => {
     const snapshot = sanitizeWorkspaceSnapshot(tab.snapshot, state.projects)
-    let tabs = options?.addTab
-      ? [...state.workspace.tabs.filter((item) => item.id !== tab.id), tab]
-      : state.workspace.tabs
+    let tabs = options?.addTab ? placeOpenedTab(state.workspace.tabs, tab) : state.workspace.tabs
     let history = state.workspace.history
     let historyIndex = state.workspace.historyIndex
     if (tabs.length > MAX_WORKSPACE_TABS) {
-      const removable =
-        tabs.find((item) => item.id !== tab.id && !item.pinned) ??
-        tabs.find((item) => item.id !== tab.id)
+      const removable = tabToDrop(tabs, history, tab.id)
       if (removable) {
         const currentHistoryId = history[historyIndex]?.id
         tabs = tabs.filter((item) => item.id !== removable.id)

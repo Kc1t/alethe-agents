@@ -71,6 +71,7 @@ export function createXtermSessionStart(
     initialInput,
     sessionId,
     readOnly,
+    resumeParked,
     sessionPersistenceKey,
     ptyIdRef,
     spawnedAtRef,
@@ -140,6 +141,12 @@ export function createXtermSessionStart(
       const existingRuntime = useTerminalsStore.getState().byPtyId[ptyId]
       if (existingRuntime?.alive && !existingRuntime.parked) {
         await attachExistingPty(ptyId)
+        return
+      }
+      // Idle suspend parked it to free memory: showing it again must not bring the agent back.
+      // Panes parked for other reasons (an archived grid, a profile switch) still wake here.
+      if (existingRuntime?.parked && existingRuntime.parkReason === 'idle' && !resumeParked) {
+        setBootPhase('ready')
         return
       }
       const backendHasPty = await ptyExists(ptyId).catch(() => false)
