@@ -231,7 +231,10 @@ export function MainMenu() {
               filters: [{ name: t('menu.backupFilter'), extensions: ['zip'] }],
             })
             if (!target) return
-            const includeAgentSessions = window.confirm(t('menu.confirmIncludeAgentSessions'))
+            const includeAgentSessions = await confirmAction(
+              t('menu.confirmIncludeAgentSessions'),
+              { confirmLabel: t('common.ok') },
+            )
             announceBackup(await exportProfileState(target, undefined, { includeAgentSessions }))
           })
         }

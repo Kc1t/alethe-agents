@@ -45,6 +45,7 @@ export const en = {
   'common.close': 'Close',
   'common.cancel': 'Cancel',
   'common.confirm': 'Confirm',
+  'common.ok': 'OK',
   'common.save': 'Save',
   'common.create': 'Create',
   'common.remove': 'Remove',

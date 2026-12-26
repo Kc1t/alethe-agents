@@ -51,3 +51,17 @@ describe('main menu questions answered with "no"', () => {
     expect(tauri.killPty).not.toHaveBeenCalled()
   })
 })
+
+describe('exporting a backup asks about the agent conversations', () => {
+  it.each([
+    ['no', false],
+    ['yes', true],
+  ])('answering "%s" is respected', async (_answer, accepted) => {
+    dialog.confirmAction.mockResolvedValue(accepted)
+    fireEvent.click(screen.getByRole('button', { name: /Export backup/i }))
+    await waitFor(() => expect(backup.exportProfileState).toHaveBeenCalledOnce())
+    expect(backup.exportProfileState).toHaveBeenCalledWith('/backups/alethe.zip', undefined, {
+      includeAgentSessions: accepted,
+    })
+  })
+})
