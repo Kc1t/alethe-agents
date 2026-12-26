@@ -9,6 +9,7 @@ import {
   type RoutingSettings,
 } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
+import { WorkersSettings } from './orchestration/WorkersSettings'
 import { RoutingSection } from './RoutingSection'
 
 const reviewer: OrchestrationRole = {
@@ -56,7 +57,7 @@ describe('RoutingSection', () => {
     setup([{ ...reviewer, name: 'mine' }], { rules: [rule()] })
     render(<RoutingSection />)
 
-    fireEvent.click(screen.getByRole('button', { name: /Economy/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Economy' }))
 
     const next = orchestration()
     expect(next.routing.preset).toBe('economy')
@@ -112,8 +113,8 @@ describe('RoutingSection', () => {
     expect(orchestration().routing.rules[0].id).toHaveLength(8)
   })
 
-  it('saves the critical threshold within its range', () => {
-    render(<RoutingSection />)
+  it('saves the critical threshold within its range from the limits section', () => {
+    render(<WorkersSettings />)
 
     fireEvent.change(screen.getByRole('spinbutton', { name: /Critical threshold/ }), {
       target: { value: '65' },

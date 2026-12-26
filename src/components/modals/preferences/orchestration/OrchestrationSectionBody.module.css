@@ -1,0 +1,12 @@
+.profiles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.profilesHint {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+}

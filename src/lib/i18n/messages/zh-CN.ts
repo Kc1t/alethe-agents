@@ -826,9 +826,6 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.orchestrationWorkerPlugins': '在工作者中关闭的 Codex 插件',
   'prefs.orchestrationWorkerPluginsHint':
     '每行或用逗号分隔填写一个插件 ID，例如 ecc@ecc。Codex 工作者启动时不加载这些插件的钩子和上下文；你自己的钩子和 MCP 服务器不受影响。',
-  'prefs.orchestrationRoles': '角色',
-  'prefs.orchestrationRolesDesc':
-    '使用角色委派的规划器会严格获得该角色的设置：代理、模型、推理强度、只读和预算。它无法在调用中更改这些设置。',
   'prefs.orchestrationRolesEmpty': '还没有角色。添加角色之前，规划器会自行选择模型和推理强度。',
   'prefs.orchestrationAddRole': '添加角色',
   'prefs.orchestrationRemoveRole': '移除 {name}',
@@ -3561,16 +3558,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.shortcutPlaceholders': '可用：{jobId}、{agent}、{branch}、{worktree}、{project}。',
   'prefs.shortcutsEmpty': '你没有任何快捷指令。恢复默认即可找回 Alethe 自带的指令。',
   'prefs.shortcutsRestoreDefaults': '恢复默认',
-  'prefs.workerRules': '委派工作的规则',
-  'prefs.workerRulesDesc':
-    'Alethe 告诉被委派智能体的内容。通用规则集随每个任务发送；主智能体会指定与工作匹配的规则集。仓库自身的约定始终优先于这些规则。',
-  'prefs.ruleSetName': '规则集名称',
-  'prefs.ruleSetText': '规则',
-  'prefs.ruleSetSize': '{count} 个字符，随此规则集的每个任务发送',
   'prefs.ruleSetDuplicate': '已有其他规则集使用此名称。',
   'prefs.ruleSetDuplicateRejected': '“{name}”已被占用，因此此规则集保留了原来的名称。',
-  'prefs.ruleSetAdd': '添加规则集',
-  'prefs.ruleSetNewName': '新规则集',
   'prefs.ruleSetsEmpty': '委派的工作不会附带任何规则。',
   'prefs.ruleSetsLoading': '正在加载 Alethe 的规则…',
   'prefs.ruleSetsUnavailable':

@@ -910,19 +910,20 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.gsdSyncModelsAdd': 'Adicionar modelo',
 
   /* ---- PreferencesModal — aba Multi-Agent & Telemetry ---- */
-  'prefs.categoryMultiagent': 'Multiagente e Telemetria',
-  'prefs.categoryMultiagentDesc': 'Métricas em tempo real, rastros de eventos e logs estruturados.',
+  'prefs.categoryMultiagent': 'Telemetria',
+  'prefs.categoryMultiagentDesc': 'Fila de tarefas, métricas, rastros de eventos e auditoria.',
   'prefs.categoryOrchestration': 'Orquestração',
-  'prefs.categoryOrchestrationDesc': 'Papéis e limites dos workers delegados.',
+  'prefs.categoryOrchestrationDesc':
+    'Estratégia, agentes, limites, roteamento e atalhos do trabalho delegado.',
   'prefs.categoryPlaybooks': 'Playbooks',
-  'prefs.categoryPlaybooksDesc':
-    'Como cada playbook de orquestração flui, quais modelos ele usa e quando troca.',
+  'prefs.categoryPlaybooksDesc': 'Avançado: edite cada estratégia como um fluxo passo a passo.',
   'prefs.strategyDiagramOpenPlaybooks': 'Ver cada playbook como fluxograma',
   'prefs.orchestrationSkill': 'Estratégia',
   'prefs.orchestrationSkillDesc':
     'Como um planner divide o trabalho por padrão. O seu prompt sempre manda.',
-  'prefs.orchestrationWorkers': 'Workers',
-  'prefs.orchestrationWorkersDesc': 'Quantos rodam ao mesmo tempo e onde aparecem.',
+  'prefs.orchestrationWorkers': 'Workers e limites',
+  'prefs.orchestrationWorkersDesc':
+    'Quantos rodam ao mesmo tempo, por quanto tempo e o que fazer quando a cota acaba.',
   'prefs.orchestrationAdvanced': 'Avançado',
   'prefs.orchestrationSkillBackendHint':
     'Automático usa o MCP da Alethe e cai para o runner local.',
@@ -940,6 +941,72 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.orchestrationSkillStrategy.research': 'Pesquisa',
   'prefs.orchestrationSkillStrategy.parallel': 'Paralela',
   'prefs.orchestrationSkillStrategy.rescue': 'Resgate',
+  'prefs.orchestrationSkillStrategyDesc.auto': 'Escolhe a menor estratégia que resolve cada plano.',
+  'prefs.orchestrationSkillStrategyDesc.economy': 'Um worker, o mínimo de cota.',
+  'prefs.orchestrationSkillStrategyDesc.balanced':
+    'Até 4 workers, 2 por vez. O padrão do dia a dia.',
+  'prefs.orchestrationSkillStrategyDesc.quality': 'Escreve, revisa e corrige, um depois do outro.',
+  'prefs.orchestrationSkillStrategyDesc.research':
+    'Até 8 workers só de leitura comparando evidências.',
+  'prefs.orchestrationSkillStrategyDesc.parallel': 'Até 8 escritores, cada um na sua worktree.',
+  'prefs.orchestrationSkillStrategyDesc.rescue': 'Retoma uma sessão interrompida ou que falhou.',
+  'prefs.orchestrationTab.strategy': 'Estratégias',
+  'prefs.orchestrationTab.workers': 'Limites',
+  'prefs.orchestrationTab.routing': 'Roteamento',
+  'prefs.orchestrationTab.shortcuts': 'Atalhos',
+  'prefs.orchestrationTab.preview': 'Prévia',
+  'prefs.orchestrationPreviewTitle': 'Com a estratégia {strategy}',
+  'prefs.orchestrationPreviewDesc':
+    'Somente leitura. O que o planner faz quando você pede algo sem dizer como, com o que está nas outras abas.',
+  'prefs.orchestrationPreviewChange': 'Trocar estratégia',
+  'prefs.orchestrationPreviewLimits': 'Limites',
+  'prefs.orchestrationPreviewRouting': 'Preset de roteamento',
+  'prefs.orchestrationPreviewNoLimit': 'Sem limite',
+  'prefs.orchestrationTab.agents': 'Agentes',
+  'prefs.orchestrationAgents': 'Agentes',
+  'prefs.orchestrationAgentsDesc':
+    'Um tipo de agente para cada situação. O planner lê o “quando usar” para escolher, e o worker recebe as instruções. Qual IA e modelo rodam cada tarefa, o planner decide pelo contexto.',
+  'prefs.agentPlanner': 'Planner',
+  'prefs.agentPlannerSummary': 'Quem divide o trabalho',
+  'prefs.agentPlannerInstructions': 'Como o planner deve pensar',
+  'prefs.agentPlannerPlaceholder': 'Ex.: diga o plano em uma linha antes de delegar.',
+  'prefs.agentPlannerHint':
+    'Todo planner recebe isto depois das instruções da Alethe: como dividir, quando delegar, o que vem primeiro.',
+  'prefs.agentGeneral': 'Geral',
+  'prefs.agentGeneralSummary': 'Todo worker recebe',
+  'prefs.agentGeneralHint': 'Todo worker recebe isto antes da tarefa, seja qual for o tipo.',
+  'prefs.agentsWorkerTypes': 'Tipos de worker',
+  'prefs.agentEdit': 'Editar {name}',
+  'prefs.agentName': 'Nome',
+  'prefs.agentNameFor': 'Nome de {name}',
+  'prefs.agentWhen': 'Quando usar',
+  'prefs.agentWhenFor': 'Quando usar {name}',
+  'prefs.agentWhenPlaceholder': 'Ex.: telas, componentes e estilo.',
+  'prefs.agentWhenHint': 'Uma linha. O planner lê isso para decidir quando chamar este agente.',
+  'prefs.agentNoWhen': 'Sem “quando usar”',
+  'prefs.agentInstructions': 'Instruções',
+  'prefs.agentInstructionsFor': 'Instruções de {name}',
+  'prefs.agentInstructionsHint': 'O worker recebe isto antes da tarefa, junto com o Geral.',
+  'prefs.agentNew': 'Novo agente',
+  'prefs.agentNewName': 'Novo agente',
+  'prefs.agentRemove': 'Remover',
+  'prefs.agentRestore': 'Restaurar padrão',
+  'prefs.orchestrationProfiles': 'Perfis de execução',
+  'prefs.orchestrationProfilesHint':
+    'Opcional. Fixa qual IA, modelo e esforço rodam um tipo de tarefa; as regras de roteamento acima apontam para eles. Sem eles, o planner decide.',
+  'prefs.orchestrationPreviewAgents': 'Agentes que o planner pode chamar',
+  'prefs.orchestrationStrategyPlaybooksHint':
+    'Um playbook roda cada leva de workers com uma destas estratégias, e o planner escolhe o playbook pela situação.',
+  'prefs.orchestrationPreviewPlaybooks': 'Playbooks que o planner pode seguir',
+  'prefs.orchestrationPreviewPlaybooksHint':
+    'Nesta ordem: o primeiro cuja situação se encaixa. Cada leva de workers dentro dele roda com a estratégia mostrada.',
+  'prefs.orchestrationPreviewPlaybookOpen': 'Abrir {name} em Playbooks',
+  'prefs.orchestrationPreviewLeadOnly': 'só o planner',
+  'prefs.orchestrationPreviewPlaybooksLoading': 'Lendo os playbooks…',
+  'prefs.orchestrationPreviewPlaybooksFailed': 'Não deu para ler os playbooks.',
+  'prefs.orchestrationPreviewPlaybooksEmpty': 'Nenhum playbook está na ordem de escolha.',
+  'prefs.orchestrationPreviewNoPlannerInstructions': 'Só as instruções da Alethe',
+  'prefs.orchestrationPreviewEditIn': 'Editar {setting} em {tab}',
   'prefs.orchestrationSkillConserve': 'Poupar quota de',
   'prefs.orchestrationSkillSwitch': 'Quando um plano pedir esse provider',
   'prefs.orchestrationSkillSwitch.ask': 'Perguntar antes',
@@ -981,11 +1048,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.orchestrationWorkerPlugins': 'Plugins do Codex desligados nos workers',
   'prefs.orchestrationWorkerPluginsHint':
     'Um id de plugin por linha, como ecc@ecc. Seus hooks e servidores MCP continuam ligados.',
-  'prefs.orchestrationRoles': 'Papéis',
-  'prefs.orchestrationRolesDesc':
-    'Presets que um planner chama pelo nome. Ele recebe exatamente o agente, o modelo e os limites definidos aqui.',
   'prefs.orchestrationRolesEmpty':
-    'Nenhum papel ainda. Os planners escolhem modelo e esforço sozinhos.',
+    'Nenhum perfil ainda. Escolha um preset acima para criar, ou adicione um.',
   'prefs.orchestrationAddRole': 'Adicionar papel',
   'prefs.orchestrationRemoveRole': 'Remover {name}',
   'prefs.orchestrationEditRole': 'Editar {name}',
@@ -1125,23 +1189,15 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.shortcutsEmpty':
     'Você não tem atalhos. Restaure os padrões para trazer os do Alethe de volta.',
   'prefs.shortcutsRestoreDefaults': 'Restaurar padrões',
-  'prefs.workerRules': 'Regras para o trabalho delegado',
-  'prefs.workerRulesDesc':
-    'O que o Alethe diz aos agentes para quem delega trabalho. O conjunto geral vale para toda tarefa; o agente líder escolhe o conjunto que combina com o trabalho. As convenções do próprio repositório sempre prevalecem sobre estas.',
-  'prefs.ruleSetName': 'Nome do conjunto',
-  'prefs.ruleSetText': 'Regras',
-  'prefs.ruleSetSize': '{count} caracteres, enviados a cada tarefa deste conjunto',
   'prefs.ruleSetDuplicate': 'Outro conjunto já usa esse nome.',
   'prefs.ruleSetDuplicateRejected':
     '“{name}” já está em uso, então este conjunto manteve o nome anterior.',
-  'prefs.ruleSetAdd': 'Adicionar conjunto',
-  'prefs.ruleSetNewName': 'Novo conjunto',
   'prefs.ruleSetsEmpty': 'Nenhuma regra é enviada com o trabalho delegado.',
   'prefs.ruleSetsLoading': 'Carregando as regras do Alethe…',
   'prefs.ruleSetsUnavailable':
     'Não foi possível carregar os conjuntos de regras do Alethe, então eles não podem ser editados agora. As regras que os agentes recebem continuam as mesmas.',
   'prefs.ruleSetsRetry': 'Tentar de novo',
-  'prefs.ruleSetsRestoreAll': 'Restaurar os conjuntos do Alethe',
+  'prefs.ruleSetsRestoreAll': 'Restaurar os agentes da Alethe',
   /* ---- plugins ---- */
   'prefs.categoryPlugins': 'Plugins',
   'prefs.categoryPluginsDesc': 'Extensões que adicionam temas, painéis, abas e comandos.',

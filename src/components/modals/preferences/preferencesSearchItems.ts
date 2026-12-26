@@ -147,11 +147,27 @@ export function buildSearchItems(
     },
     {
       category: 'orchestration',
-      target: 'orchestration-roles',
-      label: t('prefs.orchestrationRoles'),
-      description: t('prefs.orchestrationRolesDesc'),
+      target: 'orchestration-preview',
+      label: t('prefs.orchestrationTab.preview'),
+      description: t('prefs.orchestrationPreviewDesc'),
       keywords:
-        'orchestration orquestração role papel model modelo effort esforço reviewer revisor read-only',
+        'orchestration orquestração preview prévia how it runs como funciona diagram diagrama strategy estratégia',
+    },
+    {
+      category: 'orchestration',
+      target: 'orchestration-agents',
+      label: t('prefs.orchestrationAgents'),
+      description: t('prefs.orchestrationAgentsDesc'),
+      keywords:
+        'orchestration orquestração agents agentes planner instructions instruções rules regras worker briefing backend frontend review research general geral',
+    },
+    {
+      category: 'orchestration',
+      target: 'orchestration-routing',
+      label: t('prefs.orchestrationProfiles'),
+      description: t('prefs.orchestrationProfilesHint'),
+      keywords:
+        'orchestration orquestração role papel profile perfil model modelo effort esforço read-only fallback',
     },
     {
       category: 'orchestration',
@@ -177,10 +193,17 @@ export function buildSearchItems(
     },
     {
       category: 'orchestration',
-      target: 'orchestration-routing',
+      target: 'orchestration-workers',
       label: t('prefs.routingCriticalThreshold'),
       description: t('prefs.routingCriticalThresholdHint'),
       keywords: 'quota cota critical crítico threshold limite opus gate 配额 阈值 临界',
+    },
+    {
+      category: 'orchestration',
+      target: 'orchestrator-shortcuts',
+      label: t('prefs.orchestratorShortcuts'),
+      description: t('prefs.orchestratorShortcutsDesc'),
+      keywords: 'orchestration orquestração shortcut atalho prompt template modelo merge',
     },
     {
       category: 'terminal',

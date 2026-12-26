@@ -78,6 +78,16 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
     expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
   })
 
+  it('opens on the playbook Orchestration asked for', async () => {
+    render(<PlaybooksPage initialPlaybook="review-gate" />)
+
+    const reviewGate = await screen.findByRole('button', { name: /Review gate/ })
+    expect(reviewGate.getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Complete/ }).getAttribute('aria-current')).toBe(
+      'false',
+    )
+  })
+
   it('edits a phase from the flow and saves the playbooks file', async () => {
     const { container } = render(<PlaybooksPage />)
     await screen.findByText('Narrow task?')

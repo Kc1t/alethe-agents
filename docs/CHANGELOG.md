@@ -77,9 +77,29 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Larger Settings on big screens.** Settings opens large when it starts on Playbooks, and on
   screens wider than 1440px or taller than 900px a button next to Close maximizes or restores any
   page. Your choice is kept across pages and the next time Settings opens.
+- **Agents for each situation.** Orchestration ▸ Agents lists the kinds of agent the planner can call
+  (General, Backend, Frontend, Review and Research, plus your own), each with a name, a one-line
+  "when to use" and its instructions. The planner now reads the "when to use" line of every agent
+  to pick one when it delegates, and the worker gets that agent's instructions with General's. A
+  Planner entry at the top holds your own instructions for every planner (how to split work, when
+  to delegate), added after Alethe's. Which AI and model run a task stays the planner's call;
+  pinning them is optional, under Routing ▸ Execution profiles.
 
 ### Changed
 
+- **Orchestration settings, reorganized.** Every orchestration setting now lives on the
+  Orchestration page, split into tabs: Strategies, Agents, Limits, Routing and Shortcuts. Agents
+  replaces the former Roles and Rules sections, and each agent opens in place in one list. Strategies
+  and routing presets are one plain list each, with an icon, a one-line summary and a check on the
+  one in use. Roles, now called execution profiles, moved under Routing. A separate Preview tab at
+  the end shows, read-only, how a task runs with the current settings: the strategy diagram, the
+  agents the planner can call, the playbooks in the order the planner picks them (with the situation
+  each fits and the strategies its waves of workers run with, one click away in the Playbooks editor)
+  and the limits in use, each linked to where it is set. The Strategies tab says how the two fit:
+  a playbook runs each wave of workers with one of the strategies. The quota
+  threshold and what to do when every provider is low moved next to the worker limits. Shortcuts
+  moved here from the former Multi-Agent page, now called Telemetry. Searching a setting opens its
+  tab. Playbooks is described as the advanced, step-by-step view and its buttons got icons.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,

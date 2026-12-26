@@ -417,6 +417,10 @@ button.select {
 .modeSeg button,
 .simpleSeg button {
   flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   height: 22px;
   padding: 0 9px;
   border: 0;

@@ -1,4 +1,4 @@
-import { type MutableRefObject, useEffect, useState } from 'react'
+import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../../../lib/i18n'
 import { notifyPlaybooksChanged } from '../../../../lib/playbooks/changes'
@@ -18,14 +18,25 @@ type Failure = { message: string; text: string | null }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+function workflowFor(state: PlaybooksState, playbook: string | null): string | undefined {
+  if (!playbook) return undefined
+  return Object.values(state.workflows).find(
+    (workflow) => workflow.kind === 'playbook' && workflow.key === playbook,
+  )?.id
+}
+
 export function PlaybooksPage({
   guard,
+  initialPlaybook = null,
   onOpenOrchestration,
 }: {
   guard?: MutableRefObject<PlaybooksGuard | null>
+  initialPlaybook?: string | null
   onOpenOrchestration?: () => void
 } = {}) {
   const t = useT()
+  // Only the first load opens on it; a reload after saving keeps what the person picked since
+  const focus = useRef(initialPlaybook)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<Failure | null>(null)
   const [generation, setGeneration] = useState(0)
@@ -41,6 +52,8 @@ export function PlaybooksPage({
         try {
           const state = createPlaybooksState(file.text)
           attachDocs(state)
+          state.wf = workflowFor(state, focus.current) ?? state.wf
+          focus.current = null
           setLoaded({ file, state, generation })
           setError(null)
         } catch (failure) {

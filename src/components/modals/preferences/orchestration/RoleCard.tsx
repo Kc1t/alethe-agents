@@ -181,6 +181,18 @@ export function RoleCard({
             />
           </div>
           <div className={styles.field}>
+            <span className={styles.fieldLabel}>{t('prefs.orchestrationOrchestrator')}</span>
+            <Dropdown
+              value={role.orchestrator ?? ''}
+              ariaLabel={t('prefs.orchestrationOrchestratorFor', { name: label })}
+              options={plannerOptions}
+              onChange={(value) =>
+                onChange({ orchestrator: PLANNERS.find((agent) => agent === value) })
+              }
+            />
+            <span className={styles.fieldHint}>{t('prefs.orchestrationOrchestratorHint')}</span>
+          </div>
+          <div className={styles.field}>
             <span className={styles.fieldLabel}>{t('prefs.orchestrationModel')}</span>
             <Dropdown
               value={role.model ?? ''}
@@ -226,6 +238,16 @@ export function RoleCard({
             />
           </label>
           <div className={styles.field}>
+            <span className={styles.fieldLabel}>{t('prefs.orchestrationFallback')}</span>
+            <Dropdown
+              value={role.fallback ?? ''}
+              ariaLabel={t('prefs.orchestrationFallbackFor', { name: label })}
+              options={fallbackOptions}
+              onChange={(value) => onChange({ fallback: value || null })}
+            />
+            <span className={styles.fieldHint}>{t('prefs.orchestrationFallbackHint')}</span>
+          </div>
+          <div className={styles.field}>
             <span className={styles.fieldLabel}>{t('prefs.orchestrationReadOnly')}</span>
             <div className={styles.switchField}>
               <span className={styles.fieldHint}>
@@ -238,28 +260,6 @@ export function RoleCard({
                 onChange={(readOnly) => onChange({ readOnly })}
               />
             </div>
-          </div>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('prefs.orchestrationFallback')}</span>
-            <Dropdown
-              value={role.fallback ?? ''}
-              ariaLabel={t('prefs.orchestrationFallbackFor', { name: label })}
-              options={fallbackOptions}
-              onChange={(value) => onChange({ fallback: value || null })}
-            />
-            <span className={styles.fieldHint}>{t('prefs.orchestrationFallbackHint')}</span>
-          </div>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('prefs.orchestrationOrchestrator')}</span>
-            <Dropdown
-              value={role.orchestrator ?? ''}
-              ariaLabel={t('prefs.orchestrationOrchestratorFor', { name: label })}
-              options={plannerOptions}
-              onChange={(value) =>
-                onChange({ orchestrator: PLANNERS.find((agent) => agent === value) })
-              }
-            />
-            <span className={styles.fieldHint}>{t('prefs.orchestrationOrchestratorHint')}</span>
           </div>
           {nameDraft !== null ? (
             <p className={styles.error}>{t('prefs.orchestrationRoleNameInvalid')}</p>

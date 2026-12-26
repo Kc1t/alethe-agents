@@ -7,10 +7,18 @@ import {
   MAX_TIMEOUT_SECONDS,
   pluginIds,
 } from '../../../../lib/orchestrator/orchestrationSettings'
+import type { RoutingSettings } from '../../../../lib/types'
 import { useProjectsStore } from '../../../../stores/projectsStore'
+import { Dropdown } from '../../../ui/Dropdown'
 import { IconButton } from '../../../ui/IconButton'
 import { Input, Textarea } from '../../../ui/Input'
 import orchestrationStyles from './Orchestration.module.css'
+import {
+  BOTH_CRITICAL,
+  BOTH_CRITICAL_LABEL,
+  CRITICAL_THRESHOLD_RANGE,
+  percentFrom,
+} from './quotaLimits'
 import { Disclosure, SettingRow, Switch } from './rowControls'
 import { secondsFrom, useOrchestrationSettings } from './useOrchestrationSettings'
 import styles from './WorkersSettings.module.css'
@@ -23,6 +31,9 @@ export function WorkersSettings() {
   // The plugin list as typed, so a trailing comma or line survives until the field loses focus.
   const [pluginsDraft, setPluginsDraft] = useState<string | null>(null)
   const concurrency = settings.maxConcurrent
+  const routing = settings.routing
+  const saveRouting = (patch: Partial<RoutingSettings>) =>
+    save({ routing: { ...routing, ...patch } })
 
   return (
     <div className={orchestrationStyles.stack}>
@@ -60,6 +71,44 @@ export function WorkersSettings() {
               <Plus size={14} />
             </IconButton>
           </div>
+        </SettingRow>
+        <SettingRow
+          label={t('prefs.routingCriticalThreshold')}
+          hint={t('prefs.routingCriticalThresholdHint')}
+        >
+          <Input
+            className={orchestrationStyles.number}
+            type="number"
+            min={CRITICAL_THRESHOLD_RANGE.min}
+            max={CRITICAL_THRESHOLD_RANGE.max}
+            step={1}
+            aria-label={t('prefs.routingCriticalThreshold')}
+            value={routing.criticalThreshold}
+            onChange={(event) => {
+              const percent = percentFrom(
+                event.target.value,
+                CRITICAL_THRESHOLD_RANGE.min,
+                CRITICAL_THRESHOLD_RANGE.max,
+              )
+              if (percent !== undefined) saveRouting({ criticalThreshold: percent })
+            }}
+          />
+          <span className={orchestrationStyles.unit}>%</span>
+        </SettingRow>
+        <SettingRow label={t('prefs.routingOnBothCritical')}>
+          <Dropdown
+            rootClassName={orchestrationStyles.select}
+            value={routing.onBothCritical}
+            ariaLabel={t('prefs.routingOnBothCritical')}
+            options={BOTH_CRITICAL.map((value) => ({
+              value,
+              label: t(BOTH_CRITICAL_LABEL[value]),
+            }))}
+            onChange={(value) => {
+              const onBothCritical = BOTH_CRITICAL.find((entry) => entry === value)
+              if (onBothCritical) saveRouting({ onBothCritical })
+            }}
+          />
         </SettingRow>
         <SettingRow
           label={t('prefs.orchestrationDefaultTimeout')}

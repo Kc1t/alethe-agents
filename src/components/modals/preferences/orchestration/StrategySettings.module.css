@@ -1,3 +1,14 @@
-.footerLink {
-  align-self: flex-end;
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.footerHint {
+  flex: 1 1 18rem;
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12px;
 }

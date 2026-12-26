@@ -1,0 +1,66 @@
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.emptyNote {
+  font-size: 11px;
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+.list {
+  composes: list from '../settingsLayout.module.css';
+}
+
+.shortcut {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  min-width: 0;
+}
+
+.rule {
+  width: 100%;
+  min-width: 0;
+}
+
+.text {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  color: var(--fg);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+}
+
+.text:focus {
+  border-color: var(--accent);
+}
+
+.actions {
+  composes: actions from '../settingsLayout.module.css';
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.hint {
+  margin: 4px 0 12px;
+  color: var(--fg-muted);
+  font-size: 10px;
+}

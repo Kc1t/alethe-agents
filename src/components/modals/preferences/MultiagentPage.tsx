@@ -1,34 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../../lib/i18n'
-import { builtinShortcuts, resolveShortcuts } from '../../../lib/orchestrator/orchestratorShortcuts'
-import type { DefaultRuleSetsStatus } from '../../../lib/orchestrator/workerRules'
-import {
-  resolveRuleSets,
-  ruleSetsEditorState,
-  uniqueRuleSetName,
-} from '../../../lib/orchestrator/workerRules'
 import type { EventBusPayload, MetricData, PlanningCommit } from '../../../lib/tauri'
 import {
   getPlanningAutocommit,
   getTelemetryMetrics,
   getTelemetryTraces,
-  orchestratorDefaultRuleSets,
   planningAuditHistory,
   setPlanningAutocommit,
 } from '../../../lib/tauri'
-import type { OrchestratorShortcut, RuleSet, ShortcutRule } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useSchedulerStore } from '../../../stores/schedulerStore'
 import { useUiStore } from '../../../stores/uiStore'
-import { Button } from '../../ui/Button'
 import { Dropdown } from '../../ui/Dropdown'
-import { Input } from '../../ui/Input'
 import multiagentStyles from './MultiagentPage.module.css'
 import styles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
-import { RuleSetCard } from './RuleSetCard'
 
 export function MultiagentPage() {
   const t = useT()
@@ -43,72 +31,12 @@ export function MultiagentPage() {
     () => projectIds.map((id, index) => ({ value: id, label: projectNames[index] })),
     [projectIds, projectNames],
   )
-  const shortcutRuleOptions = useMemo(
-    () => [
-      { value: 'any', label: t('prefs.shortcutRuleAny') },
-      { value: 'finished', label: t('prefs.shortcutRuleFinished') },
-      { value: 'finishedIsolated', label: t('prefs.shortcutRuleIsolated') },
-    ],
-    [t],
-  )
   const schedulerTasks = useSchedulerStore((s) => s.tasks)
   const schedulerLoading = useSchedulerStore((s) => s.loading)
   const initSchedulerListener = useSchedulerStore((s) => s.initListener)
   const loadSchedulerTasks = useSchedulerStore((s) => s.loadTasks)
   const tickScheduler = useSchedulerStore((s) => s.tick)
   const cancelSchedulerTask = useSchedulerStore((s) => s.cancel)
-
-  const storedShortcuts = useProjectsStore((state) => state.preferences.orchestratorShortcuts)
-  const setPreferences = useProjectsStore((state) => state.setPreferences)
-  const shortcuts = useMemo(() => resolveShortcuts(storedShortcuts, t), [storedShortcuts, t])
-  const builtins = useMemo(() => builtinShortcuts(t), [t])
-  const saveShortcuts = (next: OrchestratorShortcut[]) =>
-    setPreferences({ orchestratorShortcuts: next })
-  const updateShortcut = (index: number, patch: Partial<OrchestratorShortcut>) =>
-    saveShortcuts(shortcuts.map((row, i) => (i === index ? { ...row, ...patch } : row)))
-  const restoreDefaults = () => setPreferences({ orchestratorShortcuts: null })
-
-  const storedRuleSets = useProjectsStore((state) => state.preferences.workerRuleSets)
-  const [defaultRuleSets, setDefaultRuleSets] = useState<RuleSet[]>([])
-  const [defaultRuleSetsStatus, setDefaultRuleSetsStatus] =
-    useState<DefaultRuleSetsStatus>('loading')
-
-  // Retrying leaves the earlier request in flight, so a slow first answer can land after a fast
-  // second one. Only the newest attempt is allowed to write: a stale failure that overwrote a
-  // fresh list would disable the editor while the sets sit right there on screen.
-  const ruleSetsLoadRef = useRef(0)
-  const loadDefaultRuleSets = useCallback(async () => {
-    const attempt = ++ruleSetsLoadRef.current
-    setDefaultRuleSetsStatus('loading')
-    try {
-      const sets = await orchestratorDefaultRuleSets()
-      if (ruleSetsLoadRef.current !== attempt) return
-      setDefaultRuleSets(sets)
-      setDefaultRuleSetsStatus('ready')
-    } catch (err) {
-      if (ruleSetsLoadRef.current !== attempt) return
-      console.error('Failed to load Alethe’s rule sets:', err)
-      // Deliberately no empty list here: "we could not read ours" is not "there are none", and the
-      // core is still serving its own defaults because App's publish effect failed the same way.
-      setDefaultRuleSetsStatus('failed')
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadDefaultRuleSets()
-  }, [loadDefaultRuleSets])
-
-  const ruleSets = useMemo(
-    () => resolveRuleSets(storedRuleSets, defaultRuleSets),
-    [storedRuleSets, defaultRuleSets],
-  )
-  const ruleEditorState = ruleSetsEditorState(storedRuleSets, defaultRuleSetsStatus)
-  // Without ours and without a list of the person's own, no list can be built: one that left out
-  // General would silently drop it from every worker and from the lead agent's briefing.
-  const canEditRuleSets = ruleEditorState === 'ready'
-  const saveRuleSets = (next: RuleSet[]) => setPreferences({ workerRuleSets: next })
-  const updateRuleSet = (index: number, patch: Partial<RuleSet>) =>
-    saveRuleSets(ruleSets.map((set, i) => (i === index ? { ...set, ...patch } : set)))
 
   const [metrics, setMetrics] = useState<Record<string, MetricData>>({})
   const [traces, setTraces] = useState<EventBusPayload[]>([])
@@ -386,143 +314,6 @@ export function MultiagentPage() {
             {t('prefs.multiagentSelectProjectAuditHint')}
           </div>
         )}
-      </SettingsSection>
-
-      <SettingsSection
-        id="orchestrator-shortcuts"
-        title={t('prefs.orchestratorShortcuts')}
-        description={t('prefs.orchestratorShortcutsDesc')}
-      >
-        {shortcuts.length === 0 ? (
-          <div className={multiagentStyles.shortcutsEmpty}>
-            <span className={multiagentStyles.emptyNote}>{t('prefs.shortcutsEmpty')}</span>
-            <Button size="sm" type="button" onClick={restoreDefaults}>
-              {t('prefs.shortcutsRestoreDefaults')}
-            </Button>
-          </div>
-        ) : (
-          <div className={multiagentStyles.shortcutList}>
-            {shortcuts.map((shortcut, index) => {
-              const isBuiltin = builtins.some((entry) => entry.id === shortcut.id)
-              return (
-                <div key={shortcut.id} className={multiagentStyles.shortcut}>
-                  <Input
-                    value={shortcut.name}
-                    aria-label={t('prefs.shortcutName')}
-                    onChange={(event) => updateShortcut(index, { name: event.target.value })}
-                  />
-                  <Dropdown
-                    rootClassName={multiagentStyles.shortcutRule}
-                    value={shortcut.rule}
-                    ariaLabel={t('prefs.shortcutRule')}
-                    onChange={(value) => updateShortcut(index, { rule: value as ShortcutRule })}
-                    options={shortcutRuleOptions}
-                  />
-                  <textarea
-                    className={multiagentStyles.shortcutText}
-                    value={shortcut.text}
-                    rows={3}
-                    aria-label={t('prefs.shortcutText')}
-                    onChange={(event) => updateShortcut(index, { text: event.target.value })}
-                  />
-                  <div className={multiagentStyles.shortcutActions}>
-                    <Button
-                      size="sm"
-                      type="button"
-                      disabled={!isBuiltin}
-                      onClick={() => {
-                        const original = builtins.find((entry) => entry.id === shortcut.id)
-                        if (original) updateShortcut(index, original)
-                      }}
-                    >
-                      {t('prefs.shortcutRestore')}
-                    </Button>
-                    <Button
-                      variant="danger-quiet"
-                      size="sm"
-                      type="button"
-                      onClick={() => saveShortcuts(shortcuts.filter((_, i) => i !== index))}
-                    >
-                      {t('prefs.shortcutDelete')}
-                    </Button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-        <p className={multiagentStyles.shortcutHint}>{t('prefs.shortcutPlaceholders')}</p>
-        <Button
-          size="sm"
-          type="button"
-          onClick={() =>
-            saveShortcuts([
-              ...shortcuts,
-              {
-                id: `custom-${crypto.randomUUID()}`,
-                name: t('prefs.shortcutNewName'),
-                text: '',
-                rule: 'any',
-              },
-            ])
-          }
-        >
-          {t('prefs.shortcutAdd')}
-        </Button>
-      </SettingsSection>
-
-      <SettingsSection
-        id="worker-rules"
-        title={t('prefs.workerRules')}
-        description={t('prefs.workerRulesDesc')}
-      >
-        <div className={multiagentStyles.ruleList}>
-          {ruleSets.map((set, index) => (
-            <RuleSetCard
-              key={set.id}
-              set={set}
-              allSets={ruleSets}
-              ours={defaultRuleSets.find((entry) => entry.id === set.id)}
-              onPatch={(patch) => updateRuleSet(index, patch)}
-              onDelete={() => saveRuleSets(ruleSets.filter((_, i) => i !== index))}
-            />
-          ))}
-        </div>
-        {ruleEditorState === 'loading' ? (
-          <p className={multiagentStyles.shortcutHint}>{t('prefs.ruleSetsLoading')}</p>
-        ) : ruleEditorState === 'unavailable' ? (
-          <div className={multiagentStyles.ruleUnavailable}>
-            <span className={multiagentStyles.errorNote}>{t('prefs.ruleSetsUnavailable')}</span>
-            <Button size="sm" type="button" onClick={() => void loadDefaultRuleSets()}>
-              {t('prefs.ruleSetsRetry')}
-            </Button>
-          </div>
-        ) : ruleSets.length === 0 ? (
-          <p className={multiagentStyles.shortcutHint}>{t('prefs.ruleSetsEmpty')}</p>
-        ) : null}
-        <div className={multiagentStyles.ruleActions}>
-          <Button
-            type="button"
-            disabled={!canEditRuleSets}
-            onClick={() =>
-              saveRuleSets([
-                ...ruleSets,
-                {
-                  id: `custom-${crypto.randomUUID()}`,
-                  // Born unique: "Add set" twice in a row is the obvious thing to do, and the core
-                  // would only ever deliver the first of two sets sharing a name.
-                  name: uniqueRuleSetName(ruleSets, t('prefs.ruleSetNewName')),
-                  text: '',
-                },
-              ])
-            }
-          >
-            {t('prefs.ruleSetAdd')}
-          </Button>
-          <Button type="button" onClick={() => setPreferences({ workerRuleSets: null })}>
-            {t('prefs.ruleSetsRestoreAll')}
-          </Button>
-        </div>
       </SettingsSection>
     </>
   )

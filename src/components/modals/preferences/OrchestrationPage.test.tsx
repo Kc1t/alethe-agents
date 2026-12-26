@@ -10,7 +10,33 @@ import {
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { OrchestrationPage } from './OrchestrationPage'
 
+const PLAYBOOKS_YAML = vi.hoisted(() =>
+  [
+    'pickOrder:',
+    '  - { when: "Independent modules to change at once", playbook: parallel-worktrees }',
+    'playbooks:',
+    '  parallel-worktrees:',
+    '    name: Parallel worktrees',
+    '    phases:',
+    '      - id: plan',
+    '        who: lead',
+    '      - id: build',
+    '        runner: parallel',
+    '      - id: review',
+    '        runner: quality',
+  ].join('\n'),
+)
+
 vi.mock('../../../lib/tauri/orchestrator', () => ({
+  orchestratorPlaybooks: vi.fn(async () => ({
+    text: PLAYBOOKS_YAML,
+    path: 'playbooks.yaml',
+    custom: false,
+  })),
+  orchestratorDefaultRuleSets: vi.fn(async () => [
+    { id: 'general', name: 'General', text: 'always', when: '' },
+    { id: 'backend', name: 'Backend', text: 'server', when: 'APIs and databases.' },
+  ]),
   orchestratorCodexModels: vi.fn(async () => [
     { model: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', defaultEffort: 'low', efforts: ['low', 'ultra'] },
     { model: 'gpt-6-astra', name: 'GPT-6 Astra', defaultEffort: 'medium', efforts: ['medium'] },
@@ -54,6 +80,15 @@ function pickStrategy(name: string) {
   fireEvent.click(within(group).getByRole('radio', { name }))
 }
 
+function openTab(name: string) {
+  fireEvent.click(screen.getByRole('tab', { name }))
+}
+
+function openProfiles() {
+  openTab('Routing')
+  fireEvent.click(screen.getByRole('button', { name: 'Execution profiles' }))
+}
+
 function edit(role: string) {
   const toggle = screen.getByRole('button', { name: `Edit ${role}` })
   if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
@@ -95,6 +130,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
 
     pickStrategy('Quality')
     expect(screen.getByRole('radio', { name: 'Quality' }).getAttribute('aria-checked')).toBe('true')
+    openTab('Preview')
     expect(screen.getByRole('region', { name: 'Strategy architecture' })).toBeTruthy()
     expect(screen.getByText('Worker 2 · review')).toBeTruthy()
     expect(screen.queryByText('9router')).toBeNull()
@@ -109,6 +145,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
 
   it('adds a role that the orchestrator can run as soon as it appears', () => {
     render(<OrchestrationPage />)
+    openProfiles()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add role' }))
 
@@ -130,6 +167,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   it('offers the models Codex reports and the efforts the chosen one accepts', async () => {
     withRoles([reviewer])
     render(<OrchestrationPage />)
+    openProfiles()
     // Let the model list Codex reports arrive.
     await act(async () => {})
 
@@ -150,6 +188,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     )
     withRoles([{ ...reviewer, effort: null }])
     render(<OrchestrationPage />)
+    openProfiles()
     await act(async () => {})
 
     edit('reviewer')
@@ -164,6 +203,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     vi.mocked(orchestratorCodexModels).mockReturnValueOnce(new Promise(() => {}))
     withRoles([{ ...reviewer, effort: null }])
     render(<OrchestrationPage />)
+    openProfiles()
 
     edit('reviewer')
     fireEvent.click(screen.getByRole('button', { name: 'Effort for reviewer' }))
@@ -182,6 +222,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
       },
     ])
     render(<OrchestrationPage />)
+    openProfiles()
 
     edit('executor')
     fireEvent.click(screen.getByRole('button', { name: 'Effort for executor' }))
@@ -194,6 +235,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   it('drops what only Codex has when a role moves to Claude', () => {
     withRoles([reviewer])
     render(<OrchestrationPage />)
+    openProfiles()
 
     edit('reviewer')
     choose('Agent for reviewer', 'Claude Code')
@@ -217,6 +259,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     }
     withRoles([writer, reviewer])
     render(<OrchestrationPage />)
+    openProfiles()
 
     edit('writer')
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of role writer' }), {
@@ -230,6 +273,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
 
   it('saves how many workers run at the same time', () => {
     render(<OrchestrationPage />)
+    openTab('Limits')
 
     fireEvent.click(screen.getByRole('button', { name: 'More workers at once' }))
 
@@ -239,6 +283,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   // Codex plugins a worker starts without (#266).
   it('saves the Codex plugins workers start without, one id per line or comma', () => {
     render(<OrchestrationPage />)
+    openTab('Limits')
 
     openAdvanced('orchestration-workers')
     fireEvent.change(screen.getByRole('textbox', { name: 'Codex plugins off in workers' }), {
@@ -264,6 +309,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     }
     withRoles([reviewer, executor, { ...reviewer, name: 'reviewer-b' }])
     render(<OrchestrationPage />)
+    openProfiles()
 
     // A read-only role cannot fall back to the writable executor.
     edit('reviewer')
@@ -283,6 +329,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
       { ...reviewer, name: 'reviewer-b' },
     ])
     render(<OrchestrationPage />)
+    openProfiles()
 
     edit('reviewer-b')
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of role reviewer-b' }), {
@@ -302,6 +349,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
       { ...reviewer, name: 'reviewer-b' },
     ])
     render(<OrchestrationPage />)
+    openProfiles()
 
     edit('reviewer')
     choose('Planner for reviewer', 'Codex')
@@ -328,5 +376,73 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     fireEvent.click(screen.getByRole('option', { name: 'Claude Code' }))
     expect(orchestration().roles[2]).toMatchObject({ name: 'reviewer', orchestrator: 'claude' })
     expect(orchestration().roles[0].fallback).toBe('reviewer')
+  })
+
+  it('saves how every planner should think, and shows it on the Preview tab', () => {
+    render(<OrchestrationPage />)
+    openTab('Agents')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Planner' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'How the planner should think' }), {
+      target: { value: 'State the plan in one line.\nThen delegate.' },
+    })
+    expect(orchestration().plannerInstructions).toBe('State the plan in one line.\nThen delegate.')
+
+    openTab('Preview')
+    const agents = within(screen.getByRole('region', { name: 'Agents the planner can call' }))
+    expect(agents.getByText('State the plan in one line.')).toBeTruthy()
+  })
+
+  it('lists the agents the planner can call and the limits in use, each linked to its tab', async () => {
+    render(<OrchestrationPage />)
+    openTab('Preview')
+
+    const agents = within(screen.getByRole('region', { name: 'Agents the planner can call' }))
+    expect(await agents.findByText('APIs and databases.')).toBeTruthy()
+    expect(agents.getByText('Only Alethe’s instructions')).toBeTruthy()
+    const limits = within(screen.getByRole('region', { name: 'Limits' }))
+    expect(limits.getByText('80%')).toBeTruthy()
+
+    fireEvent.click(limits.getByRole('button', { name: 'Edit Workers at once in Limits' }))
+    expect(screen.getByRole('tab', { name: 'Limits' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: 'More workers at once' })).toBeTruthy()
+
+    openTab('Preview')
+    const again = within(screen.getByRole('region', { name: 'Agents the planner can call' }))
+    fireEvent.click(await again.findByRole('button', { name: /Backend/ }))
+    expect(screen.getByRole('tab', { name: 'Agents' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('lists the playbooks in the order the planner picks them and opens one in the editor', async () => {
+    const onOpenPlaybooks = vi.fn()
+    render(<OrchestrationPage onOpenPlaybooks={onOpenPlaybooks} />)
+    openTab('Preview')
+
+    const playbooks = within(
+      screen.getByRole('region', { name: 'Playbooks the planner can follow' }),
+    )
+    const parallel = await playbooks.findByRole('button', {
+      name: 'Open Parallel worktrees in Playbooks',
+    })
+    expect(within(parallel).getByText('Independent modules to change at once')).toBeTruthy()
+    expect(within(parallel).getByText('Parallel · Quality')).toBeTruthy()
+
+    fireEvent.click(parallel)
+    expect(onOpenPlaybooks).toHaveBeenCalledWith('parallel-worktrees')
+  })
+
+  it('opens the tab that holds a searched setting', () => {
+    const { rerender } = render(<OrchestrationPage settingTarget="orchestration-routing" />)
+    expect(screen.getByRole('tab', { name: 'Routing' }).getAttribute('aria-selected')).toBe('true')
+
+    rerender(<OrchestrationPage settingTarget="orchestrator-shortcuts" />)
+    expect(screen.getByRole('tab', { name: 'Shortcuts' }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
+
+    rerender(<OrchestrationPage settingTarget={null} />)
+    expect(screen.getByRole('tab', { name: 'Shortcuts' }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
   })
 })

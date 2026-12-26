@@ -232,17 +232,6 @@
   user-select: none;
 }
 
-.shortcutsEmpty {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.shortcutList {
-  composes: list from './settingsLayout.module.css';
-}
-
 .shortcut {
   display: grid;
   gap: 8px;
@@ -254,107 +243,9 @@
   min-width: 0;
 }
 
-.shortcutRule {
-  width: 100%;
-  min-width: 0;
-}
-
-.shortcutText {
-  grid-column: 1 / -1;
-  min-height: 64px;
-  padding: 8px 10px;
-  color: var(--fg);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.5;
-  outline: none;
-  resize: vertical;
-}
-
-.shortcutText:focus {
-  border-color: var(--accent);
-}
-
-.shortcutActions {
-  composes: actions from './settingsLayout.module.css';
-  grid-column: 1 / -1;
-
-  justify-content: flex-end;
-}
-
-.shortcutHint {
-  margin: 4px 0 12px;
-  color: var(--fg-muted);
-  font-size: 10px;
-}
-
-.ruleList {
-  composes: list from './settingsLayout.module.css';
-}
-
-.ruleSet {
-  composes: card from './settingsLayout.module.css';
-}
-
-.ruleText {
-  min-height: 160px;
-  padding: 8px 10px;
-  color: var(--fg);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.5;
-  outline: none;
-  resize: vertical;
-}
-
-.ruleText:focus {
-  border-color: var(--accent);
-}
-
-.ruleFoot {
-  composes: actions from './settingsLayout.module.css';
-
-  align-items: center;
-}
-
-.ruleCount {
-  margin-right: auto;
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-
-.ruleWarn {
-  color: var(--status-offline);
-  font-size: 11px;
-}
-
-.ruleActions {
-  composes: actions from './settingsLayout.module.css';
-}
-
-.ruleUnavailable {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 4px 0 12px;
-}
-.shortcutText,
-.ruleText {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-}
 .metricLabel,
 .taskTitleRow,
-.auditRow,
-.ruleWarn {
+.auditRow {
   overflow-wrap: anywhere;
 }
 .taskTitleRow,
