@@ -2373,8 +2373,6 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.closeRightSidebar': 'Fechar sidebar direita',
   'ui.titlebar.openRightSidebar': 'Abrir sidebar direita',
   'ui.titlebar.recentTabs': 'Tabs recentes',
-  'ui.titlebar.back': 'Voltar',
-  'ui.titlebar.forward': 'Avançar',
   'ui.titlebar.removeFromTopbar': 'Remover da topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remover {name} da topbar',
   'ui.titlebar.pinTab': 'Fixar tab',
@@ -2395,9 +2393,6 @@ export const ptBR: Record<MessageKey, string> = {
   'ui.titlebar.codexUsageTooltip': 'Codex: {primary}% na janela atual · {secondary}% semanal',
   'ui.titlebar.antigravityUsageTooltip': 'Antigravity: {conversations} conversas ativas',
   'ui.titlebar.openUsageDetails': 'Abrir detalhes de uso de IA',
-  'ui.titlebar.openNotifications': 'Abrir notificações',
-  'ui.titlebar.notificationsTitle': 'Notificações',
-  'ui.titlebar.clearNotifications': 'Limpar',
   'usageModal.title': 'Detalhes de uso de IA',
   'usageModal.description':
     'Limites atuais, janelas de reset e status da conta dos seus agentes de código conectados.',

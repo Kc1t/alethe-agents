@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Pencil, Pin, Workflow, X } from 'lucide-react'
+import { Pencil, Pin, Workflow, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -16,21 +16,18 @@ type Props = {
   onTabMenu: (menu: { x: number; y: number; items: MenuItem[] }) => void
 }
 
-/** The saved workspace tabs of the top bar, with back and forward through the tab history. */
+// The saved workspace tabs of the top bar
 export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
   const t = useT()
   const setActiveView = useUiStore((s) => s.setActiveView)
   const workspaceTabs = useProjectsStore((s) => s.workspace.tabs)
   const activeWorkspaceTabId = useProjectsStore((s) => s.workspace.activeTabId)
-  const historyIndex = useProjectsStore((s) => s.workspace.historyIndex)
-  const historyLength = useProjectsStore((s) => s.workspace.history.length)
   const toggleWorkspaceTabPinned = useProjectsStore((s) => s.toggleWorkspaceTabPinned)
   const closeSavedWorkspaceTab = useProjectsStore((s) => s.closeSavedWorkspaceTab)
   const moveWorkspaceTab = useProjectsStore((s) => s.moveWorkspaceTab)
   const tabReorder = useTabReorder(workspaceTabs, moveWorkspaceTab)
   const addWorkspaceTabToCurrent = useProjectsStore((s) => s.addWorkspaceTabToCurrent)
   const activateWorkspaceTab = useProjectsStore((s) => s.activateWorkspaceTab)
-  const navigateWorkspaceHistory = useProjectsStore((s) => s.navigateWorkspaceHistory)
   const renameWorkspaceTab = useProjectsStore((s) => s.renameWorkspaceTab)
   const [renaming, setRenaming] = useState<string | null>(null)
   const saveName = (tabId: string, name: string) => {
@@ -44,34 +41,6 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
       aria-label={t('ui.titlebar.recentTabs')}
       data-tauri-drag-region
     >
-      <div className={styles.historyControls}>
-        <button
-          type="button"
-          className={styles.historyBtn}
-          disabled={historyIndex <= 0}
-          onClick={() => {
-            navigateWorkspaceHistory(-1)
-            setActiveView('workspace')
-          }}
-          title={t('ui.titlebar.back')}
-          aria-label={t('ui.titlebar.back')}
-        >
-          <ArrowLeft size={13} />
-        </button>
-        <button
-          type="button"
-          className={styles.historyBtn}
-          disabled={historyIndex < 0 || historyIndex >= historyLength - 1}
-          onClick={() => {
-            navigateWorkspaceHistory(1)
-            setActiveView('workspace')
-          }}
-          title={t('ui.titlebar.forward')}
-          aria-label={t('ui.titlebar.forward')}
-        >
-          <ArrowRight size={13} />
-        </button>
-      </div>
       {workspaceTabs.map((tab, index) => {
         const active = activeWorkspaceTabId === tab.id
         const name = workspaceTabLabel(tab)

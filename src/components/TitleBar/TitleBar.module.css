@@ -29,7 +29,6 @@
   gap: 4px;
   flex: 0 0 auto;
   padding-right: 8px;
-  border-right: 1px solid var(--border);
 }
 
 .iconBtn {
@@ -429,7 +428,6 @@
   width: 100%;
   box-sizing: border-box;
   padding: 0 8px;
-  border-right: 1px solid var(--border);
 }
 
 .bar[data-style='three-areas'] .groupTabs {

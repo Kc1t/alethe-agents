@@ -2335,8 +2335,6 @@ export const en = {
   'ui.titlebar.closeRightSidebar': 'Close right sidebar',
   'ui.titlebar.openRightSidebar': 'Open right sidebar',
   'ui.titlebar.recentTabs': 'Recent tabs',
-  'ui.titlebar.back': 'Back',
-  'ui.titlebar.forward': 'Forward',
   'ui.titlebar.removeFromTopbar': 'Remove from topbar',
   'ui.titlebar.removeNameFromTopbar': 'Remove {name} from topbar',
   'ui.titlebar.pinTab': 'Pin tab',
@@ -2357,9 +2355,6 @@ export const en = {
   'ui.titlebar.codexUsageTooltip': 'Codex: {primary}% in the current window · {secondary}% weekly',
   'ui.titlebar.antigravityUsageTooltip': 'Antigravity: {conversations} active conversations',
   'ui.titlebar.openUsageDetails': 'Open AI usage details',
-  'ui.titlebar.openNotifications': 'Open notifications',
-  'ui.titlebar.notificationsTitle': 'Notifications',
-  'ui.titlebar.clearNotifications': 'Clear',
   'usageModal.title': 'AI usage details',
   'usageModal.description':
     'Current limits, reset windows and account status for your connected coding agents.',

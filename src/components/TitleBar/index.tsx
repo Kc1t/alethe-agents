@@ -22,7 +22,6 @@ import { useSidebarViews } from '../../lib/sidebar/viewPlacement'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContextMenu, type MenuItem } from '../ProjectSidebar/ContextMenu'
-import { NotificationHistory } from './NotificationHistory'
 import { PomodoroTitleBarPill } from './PomodoroTitleBarPill'
 import { RemoteDevicePill } from './RemoteDevicePill'
 import styles from './TitleBar.module.css'
@@ -142,7 +141,6 @@ export function TitleBar() {
       <div className={styles.barEnd} data-tauri-drag-region>
         <div className={styles.widgets} data-tauri-drag-region>
           <div className={styles.utilityGroup}>
-            <NotificationHistory />
             {!threeAreas ? (
               <button
                 type="button"
