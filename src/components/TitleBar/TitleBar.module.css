@@ -50,12 +50,6 @@
   color: var(--fg);
   transform: scale(1.08);
 }
-.iconBtnActive {
-  color: var(--fg);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
 .barEnd {
   display: flex;
   align-items: center;
@@ -486,12 +480,6 @@
   color: var(--fg);
   background: var(--panel-hover);
   transform: none;
-}
-
-:global([data-visual-style='clean']) .iconBtnActive {
-  color: var(--fg);
-  background: var(--panel-hover);
-  box-shadow: none;
 }
 
 :global([data-visual-style='clean']) .usagePill,

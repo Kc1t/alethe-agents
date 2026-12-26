@@ -94,6 +94,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · fix(chat): refresh the chat model lists when they get old
   - Files: `src/stores/chatStore.ts`, `src/stores/chatStore.constants.ts`, `src/components/ChatView/ComposerMenu.tsx`, `src/components/ChatView/ChatPane.tsx`
   - Mac port: the chat's Claude list (from `GET /v1/models` with the Claude Code OAuth token) and Codex list were fetched once per app run. Now opening the model menu fetches the list again when the last fetch is more than 10 minutes old; a failed fetch keeps the previous list. If the new-chat draft was on the newest Opus of the old list (or the `opus` alias), it moves to the newest Opus of the new list; any other picked model stays.
+- `pending` · `ui` · feat(ui): show the top bar Home and sidebar buttons as selected only on hover
+  - Files: `src/components/TitleBar/index.tsx`, `src/components/TitleBar/TitleBar.module.css`
+  - Mac port: the Home button and the left and right sidebar toggles in the title bar lose their selected look (filled background and border) when Home is open or a sidebar is shown; they only change on hover. `aria-pressed` still reports the state.
 - `pending` · `ui` · feat(ui): drop the notifications bell, history arrows and divider from the top bar
   - Files: `src/components/TitleBar/index.tsx`, `src/components/TitleBar/WorkspaceTabStrip.tsx`, `src/components/TitleBar/TitleBar.module.css`
   - Mac port: the title bar no longer has the notifications bell, the back and forward buttons before the workspace tabs, or the vertical divider after the sidebar toggle. Notification history stays on Home; Alt+Left and Alt+Right keep moving through the workspace tab history.

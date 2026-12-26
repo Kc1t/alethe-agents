@@ -100,6 +100,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   threshold and what to do when every provider is low moved next to the worker limits. Shortcuts
   moved here from the former Multi-Agent page, now called Telemetry. Searching a setting opens its
   tab. Playbooks is described as the advanced, step-by-step view and its buttons got icons.
+- **Quieter top bar buttons.** Home and the buttons that open and close the sidebars no longer
+  stay highlighted while they are on; they only light up on hover.
 - **A roomier top bar.** The notifications bell, the What's new button, the back and forward
   arrows and the divider next to the sidebar toggle are gone from the top bar. Past notifications
   stay on Home, and Alt+Left and Alt+Right still move back and forward through the workspace tabs.

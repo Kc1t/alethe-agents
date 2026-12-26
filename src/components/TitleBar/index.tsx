@@ -85,7 +85,7 @@ export function TitleBar() {
         </button>
         <button
           type="button"
-          className={`${styles.iconBtn} ${preferences.leftSidebarVisible ? styles.iconBtnActive : ''}`}
+          className={styles.iconBtn}
           onClick={() => setPreferences({ leftSidebarVisible: !preferences.leftSidebarVisible })}
           title={`${
             preferences.leftSidebarVisible
@@ -107,7 +107,7 @@ export function TitleBar() {
         </button>
         <button
           type="button"
-          className={`${styles.iconBtn} ${activeView === 'home' ? styles.iconBtnActive : ''}`}
+          className={styles.iconBtn}
           onClick={() => {
             if (useUiStore.getState().leftSidebarTab === 'chat')
               useUiStore.getState().setLeftSidebarTab('projects')
@@ -175,7 +175,7 @@ export function TitleBar() {
         {rightPanelEnabled ? (
           <button
             type="button"
-            className={`${styles.iconBtn} ${styles.rightSidebarBtn} ${preferences.rightSidebarVisible ? styles.iconBtnActive : ''}`}
+            className={`${styles.iconBtn} ${styles.rightSidebarBtn}`}
             onClick={() =>
               setPreferences({ rightSidebarVisible: !preferences.rightSidebarVisible })
             }
