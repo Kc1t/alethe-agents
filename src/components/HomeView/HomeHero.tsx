@@ -54,7 +54,7 @@ export function HomeHero({ className, now, recentProjects, onNewTerminal }: Prop
   const initial = getProfileInitial(displayName)
 
   return (
-    <section className={className}>
+    <section className={className} data-home-hero>
       <div className={styles.identity}>
         <div className={styles.identityMedia}>
           <div

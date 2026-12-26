@@ -110,7 +110,10 @@ export function HomeView() {
 
   return (
     <section className={styles.home}>
-      <HomeBackdrop reducedMotion={preferences.motionPreference === 'reduced'} />
+      <HomeBackdrop
+        reducedMotion={preferences.motionPreference === 'reduced'}
+        theme={preferences.uiTheme}
+      />
       <HomeHero
         className={styles.heroStage}
         now={now}
