@@ -9,7 +9,7 @@ const messages = E2E_LOCALE === 'pt-BR' ? ptBR : E2E_LOCALE === 'zh-CN' ? zhCN :
 
 describe('Voice HUD window', () => {
   before(async () => {
-    await completeOnboarding('Voice HUD tester')
+    await completeOnboarding()
   })
 
   it('renders only the HUD, without the workspace or plugins', async () => {

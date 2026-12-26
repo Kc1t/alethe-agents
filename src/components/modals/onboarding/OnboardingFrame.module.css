@@ -1,0 +1,201 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 100;
+  animation: fadeIn 120ms ease-out;
+}
+
+.content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  width: min(880px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-modal);
+  color: var(--fg);
+  font-size: 14px;
+  outline: none;
+  z-index: 101;
+  animation: pop 140ms var(--ease-out-fluid);
+}
+
+.content[data-narrow] {
+  width: min(560px, calc(100vw - 48px));
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 0;
+  padding: 40px 40px 8px;
+  overflow-y: auto;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+
+.header p {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 20px 40px 28px;
+}
+
+.footerStart,
+.footerEnd {
+  display: flex;
+  flex: 1;
+}
+
+.footerEnd {
+  justify-content: flex-end;
+}
+
+.bars {
+  display: flex;
+  gap: 6px;
+}
+
+.bars i {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.bars i[data-on] {
+  background: var(--accent);
+}
+
+.buttonPrimary,
+.buttonGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.buttonPrimary {
+  padding: 0 22px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 600;
+}
+
+.buttonPrimary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--accent-on));
+}
+
+.buttonGhost {
+  padding: 0 12px;
+  background: none;
+  color: var(--fg-muted);
+}
+
+.buttonGhost:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.footerStart .buttonGhost {
+  margin-left: -12px;
+}
+
+.buttonPrimary:disabled,
+.buttonGhost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+
+/* The smallest window the app allows is 800 by 500. */
+@media (max-height: 740px) {
+  .body {
+    gap: 20px;
+    padding-top: 28px;
+  }
+
+  .header h1 {
+    font-size: 26px;
+  }
+
+  .footer {
+    padding: 14px 40px 20px;
+  }
+}
+
+@media (max-height: 580px) {
+  .body {
+    gap: 14px;
+    padding: 20px 28px 4px;
+  }
+
+  .header {
+    gap: 4px;
+  }
+
+  .header h1 {
+    font-size: 22px;
+  }
+
+  .header p {
+    font-size: 13.5px;
+  }
+
+  .footer {
+    padding: 8px 28px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .content {
+    animation: none;
+  }
+}

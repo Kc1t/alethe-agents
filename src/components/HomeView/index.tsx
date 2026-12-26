@@ -8,6 +8,7 @@ import type { Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
+import { openSample } from '../modals/onboarding/openStarter'
 import { ActivityGraph } from './ActivityGraph'
 import { HomeBackdrop } from './HomeBackdrop'
 import { HomeFooter } from './HomeFooter'
@@ -157,6 +158,10 @@ export function HomeView() {
               primaryAction={{
                 label: t('home.projectsEmptyAction'),
                 onClick: () => openModal('newProject'),
+              }}
+              secondaryAction={{
+                label: t('onboarding.starter.openSample'),
+                onClick: () => void openSample(),
               }}
             />
           )}

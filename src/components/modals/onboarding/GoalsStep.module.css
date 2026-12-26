@@ -1,0 +1,91 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 55%, var(--surface-modal));
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.card[aria-checked='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--panel) 60%, var(--panel-hover));
+}
+
+.text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+}
+
+.copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.copy strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.copy span {
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: transparent;
+}
+
+.card[aria-checked='true'] .tick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+@media (max-height: 580px) {
+  .text {
+    padding: 11px 12px;
+  }
+
+  .copy {
+    gap: 2px;
+  }
+
+  .copy strong {
+    font-size: 14.5px;
+  }
+
+  .copy span {
+    font-size: 12.5px;
+  }
+}

@@ -27,7 +27,7 @@ const MAX_MINUTES = Number(process.env.npm_config_minutes) || 15
 describe('interactive procedure recording', () => {
   before(async () => {
     await suppressWindowFocusTax()
-    await quickLogin(`E2E Recorder ${Date.now()}`)
+    await quickLogin()
   })
 
   it(`records up to ${MAX_MINUTES}min of real interaction (name: "${PROCEDURE_NAME}")`, async function () {

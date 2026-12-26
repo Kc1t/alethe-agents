@@ -165,7 +165,7 @@ export const ChatThread = memo(function ChatThread({
             ),
           )}
         </div>
-        <ChatThreadEmpty conv={conv} busy={live.busy} />
+        <ChatThreadEmpty conv={conv} busy={live.busy} onWrite={onEdit} />
         {stick.away ? (
           <button
             type="button"

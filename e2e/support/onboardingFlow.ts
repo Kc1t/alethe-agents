@@ -4,7 +4,7 @@
  * spec that needs to get past the initial screen lands on onboarding first, not
  * directly on the screen the spec wants to test. `onboarding.spec.ts` tests this
  * flow in detail (with its own assertions); this helper only EXISTS TO
- * GET THROUGH it in a real way (click/typing, never a hook) in specs that
+ * GET THROUGH it in a real way (clicks, never a hook) in specs that
  * have a different focus — forgetting this hangs the spec right at the start, waiting for a
  * field that never appears because onboarding is still blocking the screen (a
  * real bug seen live in this session, in the first draft of git-pipeline).
@@ -17,37 +17,50 @@ function nextShotName(label: string): string {
   return `onboarding-flow--${String(step).padStart(2, '0')}-${label}`
 }
 
+const LANGUAGE_PICKER = '[role="dialog"] button[aria-haspopup="listbox"]'
+/** "Skip" on the first step, which leaves without choosing. */
+const LEAVE_BUTTON = '[role="dialog"] button[class*="buttonGhost"]'
+
+/** The specs read the Portuguese interface, and the app starts in the language of the system. */
+export async function selectPortuguese(): Promise<void> {
+  const picker = await $(LANGUAGE_PICKER)
+  await markScreenshotAndClick(picker, nextShotName('open-languages'))
+  const option = await $('[role="option"]*=Português')
+  await option.waitForClickable({ timeout: 5_000 })
+  await markScreenshotAndClick(option, nextShotName('select-pt-br'))
+}
+
+/** True once the setup is on screen, false when this profile already went through it. */
+export async function waitForOnboarding(): Promise<boolean> {
+  return (await $(LANGUAGE_PICKER)).waitForDisplayed({ timeout: 15_000 }).catch(() => false)
+}
+
 /**
  * Idempotent: if onboarding was already completed (profile reused between
- * specs, or a previous session already went through here), the `#onboarding-name` field
- * never appears — detects this quickly (short timeout) and returns without error, instead
- * of hanging for 15s waiting for a screen that won't show up. Explicit request
- * from the owner: "a simple tool that gets through login", always safe to
- * call at the start of any new spec, whether or not the profile's state is known.
+ * specs, or a previous session already went through here), the setup never
+ * appears, and this returns without error. Explicit request from the owner:
+ * "a simple tool that gets through login", always safe to call at the start of
+ * any new spec, whether or not the profile's state is known.
+ *
+ * It leaves through "Skip" on purpose. The last step can copy MCP servers into the
+ * agents' own files, which belong to whoever runs the specs and not to the e2e profile.
  */
-export async function completeOnboarding(displayName: string): Promise<void> {
-  const nameInput = await $('#onboarding-name')
-  const appeared = await nameInput.waitForDisplayed({ timeout: 15_000 }).catch(() => false)
-  if (!appeared) return
-  await nameInput.setValue(displayName)
+export async function completeOnboarding(): Promise<void> {
+  if (!(await waitForOnboarding())) return
+  await selectPortuguese()
 
-  const ptButton = await $('[role="dialog"]').$('button=PT')
-  if (await ptButton.isExisting()) {
-    await markScreenshotAndClick(ptButton, nextShotName('select-pt-br'))
-  }
-
-  for (let index = 0; index < 10; index += 1) {
-    const next = await $('[role="dialog"] button[class*="buttonPrimary"]')
-    if (!(await next.isExisting())) break
-    await next.waitForClickable({ timeout: 10_000 })
-    await markScreenshotAndClick(next, nextShotName('next-step-' + (index + 1)))
+  for (let index = 0; index < 3; index += 1) {
+    const leave = await $(LEAVE_BUTTON)
+    if (!(await leave.isExisting())) break
+    await leave.waitForClickable({ timeout: 10_000 })
+    await markScreenshotAndClick(leave, nextShotName('leave-' + (index + 1)))
     await browser.pause(300)
   }
 
-  await browser.waitUntil(
-    async () => !(await $('[role="dialog"] button[class*="buttonPrimary"]').isExisting()),
-    { timeout: 20_000, timeoutMsg: 'onboarding did not close after its last step' },
-  )
+  await browser.waitUntil(async () => !(await $(LEAVE_BUTTON).isExisting()), {
+    timeout: 20_000,
+    timeoutMsg: 'onboarding did not close after it was skipped',
+  })
 }
 
 /** A more direct name for the same behavior — "get into the app, regardless of the

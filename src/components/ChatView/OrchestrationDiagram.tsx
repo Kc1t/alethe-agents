@@ -1,13 +1,15 @@
-import { createContext, useContext, useId } from 'react'
+import { useId } from 'react'
 
 import type { DiagramStyle } from '../../lib/chat/chatOrchestration'
 import type { EarlierAttempt } from '../../lib/chat/orchestrationHistory'
+import { agentTone, wrapText } from '../../lib/chat/sketchShapes'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation } from '../../lib/types'
 import { agentName } from './chatOptions'
 import { ChatWorkerIcon } from './ChatWorkerIcon'
 import styles from './OrchestrationDiagram.module.css'
+import { Arrow, Lines, SketchBox, SketchDefs, SketchStyle } from './OrchestrationSketch'
 import { workerModelText } from './workerModel'
 
 export type DiagramPhase = 'queued' | 'running' | 'blocked' | 'done' | 'stopped' | 'failed'
@@ -22,150 +24,11 @@ export type DiagramWorker = {
   phase: DiagramPhase
 }
 
-const RoughContext = createContext(true)
-
 const WIDTH = 1000
 const WAVE = { x: 560, y: 96, w: 290, card: 84, gap: 12 }
 const LEAD = { x: 250, w: 230, h: 170 }
 const REPORT = { x: 240, w: 250, h: 110 }
 const EARLIER = { x: 20, w: 190, row: 22, max: 4 }
-
-function jitter(seed: number): number {
-  const value = Math.sin(seed * 12.9898) * 43758.5453
-  return (value - Math.floor(value) - 0.5) * 2.4
-}
-
-function sketchRect(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  seed: number,
-  rough = true,
-): string {
-  const r = Math.min(14, w / 6, h / 6)
-  const j = (n: number) => (rough ? jitter(seed + n) : 0)
-  return [
-    `M${x + r + j(1)} ${y + j(2)}`,
-    `L${x + w - r + j(3)} ${y + j(4)}`,
-    `Q${x + w + j(5)} ${y + j(6)} ${x + w + j(7)} ${y + r + j(8)}`,
-    `L${x + w + j(9)} ${y + h - r + j(10)}`,
-    `Q${x + w + j(11)} ${y + h + j(12)} ${x + w - r + j(13)} ${y + h + j(14)}`,
-    `L${x + r + j(15)} ${y + h + j(16)}`,
-    `Q${x + j(17)} ${y + h + j(18)} ${x + j(19)} ${y + h - r + j(20)}`,
-    `L${x + j(21)} ${y + r + j(22)}`,
-    `Q${x + j(23)} ${y + j(24)} ${x + r + j(1)} ${y + j(2)}`,
-  ].join(' ')
-}
-
-function SketchBox({
-  x,
-  y,
-  w,
-  h,
-  seed,
-  fill,
-  tone,
-  dashed = false,
-}: {
-  x: number
-  y: number
-  w: number
-  h: number
-  seed: number
-  fill?: string
-  tone: string
-  dashed?: boolean
-}) {
-  const rough = useContext(RoughContext)
-  const shape = sketchRect(x, y, w, h, seed, rough)
-  return (
-    <g className={`${styles[tone] ?? styles.tone_other} ${dashed ? styles.dashed : ''}`}>
-      {fill && rough ? <path d={shape} fill={`url(#${fill})`} stroke="none" /> : null}
-      {fill && !rough ? <path d={shape} className={styles.solid} /> : null}
-      <path className={styles.line} d={shape} />
-      {dashed || !rough ? null : (
-        <path className={styles.lineGhost} d={sketchRect(x, y, w, h, seed + 40)} />
-      )}
-    </g>
-  )
-}
-
-function wrap(text: string, max: number, lines: number): string[] {
-  const words = text.replace(/\s+/g, ' ').trim().split(' ')
-  const out: string[] = []
-  let current = ''
-  for (const word of words) {
-    if ((current + ' ' + word).trim().length > max && current) {
-      out.push(current)
-      current = word
-      if (out.length === lines) break
-    } else current = (current + ' ' + word).trim()
-  }
-  if (out.length < lines && current) out.push(current)
-  if (out.length === lines && words.join(' ').length > out.join(' ').length) {
-    const last = out[lines - 1]
-    out[lines - 1] = `${last.slice(0, Math.max(0, max - 1))}…`
-  }
-  return out
-}
-
-function Lines({
-  x,
-  y,
-  lines,
-  className,
-  step = 17,
-  anchor,
-}: {
-  x: number
-  y: number
-  lines: string[]
-  className: string
-  step?: number
-  anchor?: 'middle'
-}) {
-  return (
-    <text x={x} y={y} className={className} textAnchor={anchor}>
-      {lines.map((line, index) => (
-        <tspan key={index} x={x} dy={index === 0 ? 0 : step}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  )
-}
-
-function Arrow({
-  d,
-  marker,
-  label,
-  lx,
-  ly,
-  active = false,
-}: {
-  d: string
-  marker: string
-  label?: string
-  lx?: number
-  ly?: number
-  active?: boolean
-}) {
-  return (
-    <g className={active ? styles.arrowActive : styles.arrow}>
-      <path d={d} className={styles.line} markerEnd={`url(#${marker})`} />
-      {label ? (
-        <text x={lx} y={ly} className={styles.note} textAnchor="middle">
-          {label}
-        </text>
-      ) : null}
-    </g>
-  )
-}
-
-function toneOf(agent: string): string {
-  return agent === 'claude' || agent === 'codex' ? `tone_${agent}` : 'tone_other'
-}
 
 export function OrchestrationDiagram({
   workers,
@@ -205,41 +68,16 @@ export function OrchestrationDiagram({
   const hasDiff = workers.some((worker) => worker.job?.hasDiff)
   const stackX = 880
   const stackY = waveMid - 50
-  const tones = ['tone_claude', 'tone_codex', 'tone_other', 'tone_report', 'tone_done']
 
   return (
-    <RoughContext.Provider value={look !== 'clean'}>
+    <SketchStyle rough={look !== 'clean'}>
       <svg
         className={`${styles.sketch} ${look === 'clean' ? styles.clean : ''}`}
         viewBox={`0 0 ${WIDTH} ${height}`}
         role="img"
         aria-label={t('orchestration.chat.diagram')}
       >
-        <defs>
-          {tones.map((tone) => (
-            <pattern
-              key={tone}
-              id={hatch(tone)}
-              width="7"
-              height="7"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <line x1="0" y1="0" x2="0" y2="7" className={`${styles.hatch} ${styles[tone]}`} />
-            </pattern>
-          ))}
-          <marker
-            id={marker}
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto"
-          >
-            <path d="M1 1 L9 5 L1 9" className={styles.head} />
-          </marker>
-        </defs>
+        <SketchDefs hatch={hatch} marker={marker} />
 
         <SketchBox x={20} y={leadMid - 37} w={190} h={74} seed={3} tone="tone_other" />
         <Lines
@@ -247,7 +85,7 @@ export function OrchestrationDiagram({
           y={leadMid + (prompt.length > 22 ? -6 : 5)}
           anchor="middle"
           className={styles.quote}
-          lines={wrap(`"${prompt || t('orchestration.diagram.promptFallback')}"`, 24, 2)}
+          lines={wrapText(`"${prompt || t('orchestration.diagram.promptFallback')}"`, 24, 2)}
         />
         {shownAttempts.length > 0 ? (
           <g>
@@ -274,7 +112,7 @@ export function OrchestrationDiagram({
                   </foreignObject>
                   <text x={EARLIER.x + 32} y={rowY + 11} className={styles.note}>
                     {
-                      wrap(
+                      wrapText(
                         `${workerModelText(t, job)} · ${t(`orchestration.history.reason.${reason}`)}`,
                         24,
                         1,
@@ -301,8 +139,8 @@ export function OrchestrationDiagram({
           w={LEAD.w}
           h={LEAD.h}
           seed={11}
-          tone={toneOf(conv.agent)}
-          fill={hatch(toneOf(conv.agent))}
+          tone={agentTone(conv.agent)}
+          fill={hatch(agentTone(conv.agent))}
         />
         <text x={LEAD.x + LEAD.w / 2} y={leadY + 44} textAnchor="middle" className={styles.title}>
           {agentName(t, conv.agent)}
@@ -316,7 +154,7 @@ export function OrchestrationDiagram({
             y={leadY + 104}
             anchor="middle"
             className={styles.label}
-            lines={wrap(t('orchestration.diagram.leadDetail'), 26, 3)}
+            lines={wrapText(t('orchestration.diagram.leadDetail'), 26, 3)}
           />
         ) : null}
 
@@ -336,7 +174,7 @@ export function OrchestrationDiagram({
         {workers.map((worker, index) => {
           const y = WAVE.y + 44 + index * (WAVE.card + WAVE.gap)
           const cx = WAVE.x + 20
-          const tone = toneOf(worker.agent)
+          const tone = agentTone(worker.agent)
           const meta = [
             workerModelText(t, worker),
             t(`orchestration.chat.phase.${worker.phase}`),
@@ -371,10 +209,10 @@ export function OrchestrationDiagram({
                   : worker.agent}
               </text>
               <text x={cx + 62} y={y + 46} className={styles.label}>
-                {wrap(meta, 30, 1)[0]}
+                {wrapText(meta, 30, 1)[0]}
               </text>
               <text x={cx + 62} y={y + 66} className={styles.note}>
-                {wrap(worker.spec, 28, 1)[0]}
+                {wrapText(worker.spec, 28, 1)[0]}
               </text>
               <circle
                 cx={cx + WAVE.w - 56}
@@ -464,7 +302,7 @@ export function OrchestrationDiagram({
           y={reportY + 66}
           anchor="middle"
           className={styles.label}
-          lines={wrap(
+          lines={wrapText(
             settled
               ? explain
                 ? t('orchestration.diagram.reportDone')
@@ -475,6 +313,6 @@ export function OrchestrationDiagram({
           )}
         />
       </svg>
-    </RoughContext.Provider>
+    </SketchStyle>
   )
 }

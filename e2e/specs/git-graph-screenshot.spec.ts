@@ -79,7 +79,7 @@ describe('visual diagnostic: commit graph', function () {
       git(repoPath, ['merge', '--no-ff', branch, '-m', `Merge branch '${branch}'`])
     }
 
-    await completeOnboarding(`E2E git-graph ${Date.now()}`)
+    await completeOnboarding()
   })
 
   after(() => {

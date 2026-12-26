@@ -34,7 +34,7 @@ describe('E2E: Merge conflict and clicking Integrate in the UI', function () {
 
   before(async () => {
     await suppressWindowFocusTax()
-    await completeOnboarding(`E2E Conflict ${Date.now()}`)
+    await completeOnboarding()
   })
 
   after(() => {

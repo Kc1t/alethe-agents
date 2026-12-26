@@ -1,0 +1,169 @@
+.cards {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+}
+
+.cards[data-compact] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 10px;
+}
+
+.slot {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.card,
+.placeholder {
+  height: 176px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 55%, var(--surface-modal));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.card img,
+.card svg {
+  margin-bottom: 9px;
+  object-fit: contain;
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.card[aria-checked='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--panel) 60%, var(--panel-hover));
+}
+
+.card[aria-checked='false'] > * {
+  opacity: 0.45;
+}
+
+.name,
+.tools {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.tools {
+  min-height: 18px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  margin-bottom: 9px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.cards[data-compact] .card {
+  height: 116px;
+}
+
+.cards[data-compact] .more {
+  height: 44px;
+}
+
+.cards[data-compact] .card img,
+.cards[data-compact] .card svg,
+.cards[data-compact] .more {
+  margin-bottom: 6px;
+}
+
+.update {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.missing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missing li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.missing li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Quieter than elsewhere, so the step keeps one main button. */
+.missing li button {
+  border-color: transparent;
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.missing li button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+@media (max-height: 740px) {
+  .card,
+  .placeholder {
+    height: 150px;
+  }
+}
+
+@media (max-height: 580px) {
+  .card,
+  .placeholder {
+    height: 128px;
+  }
+
+  .cards:not([data-compact]) .card img,
+  .cards:not([data-compact]) .card svg {
+    width: 52px;
+    height: 52px;
+  }
+
+  .more {
+    height: 52px;
+  }
+}

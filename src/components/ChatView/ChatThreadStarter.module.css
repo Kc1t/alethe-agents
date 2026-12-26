@@ -1,0 +1,60 @@
+.starter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 24px;
+  text-align: center;
+  container-type: size;
+}
+
+.drawing {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.title {
+  margin: 0;
+  color: var(--fg);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hint {
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: 13.5px;
+}
+
+.split {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.split:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* The drawing goes first when the pane is short: the message to send matters more */
+@container (max-height: 430px) {
+  .drawing {
+    display: none;
+  }
+}

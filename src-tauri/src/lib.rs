@@ -642,6 +642,7 @@ pub fn run() {
             process::scheduler::get_scheduler_tasks,
             process::scheduler::trigger_scheduler_tick,
             process::scheduler::cancel_task,
+            projects::demo::create_demo_project,
             projects::detector::detect_project_stack,
             projects::contract_check::contract_check,
             process::health_probe::health_probe,

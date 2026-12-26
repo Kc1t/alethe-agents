@@ -104,9 +104,20 @@ async function waitNoDialogOpen(timeout = 10_000): Promise<void> {
   })
 }
 
+const PROJECT_NAME_FIELD = 'input[placeholder="Ex: Site novo, Cliente X..."]'
+
+/** Opens "New project" from the empty sidebar, unless it is already open. */
+export async function openNewProjectModal(): Promise<void> {
+  if (await $(PROJECT_NAME_FIELD).isExisting()) return
+  const createButton = await $('button=Criar projeto')
+  await createButton.waitForClickable({ timeout: 10_000 })
+  await markScreenshotAndClick(createButton, nextShotName('abrir-novo-projeto'))
+}
+
 /** Creates a project via the real UI: types name + folder (NEVER clicks "Browse"). */
 export async function createProjectViaUi(name: string, folderPath: string): Promise<void> {
-  const nameInput = await $('input[placeholder="Ex: Site novo, Cliente X..."]')
+  await openNewProjectModal()
+  const nameInput = await $(PROJECT_NAME_FIELD)
   await nameInput.waitForDisplayed({ timeout: 15_000 })
   await nameInput.setValue(name)
 
@@ -125,7 +136,7 @@ export async function createProjectViaUi(name: string, folderPath: string): Prom
 }
 
 /** Closes the "New terminal" modal that opens on its own right after
- *  creating a project (`OnboardingModal`/`NewProjectModal`'s `finish()`/`submit()`) — without
+ *  creating a project (`NewProjectModal`'s `submit()`) — without
  *  interacting with it, so we can go configure git/worktree first. */
 export async function cancelAutoOpenedNewTerminalModal(): Promise<void> {
   const cancelButton = await $('button*=Cancelar')

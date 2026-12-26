@@ -80,6 +80,27 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
+  faster, or just explore, with a small picture of what each one changes. Spending less and going
+  faster turn on delegation with the matching models; exploring keeps the defaults. The second shows
+  the agents found on the computer with how many MCP servers and skills each one has, can give all
+  of them the same MCP servers, and lets you start with a sample project or with a folder of yours.
+  The last one is a welcome with a summary of what you chose, to look over before starting. The app
+  now starts in the closest language to your system, your region or your time zone, and no longer
+  asks for a name: it uses your computer's user, and you can change it in Preferences. Skip leaves
+  everything as it was. Choosing features, usage reading and terminals or chat moved out of the
+  setup; they stay in Preferences and in the sidebar, and so does the GitHub sign-in.
+- **The app opens with something to do.** After the setup you land in a sample project in
+  `~/Alethe/demo` with three panes: a terminal with a welcome, a page, and a conversation with the
+  agent you chose. Your first message is already written: press Enter and the agent writes on the
+  page while you watch. Nothing is sent before that. The conversation also shows a drawing of a task
+  split between agents, and a button that writes a real request for two of them. Your own folder
+  opens the same way, with its README. Skipped the setup? "Open the sample" is on the home screen.
+- **A living welcome in the sample's terminal.** The name of the app moves like water, and Alethe
+  hops over the agents and wakes them up one by one. Rest the mouse on an agent to call her. She
+  moves faster while an agent is answering, and stands still for anyone who asked the system for
+  less motion. It only plays in that terminal, and stops when the window is not in use.
+- **Portuguese: Alethe is now "a Alethe".** Every text in the app treats the name as feminine.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,

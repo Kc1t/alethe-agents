@@ -1,0 +1,14 @@
+.root {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+
+.trigger.trigger {
+  width: auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 13px;
+}

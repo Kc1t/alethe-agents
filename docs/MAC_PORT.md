@@ -36,6 +36,18 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(onboarding): three-step setup with goals, agents, shared MCP servers, a folder and a summary
+  - Files: `src/components/modals/onboarding/`, `src/lib/onboarding/`, `src/lib/projects/openFolder.ts`, `src/lib/i18n/systemLocale.ts`
+  - Contract: no new command or stored key. Goals write `orchestration` (`routing.preset`, `routing.rules`, `roles`, `skill.defaultStrategy`, `maxConcurrent`) and turn on `enabledFeatures.orchestrator` with the Claude and Codex usage reading. A preset role whose CLI is missing moves to the other one (`fitRoles`). `displayName` is never left empty, because an empty one reopens the setup. Skip only writes the name, `accountCreated` and `onboardingDone`. `explore` stands alone and changes nothing. Goals, MCP servers and the project are applied by the button of the last step (`WelcomeStep`); the language and an unchecked agent apply at once. The language comes from the system list, then the region, then the time zone (`systemLocale`)
+
+- `pending` · `ui` · feat(onboarding): sample project with a first message ready to send
+  - Files: `src/components/modals/onboarding/openStarter.ts`, `src/lib/onboarding/starter.ts`, `src/components/ChatView/ChatThreadStarter.tsx`, `src/components/ChatView/StarterOrchestration.tsx`, `src-tauri/src/projects/demo.rs`
+  - Contract: `create_demo_project(page, welcome)` writes `start-here.md` and `welcome.txt` in `~/Alethe/demo` only when they are missing and returns `{dir, page}`. The conversation is saved with `starter: true`, and the first message goes in as a draft, never sent. Claude uses `haiku` in the sample. The example drawing shows while the conversation is empty; its button turns on `enabledFeatures.orchestrator` and writes the request in the box. An agent without chat opens in its terminal, with the message on the page
+
+- `pending` · `ui` · feat(onboarding): living welcome in the sample's terminal
+  - Files: `src/lib/onboarding/welcomeScene/`, `src/components/XTermView/welcomeScene.ts`, `src/components/XTermView/useXtermSession.ts`
+  - Contract: no command and no stored key. It draws over the plain name that `cat welcome.txt` printed, only in a shell whose folder ends in `Alethe/demo`, and finds it by the text of `WELCOME_LOGO`. `sprites.json` has the drawings: Alethe comes from her game, without the sword, and the agents from the app icons. On the Mac the same text is there; the drawing needs a layer over SwiftTerm that follows the row
+
 - `pending` · `backend` · fix: pass the OpenCode bridge its endpoint and token
   - Files: `src/lib/agents/opencodeBridgeEnv.ts`, `src/components/XTermView/xtermSession.launchPrep.ts`, `src-tauri/src/agents/opencode_bridge.rs`
   - Mac port: when the Mac app launches `opencode` in a terminal, set `ALETHE_BRIDGE_ENDPOINT` to the agent listener base URL and `ALETHE_BRIDGE_TOKEN` to its token, on the first launch and on every relaunch; the bridge plugin sends the token as `X-Alethe-Token` to `POST /opencode-status`.

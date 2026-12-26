@@ -5,10 +5,19 @@ import {
 } from '../../lib/agents/agentPromptDelivery'
 import { ptyLastIoAt } from '../../lib/pty/ptyIoClock'
 import { writePty } from '../../lib/tauri'
+import { isShellAgentType } from '../../lib/types'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { writePtyChunked } from './terminalWrite'
 import type { XtermAttach } from './xtermSession.attach'
 import type { XtermSessionScope } from './xtermSession.types'
+
+/** Whether the user is in a text field of the app, which a pane still starting must not take. */
+function writingElsewhere(): boolean {
+  const active = document.activeElement
+  return (
+    active instanceof HTMLTextAreaElement && !active.classList.contains('xterm-helper-textarea')
+  )
+}
 
 /** Types the launch prompt into a freshly spawned agent once it is ready to take it. */
 export async function sendInitialInput(
@@ -59,7 +68,7 @@ export async function sendInitialInput(
   if (state.disposed || !readyToSend) return
   try {
     try {
-      terminal.focus()
+      if (!writingElsewhere()) terminal.focus()
     } catch {
       /* pane may already be unmounting — ignore */
     }
@@ -109,7 +118,9 @@ export async function sendInitialInput(
       await writePty(response.id, '\r')
       // A CLI still drawing its first screen swallows the first returns, so the text stays
       // typed but unsent. Extra ones only submit empty, but never into a Claude dialog.
-      for (const delay of [1_200, 3_000, 6_000]) {
+      // A plain shell takes the first one, and the rest would only pile up empty prompts.
+      const retries = command && !isShellAgentType(command) ? [1_200, 3_000, 6_000] : []
+      for (const delay of retries) {
         window.setTimeout(() => {
           if (state.disposed) return
           if (isClaude && claudeDialogOpen(readVisibleScreenText(terminal.rows))) return

@@ -68,7 +68,7 @@ export function createConversationsSlice({
       openInFocused(null)
     },
 
-    createConversation: ({ agent, model, cwd, projectId, permissionMode }) => {
+    createConversation: ({ agent, model, cwd, projectId, permissionMode, starter }) => {
       const id = newId()
       const now = Date.now()
       const conv: ChatConversation = {
@@ -84,6 +84,7 @@ export function createConversationsSlice({
         createdAt: now,
         updatedAt: now,
         messages: [],
+        ...(starter ? { starter } : {}),
       }
       set((state) => ({ conversations: [conv, ...state.conversations] }))
       scheduleSave()

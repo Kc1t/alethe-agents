@@ -25,7 +25,7 @@ describe('Voice resource preferences', () => {
     await suppressWindowFocusTax()
     const onboarding = await $('#onboarding-name')
     if (await onboarding.waitForExist({ timeout: 15_000 }).catch(() => false)) {
-      await completeOnboarding('Voice preferences tester')
+      await completeOnboarding()
     }
     await closeOpenDialogs()
     await applyE2eLocale()

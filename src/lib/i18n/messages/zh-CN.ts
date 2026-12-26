@@ -1,7 +1,9 @@
 import type { MessageKey } from './en'
+import { onboardingZhCN } from './onboarding/zh-CN'
 
 // Keys missing here fall back to English
 export const zhCN: Partial<Record<MessageKey, string>> = {
+  ...onboardingZhCN,
   'projectGrid.default': '默认',
   'projectGrid.create': '创建网格',
   'projectGrid.rename': '重命名网格',
@@ -33,46 +35,6 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'language.title': '语言',
   'language.subtitle': '选择界面语言。之后可在偏好设置中更改。',
   /* ---- onboarding ---- */
-  'onboarding.kicker': '快速设置',
-  'onboarding.localNote': '仅本地。你的个人资料保存在此设备上。',
-  'onboarding.profileTitle': '我们该怎么称呼你？',
-  'onboarding.profileSubtitle': '仅用于应用向你问好。随时可以更改。',
-  'onboarding.name': '名称',
-  'onboarding.namePlaceholder': '你的名字',
-  'onboarding.photoTitle': '照片',
-  'onboarding.photoChange': '更换',
-  'onboarding.photoHint': '点击头像选择照片。',
-  'onboarding.orImportFrom': '或导入自',
-  'onboarding.githubImport': '使用我的 GitHub 头像',
-  'onboarding.githubHandlePlaceholder': 'GitHub 用户名',
-  'onboarding.githubUse': '使用',
-  'onboarding.githubSignIn': '使用 GitHub 登录 — 可选',
-  'onboarding.githubSignedIn': '已以 {login} 身份登录 — 你的偏好将与云端同步。',
-  'onboarding.githubFailed': 'GitHub 登录失败 — 请重试或跳过继续。',
-  'onboarding.agentsTitle': '你使用哪些 AI？',
-  'onboarding.agentsFound': '点按以开启或关闭。在此机器上找到了 {count} 个。',
-  'onboarding.agentsDetecting': '正在检测已安装的 CLI…',
-  'onboarding.agentsEnabledOf': '已启用 {active} / {total}',
-  'onboarding.agentChecking': '检查中',
-  'onboarding.agentReady': '就绪',
-  'onboarding.usageTitle': '显示你的用量限额？',
-  'onboarding.usageSubtitle':
-    'Alethe 可以显示每个套餐已使用的额度。读取时，Alethe 会使用这台电脑上已安装的 CLI 的凭据，并联系对应的提供商。在你开启之前，全部保持关闭。',
-  'onboarding.usageFooter': '提供商关闭时不会读取任何内容 · 之后可在偏好设置中更改',
-  'onboarding.workMode.title': '两种工作方式',
-  'onboarding.workMode.subtitle':
-    '两者都基于你已登录的 Claude Code 和 Codex。选择 Alethe 打开时的位置，另一个只需一次点击。',
-  'onboarding.workMode.terminals': '终端',
-  'onboarding.workMode.terminalsDesc':
-    '智能体的真实 CLI，在你的项目中并排运行，支持分屏、布局和 shell。',
-  'onboarding.workMode.chat': '聊天',
-  'onboarding.workMode.chatDesc': '简洁的气泡对话：选择 AI 和模型，附加文件，查看每一步。',
-  'onboarding.workMode.bridge':
-    '对话可在两者之间切换：在 Claude 或 Codex 终端上点“在对话中继续”，在聊天中点“在终端中打开”。',
-  'onboarding.workModeFooter': '随时可以从侧边栏切换。',
-  'onboarding.featuresTitle': '选择功能',
-  'onboarding.featuresSubtitle':
-    '从精简开始。你开启的每个模块都会出现在界面中，之后可随时在偏好设置中更改。',
   'onboarding.featuresSearch': '搜索模块',
   'onboarding.featuresClearSearch': '清除搜索',
   'onboarding.featuresGroupWorkspace': '工作区',
@@ -82,9 +44,6 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'onboarding.featuresShowMore': '显示另外 {count} 个模块',
   'onboarding.featuresNoMatch': '没有匹配该名称的模块。',
   'onboarding.openAiMemorySettings': '打开 AI 记忆设置',
-  'onboarding.featuresEnabledOf': '已启用 {enabled} / {total} · 之后可在偏好设置中更改',
-  'onboarding.goToApp': '进入应用',
-  'onboarding.footerNote': '配置保存在本地，之后可在偏好设置中更改。',
   /* ---- home setup walkthrough ---- */
   'walkthrough.title': '完成设置',
   'walkthrough.progress': '{done} / {total} · 大约 2 分钟',
@@ -391,9 +350,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
     '这将从这台机器中移除{agent}。Alethe 将在 shell 中运行以下命令：',
   'agentInstall.uninstallConfirmAction': '是的，卸载',
   'agentInstall.cancel': '取消',
-  'onboarding.agentUpdate': '更新到 {version}',
   'onboarding.agentUpdateAction': '更新',
-  'onboarding.agentNotFoundPath': '在此机器上未找到',
   'onboarding.agentsRescan': '再次扫描',
   'agentInstall.needsNode': '该代理通过 npm 安装，但在此计算机上未找到 Node.js。',
   'agentInstall.installNode': '安装 Node.js',

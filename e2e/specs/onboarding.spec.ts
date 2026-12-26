@@ -1,13 +1,14 @@
 import { createEmptyFixtureProject } from '../support/fixtureProject'
-import { completeOnboarding } from '../support/onboardingFlow'
+import { selectPortuguese, waitForOnboarding } from '../support/onboardingFlow'
 import { suppressWindowFocusTax } from '../support/perf'
+import { openNewProjectModal } from '../support/projectUi'
 import { recordStep } from '../support/report'
 import { captureScreenshot, markScreenshotAndClick } from '../support/screenshot'
 
 /**
  * Tests the onboarding flow (creating the first profile) by REALLY
- * interacting with the UI — typing in the name field, clicking the
- * language and "Next"/"Finish setup" buttons via real WebDriver selectors — instead
+ * interacting with the UI — picking the language, a goal and the
+ * "Continue"/"Start" buttons via real WebDriver selectors — instead
  * of bypassing it via `window.__ALETHE_E2E__` (which only calls store
  * actions directly, without proving the SCREEN itself works).
  *
@@ -42,38 +43,47 @@ describe('onboarding: creating the first profile', () => {
     await suppressWindowFocusTax()
   })
 
-  it('blocks advancing without a name, accepts typed language and name, and truly persists both', async () => {
-    const nameInput = await $('#onboarding-name')
-    await nameInput.waitForDisplayed({ timeout: 15_000 })
+  it('goes from the goals to the agents, and truly persists the choices', async () => {
+    expect(await waitForOnboarding()).toBe(true)
+    await selectPortuguese()
+    await captureScreenshot('onboarding--goals')
 
-    // Step 0 with no name: the "Next" button must be DISABLED — this is
-    // literally the behavior the owner suspected was broken.
-    const nextButtonEmpty = await $('button*=Next')
-    expect(await nextButtonEmpty.isEnabled()).toBe(false)
-    recordStep({
-      scenario: 'onboarding',
-      step: 'next-desabilitado-sem-nome',
-      status: (await nextButtonEmpty.isEnabled()) === false ? 'pass' : 'fail',
-    })
+    const saveGoal = await $('[role="dialog"] [data-goal="save"]')
+    await saveGoal.waitForClickable({ timeout: 5_000 })
+    await markScreenshotAndClick(saveGoal, 'onboarding--goal-save')
+    expect(await saveGoal.getAttribute('aria-checked')).toBe('true')
+    const next = await $('button=Continuar')
+    await markScreenshotAndClick(next, 'onboarding--continue')
 
-    const testName = `E2E Tester ${Date.now()}`
-    await captureScreenshot('onboarding--step0-empty')
+    // The switch copies MCP servers into the real files of whoever runs this spec.
+    const toSummary = await $('button=Continuar')
+    await toSummary.waitForClickable({ timeout: 10_000 })
+    await browser.waitUntil(
+      async () => !(await $('[role="dialog"]').getText()).includes('Procurando seus agentes'),
+      { timeout: 10_000, timeoutMsg: 'the agent scan never ended' },
+    )
+    // The servers are read apart from the agents and can take up to 8 seconds.
+    await browser.pause(9_000)
+    const share = await $('[role="dialog"] [role="switch"]')
+    if (await share.isExisting()) {
+      await markScreenshotAndClick(share, 'onboarding--mcp-off')
+      expect(await share.getAttribute('aria-checked')).toBe('false')
+    }
+    await markScreenshotAndClick(toSummary, 'onboarding--summary')
 
-    // The shared helper (`completeOnboarding`) does the rest of the flow —
-    // here it keeps this spec's OWN assertions (explicit pt-BR language,
-    // modal closing), since testing onboarding itself is the goal.
-    await completeOnboarding(testName)
+    const finish = await $('button=Começar')
+    await finish.waitForClickable({ timeout: 5_000 })
+    expect(await $('[role="dialog"]').getText()).toContain('Gastar menos')
+    await markScreenshotAndClick(finish, 'onboarding--finish')
 
-    // `onboardingDone` is set before `renameProfile`/`flushPersistence`
-    // finish (see `OnboardingModal.tsx`'s `finish()`) — there can be a short
-    // window where the store hasn't settled yet. Polls instead of reading
+    // There can be a short window where the store hasn't settled yet. Polls instead of reading
     // once: if it never settles within the timeout, that IS a real bug (not a
     // false negative from test timing).
     let prefs: { displayName: string; language: string; onboardingDone: boolean } | null = null
     await browser.waitUntil(
       async () => {
         prefs = await readPreferences()
-        return prefs.onboardingDone && prefs.displayName === testName && prefs.language === 'pt-BR'
+        return prefs.onboardingDone && prefs.displayName !== '' && prefs.language === 'pt-BR'
       },
       { timeout: 5_000, interval: 250, timeoutMsg: 'preferences never settled after onboarding' },
     )
@@ -83,15 +93,17 @@ describe('onboarding: creating the first profile', () => {
       status: 'pass',
       detail: JSON.stringify(prefs),
     })
-    expect(prefs!.onboardingDone).toBe(true)
-    expect(prefs!.displayName).toBe(testName)
-    expect(prefs!.language).toBe('pt-BR')
+  })
+
+  it('lands in the sample project, with a request nobody has sent yet', async () => {
+    const sidebarEntry = await $('span[title="Exemplo"]')
+    await sidebarEntry.waitForDisplayed({ timeout: 15_000 })
+    await (await $('*=start-here.md')).waitForDisplayed({ timeout: 10_000 })
+    await captureScreenshot('onboarding--sample')
   })
 
   it('creates the first project by typing the folder (without clicking "Browse") and opens a terminal', async () => {
-    // `OnboardingModal.tsx`'s `finish()` opens "New project" automatically
-    // (setTimeout 0) right after onboarding closes — it's the next real
-    // step the user sees, not something this test needs to trigger.
+    await openNewProjectModal()
     const nameInput = await $('input[placeholder="Ex: Site novo, Cliente X..."]')
     await nameInput.waitForDisplayed({ timeout: 15_000 })
 
