@@ -1,5 +1,5 @@
 import { Grid2X2, MessageSquare, Plus, SquareTerminal, Workflow } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useRouter9Runtime } from '../../../hooks/useRouter9Runtime'
 import {
@@ -148,8 +148,12 @@ export function NewTerminalModal() {
 
   const visibleGrid = project ? visibleGridId(project) : undefined
 
+  // Creating a session saves the choices it used, which the effect below starts from. While the
+  // dialog stays open for more, they must not reset it.
+  const keepChoices = useRef(false)
   useEffect(() => {
-    if (!open) return
+    if (!open) keepChoices.current = false
+    if (!open || keepChoices.current) return
     setCwd(inheritedCwd)
     setType(startType)
     setMode(startMode)
@@ -244,6 +248,7 @@ export function NewTerminalModal() {
     } else if (selectedGridId === UNGROUPED_GRID) {
       gridId = project?.grids?.length ? DEFAULT_GRID_ID : undefined
     }
+    keepChoices.current = createMore
     setPreferences({
       lastSessionMode: chatting ? 'chat' : 'terminal',
       ...(canOrchestrate ? { lastOrchestration: orchestrating ? style : 'off' } : {}),

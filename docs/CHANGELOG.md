@@ -102,6 +102,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **A cancelled worker stops for good.** A worker cancelled while its agent was still starting could
+  keep running and changing files. More work sent right after a cancel no longer fails either.
+- **Create more keeps your choices.** With Create more on, the New session dialog no longer goes
+  back to its defaults, and turns Create more off, after the first session.
 - **Clickable agent links.** Links that agents print as terminal hyperlinks (OSC 8, shown with a
   dashed underline, as Claude Code now does) open the link actions menu again; clicking them used
   to do nothing.

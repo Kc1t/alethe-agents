@@ -32,6 +32,7 @@ function openDialog(modalContext: Record<string, unknown> = {}) {
 }
 
 const orchestrate = () => screen.getByRole('switch', { name: new RegExp(en['term.orchestrate']) })
+const createMore = () => screen.getByRole('button', { name: en['term.createMore'] })
 const confirm = (label: string) =>
   fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }))
 
@@ -70,6 +71,20 @@ describe('new session dialog', () => {
     expect(preferences.enabledFeatures.orchestrator).toBe(true)
     expect(preferences.lastOrchestration).toBe('minimal')
     expect(createOrchestratorPane).not.toHaveBeenCalled()
+  })
+
+  it('keeps every choice after the first of several sessions', async () => {
+    openDialog()
+    fireEvent.click(orchestrate())
+    fireEvent.click(createMore())
+    confirm(en['term.createOrchestration'])
+    await waitFor(() => expect(createAgentTerminal).toHaveBeenCalledTimes(1))
+
+    expect(createMore().getAttribute('aria-pressed')).toBe('true')
+    expect(orchestrate().getAttribute('aria-checked')).toBe('true')
+    confirm(en['term.createOrchestration'])
+    await waitFor(() => expect(createAgentTerminal).toHaveBeenCalledTimes(2))
+    expect(useUiStore.getState().openModal).toBe('newTerminal')
   })
 
   it('counts a planner added from a board as already chosen', async () => {
