@@ -1,5 +1,6 @@
 import { Archive, Eye, EyeOff, Plus } from 'lucide-react'
 
+import { confirmAction } from '../../lib/platform/dialog'
 import type { Group } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -115,9 +116,9 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
       kind: 'item',
       label: t('ui.sidebar.deleteGroupAndProjects'),
       danger: true,
-      onClick: () => {
+      onClick: async () => {
         if (
-          window.confirm(
+          await confirmAction(
             t('ui.sidebar.confirmDeleteGroupCascade', {
               name: group.name,
               count: group.projectIds.length,

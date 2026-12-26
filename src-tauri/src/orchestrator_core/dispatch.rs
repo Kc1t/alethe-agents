@@ -192,11 +192,25 @@ pub(super) fn dispatch_tool(
                     .ok_or_else(|| format!("job {job_id} has no thread yet"))?;
                 (job.agent.clone(), thread_id, job.active_turn_id.clone())
             };
-            if agent == "claude" {
+            let backend = Backend::of(&agent);
+            if backend != Backend::Codex {
                 let job = inner
                     .jobs
                     .get_mut(&job_id)
                     .ok_or_else(|| format!("unknown job {job_id}"))?;
+                // One that is still starting has no process to stop: the correction waits its turn.
+                let stoppable = job.child.is_some() || job.awaiting_steer;
+                if job.status == STATUS_RUNNING && backend.restarts_to_steer() && stoppable {
+                    job.inbox.push_front(message);
+                    job.awaiting_steer = true;
+                    // The session is on disk. The exit this causes starts the worker again on it.
+                    job.teardown();
+                    core.notify(&inner);
+                    return Ok(json!({
+                        "steered": job_id,
+                        "note": "the worker was stopped and is resuming its session with this message"
+                    }));
+                }
                 // Claude has no mid-turn steer: the only control message that reaches a running
                 // turn is `interrupt`. Queueing the correction first and aborting second gets the
                 // same result, because `finish_turn` hands the inbox straight back to the worker.
@@ -281,6 +295,12 @@ pub(super) fn dispatch_tool(
                 job.inbox.push_back(message);
                 job.status = STATUS_QUEUED.to_string();
                 job.superseded_by = None;
+                if Backend::of(&job.agent).restarts_to_steer() {
+                    // Every turn of theirs may come this way, and must not deliver the last one's
+                    // answer when it has none of its own.
+                    job.reply.clear();
+                    job.report.clear();
+                }
                 inner.enqueue(&job_id);
                 core.notify(&inner);
                 drop(inner);
@@ -296,21 +316,16 @@ pub(super) fn dispatch_tool(
                     inner.max_concurrent
                 ));
             }
-            // Claude's process is already sitting there, multi-turn — the next line written on its
-            // stdin just is the next turn, no `turn/start` RPC to build like Codex needs.
-            let is_claude = job.agent == "claude";
-            let (stdin, request) = if is_claude {
+            // Claude's process, like Antigravity's, is already sitting there, multi-turn — the next
+            // line written on its stdin just is the next turn, no `turn/start` RPC to build like
+            // Codex needs.
+            let backend = Backend::of(&job.agent);
+            let (stdin, request) = if backend != Backend::Codex {
                 let stdin = job
                     .stdin
                     .clone()
                     .ok_or_else(|| format!("job {job_id} has no live worker"))?;
-                (
-                    stdin,
-                    json!({
-                        "type": "user",
-                        "message": { "role": "user", "content": [{ "type": "text", "text": message }] }
-                    }),
-                )
+                (stdin, backend.user_turn(&message))
             } else {
                 stage_turn_start(&mut inner, &job_id, &thread_id, &message)?
             };

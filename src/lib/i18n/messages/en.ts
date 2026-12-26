@@ -44,6 +44,8 @@ export const en = {
   'common.skip': 'Skip',
   'common.close': 'Close',
   'common.cancel': 'Cancel',
+  'common.confirm': 'Confirm',
+  'common.ok': 'OK',
   'common.save': 'Save',
   'common.create': 'Create',
   'common.remove': 'Remove',
@@ -1015,6 +1017,12 @@ export const en = {
     'Preview. The final providers and models are shown before a plan runs.',
   'prefs.orchestrationWorkersOnScreen': 'Show workers on screen',
   'prefs.orchestrationWorkersOnScreenHint': 'Each worker opens as a pane next to its planner.',
+  'prefs.orchestrationStart': 'Before using workers',
+  'prefs.orchestrationStartHint':
+    'What an agent does when a task could be split between workers. Applies to sessions opened from now on.',
+  'prefs.orchestrationStart.ask': 'Ask me first',
+  'prefs.orchestrationStart.auto': 'Start without asking',
+  'prefs.orchestrationStart.manual': 'Only when I ask',
   'prefs.orchestrationConcurrency': 'Workers at once',
   'prefs.orchestrationConcurrencyDecrease': 'Fewer workers at once',
   'prefs.orchestrationConcurrencyIncrease': 'More workers at once',
@@ -1518,6 +1526,10 @@ export const en = {
   'pluginPane.removing': 'Uninstalling…',
   'pluginPane.bundledHint':
     'This plugin is built into Alethe. You can disable it, but it cannot be uninstalled.',
+  'plugins.crashedTitle': '{name} was turned off',
+  'plugins.crashedBody':
+    'It failed while drawing its screen, so Alethe turned it off to keep the rest working. You can turn it on again in Plugins. Error: {reason}',
+  'pluginsTab.problem': 'Not working: {reason}',
   'pluginsTab.title': 'Plugins',
   'pluginsTab.searchShort': 'Search plugins',
   'pluginsTab.exploreEmpty': 'Every plugin in the catalogue is already installed.',
@@ -1563,6 +1575,12 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'Alethe asks "Are you sure?" again before it deletes files, projects or terminals, discards Git changes, imports a backup or erases your data. In earlier versions the question never appeared and the action went ahead.',
+  'whatsNew.v1711.note2':
+    'A plugin that crashes no longer blacks out the app. It shows its error in its own place and is turned off, and the rest keeps working.',
+  'whatsNew.v1711.note3':
+    'On Windows with 1.7.8 or earlier? That version cannot update itself. Install this one by hand once and the next ones install on their own.',
   'whatsNew.v1710.note1':
     "Orchestration in the chat shows each worker's logo and model, and clicking a worker opens a short summary right there: time, cost, what it is doing, files touched and its report.",
   'whatsNew.v1710.note2':
@@ -2079,9 +2097,18 @@ export const en = {
   'term.openAsChatDesc': 'Talk to Claude or Codex in a grid pane.',
   'term.openAsTerminalSide': 'tabs and splits',
   'term.openAsTerminalDesc': 'Tabs and splits, one agent per pane.',
-  'term.openAsOrchestration': 'Orchestration',
-  'term.openAsOrchestrationSide': 'planner and agent canvas',
-  'term.openAsOrchestrationDesc': 'One planner commanding several agents.',
+  'term.orchestrate': 'Orchestrate',
+  'term.orchestrateDesc': 'Lets this agent hand work to workers running in parallel.',
+  'term.orchestrateYes': 'Yes',
+  'term.orchestrateNo': 'No',
+  'term.orchestrationStyle': 'Style',
+  'term.orchestrationMinimal': 'Minimal',
+  'term.orchestrationMinimalSide': 'workers inside the session',
+  'term.orchestrationMinimalDesc':
+    'Workers show up in the conversation itself, with no extra pane.',
+  'term.orchestrationBoard': 'With board',
+  'term.orchestrationBoardSide': 'planner beside an agent canvas',
+  'term.orchestrationBoardDesc': 'Opens an agent canvas beside the planner to follow each worker.',
   'term.agentLabel': 'Agent',
   'term.plannerLabel': 'Planner',
   'term.plannerSide': 'commands the agents',
@@ -3401,6 +3428,7 @@ export const en = {
   'errorBoundary.title': 'Something broke here',
   'errorBoundary.body':
     'This part of the interface hit an error. The rest of the app keeps working.',
+  'errorBoundary.bodyRoot': 'Alethe hit an error and could not go on. Reload to open it again.',
   'errorBoundary.retry': 'Try again',
   'errorBoundary.reload': 'Reload',
   'menu.openLogs': 'Open logs',
@@ -5011,6 +5039,11 @@ export const en = {
   'chatMode.slash.renameHint': '<name>',
   'chatMode.slash.export': 'Save the conversation as Markdown',
   'chatMode.slash.rewind': 'Undo your last message and put it back in the input',
+  'chatMode.slash.orchestrate': 'Split a task between the agents Alethe can run',
+  'chatMode.slash.orchestrateHint': '<task>',
+  'chatMode.slash.orchestratePrompt':
+    'Orchestrate this with Alethe: split it between the available agents, follow each one and bring me a single result.',
+  'chatMode.slash.orchestrateThis': 'The task is the one we are talking about.',
   'chatMode.slash.compact': 'Summarize the conversation to free context',
   'chatMode.slash.login': 'Sign in to {agent} in a terminal',
   'chatMode.slash.noOption': 'Nothing matches',

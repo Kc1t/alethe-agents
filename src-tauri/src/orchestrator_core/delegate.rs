@@ -2,6 +2,18 @@
 
 use super::*;
 
+impl Core {
+    /// Who runs a worker when the call does not say: Codex, or the first CLI there is without it.
+    fn default_agent(&self) -> String {
+        let launchers = guard(&self.launchers);
+        ["codex", "claude", "opencode", "antigravity"]
+            .into_iter()
+            .find(|agent| launchers.contains_key(*agent))
+            .unwrap_or("codex")
+            .to_string()
+    }
+}
+
 /// The `alethe_delegate` tool: resolves the call's playbook, routing rule and role, then queues
 /// one worker per task.
 pub(super) fn dispatch_delegate(
@@ -80,12 +92,23 @@ pub(super) fn dispatch_delegate(
         .get("agent")
         .and_then(Value::as_str)
         .filter(|value| !value.is_empty())
-        .unwrap_or("codex")
-        .to_string();
-    // The headless Claude launch bypasses permissions. Dropping readOnly silently would
-    // hand a worker meant to only read the right to write.
-    if agent == "claude" && read_only {
+        .map_or_else(|| core.default_agent(), |name| canonical_agent(name).into());
+    let backend = Backend::of(&agent);
+    // Only Codex has a sandbox to hold a worker to it: the others are launched with permissions
+    // bypassed. Dropping readOnly silently would hand a worker meant to only read the right to
+    // write.
+    if backend != Backend::Codex && read_only {
         return Err("readOnly applies to Codex workers only".into());
+    }
+    if backend.restarts_to_steer() && ask {
+        return Err(format!(
+            "askForApproval is not available for {agent} workers: they cannot stop to ask"
+        ));
+    }
+    if backend == Backend::OpenCode && effort.is_some() {
+        return Err(
+            "effort is not available for opencode workers: choose it with the model instead".into(),
+        );
     }
     // A read-only worker gives up on a write instead of asking, so it would never ask.
     if read_only && ask {
@@ -304,6 +327,7 @@ pub(super) fn dispatch_delegate(
                     inbox: VecDeque::new(),
                     routing: routing_at_start.clone(),
                     awaiting_steer: false,
+                    run: 0,
                     next_request_id: 10,
                     superseded_by: None,
                     turn: 0,

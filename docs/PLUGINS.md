@@ -50,6 +50,9 @@ plugin exercises the real API rather than a privileged shortcut.
 }
 ```
 
+`description`, `spec` and everything after `kind` in the example are optional; a missing or null `spec`
+reads as an empty one.
+
 `id` accepts `[A-Za-z0-9._-]` and is validated on the Rust side against path traversal. `entry` and
 `styles` must be plain file names. Contribution ids follow the same shape and must be unique within
 a manifest.
@@ -166,6 +169,11 @@ manifest's job, implementing is the code's. Everything registered through the co
 `Disposable` and is tracked; deactivation disposes in reverse order, so disabling a plugin fully
 undoes it. If `activate` throws, whatever it registered is rolled back and the error surfaces in
 Preferences → Plugins.
+
+A view, pane, modal, overlay or settings section that throws while it renders never takes the app
+with it: its place shows the error (an overlay shows nothing, a modal closes). A local plugin is also
+turned off, with a notice, and stays off until the person turns it on again; a bundled one stays on
+and only reports the error.
 
 Messages are namespaced to `plugin.<id>.` automatically, and a plugin can never shadow a core key.
 `context.t('title')` resolves `plugin.<id>.title`.

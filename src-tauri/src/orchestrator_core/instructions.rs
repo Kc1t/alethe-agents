@@ -23,9 +23,32 @@ const PLANNER_OPENING: &str =
 const PLANNER_WORKERS: &str = "
 Workers - other agents
 - Work that splits into two or more independent units, each needing its own reading and
-  judgement: send every unit in one alethe_delegate call instead of using your own subagents.
+  judgement: send every unit in one alethe_delegate call (one per agent when you use several)
+  instead of using your own subagents.
   Workers are separate processes on their own token budget, and they outlive your turn.
 - Do not delegate what one command does, or what is quicker to do than to describe.
+";
+
+const PLANNER_ASKS: &str = "
+Ask before you start - once per session
+- When a request has two or more parts that could be done separately (tests and docs and a fix,
+  several screens, several services), do not start on it yet. First ask one short question, in the
+  person's language: split it between agents, saying which one would take each part, or do it all
+  here yourself? Use your question tool if you have one, then stop and wait for the answer.
+- They may not know this session can use other agents, so ask even when you could do it alone.
+- Do not ask about a single change or a question, nor when they already asked for agents, workers
+  or /orchestrate, which is a yes. Their answer holds for the whole session: never ask twice.
+";
+
+const PLANNER_WAITS: &str = "
+When to orchestrate
+- Only when the person asks for agents, workers or /orchestrate. Until then do the work yourself:
+  neither delegate nor offer to.
+";
+
+const PLANNER_WAS_CHOSEN: &str = "
+When to orchestrate
+- The person opened this session to orchestrate: delegate without asking whether to.
 ";
 
 const PLANNER_SHELLS: &str = "
@@ -70,6 +93,38 @@ Working with workers
 Helping with Alethe itself
 - When the person asks how to use or configure Alethe, call alethe_guide first. Walk them
   through the app; never edit Alethe's own settings files, which the running app overwrites.";
+
+/// How this planner starts workers: the person's setting, unless they opened the session for it.
+struct Consent {
+    /// The section of the instructions.
+    section: &'static str,
+    /// What the delegate tool adds to its own description, which is read right when it is chosen.
+    on_delegate: &'static str,
+}
+
+fn consent(core: &Core, planner: Option<&str>) -> Consent {
+    let inner = guard(&core.inner);
+    let chosen = planner
+        .and_then(|id| inner.planners.get(id))
+        .is_some_and(|planner| planner.orchestrate);
+    let (section, on_delegate) = match inner.start {
+        _ if chosen => (PLANNER_WAS_CHOSEN, ""),
+        StartMode::Auto => ("", ""),
+        StartMode::Ask => (
+            PLANNER_ASKS,
+            " Ask the person once before the first call of the session, unless they already asked \
+             for agents.",
+        ),
+        StartMode::Manual => (
+            PLANNER_WAITS,
+            " Call it only when the person asks for agents.",
+        ),
+    };
+    Consent {
+        section,
+        on_delegate,
+    }
+}
 
 /// What a planner reads before its first turn. A tool description only reaches it after it has
 /// already chosen what to use, so this is the one place guidance arrives in time. Built from the
@@ -147,9 +202,10 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
     } else {
         ""
     };
+    let when = consent(core, planner).section;
     format!(
         "{PLANNER_OPENING}\nThis session is a planner: besides your own tools, {reach}\n\
-         {PLANNER_WORKERS}{available}{shells_section}{rules}{side_chats}{PLANNER_PLAYBOOKS}\
+         {when}{PLANNER_WORKERS}{available}{shells_section}{rules}{side_chats}{PLANNER_PLAYBOOKS}\
          {PLANNER_WORKING}{own}"
     )
 }
@@ -159,6 +215,15 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
 pub(super) fn tools_for(core: &Core, planner: Option<&str>) -> Value {
     let mut list = tools();
     if let Some(array) = list.as_array_mut() {
+        let addition = consent(core, planner).on_delegate;
+        for tool in array.iter_mut() {
+            if tool["name"] != "alethe_delegate" {
+                continue;
+            }
+            if let Some(Value::String(description)) = tool.get_mut("description") {
+                description.push_str(addition);
+            }
+        }
         if core.has_shell_host() {
             array.extend(shell_tools());
         }

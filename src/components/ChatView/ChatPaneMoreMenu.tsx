@@ -12,6 +12,7 @@ import {
 import { useState } from 'react'
 
 import { type TFunction, useT } from '../../lib/i18n'
+import { confirmAction } from '../../lib/platform/dialog'
 import { openInFileExplorer, openInVscode } from '../../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../../lib/types'
 import type { ChatPaneKey } from '../../stores/chatStore'
@@ -75,8 +76,8 @@ function gridPaneItems(t: TFunction, paneId: string): MenuItem[] {
     label: t('chatMode.pane.close'),
     icon: <Trash2 size={ICON_SIZE} />,
     danger: true,
-    onClick: () => {
-      if (!window.confirm(t('chatMode.pane.confirmClose', { name: terminal.name }))) return
+    onClick: async () => {
+      if (!(await confirmAction(t('chatMode.pane.confirmClose', { name: terminal.name })))) return
       void useProjectsStore.getState().deleteTerminalWithWorktreeCleanup(project.id, paneId)
     },
   })

@@ -262,11 +262,11 @@
   min-width: 0;
   max-width: 960px;
   margin: 0;
-  padding-inline: calc(var(--radius-md) * 3);
+  padding-inline: 24px;
 }
 .contentInner,
 .contentFillInner {
-  padding-block: calc(var(--radius-md) * 2) calc(var(--radius-md) * 3);
+  padding-block: 16px 24px;
 }
 .contentFill {
   min-width: 0;
@@ -506,14 +506,14 @@
 
 @media (max-width: 640px) {
   .dialog {
-    width: calc(100vw - var(--radius-md) * 2);
-    height: calc(100vh - var(--radius-md) * 2);
+    width: calc(100vw - 16px);
+    height: calc(100vh - 16px);
     grid-template-columns: 160px minmax(0, 1fr);
   }
   .headerInner,
   .contentInner,
   .contentFillInner {
-    padding-inline: var(--radius-md);
+    padding-inline: 12px;
   }
   .choiceGrid,
   .visualStyleGrid,

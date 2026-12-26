@@ -3,7 +3,7 @@
 use super::*;
 
 impl Core {
-    pub(super) fn spawn_worker(&self, job_id: &str) {
+    pub(super) fn spawn_worker(&self, job_id: &str, run: u64) {
         // Read before `inner` is locked: `Core::rule_sets` takes its own lock, and holding both at
         // once is how this file deadlocks.
         let sets = self.rule_sets();
@@ -13,7 +13,7 @@ impl Core {
                 return;
             };
             // A worker that ended while it waited in the queue stays ended.
-            if job.settled() {
+            if job.settled() || job.run != run {
                 return;
             }
             job.status = STATUS_RUNNING.to_string();
@@ -23,6 +23,8 @@ impl Core {
             job.ended_at = None;
             job.turn += 1;
             job.turn_request_id = None;
+            // A fresh process has no interrupted turn left to answer for.
+            job.awaiting_steer = false;
             // Work that arrived while the worker was down leads; otherwise this is its first turn.
             // Rules ride only on that first turn: a follow-up already has them in its conversation.
             let first_turn = with_budget(
@@ -55,7 +57,7 @@ impl Core {
             );
             return;
         };
-        let is_claude = agent == "claude";
+        let backend = Backend::of(&agent);
 
         let mut command = Command::new(&launcher.program);
         command
@@ -64,14 +66,23 @@ impl Core {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        // Claude keeps its own session on disk under this id — no separate resume RPC like Codex's
-        // `thread/resume`, the CLI just needs the id up front.
-        if is_claude {
-            command.args(claude_worker_args(
-                resume_thread.as_deref(),
-                model.as_deref(),
-                effort.as_deref(),
-            ));
+        // Every CLI but Codex keeps its own session on disk under this id — no separate resume RPC
+        // like Codex's `thread/resume`, the CLI just needs the id up front.
+        command.args(backend.worker_args(
+            resume_thread.as_deref(),
+            model.as_deref(),
+            effort.as_deref(),
+        ));
+        command.args(self.own_server_arg(backend, &launcher));
+        if backend.restarts_to_steer() {
+            // OpenCode works in `PWD`, which still names Alethe's own folder, over the directory
+            // the process was started in.
+            command.env("PWD", &cwd);
+            // They explain an exit there, such as a login that ran out.
+            command.stderr(Stdio::piped());
+        }
+        if backend == Backend::OpenCode {
+            lead_own_group(&mut command);
         }
         // A worker that inherited the planner's id would get the planner tools too.
         command.env_remove(PLANNER_ENV);
@@ -107,26 +118,40 @@ impl Core {
             }
         };
         let stdout = child.stdout.take();
+        let errors = child.stderr.take().map(LastWords::listen);
         let child = Arc::new(Mutex::new(child));
 
         {
             let mut inner = guard(&self.inner);
-            if let Some(job) = inner.jobs.get_mut(job_id) {
-                job.child = Some(Arc::clone(&child));
-                job.stdin = Some(Arc::clone(&stdin));
-            }
+            let wanted = inner
+                .jobs
+                .get_mut(job_id)
+                .filter(|job| job.run == run && job.status == STATUS_RUNNING);
+            let Some(job) = wanted else {
+                // Cancelled while its CLI was starting, when there was no process to stop yet.
+                drop(inner);
+                let mut child = guard(&child);
+                kill_tree(&mut child);
+                let _ = child.wait();
+                return;
+            };
+            job.child = Some(Arc::clone(&child));
+            // OpenCode's input ends with its prompt, so nothing can be written to it later.
+            job.stdin = (backend != Backend::OpenCode).then(|| Arc::clone(&stdin));
             self.notify(&inner);
         }
 
-        if is_claude {
+        if backend == Backend::OpenCode {
+            // Closing the input is what starts the turn. Detached, because a prompt longer than the
+            // pipe holds waits for the CLI to read it.
+            let prompt = spec.clone();
+            let stdin = Arc::clone(&stdin);
+            thread::spawn(move || {
+                let _ = guard(&stdin).write_all(prompt.as_bytes());
+            });
+        } else if backend != Backend::Codex {
             // no handshake: the first line written is the first turn
-            let _ = send_rpc(
-                &stdin,
-                &json!({
-                    "type": "user",
-                    "message": { "role": "user", "content": [{ "type": "text", "text": spec }] }
-                }),
-            );
+            let _ = send_rpc(&stdin, &backend.user_turn(&spec));
         } else {
             let _ = send_rpc(
                 &stdin,
@@ -181,31 +206,53 @@ impl Core {
         if let Some(stdout) = stdout {
             let core = self.clone();
             let owned_id = job_id.to_string();
-            let stdin = Arc::clone(&stdin);
+            let stdin = (backend == Backend::Codex).then(|| Arc::clone(&stdin));
             let own_child = Arc::clone(&child);
             thread::spawn(move || {
+                // What a stopped process still had to say must not reach the run after it.
+                let current = || {
+                    guard(&core.inner)
+                        .jobs
+                        .get(&owned_id)
+                        .is_some_and(|job| job.run == run)
+                };
+                let mut failure = None;
                 for line in BufReader::new(stdout).lines() {
                     let Ok(line) = line else { break };
+                    if !current() {
+                        return;
+                    }
                     if line.trim().is_empty() {
                         continue;
                     }
                     let Ok(message) = serde_json::from_str::<Value>(&line) else {
                         continue;
                     };
-                    core.activity.record(&owned_id, &cwd, is_claude, &message);
-                    if is_claude {
-                        core.on_worker_message_claude(&owned_id, &message);
-                    } else {
-                        core.on_worker_message(&owned_id, &stdin, &spec, &message);
+                    core.activity.record(&owned_id, &cwd, backend, &message);
+                    match (backend, &stdin) {
+                        (Backend::Codex, Some(stdin)) => {
+                            core.on_worker_message(&owned_id, stdin, &spec, &message);
+                        }
+                        (Backend::Codex, None) => {}
+                        (Backend::Claude, _) => core.on_worker_message_claude(&owned_id, &message),
+                        (Backend::OpenCode, _) => {
+                            if let Some(error) =
+                                core.on_worker_message_opencode(&owned_id, &message)
+                            {
+                                failure = Some(error);
+                            }
+                        }
+                        (Backend::Antigravity, _) => {
+                            core.on_worker_message_antigravity(&owned_id, &message);
+                        }
                     }
                 }
-                // A process torn down before a revive closes late; it must not end the new run.
-                let current = guard(&core.inner).jobs.get(&owned_id).is_some_and(|job| {
-                    job.child
-                        .as_ref()
-                        .is_none_or(|live| Arc::ptr_eq(live, &own_child))
-                });
-                if !current {
+                if backend.restarts_to_steer() {
+                    let errors = errors.map(LastWords::read).unwrap_or_default();
+                    core.on_cli_exit(&owned_id, run, backend, &own_child, failure, &errors);
+                    return;
+                }
+                if !current() {
                     return;
                 }
                 core.finish(

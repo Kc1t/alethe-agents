@@ -151,6 +151,8 @@ export type VoiceProviderFlags = Partial<
   Record<CloudVoiceProviderId, { configured: boolean; invalid: boolean }>
 >
 
+export type OrchestrationChoice = 'off' | 'minimal' | 'board'
+
 export type Preferences = {
   voiceProviders: VoiceProviderFlags
   language: Locale
@@ -191,6 +193,8 @@ export type Preferences = {
   sidebarLayout: 'minimal' | 'sessions'
   defaultRuntimeProfile: AgentRuntimeProfile
   lastSessionMode: 'chat' | 'terminal'
+  /** Last orchestration choice in the new-session dialog: none, inline in the session, or a board. */
+  lastOrchestration: OrchestrationChoice
   /**
    * Permission mode of the experimental Agent Canvas and Agent Sandbox workers. A per-machine
    * choice: it is deliberately left out of cloud sync.
@@ -419,6 +423,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarLayout: 'sessions',
   defaultRuntimeProfile: 'lean',
   lastSessionMode: 'terminal',
+  lastOrchestration: 'off',
   experimentalAgentPermissionMode: 'ask',
   handoffScope: 'full',
   lastTerminalCreation: null,
@@ -483,6 +488,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
       preferredProvider: null,
     },
     plannerInstructions: '',
+    start: 'ask',
   },
   workersOnScreen: false,
   expandFocusedPane: false,

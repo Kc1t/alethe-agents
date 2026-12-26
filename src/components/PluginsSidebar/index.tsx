@@ -101,7 +101,13 @@ function PluginRow({
             <span className={styles.update}>{t('pluginsTab.status.updates')}</span>
           ) : null}
         </span>
-        {row.description ? <span className={styles.description}>{row.description}</span> : null}
+        {row.problem ? (
+          <span className={styles.problem} title={row.problem}>
+            {t('pluginsTab.problem', { reason: row.problem })}
+          </span>
+        ) : row.description ? (
+          <span className={styles.description}>{row.description}</span>
+        ) : null}
       </button>
       {onToggle ? (
         <Switch

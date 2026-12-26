@@ -6,6 +6,7 @@ import { agentLabel, isAgentEnabled, useAgentTypes } from '../../../lib/agents/a
 import { providerModels } from '../../../lib/agents/providerModels'
 import { readableError } from '../../../lib/errors'
 import { useT } from '../../../lib/i18n'
+import { confirmAction } from '../../../lib/platform/dialog'
 import { gitInit, gitStatus } from '../../../lib/tauri'
 import { type AgentType, type BuiltinAgentType, PROVIDER_MODELS } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
@@ -111,7 +112,7 @@ export function EditProjectAgentSettings({
 
   const handleInitGit = async () => {
     if (!cwd || gitInitBusy) return
-    if (!confirm(t('git.initOffer.confirm'))) return
+    if (!(await confirmAction(t('git.initOffer.confirm')))) return
     setGitInitBusy(true)
     try {
       await gitInit(cwd)
@@ -306,9 +307,9 @@ export function EditProjectAgentSettings({
         <Button
           type="button"
           disabled={migratingWorktrees}
-          onClick={() => {
+          onClick={async () => {
             if (migratingWorktrees) return
-            if (!confirm(t('multiAgent.migrateExistingConfirm'))) return
+            if (!(await confirmAction(t('multiAgent.migrateExistingConfirm')))) return
             setMigratingWorktrees(true)
             void migrateProjectTerminalsToWorktrees(projectId, gsdWatcherEnabled).finally(() =>
               setMigratingWorktrees(false),

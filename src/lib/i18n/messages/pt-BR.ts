@@ -47,6 +47,8 @@ export const ptBR: Record<MessageKey, string> = {
   'common.skip': 'Pular',
   'common.close': 'Fechar',
   'common.cancel': 'Cancelar',
+  'common.confirm': 'Confirmar',
+  'common.ok': 'OK',
   'common.save': 'Salvar',
   'common.create': 'Criar',
   'common.remove': 'Remover',
@@ -1037,6 +1039,12 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.orchestrationWorkersOnScreen': 'Mostrar workers na tela',
   'prefs.orchestrationWorkersOnScreenHint':
     'Cada worker abre como um painel ao lado do seu planner.',
+  'prefs.orchestrationStart': 'Antes de usar workers',
+  'prefs.orchestrationStartHint':
+    'O que o agente faz quando dá para dividir uma tarefa entre workers. Vale para as sessões abertas a partir de agora.',
+  'prefs.orchestrationStart.ask': 'Perguntar antes',
+  'prefs.orchestrationStart.auto': 'Começar sem perguntar',
+  'prefs.orchestrationStart.manual': 'Só quando eu pedir',
   'prefs.orchestrationConcurrency': 'Workers ao mesmo tempo',
   'prefs.orchestrationConcurrencyDecrease': 'Menos workers ao mesmo tempo',
   'prefs.orchestrationConcurrencyIncrease': 'Mais workers ao mesmo tempo',
@@ -1595,6 +1603,12 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1711.note1':
+    'O Alethe voltou a perguntar "Tem certeza?" antes de apagar arquivos, projetos ou terminais, descartar mudanças do Git, importar um backup ou apagar seus dados. Nas versões anteriores a pergunta não aparecia e a ação seguia.',
+  'whatsNew.v1711.note2':
+    'Um plugin que falha não apaga mais a janela inteira. O erro aparece no lugar dele, o plugin é desativado e o resto continua funcionando.',
+  'whatsNew.v1711.note3':
+    'Está no Windows com a 1.7.8 ou anterior? Ela não consegue se atualizar sozinha. Instale esta versão à mão uma vez e as próximas se instalam sozinhas.',
   'whatsNew.v1710.note1':
     'A orquestração no chat mostra o logo e o modelo de cada worker, e clicar num worker abre um resumo ali mesmo: tempo, custo, o que está fazendo, arquivos mexidos e o relatório.',
   'whatsNew.v1710.note2':
@@ -2113,9 +2127,18 @@ export const ptBR: Record<MessageKey, string> = {
   'term.openAsChatDesc': 'Converse com Claude ou Codex num painel do grid.',
   'term.openAsTerminalSide': 'abas e divisões',
   'term.openAsTerminalDesc': 'Abas e divisões, um agente por painel.',
-  'term.openAsOrchestration': 'Orquestração',
-  'term.openAsOrchestrationSide': 'planner e canvas de agentes',
-  'term.openAsOrchestrationDesc': 'Um planner comandando vários agentes.',
+  'term.orchestrate': 'Orquestrar',
+  'term.orchestrateDesc': 'Deixa este agente repassar trabalho para workers rodando em paralelo.',
+  'term.orchestrateYes': 'Sim',
+  'term.orchestrateNo': 'Não',
+  'term.orchestrationStyle': 'Estilo',
+  'term.orchestrationMinimal': 'Minimalista',
+  'term.orchestrationMinimalSide': 'workers dentro da sessão',
+  'term.orchestrationMinimalDesc': 'Os workers aparecem na própria conversa, sem painel a mais.',
+  'term.orchestrationBoard': 'Com painel',
+  'term.orchestrationBoardSide': 'planner ao lado do canvas de agentes',
+  'term.orchestrationBoardDesc':
+    'Abre um canvas de agentes ao lado do planner para acompanhar cada worker.',
   'term.agentLabel': 'Agente',
   'term.plannerLabel': 'Planner',
   'term.plannerSide': 'comanda os agentes',
@@ -3446,6 +3469,8 @@ export const ptBR: Record<MessageKey, string> = {
   /* ---- error boundary + logs ---- */
   'errorBoundary.title': 'Algo quebrou aqui',
   'errorBoundary.body': 'Esta parte da interface deu erro. O resto do app continua funcionando.',
+  'errorBoundary.bodyRoot':
+    'O Alethe deu erro e não conseguiu continuar. Recarregue para abrir de novo.',
   'errorBoundary.retry': 'Tentar de novo',
   'errorBoundary.reload': 'Recarregar',
   'menu.openLogs': 'Abrir logs',
@@ -5071,6 +5096,11 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.slash.renameHint': '<nome>',
   'chatMode.slash.export': 'Salvar a conversa em Markdown',
   'chatMode.slash.rewind': 'Desfazer sua última mensagem e voltar ela pro campo',
+  'chatMode.slash.orchestrate': 'Dividir uma tarefa entre os agentes que a Alethe pode rodar',
+  'chatMode.slash.orchestrateHint': '<tarefa>',
+  'chatMode.slash.orchestratePrompt':
+    'Orquestre isto com a Alethe: divida entre os agentes disponíveis, acompanhe cada um e me traga um resultado só.',
+  'chatMode.slash.orchestrateThis': 'A tarefa é a que estamos conversando.',
   'chatMode.slash.compact': 'Resumir a conversa para liberar contexto',
   'chatMode.slash.login': 'Entrar no {agent} por um terminal',
   'chatMode.slash.copied': 'Última resposta copiada',
@@ -5220,4 +5250,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.continueHere': 'Continuar aqui',
   'chatMode.error.notInstalled':
     'O {agent} não foi encontrado. Instale o CLI, faça login e tente de novo.',
+  'plugins.crashedTitle': '{name} foi desativado',
+  'plugins.crashedBody':
+    'Ele falhou ao desenhar a própria tela, então o Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',
+  'pluginsTab.problem': 'Não está funcionando: {reason}',
 }

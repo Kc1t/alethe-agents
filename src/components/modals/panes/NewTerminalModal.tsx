@@ -1,13 +1,5 @@
-import {
-  Folder,
-  FolderSearch,
-  Grid2X2,
-  MessageSquare,
-  Plus,
-  SquareTerminal,
-  Workflow,
-} from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Grid2X2, MessageSquare, Plus, SquareTerminal, Workflow } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useRouter9Runtime } from '../../../hooks/useRouter9Runtime'
 import {
@@ -24,7 +16,6 @@ import {
 } from '../../../lib/layout/projectGrids'
 import { enableOrchestratorFeature } from '../../../lib/orchestrator/orchestratorUsageAccess'
 import { pickDirectory } from '../../../lib/platform/dialog'
-import { basename, pathSegments } from '../../../lib/platform/paths'
 import { isWindows } from '../../../lib/platform/platform'
 import { wslTargetFor } from '../../../lib/platform/wsl'
 import { router9RoutingReady } from '../../../lib/router9'
@@ -37,11 +28,11 @@ import { startPermissionMode } from '../../ChatView/chatOptions'
 import { AgentIcon } from '../../icons/AgentIcons'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
-import { WslHint } from '../shared/WslHint'
-import { WslPathPicker } from '../shared/WslPathPicker'
 import { NewTerminalAdvancedOptions } from './NewTerminalAdvancedOptions'
 import { NEW_GRID, UNGROUPED_GRID } from './newTerminalConstants'
+import { NewTerminalFolder } from './NewTerminalFolder'
 import styles from './NewTerminalModal.module.css'
+import { NewTerminalOrchestration, type OrchestrationStyle } from './NewTerminalOrchestration'
 import { RowSelect, type RowSelectOption } from './RowSelect'
 import { SubmitError } from './SubmitError'
 import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
@@ -49,16 +40,7 @@ import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
 const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
 const CHAT_AGENTS: AgentType[] = ['claude', 'codex']
 
-const BROWSE_OPTION = '__browse__'
-
-type SessionMode = 'chat' | 'terminal' | 'orchestration'
-
-function shortenPath(path: string): string {
-  const segments = pathSegments(path)
-  if (segments.length <= 2) return path
-  const separator = path.includes('\\') ? '\\' : '/'
-  return `…${separator}${segments.slice(-2).join(separator)}`
-}
+type SessionMode = 'chat' | 'terminal'
 
 export function NewTerminalModal() {
   const t = useT()
@@ -82,6 +64,7 @@ export function NewTerminalModal() {
     (s) => s.preferences.defaultRuntimeProfile ?? 'lean',
   )
   const lastMode = useProjectsStore((s) => s.preferences.lastSessionMode)
+  const lastOrchestration = useProjectsStore((s) => s.preferences.lastOrchestration ?? 'off')
   const setPreferences = useProjectsStore((s) => s.setPreferences)
   const workersOnScreen = useProjectsStore((s) => s.preferences.workersOnScreen)
   const project = useProjectsStore((s) =>
@@ -97,6 +80,8 @@ export function NewTerminalModal() {
   const router9 = useRouter9Runtime(open)
   const [useRouter9, setUseRouter9] = useState(false)
   const [mode, setMode] = useState<SessionMode>('terminal')
+  const [orchestrate, setOrchestrate] = useState(false)
+  const [style, setStyle] = useState<OrchestrationStyle>('minimal')
   const [type, setType] = useState<AgentType>('claude')
   const [createMore, setCreateMore] = useState(false)
   const [cwd, setCwd] = useState('')
@@ -116,9 +101,11 @@ export function NewTerminalModal() {
   const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.includes(a.type))
   const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
   const canChat = !isPlannerContext && !only && chatAgents.length > 0
-  const orchestrating = canOrchestrate && mode === 'orchestration'
   const chatting = canChat && mode === 'chat'
-  const modeAgents = orchestrating ? plannerAgents : chatting ? chatAgents : visibleAgents
+  const orchestrating = canOrchestrate && orchestrate
+  // Minimal keeps the workers inside the session itself; a board puts the planner beside a canvas.
+  const withBoard = orchestrating && style === 'board'
+  const modeAgents = chatting ? chatAgents : orchestrating ? plannerAgents : visibleAgents
   const defaultType =
     visibleAgents.find((agent) => agent.type === 'claude')?.type ??
     visibleAgents[0]?.type ??
@@ -146,22 +133,32 @@ export function NewTerminalModal() {
   }, [projects])
 
   const startMode: SessionMode = lastMode === 'chat' && canChat ? 'chat' : 'terminal'
+  const startOrchestrate = canOrchestrate && lastOrchestration !== 'off'
+  const startStyle: OrchestrationStyle = lastOrchestration === 'board' ? 'board' : 'minimal'
   const startPreferred =
     startMode === 'chat'
       ? useChatStore.getState().draftAgent
       : useProjectsStore.getState().preferences.lastTerminalCreation?.firstTab.type
+  const startAgents =
+    startMode === 'chat' ? chatAgents : startOrchestrate ? plannerAgents : visibleAgents
   const startType =
-    (startMode === 'chat' ? chatAgents : visibleAgents).find(
-      (agent) => agent.type === startPreferred,
-    )?.type ?? defaultType
+    startAgents.find((agent) => agent.type === startPreferred)?.type ??
+    startAgents[0]?.type ??
+    defaultType
 
   const visibleGrid = project ? visibleGridId(project) : undefined
 
+  // Creating a session saves the choices it used, which the effect below starts from. While the
+  // dialog stays open for more, they must not reset it.
+  const keepChoices = useRef(false)
   useEffect(() => {
-    if (!open) return
+    if (!open) keepChoices.current = false
+    if (!open || keepChoices.current) return
     setCwd(inheritedCwd)
     setType(startType)
     setMode(startMode)
+    setOrchestrate(startOrchestrate)
+    setStyle(startStyle)
     setCreateMore(false)
     setRunAsAdmin(false)
     setUseRouter9(router9.config.defaultForNewAgents)
@@ -193,6 +190,8 @@ export function NewTerminalModal() {
     inheritedCwd,
     startType,
     startMode,
+    startOrchestrate,
+    startStyle,
     alwaysStartUnrestricted,
     router9.config.defaultForNewAgents,
   ])
@@ -200,6 +199,7 @@ export function NewTerminalModal() {
   const reset = () => {
     setType(defaultType)
     setMode('terminal')
+    setOrchestrate(false)
     setCreateMore(false)
     setUseRouter9(false)
     setCwd('')
@@ -248,7 +248,16 @@ export function NewTerminalModal() {
     } else if (selectedGridId === UNGROUPED_GRID) {
       gridId = project?.grids?.length ? DEFAULT_GRID_ID : undefined
     }
-    setPreferences({ lastSessionMode: chatting ? 'chat' : 'terminal' })
+    keepChoices.current = createMore
+    setPreferences({
+      lastSessionMode: chatting ? 'chat' : 'terminal',
+      ...(canOrchestrate ? { lastOrchestration: orchestrating ? style : 'off' } : {}),
+    })
+    // A planner, chat or terminal, receives the orchestration tools only when it launches: turn the
+    // feature on before adding it, so no restart is needed.
+    if (orchestrating) enableOrchestratorFeature()
+    // With workers on screen each worker opens as its own pane, so the canvas is left out.
+    const addBoard = withBoard && !workersOnScreen
     if (chatting) {
       const chatAgent = type === 'codex' ? 'codex' : 'claude'
       if (useChatStore.getState().draftAgent !== chatAgent) {
@@ -261,13 +270,21 @@ export function NewTerminalModal() {
         projectId: context.projectId,
         permissionMode: startPermissionMode(Boolean(unrestricted[type]), draftMode),
       })
-      createChatPane(context.projectId, {
+      const chatPane = createChatPane(context.projectId, {
         conversationId,
         name: t('chatMode.new'),
         cwd: finalCwd,
         gridId,
+        orchestrate: orchestrating,
       })
-      if (createMore) return
+      if (addBoard) {
+        const canvas = createOrchestratorPane(context.projectId, finalCwd)
+        groupPanes(context.projectId, [chatPane.id, canvas.id], {
+          kind: 'orchestration',
+          plannerId: chatPane.id,
+        })
+      }
+      if (createMore && !withBoard) return
       reset()
       closeModal()
       return
@@ -286,16 +303,18 @@ export function NewTerminalModal() {
         useRouter9: routingAvailable && useRouter9,
       },
     }
-    // The planner must receive the orchestration MCP config on its first mount. Update the feature
-    // before adding the terminal so no restart is needed.
-    if (orchestrating) enableOrchestratorFeature()
     setPreferences({ lastTerminalCreation: creation })
-    const terminal = await createAgentTerminal(context.projectId, { ...creation, gridId })
-    if (orchestrating && !workersOnScreen) {
+    const terminal = await createAgentTerminal(context.projectId, {
+      ...creation,
+      gridId,
+      // A planner added from a board was asked for just the same.
+      orchestrate: orchestrating || isPlannerContext,
+    })
+    if (addBoard) {
       const canvas = createOrchestratorPane(context.projectId, finalCwd)
       groupPanes(context.projectId, [terminal.id, canvas.id], { kind: 'orchestration' })
     }
-    if (createMore && !orchestrating) return
+    if (createMore && !withBoard) return
     reset()
     closeModal()
   })
@@ -307,11 +326,19 @@ export function NewTerminalModal() {
     if (dir) setCwd(dir)
   }
 
+  const keepAllowedType = (allowed: typeof visibleAgents) => {
+    if (!allowed.some((agent) => agent.type === type)) setType(allowed[0]?.type ?? defaultType)
+  }
+
   const chooseMode = (next: SessionMode) => {
     setMode(next)
-    const allowed =
-      next === 'orchestration' ? plannerAgents : next === 'chat' ? chatAgents : visibleAgents
-    if (!allowed.some((agent) => agent.type === type)) setType(allowed[0]?.type ?? defaultType)
+    keepAllowedType(next === 'chat' ? chatAgents : orchestrating ? plannerAgents : visibleAgents)
+  }
+
+  const toggleOrchestrate = () => {
+    const next = !orchestrate
+    setOrchestrate(next)
+    if (next && !chatting) keepAllowedType(plannerAgents)
   }
 
   const gridOptions: RowSelectOption[] = [
@@ -341,13 +368,7 @@ export function NewTerminalModal() {
       description: t('term.openAsTerminalDesc'),
       icon: <SquareTerminal size={15} />,
     },
-    {
-      value: 'orchestration',
-      title: t('term.openAsOrchestration'),
-      description: t('term.openAsOrchestrationDesc'),
-      icon: <Workflow size={15} />,
-    },
-  ].filter((option) => option.value !== 'orchestration' || canOrchestrate)
+  ]
   const modeMeta = {
     chat: {
       icon: <MessageSquare size={15} />,
@@ -359,13 +380,8 @@ export function NewTerminalModal() {
       title: 'term.openAsTerminal',
       side: 'term.openAsTerminalSide',
     },
-    orchestration: {
-      icon: <Workflow size={15} />,
-      title: 'term.openAsOrchestration',
-      side: 'term.openAsOrchestrationSide',
-    },
   } as const
-  const currentMode = modeMeta[chatting ? 'chat' : orchestrating ? 'orchestration' : 'terminal']
+  const currentMode = modeMeta[chatting ? 'chat' : 'terminal']
   const showUnrestricted = chatting || Boolean(resolveUnrestrictedFlag(type))
   const unrestrictedTitle = chatting ? t('chatMode.mode.bypass') : t('term.unrestricted')
   const unrestrictedHint = chatting
@@ -397,25 +413,6 @@ export function NewTerminalModal() {
     icon: <AgentIcon type={agent.type} size={17} theme={terminalTheme} />,
   }))
 
-  const folderPaths = [inheritedCwd, ...recentFolders.map((folder) => folder.path)].filter(
-    (path, index, list) =>
-      Boolean(path) &&
-      list.findIndex((other) => other.toLowerCase() === path.toLowerCase()) === index,
-  )
-  const folderOptions: RowSelectOption[] = [
-    ...folderPaths.map((path) => ({
-      value: path,
-      title: basename(path) || path,
-      description: path,
-      icon: <Folder size={15} />,
-    })),
-    {
-      value: BROWSE_OPTION,
-      title: t('term.chooseFolder'),
-      icon: <FolderSearch size={15} />,
-    },
-  ]
-
   return (
     <Modal
       open={open}
@@ -428,7 +425,7 @@ export function NewTerminalModal() {
       width={500}
       footer={
         <>
-          {orchestrating ? (
+          {withBoard ? (
             <button
               type="button"
               role="switch"
@@ -508,6 +505,15 @@ export function NewTerminalModal() {
             </div>
           ) : null}
 
+          {canOrchestrate ? (
+            <NewTerminalOrchestration
+              on={orchestrating}
+              style={style}
+              onToggle={toggleOrchestrate}
+              onStyle={setStyle}
+            />
+          ) : null}
+
           <div className={styles.field}>
             <span className={styles.fieldLabel}>
               <span className={styles.fieldLabelText}>
@@ -527,31 +533,14 @@ export function NewTerminalModal() {
             />
           </div>
 
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>
-              <span className={styles.fieldLabelText}>
-                {orchestrating ? t('term.projectLabel') : t('term.folderLabel')}
-              </span>
-              <button type="button" className={styles.fieldAction} onClick={() => void browse()}>
-                {t('term.chooseFolder')}
-              </button>
-              <WslPathPicker onPick={setCwd} triggerClassName={styles.fieldAction} />
-            </span>
-            <RowSelect
-              field="folder"
-              ariaLabel={orchestrating ? t('term.projectLabel') : t('term.folderLabel')}
-              value={cwd}
-              options={folderOptions}
-              onChange={(value) => {
-                if (value === BROWSE_OPTION) void browse()
-                else setCwd(value)
-              }}
-              icon={<Folder size={15} />}
-              title={basename(cwd) || cwd || t('term.shellDefaultPlaceholder')}
-              side={cwd ? shortenPath(cwd) : undefined}
-            />
-            {wslTarget ? <WslHint distro={wslTarget.distro} /> : null}
-          </div>
+          <NewTerminalFolder
+            label={orchestrating ? t('term.projectLabel') : t('term.folderLabel')}
+            cwd={cwd}
+            paths={[inheritedCwd, ...recentFolders.map((folder) => folder.path)]}
+            distro={wslTarget?.distro ?? null}
+            onChange={setCwd}
+            onBrowse={() => void browse()}
+          />
         </div>
 
         {showAdvanced ? (

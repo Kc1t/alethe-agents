@@ -159,6 +159,20 @@ impl Default for SkillOrchestrationSettings {
     }
 }
 
+/// What a planner does when a request could be split between workers and the person has not said
+/// whether they want that.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum StartMode {
+    /// Offer it once and follow the answer.
+    #[default]
+    Ask,
+    /// Delegate on its own judgement.
+    Auto,
+    /// Neither offer nor delegate until the person asks.
+    Manual,
+}
+
 /// What the Orchestration settings in Preferences hand to the orchestrator.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -178,4 +192,6 @@ pub struct OrchestrationSettings {
     /// What the person tells every planner, after Alethe's own instructions.
     #[serde(default)]
     pub planner_instructions: String,
+    #[serde(default)]
+    pub start: StartMode,
 }

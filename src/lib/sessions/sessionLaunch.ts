@@ -69,14 +69,17 @@ function stripCursorSessionArgs(args: string[]): string[] {
   )
 }
 
-/** Claude's per-launch flags for its MCP servers and hooks settings. */
+/** Claude's per-launch flags for its MCP servers, hooks settings and Alethe's own command. */
 export function claudeLaunchFlags(
   mcpConfigPaths?: readonly string[],
   hooksSettingsPath?: string,
+  commandDir?: string,
 ): string[] {
   return [
     ...(mcpConfigPaths ?? []).flatMap((path) => ['--mcp-config', path]),
     ...(hooksSettingsPath ? ['--settings', hooksSettingsPath] : []),
+    // Joined, because the flag takes a list and would swallow a prompt that follows it.
+    ...(commandDir ? [`--add-dir=${commandDir}`] : []),
   ]
 }
 
@@ -88,6 +91,7 @@ export function buildAgentLaunch(
 
   mcpConfigPaths?: readonly string[],
   hooksSettingsPath?: string,
+  commandDir?: string,
 ): AgentLaunch {
   if (isShellAgentType(agent)) {
     return { args: [...baseArgs], sessionId: undefined, createdSession: false }
@@ -95,7 +99,7 @@ export function buildAgentLaunch(
 
   if (agent === 'claude') {
     const clean = stripClaudeSessionArgs([...baseArgs])
-    const flags = claudeLaunchFlags(mcpConfigPaths, hooksSettingsPath)
+    const flags = claudeLaunchFlags(mcpConfigPaths, hooksSettingsPath, commandDir)
     if (sessionId) {
       return {
         args: ['--resume', sessionId, ...flags, ...clean],

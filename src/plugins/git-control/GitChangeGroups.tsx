@@ -13,7 +13,7 @@ const MAX_ROWS = 400
 export type GitChangeActions = {
   stage: (paths: string[]) => void
   unstage: (paths: string[]) => void
-  discard: (items: ChangeItem[]) => void
+  discard: (items: ChangeItem[]) => void | Promise<void>
 }
 
 function ActionButton({
@@ -100,7 +100,7 @@ function ChangeGroup({ kind, items, projectId, repoRoot, disabled, actions }: Gr
             <ActionButton
               label={t('git.discardAll')}
               disabled={disabled}
-              onClick={() => actions.discard(items)}
+              onClick={() => void actions.discard(items)}
             >
               <RotateCcw size={13} />
             </ActionButton>
@@ -156,7 +156,7 @@ function ChangeGroup({ kind, items, projectId, repoRoot, disabled, actions }: Gr
                     <ActionButton
                       label={t('git.discard')}
                       disabled={disabled}
-                      onClick={() => actions.discard([item])}
+                      onClick={() => void actions.discard([item])}
                     >
                       <RotateCcw size={13} />
                     </ActionButton>

@@ -13,6 +13,7 @@ impl Hub {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Backend;
     use super::*;
     use serde_json::json;
 
@@ -20,7 +21,7 @@ mod tests {
     fn a_forgotten_job_leaves_nothing_behind() {
         let hub = Hub::default();
         let started = json!({ "method": "turn/started", "params": { "turn": { "id": "t" } } });
-        hub.record("job-01", r"D:\work\app", false, &started);
+        hub.record("job-01", r"D:\work\app", Backend::Codex, &started);
         guard(&hub.state).retired.insert("job-02".into(), 7);
 
         hub.forget(&["job-01".to_string(), "job-02".to_string()]);
