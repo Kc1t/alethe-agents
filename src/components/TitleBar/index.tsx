@@ -4,7 +4,6 @@ import {
   Maximize2,
   Menu,
   Minus,
-  Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -38,7 +37,6 @@ export function TitleBar() {
   const t = useT()
   const toggleMainMenu = useUiStore((s) => s.toggleMainMenu)
   const ramMb = useUiStore((s) => s.ramMb)
-  const updateInfo = useUiStore((s) => s.updateInfo)
   const openModal = useUiStore((s) => s.openModal_)
   const activeView = useUiStore((s) => s.activeView)
   const setActiveView = useUiStore((s) => s.setActiveView)
@@ -121,18 +119,6 @@ export function TitleBar() {
         >
           <Home size={14} />
         </button>
-        {threeAreas ? (
-          <button
-            type="button"
-            className={`${styles.iconBtn} ${updateInfo ? styles.whatsNewPending : ''}`}
-            onClick={() => openModal('whatsNew')}
-            title={t('whatsNew.button')}
-            aria-label={t('whatsNew.button')}
-          >
-            <Newspaper size={13} />
-            {updateInfo ? <span className={styles.whatsNewDot} /> : null}
-          </button>
-        ) : null}
       </div>
       {workspaceTabs.length > 0 ? (
         <WorkspaceTabStrip className={styles.groupTabs} onTabMenu={setTabMenu} />
@@ -141,18 +127,6 @@ export function TitleBar() {
       <div className={styles.barEnd} data-tauri-drag-region>
         <div className={styles.widgets} data-tauri-drag-region>
           <div className={styles.utilityGroup}>
-            {!threeAreas ? (
-              <button
-                type="button"
-                className={`${styles.iconBtn} ${updateInfo ? styles.whatsNewPending : ''}`}
-                onClick={() => openModal('whatsNew')}
-                title={t('whatsNew.button')}
-                aria-label={t('whatsNew.button')}
-              >
-                <Newspaper size={13} />
-                {updateInfo ? <span className={styles.whatsNewDot} /> : null}
-              </button>
-            ) : null}
             {!threeAreas && preferences.topbarShowSync ? (
               <button
                 type="button"

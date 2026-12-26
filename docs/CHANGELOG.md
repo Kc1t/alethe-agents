@@ -103,6 +103,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **A roomier top bar.** The notifications bell, the What's new button, the back and forward
   arrows and the divider next to the sidebar toggle are gone from the top bar. Past notifications
   stay on Home, and Alt+Left and Alt+Right still move back and forward through the workspace tabs.
+- **What's new on Home.** Home has a What's new section with the first notes of the latest release
+  and a link to every release. Preferences ▸ About still opens the full list.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,

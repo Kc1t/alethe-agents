@@ -15,6 +15,7 @@ import { HomeHero } from './HomeHero'
 import { HomeKbd } from './HomeKbd'
 import { HomeNotificationList } from './HomeNotificationList'
 import styles from './HomeView.module.css'
+import { HomeWhatsNew } from './HomeWhatsNew'
 import { SetupWalkthrough } from './SetupWalkthrough'
 import { TimeAnalytics } from './TimeAnalytics'
 import { UsageStrip } from './UsageStrip'
@@ -223,6 +224,20 @@ export function HomeView() {
             language={language}
             theme={preferences.uiTheme}
           />
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.sectionHeader}>
+            {t('home.whatsNew')}
+            <button
+              type="button"
+              className={styles.sectionAction}
+              onClick={() => openModal('whatsNew')}
+            >
+              {t('home.whatsNewAll')}
+            </button>
+          </div>
+          <HomeWhatsNew language={language} onOpenAll={() => openModal('whatsNew')} />
         </section>
       </div>
 

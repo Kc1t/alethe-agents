@@ -1266,7 +1266,6 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'rightSidebar.markdownTabs': '打开 Markdown 文件',
   'rightSidebar.closeMarkdownTab': '关闭 Markdown 标签',
   'rightSidebar.dropMarkdown': '拖放 Markdown 文件到这里打开',
-  'whatsNew.button': '有什么新鲜事',
   'whatsNew.title': 'v{version} 有什么新内容',
   'whatsNew.subtitle': 'Alethe 变得越来越尖锐。',
   'whatsNew.body': '这里是应用程序的最新改进。',
