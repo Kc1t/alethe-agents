@@ -4,10 +4,12 @@ import { useId } from 'react'
 import { agentLabel } from '../../../../lib/agents/agentProviders'
 import { useT } from '../../../../lib/i18n'
 import {
+  ANTIGRAVITY_EFFORTS,
   canFallBackToName,
   CLAUDE_EFFORTS,
   isOrchestrationName,
   MAX_TIMEOUT_SECONDS,
+  WORKER_AGENTS,
 } from '../../../../lib/orchestrator/orchestrationSettings'
 import type { OrchestrationRole, Theme } from '../../../../lib/types'
 import { AgentIcon } from '../../../icons/AgentIcons'
@@ -20,7 +22,6 @@ import { Switch } from './rowControls'
 import type { useCodexModels } from './useCodexModels'
 import { secondsFrom } from './useOrchestrationSettings'
 
-const AGENTS: readonly OrchestrationRole['agent'][] = ['codex', 'claude']
 const PLANNERS: readonly NonNullable<OrchestrationRole['orchestrator']>[] = ['claude', 'codex']
 
 type Props = {
@@ -64,7 +65,13 @@ export function RoleCard({
   const t = useT()
   const bodyId = useId()
   const isCodex = role.agent === 'codex'
-  const efforts: readonly string[] = isCodex ? codex.effortsOf(role.model) : CLAUDE_EFFORTS
+  const effortsOf = (model: string | null): readonly string[] => {
+    if (isCodex) return codex.effortsOf(model)
+    if (role.agent === 'claude') return CLAUDE_EFFORTS
+    // OpenCode picks its effort with the model.
+    return role.agent === 'antigravity' ? ANTIGRAVITY_EFFORTS : []
+  }
+  const efforts = effortsOf(role.model)
   const listedModels = isCodex
     ? (codex.models ?? []).map((option) => ({ value: option.model, label: option.name }))
     : []
@@ -76,8 +83,7 @@ export function RoleCard({
   const setModel = (value: string) => {
     if (value !== '' && !isOrchestrationName(value)) return
     const model = value || null
-    const nextEfforts: readonly string[] = isCodex ? codex.effortsOf(model) : CLAUDE_EFFORTS
-    const effort = role.effort && nextEfforts.includes(role.effort) ? role.effort : null
+    const effort = role.effort && effortsOf(model).includes(role.effort) ? role.effort : null
     onChange({ model, effort })
   }
 
@@ -171,10 +177,13 @@ export function RoleCard({
             <Dropdown
               value={role.agent}
               ariaLabel={t('prefs.orchestrationAgentFor', { name: label })}
-              options={AGENTS.map((agent) => ({ value: agent, label: agentOption(agent, theme) }))}
+              options={WORKER_AGENTS.map((agent) => ({
+                value: agent,
+                label: agentOption(agent, theme),
+              }))}
               onChange={(value) => {
-                const agent = AGENTS.find((entry) => entry === value)
-                // A model and its efforts belong to one CLI, and Claude has no read-only launch.
+                const agent = WORKER_AGENTS.find((entry) => entry === value)
+                // A model and its efforts belong to one CLI, and only Codex launches read-only.
                 if (agent && agent !== role.agent)
                   onChange({ agent, model: null, effort: null, readOnly: false })
               }}
@@ -197,18 +206,20 @@ export function RoleCard({
               <span className={styles.fieldHint}>{t('prefs.orchestrationModelsFailed')}</span>
             ) : null}
           </div>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('prefs.orchestrationEffort')}</span>
-            <Dropdown
-              value={role.effort ?? ''}
-              ariaLabel={t('prefs.orchestrationEffortFor', { name: label })}
-              options={[
-                { value: '', label: t('prefs.orchestrationModelDefault') },
-                ...efforts.map((effort) => ({ value: effort, label: effort })),
-              ]}
-              onChange={(value) => onChange({ effort: value || null })}
-            />
-          </div>
+          {efforts.length > 0 ? (
+            <div className={styles.field}>
+              <span className={styles.fieldLabel}>{t('prefs.orchestrationEffort')}</span>
+              <Dropdown
+                value={role.effort ?? ''}
+                ariaLabel={t('prefs.orchestrationEffortFor', { name: label })}
+                options={[
+                  { value: '', label: t('prefs.orchestrationModelDefault') },
+                  ...efforts.map((effort) => ({ value: effort, label: effort })),
+                ]}
+                onChange={(value) => onChange({ effort: value || null })}
+              />
+            </div>
+          ) : null}
           <label className={styles.field}>
             <span className={styles.fieldLabel}>{t('prefs.orchestrationBudget')}</span>
             <Input

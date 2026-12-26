@@ -261,6 +261,7 @@
 }
 
 .description,
+.problem,
 .author {
   overflow: hidden;
   color: var(--fg-muted);
@@ -269,13 +270,13 @@
   white-space: nowrap;
 }
 
-.problem {
-  color: var(--status-offline);
-}
-
 .author {
   color: var(--fg-faint);
   font-size: 10.5px;
+}
+
+.problem {
+  color: var(--status-offline);
 }
 
 .switch {

@@ -147,6 +147,7 @@ impl Job {
             inbox: VecDeque::new(),
             routing: None,
             awaiting_steer: false,
+            run: 0,
             next_request_id: 10,
             superseded_by: text("supersededBy"),
             turn: 0,

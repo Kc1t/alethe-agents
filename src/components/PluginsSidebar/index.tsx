@@ -100,7 +100,7 @@ function PluginRow({
           ) : null}
         </span>
         {row.problem ? (
-          <span className={`${styles.description} ${styles.problem}`} title={row.problem}>
+          <span className={styles.problem} title={row.problem}>
             {t('pluginsTab.problem', { reason: row.problem })}
           </span>
         ) : row.description ? (

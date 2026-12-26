@@ -124,6 +124,10 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     usageAccess: normalizeUsageAccess(raw?.usageAccess),
     orchestration: normalizeOrchestrationSettings(preferences.orchestration),
     workersOnScreen: raw?.workersOnScreen === true,
+    lastOrchestration:
+      raw?.lastOrchestration === 'minimal' || raw?.lastOrchestration === 'board'
+        ? raw.lastOrchestration
+        : 'off',
     expandFocusedPane: raw?.expandFocusedPane === true,
     idleAgentSuspendMinutes: normalizeIdleAgentSuspendMinutes(raw?.idleAgentSuspendMinutes),
     leftSidebarVisible: raw?.leftSidebarVisible ?? true,

@@ -181,3 +181,96 @@ fn the_queue_never_breaches_the_concurrency_limit() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The installed CLI, found the way a shell on this system would.
+fn installed(cli: &str) -> PathBuf {
+    let finder = if cfg!(windows) { "where" } else { "which" };
+    let output = Command::new(finder).arg(cli).output().expect("a finder");
+    let found = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(str::trim)
+        .find(|line| !cfg!(windows) || line.to_ascii_lowercase().ends_with(".cmd"))
+        .map(ToOwned::to_owned)
+        .unwrap_or_else(|| panic!("{cli} on PATH"));
+    PathBuf::from(found)
+}
+
+/// Delegates, corrects the worker mid-turn, then gives it more work: the whole life of a worker,
+/// in the folder it was given and nowhere else.
+fn a_real_worker_works_is_corrected_and_continues(agent: &str, model: &str, launcher: Launcher) {
+    let core = Core::default();
+    core.set_launcher(launcher);
+    let dir = workspace(&format!("real-{agent}"));
+    call(
+        &core,
+        "alethe_delegate",
+        json!({
+            "cwd": dir.to_string_lossy(), "agent": agent, "model": model,
+            "tasks": ["Run the shell command `sleep 20`, wait for it, and then create a file named \
+                       blue.txt containing hi. Do nothing else."]
+        }),
+    );
+    let deadline = std::time::Instant::now() + Duration::from_secs(40);
+    let running = |core: &Core| {
+        core.job_activity("job-01")["items"]
+            .as_array()
+            .is_some_and(|items| items.iter().any(|item| item["kind"] == "command"))
+    };
+    // OpenCode names a command only once it ended, so for it a while on its session has to do.
+    let started = std::time::Instant::now();
+    while !running(&core) && std::time::Instant::now() < deadline {
+        let known = !super::common::job_field(&core, "job-01", "threadId").is_null();
+        if agent == "opencode" && known && started.elapsed() > Duration::from_secs(8) {
+            break;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    let steered = call(
+        &core,
+        "alethe_steer",
+        json!({ "jobId": "job-01", "message": "Change of plan: do not sleep and do not create \
+                 blue.txt. Create red.txt containing hi instead, right now." }),
+    );
+    assert_eq!(steered["steered"], "job-01", "{steered}");
+    let (_, deliveries) = check_until_settled(&core);
+    assert_eq!(deliveries.len(), 1, "{deliveries:#?}");
+    assert_eq!(deliveries[0]["outcome"], "succeeded", "{deliveries:#?}");
+    assert!(dir.join("red.txt").exists(), "{deliveries:#?}");
+    assert!(!dir.join("blue.txt").exists(), "{deliveries:#?}");
+
+    call(
+        &core,
+        "alethe_send",
+        json!({ "jobId": "job-01", "message": "Now create green.txt with the name of the other \
+                 file you created in it." }),
+    );
+    let (_, deliveries) = check_until_settled(&core);
+    assert_eq!(deliveries[0]["outcome"], "succeeded", "{deliveries:#?}");
+    let green = std::fs::read_to_string(dir.join("green.txt")).expect("green.txt");
+    assert!(green.contains("red"), "it kept its context: {green}");
+
+    let board = core.snapshot();
+    println!("{agent}: {}", board["jobs"][0]["tokens"]);
+    println!("{agent}: {}", core.job_activity("job-01")["items"]);
+    call(&core, "alethe_release", json!({ "jobIds": ["job-01"] }));
+    thread::sleep(Duration::from_millis(300));
+    assert!(!dir.join("blue.txt").exists());
+}
+
+#[test]
+#[ignore = "spawns a real opencode worker"]
+fn a_real_opencode_worker_is_corrected_and_continues() {
+    let launcher = Launcher::opencode_run(installed("opencode"));
+    a_real_worker_works_is_corrected_and_continues(
+        "opencode",
+        "opencode/deepseek-v4.1-flash-free",
+        launcher,
+    );
+}
+
+#[test]
+#[ignore = "spawns a real antigravity worker"]
+fn a_real_antigravity_worker_is_corrected_and_continues() {
+    let launcher = Launcher::antigravity_headless(installed("agy"));
+    a_real_worker_works_is_corrected_and_continues("antigravity", "gemini-helium-low", launcher);
+}

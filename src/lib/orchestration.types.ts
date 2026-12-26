@@ -59,15 +59,21 @@ export const DEFAULT_ROUTER9_PREFERENCES: Router9Preferences = {
   defaultForNewAgents: false,
 }
 
+/** The CLIs that can run a worker, as the orchestrator names them. */
+export type WorkerAgent = 'codex' | 'claude' | 'opencode' | 'antigravity'
+
+/** What a planner does before it starts workers on its own: offer it, just do it, or wait. */
+export type OrchestrationStart = 'ask' | 'auto' | 'manual'
+
 /** A named preset for delegated workers. A delegate call that names it gets exactly these values. */
 export type OrchestrationRole = {
   name: string
-  agent: 'codex' | 'claude'
+  agent: WorkerAgent
   /** null runs the CLI's default model. */
   model: string | null
   /** Reasoning effort, as the chosen CLI names it; null keeps the CLI's setting. */
   effort: string | null
-  /** Codex read-only sandbox. Always false for Claude. */
+  /** Codex read-only sandbox. Always false for the others, which have none. */
   readOnly: boolean
   /** null uses the default budget; 0 lets the worker run without a limit. */
   timeoutSeconds: number | null
@@ -111,6 +117,8 @@ export type OrchestrationSettings = {
   routing: RoutingSettings
   /** Portable preferences exported for the bundled MCP-free orchestration skill. */
   skill: OrchestrationSkillSettings
+  /** Read by a planner when its session starts. */
+  start: OrchestrationStart
 }
 
 /** Task category the planner reports on a delegate call; drives routing rules. */

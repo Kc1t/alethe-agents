@@ -5,9 +5,11 @@ import { useT } from '../../../../lib/i18n'
 import {
   MAX_CONCURRENT_LIMITS,
   MAX_TIMEOUT_SECONDS,
+  ORCHESTRATION_STARTS,
   pluginIds,
 } from '../../../../lib/orchestrator/orchestrationSettings'
 import { useProjectsStore } from '../../../../stores/projectsStore'
+import { Dropdown } from '../../../ui/Dropdown'
 import { IconButton } from '../../../ui/IconButton'
 import { Input, Textarea } from '../../../ui/Input'
 import orchestrationStyles from './Orchestration.module.css'
@@ -27,6 +29,21 @@ export function WorkersSettings() {
   return (
     <div className={orchestrationStyles.stack}>
       <div className={orchestrationStyles.group}>
+        <SettingRow label={t('prefs.orchestrationStart')} hint={t('prefs.orchestrationStartHint')}>
+          <Dropdown
+            rootClassName={orchestrationStyles.select}
+            value={settings.start}
+            ariaLabel={t('prefs.orchestrationStart')}
+            options={ORCHESTRATION_STARTS.map((value) => ({
+              value,
+              label: t(`prefs.orchestrationStart.${value}`),
+            }))}
+            onChange={(value) => {
+              const start = ORCHESTRATION_STARTS.find((mode) => mode === value)
+              if (start) save({ start })
+            }}
+          />
+        </SettingRow>
         <SettingRow
           label={t('prefs.orchestrationWorkersOnScreen')}
           hint={t('prefs.orchestrationWorkersOnScreenHint')}

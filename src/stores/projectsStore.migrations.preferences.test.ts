@@ -103,7 +103,30 @@ describe('preference normalization', () => {
       workerDisabledPlugins: [],
       routing: DEFAULT_PREFERENCES.orchestration.routing,
       skill: DEFAULT_PREFERENCES.orchestration.skill,
+      start: 'ask',
     })
+  })
+
+  it('keeps how planners start workers and asks first when the value is unknown', () => {
+    const startOf = (start: unknown) =>
+      normalizePreferences({
+        ...DEFAULT_PREFERENCES,
+        orchestration: { ...DEFAULT_PREFERENCES.orchestration, start },
+      } as unknown as typeof DEFAULT_PREFERENCES).orchestration.start
+
+    expect([startOf('auto'), startOf('manual'), startOf('ask')]).toEqual(['auto', 'manual', 'ask'])
+    expect([startOf('always'), startOf(undefined)]).toEqual(['ask', 'ask'])
+  })
+
+  it('remembers the last orchestration choice and drops one it does not know', () => {
+    const lastOf = (lastOrchestration: unknown) =>
+      normalizePreferences({
+        ...DEFAULT_PREFERENCES,
+        lastOrchestration,
+      } as unknown as typeof DEFAULT_PREFERENCES).lastOrchestration
+
+    expect([lastOf('minimal'), lastOf('board')]).toEqual(['minimal', 'board'])
+    expect([lastOf('canvas'), lastOf(undefined)]).toEqual(['off', 'off'])
   })
 
   // Codex plugins turned off in worker threads (#266).
@@ -294,6 +317,19 @@ describe('preference normalization', () => {
       readOnly: false,
       timeoutSeconds: null,
     }
+    const free = {
+      ...writer,
+      name: 'free',
+      agent: 'opencode' as const,
+      model: 'opencode/deepseek-v4.1-flash-free',
+    }
+    const fast = {
+      ...writer,
+      name: 'fast',
+      agent: 'antigravity' as const,
+      model: null,
+      effort: 'low',
+    }
     const preferences = normalizePreferences({
       ...DEFAULT_PREFERENCES,
       orchestration: {
@@ -310,6 +346,11 @@ describe('preference normalization', () => {
           { ...reviewer, name: '-flag' },
           { ...reviewer, name: 'odd', agent: 'grok' as 'codex' },
           { ...reviewer, name: 'spaced', model: 'gpt 6' },
+          free,
+          fast,
+          // Only Codex has a sandbox, and OpenCode picks its effort with the model.
+          { ...free, name: 'free-reader', readOnly: true },
+          { ...free, name: 'free-thinker', effort: 'high' },
           // Past what the orchestrator can hold, so the whole settings would be refused.
           { ...reviewer, name: 'endless', timeoutSeconds: 1e20 },
         ],
@@ -319,10 +360,11 @@ describe('preference normalization', () => {
     expect(preferences.orchestration).toEqual({
       maxConcurrent: 16,
       defaultTimeoutSeconds: 900,
-      roles: [reviewer, writer, { ...writer, name: 'thinker', effort: 'high' }],
+      roles: [reviewer, writer, { ...writer, name: 'thinker', effort: 'high' }, free, fast],
       workerDisabledPlugins: [],
       routing: DEFAULT_PREFERENCES.orchestration.routing,
       skill: DEFAULT_PREFERENCES.orchestration.skill,
+      start: 'ask',
     })
   })
 

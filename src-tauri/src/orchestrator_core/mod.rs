@@ -1,14 +1,15 @@
 //! Delegation core: queue, workers and the MCP tool surface.
 //!
 //! Deliberately free of Tauri and of anything else in this crate. The app layer supplies a
-//! launcher and an optional observer; everything else here is plain `std` + `serde_json`, which
+//! launcher and an optional observer; everything else here is plain `std` + `serde_json` (and
+//! `libc` on Unix, to stop a worker with everything it started), which
 //! is what lets `tests/orchestrator.rs` compile this file directly instead of linking the GUI
 //! stack a Rust test binary cannot load.
 
 use std::collections::{HashMap, VecDeque};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, RecvTimeoutError};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -36,6 +37,9 @@ pub use settings::*;
 mod launch;
 pub use launch::*;
 
+mod backend;
+use backend::*;
+
 mod worktree;
 use worktree::*;
 
@@ -60,9 +64,14 @@ use headroom::*;
 mod rpc;
 use rpc::*;
 
+mod antigravity;
+mod cli_exit;
+use cli_exit::LastWords;
 mod config;
 mod control;
 mod messages;
+mod opencode;
+use opencode::opencode_error;
 mod shell_control;
 mod store;
 mod worker;
@@ -149,6 +158,8 @@ pub struct Planner {
     pub label: String,
     pub agent: String,
     pub cwd: Option<String>,
+    /// The person opened this session to orchestrate, so it is not asked about again.
+    pub orchestrate: bool,
 }
 
 struct Job {
@@ -201,6 +212,9 @@ struct Job {
     /// Set while an interrupt this side requested is still in flight, so the `result` it aborts is
     /// not reported to the planner as a finished turn.
     awaiting_steer: bool,
+    /// Counts the processes started for this job. One that was stopped closes late, and must not
+    /// speak for the one that took its place.
+    run: u64,
     next_request_id: i64,
     /// The worker that took this one's task over after it ended without finishing. The board
     /// leaves a superseded worker out, so a task shows only the worker that currently has it.
@@ -251,6 +265,8 @@ struct Inner {
     worker_disabled_plugins: Vec<String>,
     /// Kind/effort/quota rules that pick a role when the call leaves the choice to Alethe.
     routing: RoutingSettings,
+    /// What a planner does before it starts workers on its own.
+    start: StartMode,
     playbooks: playbooks::Loaded,
     job_counter: u64,
     run_counter: u64,
@@ -330,6 +346,8 @@ pub struct Core {
     rules_injected: Arc<AtomicBool>,
     /// The last model list Codex gave, and when; see `list_codex_models`.
     codex_models: Arc<Mutex<Option<(Instant, Value)>>>,
+    /// Whether each CLI has the flag that gives a worker its own server; see `own_server_arg`.
+    own_server: Arc<Mutex<HashMap<Backend, bool>>>,
     activity: Arc<activity::Hub>,
 }
 
@@ -351,6 +369,7 @@ impl Default for Core {
             rule_sets: Arc::new(Mutex::new(Vec::new())),
             rules_injected: Arc::new(AtomicBool::new(false)),
             codex_models: Arc::new(Mutex::new(None)),
+            own_server: Arc::default(),
             activity: Arc::default(),
         }
     }

@@ -1,7 +1,7 @@
 use serde_json::json;
 
-use super::common::{call, rpc, shell_core, silent_launcher};
-use super::orchestrator_core::{handle_mcp_body, Core, RuleSet};
+use super::common::{call, rpc, settings, shell_core, silent_launcher};
+use super::orchestrator_core::{handle_mcp_body, Core, Planner, RuleSet};
 
 #[test]
 fn the_core_serves_the_shipped_rules_until_the_app_injects_its_own() {
@@ -264,4 +264,92 @@ fn a_notification_gets_no_response_body() {
     let core = Core::default();
     let body = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
     assert!(handle_mcp_body(&core, body, None).is_none());
+}
+
+fn planner(id: &str, orchestrate: bool) -> Planner {
+    Planner {
+        id: id.into(),
+        label: id.into(),
+        agent: "claude".into(),
+        cwd: None,
+        orchestrate,
+    }
+}
+
+/// The instructions and the delegate tool's description, as this planner gets them.
+fn told_to(core: &Core, planner: &str) -> (String, String) {
+    let ask = |method: &str| {
+        let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": {} });
+        let answer = handle_mcp_body(core, &body.to_string(), Some(planner)).expect("an answer");
+        serde_json::from_str::<serde_json::Value>(&answer).expect("json")
+    };
+    let initialized = ask("initialize");
+    let listed = ask("tools/list");
+    let delegate = listed["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .find(|tool| tool["name"] == "alethe_delegate")
+        .and_then(|tool| tool["description"].as_str())
+        .expect("the delegate tool");
+    (
+        initialized["result"]["instructions"]
+            .as_str()
+            .expect("instructions")
+            .to_string(),
+        delegate.to_string(),
+    )
+}
+
+fn started_with(start: &str) -> Core {
+    let core = Core::default();
+    core.apply_settings(settings(json!({
+        "maxConcurrent": 4, "defaultTimeoutSeconds": 900, "start": start
+    })));
+    core
+}
+
+#[test]
+fn a_planner_asks_the_person_once_before_it_orchestrates() {
+    let core = Core::default();
+    core.register_planner(planner("pty-1", false));
+    let (instructions, delegate) = told_to(&core, "pty-1");
+    assert!(
+        instructions.contains("Ask before you start"),
+        "{instructions}"
+    );
+    assert!(instructions.contains("never ask twice"), "{instructions}");
+    assert!(delegate.contains("Ask the person once"), "{delegate}");
+}
+
+#[test]
+fn a_session_opened_to_orchestrate_is_not_asked_again() {
+    for start in ["ask", "manual"] {
+        let core = started_with(start);
+        core.register_planner(planner("pty-1", true));
+        core.register_planner(planner("pty-2", false));
+
+        let (instructions, delegate) = told_to(&core, "pty-1");
+        assert!(
+            instructions.contains("without asking whether to"),
+            "{instructions}"
+        );
+        assert!(!delegate.contains("the person asks"), "{delegate}");
+        assert!(!delegate.contains("Ask the person"), "{delegate}");
+
+        let (other, _) = told_to(&core, "pty-2");
+        assert!(!other.contains("without asking whether to"), "{other}");
+    }
+}
+
+#[test]
+fn the_setting_can_drop_the_question_or_leave_orchestration_to_the_person() {
+    let (auto, delegate) = told_to(&started_with("auto"), "pty-1");
+    assert!(!auto.contains("Ask before you start"), "{auto}");
+    assert!(!auto.contains("When to orchestrate"), "{auto}");
+    assert!(!delegate.contains("Ask the person"), "{delegate}");
+
+    let (manual, delegate) = told_to(&started_with("manual"), "pty-1");
+    assert!(manual.contains("Only when the person asks"), "{manual}");
+    assert!(delegate.contains("only when the person asks"), "{delegate}");
 }
