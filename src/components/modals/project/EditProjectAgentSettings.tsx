@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react'
 
 import { useGsdSyncFeatureEnabled } from '../../../hooks/useGsdSyncSessions'
 import { agentLabel, isAgentEnabled, useAgentTypes } from '../../../lib/agents/agentProviders'
+import { providerModels } from '../../../lib/agents/providerModels'
 import { readableError } from '../../../lib/errors'
 import { useT } from '../../../lib/i18n'
-import { discoverProviderModels, gitInit, gitStatus } from '../../../lib/tauri'
+import { gitInit, gitStatus } from '../../../lib/tauri'
 import { type AgentType, type BuiltinAgentType, PROVIDER_MODELS } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
@@ -137,7 +138,7 @@ export function EditProjectAgentSettings({
     // revalidation — no need to flash "Loading..." again (ModelSearchablePicker
     // only shows that text when there are no options to display yet).
     if (!cached) setLoadingModels(true)
-    discoverProviderModels(targetProvider)
+    providerModels(targetProvider)
       .then((list) => {
         if (!active) return
         if (list && list.length > 0) {

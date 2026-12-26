@@ -187,6 +187,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Codex for their models again when it opens and the list is more than ten minutes old, so a model
   released while Alethe is open appears there. A new chat that was on the newest Opus moves to the
   new one; a model you picked stays. A failed refresh keeps the last list.
+- **Real models in the project's merge agent picker.** Edit project ▸ Agent settings now lists the
+  Claude models your account can use and the models your installed Codex offers, instead of a
+  fixed list of retired Claude 3 and GPT-4o models that no longer worked.
 - **Blank window from a plugin manifest.** A local plugin whose manifest has no `spec` no longer
   breaks the Plugins panel and leaves the whole window black.
 - **Opening Source Control no longer opens terminals.** Clicking a sidebar panel such as Source

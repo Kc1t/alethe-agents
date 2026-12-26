@@ -128,18 +128,9 @@ export const UNRESTRICTED_FLAG: Record<BuiltinAgentType, string | null> = {
 }
 
 export const PROVIDER_MODELS: Record<BuiltinAgentType, { id: string; label: string }[]> = {
-  claude: [
-    { id: 'claude-3-7-sonnet', label: 'Claude 3.7 Sonnet (Default)' },
-    { id: 'claude-3-5-sonnet', label: 'Claude 3.5 Sonnet' },
-    { id: 'claude-3-5-haiku', label: 'Claude 3.5 Haiku' },
-    { id: 'claude-3-opus', label: 'Claude 3 Opus' },
-  ],
-  codex: [
-    { id: 'gpt-4o', label: 'GPT-4o (Default)' },
-    { id: 'o3-mini', label: 'o3-mini (Reasoning)' },
-    { id: 'o1', label: 'o1 (Advanced)' },
-    { id: 'gpt-4o-mini', label: 'GPT-4o mini' },
-  ],
+  // Claude's list comes from the Anthropic API and Codex's from the installed Codex
+  claude: [],
+  codex: [],
   copilot: [],
   // Cursor rotates its model list per account and answers `cursor-agent models`, so nothing is
   // hardcoded here — discovery fills the picker.
