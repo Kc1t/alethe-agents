@@ -1,0 +1,87 @@
+.card {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.set,
+.device {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 9px 12px;
+}
+
+.set + .set,
+.set + .qr,
+.qr + .set,
+.set + .device,
+.device + .device {
+  border-top: 1px solid var(--border-soft);
+}
+
+.copy {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.copy strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.copy span {
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.copy .mono {
+  font-family: var(--font-mono);
+}
+
+.select {
+  flex: none;
+  width: 180px;
+}
+
+.trigger {
+  height: 30px;
+  font-size: 12px;
+}
+
+.qr {
+  padding: 12px;
+}
+
+.device {
+  padding-left: 24px;
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-stopped);
+}
+
+.dot[data-online='true'] {
+  background: var(--status-working);
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--status-offline);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}

@@ -206,6 +206,8 @@ export type ProjectsState = ProjectsFile & {
         runtimeProfile?: AgentRuntimeProfile
         useRouter9?: boolean
       }
+      /** Work in a worktree of its own; defaults to the project's auto-worktree setting. */
+      isolate?: boolean
     },
   ) => Promise<Terminal>
 

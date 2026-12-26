@@ -19,6 +19,7 @@ mod http;
 mod pty_bridge;
 mod state;
 mod util;
+pub(crate) mod v2;
 mod websocket;
 mod workspace;
 

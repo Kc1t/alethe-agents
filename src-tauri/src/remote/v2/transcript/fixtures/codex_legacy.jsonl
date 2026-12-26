@@ -1,0 +1,11 @@
+{"timestamp":"2025-06-01T09:00:00.000Z","type":"session_meta","payload":{"id":"0197aaaa-0000-7000-8000-000000000001","timestamp":"2025-06-01T09:00:00.000Z","cwd":"/work/app","originator":"codex_cli_rs","cli_version":"0.36.0"}}
+{"timestamp":"2025-06-01T09:00:00.100Z","type":"event_msg","payload":{"type":"task_started","model_context_window":200000}}
+{"timestamp":"2025-06-01T09:00:00.200Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Run the tests"}]}}
+{"timestamp":"2025-06-01T09:00:00.300Z","type":"event_msg","payload":{"type":"user_message","message":"Run the tests","images":[]}}
+{"timestamp":"2025-06-01T09:00:01.000Z","type":"event_msg","payload":{"type":"agent_message","message":"Running them now."}}
+{"timestamp":"2025-06-01T09:00:01.100Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"bash\",\"-lc\",\"cargo test\"]}","call_id":"call_1"}}
+{"timestamp":"2025-06-01T09:00:01.200Z","type":"event_msg","payload":{"type":"exec_command_begin","call_id":"call_1","command":["bash","-lc","cargo test"],"cwd":"/work/app","parsed_cmd":[]}}
+{"timestamp":"2025-06-01T09:00:05.000Z","type":"event_msg","payload":{"type":"exec_command_end","call_id":"call_1","stdout":"test result: ok\n","stderr":"","aggregated_output":"test result: ok\n","exit_code":0,"duration":{"secs":3,"nanos":0},"formatted_output":"test result: ok"}}
+{"timestamp":"2025-06-01T09:00:05.100Z","type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{\"questions\": [{\"id\": \"deploy\", \"header\": \"Deploy\", \"question\": \"Deploy now?\", \"options\": [{\"label\": \"Yes\", \"description\": \"Ship it\"}, {\"label\": \"No\", \"description\": \"Wait\"}]}]}","call_id":"call_2"}}
+{"timestamp":"2025-06-01T09:00:06.000Z","type":"event_msg","payload":{"type":"agent_message","message":"All tests pass."}}
+{"timestamp":"2025-06-01T09:00:06.100Z","type":"event_msg","payload":{"type":"task_complete","last_agent_message":"All tests pass."}}

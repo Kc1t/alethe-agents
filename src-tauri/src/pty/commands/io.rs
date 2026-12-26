@@ -134,72 +134,85 @@ pub async fn resize_pty(
 ) -> Result<(), String> {
     let sessions: PtySessions = Arc::clone(sessions.inner());
     let remote_hub = Arc::clone(remote.inner());
-    tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || resize_now(&app, &sessions, &remote_hub, &id, cols, rows))
+        .await
+        .map_err(|error| format!("resize_pty: blocking task failed: {error}"))?
+}
+
+/// Resizes a PTY and tells remote viewers. Also used by remote control v2, whose phones resize a
+/// terminal they control.
+pub(crate) fn resize_now(
+    app: &AppHandle,
+    sessions: &PtySessions,
+    remote_hub: &crate::remote::RemoteHub,
+    id: &str,
+    cols: u16,
+    rows: u16,
+) -> Result<(), String> {
+    if pty_debug_enabled() {
+        let _ = append_spawn_log(app, &format!("[pty-debug] {id}: resize_pty {cols}x{rows}"));
+    }
+    let (master, writer, is_opencode, nudge_lock, scrollback) = {
+        let sessions = sessions
+            .lock()
+            .map_err(|_| "PTY sessions lock poisoned".to_string())?;
+        let session = sessions
+            .get(id)
+            .ok_or_else(|| format!("PTY not found: {id}"))?;
+        (
+            Arc::clone(&session.master),
+            Arc::clone(&session.writer),
+            session.command.as_deref() == Some("opencode"),
+            Arc::clone(&session.opencode_nudge_lock),
+            Arc::clone(&session.scrollback),
+        )
+    };
+
+    let resized = {
+        let master = master
+            .lock()
+            .map_err(|_| "PTY master lock poisoned".to_string())?;
+        apply_pty_size(&**master, cols, rows)?
+    };
+    // Nothing changed: no repaint, so neither remote viewers nor OpenCode's nudge need to hear.
+    if !resized {
+        return Ok(());
+    }
+
+    crate::pty::scrollback::notify_resized(&scrollback, cols, rows);
+    remote_hub.publish(id, || {
+        serde_json::json!({
+            "type": "pty_resize",
+            "ptyId": id,
+            "cols": cols.max(1),
+            "rows": rows.max(1),
+        })
+    });
+
+    // Delay the OpenCode Ctrl+L past SIGWINCH handling; the claim dedupes it with the boot nudge.
+    if is_opencode {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let claimed = try_claim_opencode_nudge(&nudge_lock);
         if pty_debug_enabled() {
-            let _ = append_spawn_log(&app, &format!("[pty-debug] {id}: resize_pty {cols}x{rows}"));
+            let _ = append_spawn_log(
+                app,
+                &format!(
+                    "[pty-debug] {id}: resize nudge {} (50ms after master.resize)",
+                    if claimed {
+                        "SENT"
+                    } else {
+                        "skipped (lost the claim)"
+                    }
+                ),
+            );
         }
-        let (master, writer, is_opencode, nudge_lock) = {
-            let sessions = sessions
-                .lock()
-                .map_err(|_| "PTY sessions lock poisoned".to_string())?;
-            let session = sessions
-                .get(&id)
-                .ok_or_else(|| format!("PTY not found: {id}"))?;
-            (
-                Arc::clone(&session.master),
-                Arc::clone(&session.writer),
-                session.command.as_deref() == Some("opencode"),
-                Arc::clone(&session.opencode_nudge_lock),
-            )
-        };
-
-        let resized = {
-            let master = master
-                .lock()
-                .map_err(|_| "PTY master lock poisoned".to_string())?;
-            apply_pty_size(&**master, cols, rows)?
-        };
-        // Nothing changed: no repaint, so neither remote viewers nor OpenCode's nudge need to hear.
-        if !resized {
-            return Ok(());
-        }
-
-        remote_hub.publish(&id, || {
-            serde_json::json!({
-                "type": "pty_resize",
-                "ptyId": &id,
-                "cols": cols.max(1),
-                "rows": rows.max(1),
-            })
-        });
-
-        // Delay the OpenCode Ctrl+L past SIGWINCH handling; the claim dedupes it with the boot nudge.
-        if is_opencode {
-            std::thread::sleep(std::time::Duration::from_millis(50));
-            let claimed = try_claim_opencode_nudge(&nudge_lock);
-            if pty_debug_enabled() {
-                let _ = append_spawn_log(
-                    &app,
-                    &format!(
-                        "[pty-debug] {id}: nudge de resize {} (50ms após master.resize)",
-                        if claimed {
-                            "ENVIADO"
-                        } else {
-                            "pulado (perdeu a trava)"
-                        }
-                    ),
-                );
-            }
-            if claimed {
-                if let Ok(mut writer) = writer.lock() {
-                    let _ = writer.write_all(&[12]);
-                    let _ = writer.flush();
-                }
+        if claimed {
+            if let Ok(mut writer) = writer.lock() {
+                let _ = writer.write_all(&[12]);
+                let _ = writer.flush();
             }
         }
+    }
 
-        Ok(())
-    })
-    .await
-    .map_err(|error| format!("resize_pty: blocking task failed: {error}"))?
+    Ok(())
 }

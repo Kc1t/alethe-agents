@@ -277,6 +277,7 @@ pub fn run() {
             );
 
             agents::events::start_listener(app.handle().clone());
+            remote::v2::start_if_enabled(app.handle());
 
             sessions::watcher::start_watcher(app.handle().clone());
 
@@ -410,6 +411,11 @@ pub fn run() {
             remote::remote_control_set_enabled,
             remote::remote_control_tailscale_status,
             remote::remote_control_set_reach_mode,
+            remote::v2::commands::remote_v2_info,
+            remote::v2::commands::remote_v2_set_enabled,
+            remote::v2::commands::remote_v2_pairing,
+            remote::v2::commands::remote_v2_revoke_device,
+            remote::v2::commands::remote_v2_session_created,
             pty::resize_pty,
             pty::kill_pty,
             pty::kill_ptys,

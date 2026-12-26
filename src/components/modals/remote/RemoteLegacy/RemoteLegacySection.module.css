@@ -1,0 +1,55 @@
+.legacy {
+  margin-top: 20px;
+  border-top: 1px solid var(--border-soft);
+  outline: none;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--fg);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.chevron {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform var(--anim-fast) var(--ease-out-fluid);
+}
+
+.toggle[aria-expanded='true'] .chevron {
+  transform: none;
+}
+
+.state {
+  margin-left: auto;
+  color: var(--fg-faint);
+  font-size: 11px;
+}
+
+.body {
+  padding-bottom: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

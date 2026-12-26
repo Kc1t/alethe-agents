@@ -69,7 +69,12 @@ fn extract_token_from_entry(entry: &keyring::Entry) -> Option<String> {
 }
 
 /// Tries the Windows Credential Manager target first, then the service + user entry used on Linux.
+/// Not on macOS: the item belongs to another app there, and a dev build of this one would ask the
+/// person for it after every rebuild.
 fn discover_access_token() -> Option<String> {
+    if cfg!(target_os = "macos") {
+        return None;
+    }
     // 1. Literal `gemini:antigravity` target (required by the Windows Credential Manager)
     if let Ok(entry) =
         keyring::Entry::new_with_target("gemini:antigravity", "gemini", "antigravity")

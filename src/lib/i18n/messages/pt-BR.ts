@@ -254,18 +254,6 @@ export const ptBR: Record<MessageKey, string> = {
   'menu.confirmFactoryReset':
     'Apagar TUDO — todos os perfis, contas, projetos, scrollback, configs e logs — pra o app abrir como uma instalação nova? Não dá pra desfazer. Exporte um backup antes se quiser guardar algo.',
   'menu.confirmImport': 'Importar vai substituir o estado atual (projetos, scrollback). Continuar?',
-  'remote.tutorialTitle': 'Como usar',
-  'remote.tutorialDesc': 'Desligado por padrão. Ninguém conecta até você fazer tudo isso aqui.',
-  'remote.tutorialStep1':
-    'Clique com o botão direito num terminal e escolha "Mostrar em dispositivos remotos" pra tudo que você quiser visível remotamente — todo terminal é privado por padrão.',
-  'remote.tutorialStep2':
-    'Ligue o controle remoto abaixo e depois toque em "Abrir janela de pareamento" pra mostrar um QR code.',
-  'remote.tutorialStep3':
-    'No celular, abra um navegador na mesma rede Wi-Fi e escaneie o QR code pra parear — o código expira em 2 minutos.',
-  'remote.tutorialStep4':
-    'Pelo dispositivo pareado dá pra ver a saída ao vivo e, a menos que o modo somente-leitura esteja ligado, enviar uma mensagem por vez pra um terminal compartilhado.',
-  'remote.tutorialStep5':
-    'Pra alcançar o Alethe fora do seu Wi-Fi, instale o Tailscale neste PC e no celular, depois mude o Alcance pra Tailscale abaixo — veja docs/REMOTE_CONTROL_TAILSCALE.md pro guia completo.',
   'remote.title': 'Controle remoto',
   'remote.enabled': 'Controle remoto disponível',
   'remote.disabled': 'Controle remoto desligado',
@@ -525,10 +513,7 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.startFailedToastTitle': 'O controle remoto não conseguiu iniciar',
   'remote.startFailedToastBody':
     'O Alethe não conseguiu abrir o listener — confira o reach mode selecionado e tente de novo.',
-  'remote.startupNote':
-    'O controle remoto nunca liga sozinho. O Alethe só abre o listener LAN enquanto esta opção estiver ativa.',
   'remote.reachTitle': 'Alcance',
-  'remote.reachDesc': 'Escolha de qual rede os dispositivos pareados podem alcançar este listener.',
   'remote.reachLan': 'Rede local',
   'remote.reachTailscale': 'Tailscale',
   'remote.reachTailscaleHint':
@@ -538,16 +523,10 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.reachTailscaleDownloadUrl': 'https://tailscale.com/download',
   'remote.reachTailscaleCopyLink': 'Copiar link de download',
   'remote.reachTailscaleLinkCopied': 'Copiado',
-  'remote.pairingTitle': 'Janela de pareamento',
-  'remote.pairingDesc':
-    'O QR code só vale dentro de uma janela curta e para de funcionar assim que um dispositivo pareia.',
-  'remote.pairingOpen': 'Janela de pareamento aberta',
-  'remote.pairingClosed': 'Janela de pareamento fechada',
   'remote.pairingClosedHint':
     'Nenhum dispositivo pode parear agora. Abra uma janela para exibir um QR novo por 2 minutos.',
   'remote.pairingCountdown': 'Este QR code expira em {seconds}s.',
   'remote.pairingOpenAction': 'Abrir janela de pareamento',
-  'remote.pairingClose': 'Fechar janela',
   'remote.readOnly': 'Somente leitura',
   'remote.readOnlyHint':
     'Quando ligado, dispositivos pareados só veem a saída do terminal — nunca conseguem enviar mensagem.',
@@ -561,16 +540,10 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.deviceOnline': 'Online',
   'remote.deviceOffline': 'Ocioso',
   'remote.deviceExpiresAt': 'expira às {time}',
-  'remote.settingsStatusTitle': 'Serviço remoto',
-  'remote.settingsStatusDesc': 'Controle se o Alethe aceita conexões remotas na rede local.',
-  'remote.settingsSecurityTitle': 'Política de segurança',
-  'remote.settingsSecurityDesc': 'Defina limites conservadores para sessões remotas autenticadas.',
   'remote.settingsSecurityNote':
     'Sessões por dispositivo, sanitização de entrada, limite de conexões e headers restritivos permanecem sempre ativos. A conexão em si não é criptografada: quem conseguir capturar o tráfego desta rede consegue ler a saída dos terminais que o dispositivo pareado vê.',
   'remote.settingsSecurityNoteTailscale':
     'Sessões por dispositivo, sanitização de entrada, limite de conexões e headers restritivos permanecem sempre ativos. O tráfego também é criptografado ponta a ponta pelo WireGuard enquanto o alcance estiver em modo Tailscale.',
-  'remote.settingsDevicesDesc':
-    'Veja sessões ativas e revogue um dispositivo sem desconectar os demais.',
   'remote.settingsWaiting': 'Aguardando o listener LAN…',
   'remote.sessionExpiry': 'Duração da sessão',
   'remote.sessionExpiryHint':
@@ -579,8 +552,65 @@ export const ptBR: Record<MessageKey, string> = {
   'remote.session3600': '1 hora',
   'remote.session86400': '24 horas',
   'remote.revokeDevice': 'Revogar',
-  'remote.revokeAll': 'Revogar todos os dispositivos',
-  'remote.noDevices': 'Nenhum dispositivo conectado no momento.',
+  'remote.v2.title': 'Celular',
+  'remote.v2.desc': 'Acompanhe e responda seus agentes pelo app Alethe.',
+  'remote.v2.accessTitle': 'Acesso pelo app',
+  'remote.v2.statusOn': 'Ligado',
+  'remote.v2.statusStarting': 'Ligando…',
+  'remote.v2.statusOff': 'Desligado',
+  'remote.v2.statusFailed': 'Não ligou',
+  'remote.v2.startError': 'Erro: {error}',
+  'remote.v2.phonesTitle': 'Celulares',
+  'remote.v2.pairAction': 'Parear celular',
+  'remote.v2.waiting': 'Aguardando o celular',
+  'remote.v2.scanLead': 'Escaneie com o app Alethe',
+  'remote.v2.codeLabel': 'ou digite o código',
+  'remote.v2.copyCode': 'Copiar código',
+  'remote.v2.codeCopied': 'Código copiado',
+  'remote.v2.noCode': 'Sem código para digitar: este computador não tem endereço IPv4. Use o QR.',
+  'remote.v2.expiresIn': 'Expira em {time}',
+  'remote.v2.cancel': 'Cancelar',
+  'remote.v2.qrAlt': 'QR code para parear o app Alethe',
+  'remote.v2.confirmTitle': 'Confira as palavras',
+  'remote.v2.confirmHint': 'Pareie só se o celular mostrar as mesmas, nesta ordem.',
+  'remote.v2.confirmApprove': 'Parear',
+  'remote.v2.confirmReject': 'Não batem',
+  'remote.v2.confirmPhone': 'Nome e modelo enviados pelo celular',
+  'remote.v2.noDevices': 'Nenhum celular pareado.',
+  'remote.v2.deviceConnected': 'Conectado agora',
+  'remote.v2.deviceLastSeen': 'Visto {time}',
+  'remote.v2.revoke': 'Remover',
+  'remote.v2.removalUnsaved':
+    'Remoção ainda não salva. Até salvar, reiniciar pode confiar de novo em:',
+  'remote.v2.actionFailed': 'Não deu certo: {error}',
+  'remote.legacy.title': 'Acesso pelo navegador (antigo)',
+  'remote.legacy.service': 'Serviço',
+  'remote.legacy.serviceLabel': 'Acesso pelo navegador',
+  'remote.legacy.serviceOff': 'Nenhum aparelho consegue conectar.',
+  'remote.legacy.pairing': 'Pareamento',
+  'remote.legacy.pairingHint': 'QR válido por 2 minutos.',
+  'remote.legacy.pairingOpen': 'Abrir QR',
+  'remote.legacy.pairingClose': 'Fechar QR',
+  'remote.legacy.reachLanNote': 'Rede local não é criptografada.',
+  'remote.legacy.reachTailscaleNote': 'Criptografado pelo WireGuard.',
+  'remote.legacy.tailscaleMissing': 'Tailscale (não instalado)',
+  'remote.legacy.shellInput': 'Comandos em abas de shell',
+  'remote.legacy.devices': 'Dispositivos',
+  'remote.legacy.noDevices': 'Nenhum conectado.',
+  'remote.legacy.deviceCount': 'Conectados: {count}',
+  'remote.legacy.revokeAll': 'Revogar todos',
+  'remote.legacy.shareHint':
+    'Para mostrar um terminal: botão direito nele › Mostrar em dispositivos remotos.',
+  'remote.v2.activityMessage': '{device} enviou uma mensagem',
+  'remote.v2.activityStarted': '{device} iniciou uma sessão',
+  'remote.v2.activityStopped': '{device} parou um agente',
+  'remote.v2.activityResumed': '{device} retomou uma sessão',
+  'remote.v2.activityAnswered': '{device} respondeu uma pergunta',
+  'remote.v2.activityAllowed': '{device} permitiu uma solicitação',
+  'remote.v2.activityDenied': '{device} negou uma solicitação',
+  'remote.v2.pairingRequestToastTitle': 'Um celular quer parear',
+  'remote.v2.pairingRequestToastBody':
+    'Compare as quatro palavras em Preferências, Controle remoto antes de parear.',
 
   /* ---- preferences ---- */
   'prefs.title': 'Preferências',
@@ -612,8 +642,7 @@ export const ptBR: Record<MessageKey, string> = {
     'Instale o serviço local de memória, inicie ou pare-o e veja o que ele já armazenou.',
   'prefs.categoryAppearanceDesc': 'Personalize as cores e a escala da interface.',
   'prefs.categoryRemoteControl': 'Controle remoto',
-  'prefs.categoryRemoteControlDesc':
-    'Gerencie acesso LAN, políticas de segurança e dispositivos conectados.',
+  'prefs.categoryRemoteControlDesc': 'Use o Alethe de outro aparelho.',
   'prefs.categoryShortcuts': 'Atalhos',
   'prefs.categoryShortcutsDesc':
     'Mapeie ações globais para as combinações de teclado que preferir.',

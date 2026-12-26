@@ -69,6 +69,12 @@ pub(crate) fn discover_token() -> Option<String> {
     }
 
     // 3. Keyring (Windows Credential Manager / Linux Secret Service), account = the local username.
+    // Not on macOS: there the item sits in the login keychain under Claude Code's own access list,
+    // and a dev build of this app (the Mac app is a separate codebase) would ask the person for it
+    // after every rebuild.
+    if cfg!(target_os = "macos") {
+        return None;
+    }
     let service = "Claude Code-credentials";
     let mut usernames: Vec<String> = Vec::new();
     if let Ok(user) = std::env::var("USER").or_else(|_| std::env::var("USERNAME")) {

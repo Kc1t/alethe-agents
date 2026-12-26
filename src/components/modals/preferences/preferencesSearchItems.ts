@@ -38,10 +38,11 @@ export function buildSearchItems(
     },
     {
       category: 'remoteControl',
-      target: 'remote-status',
-      label: t('remote.settingsStatusTitle'),
-      description: t('remote.settingsStatusDesc'),
-      keywords: 'remote control lan security qr device mobile celular segurança pareamento',
+      target: 'remote-phone',
+      label: t('remote.v2.title'),
+      description: t('remote.v2.desc'),
+      keywords:
+        'remote control phone app mobile celular pareamento pair qr browser navegador lan 手机 配对',
     },
     {
       category: 'organization',

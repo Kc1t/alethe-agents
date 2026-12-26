@@ -35,6 +35,7 @@ import { useOrchestrationSettingsSync } from './hooks/useOrchestrationSettingsSy
 import { usePlaybooksSync } from './hooks/usePlaybooksSync'
 import { usePrefetchWhenIdle } from './hooks/usePrefetchWhenIdle'
 import { useRemoteControlService } from './hooks/useRemoteControlService'
+import { useRemoteV2Service } from './hooks/useRemoteV2Service'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
 import { useSystemThemeSync } from './hooks/useSystemThemeSync'
@@ -154,6 +155,7 @@ export default function App() {
   useOrchestrationSettingsSync()
   usePlaybooksSync()
   useRemoteControlService()
+  useRemoteV2Service()
   useCloseConfirmation()
   useResourceSupervisor(hydrated)
   useAgentBrowserOffers(playwrightEnabled)

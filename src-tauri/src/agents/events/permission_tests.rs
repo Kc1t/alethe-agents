@@ -16,10 +16,11 @@ impl PermissionResponder for Recorder {
 }
 
 fn held(pending: &PendingPermissions, planner: &str, answers: &Answers, now: Instant) -> String {
-    pending.hold(
+    pending.hold_for(
         planner.to_string(),
         Box::new(Recorder(answers.clone())),
         now,
+        false,
     )
 }
 
@@ -116,6 +117,30 @@ fn only_targeted_terminals_are_held_and_leaving_the_targets_releases() {
     assert_eq!(released, vec![id]);
     assert_eq!(*answers.lock().unwrap(), vec![None]);
     assert!(!pending.is_target("pty-1"));
+}
+
+#[test]
+fn a_phone_hold_outlives_the_voice_targets_and_the_voice_one_outlives_the_phone() {
+    let pending = PendingPermissions::default();
+    let answers: Answers = Arc::default();
+    let hold = |planner: &str| {
+        let responder = Box::new(Recorder(answers.clone()));
+        pending.hold_for(planner.to_string(), responder, Instant::now(), true)
+    };
+    let phone_only = hold("pty-1");
+    assert!(
+        pending.set_targets(Vec::new()).is_empty(),
+        "a phone still shows it"
+    );
+    pending.set_targets(vec!["pty-2".to_string()]);
+    let both = hold("pty-2");
+    let released = pending.release_remote(&[phone_only.clone(), both.clone()]);
+    assert_eq!(released, vec![phone_only]);
+    assert_eq!(*answers.lock().unwrap(), vec![None]);
+    // The voice panel can still answer the one it shows.
+    pending
+        .decide(&both, PermissionBehavior::Allow, None)
+        .expect("still held for the voice panel");
 }
 
 #[test]

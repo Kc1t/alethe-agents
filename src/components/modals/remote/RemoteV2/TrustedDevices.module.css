@@ -1,0 +1,90 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px 12px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.phone {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto 74px;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-soft);
+  transition: background var(--anim-fast) ease;
+}
+
+.phone:hover,
+.phone:focus-within {
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-stopped);
+}
+
+.phone[data-connected='true'] .dot {
+  background: var(--status-working);
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name strong {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.name span {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seen {
+  color: var(--fg-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.phone[data-connected='true'] .seen {
+  color: var(--fg);
+}
+
+/* Hidden until the row is hovered or a key moves focus onto it; it stays in the tab order. */
+.remove {
+  justify-self: end;
+  min-height: 26px;
+  opacity: 0;
+  transition: opacity var(--anim-fast) ease;
+}
+
+.phone:hover .remove,
+.phone:focus-within .remove {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}

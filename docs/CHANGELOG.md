@@ -12,6 +12,22 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Alethe phone app access.** Preferences, Remote control has a new section for the Alethe app
+  for Android. Turn it on, then pair a phone once with a QR code or a typed code; pairing goes on
+  only after you confirm that the computer and the phone show the same four words. The name and
+  model the phone sent show on a line of their own, apart from the words. Paired phones list every
+  Claude Code and Codex tab, follow each chat as the agent works, send messages, start and resume
+  sessions, stop agents, answer questions, allow or deny Claude Code permission requests while you
+  are away from the computer, and watch or type in the terminal. The session list says what each
+  agent waits for (a question or a permission request, and since when), when its run started and
+  when it finished, and how far through its plan it is when the agent keeps one; the phone also
+  shows whether this computer is a laptop, a desktop or a server. The connection is end-to-end
+  encrypted, the keys stay in the system keychain (Windows Credential Manager, the Secret Service
+  on Linux; a file only your user can read while there is none, and they move into the keychain
+  once it works), and you can remove a phone at any time. A removed phone can't connect from that
+  moment; when the removal can't be saved yet, the section says so while Alethe keeps trying. It
+  runs beside the existing browser remote control, which is unchanged, and stays on across
+  restarts so paired phones reconnect.
 - **Rename a top-bar tab.** Double-click a tab, or choose Rename tab in its menu, to give it your
   own name, such as a tab that brings together chats from two projects. The name stays when chats
   are added to the tab; clear it to go back to the automatic name.
@@ -62,6 +78,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **Remote control page, simpler.** Preferences, Remote control now opens on one card for the
+  phone app: a switch with its status, then the paired phones in compact rows (Remove shows on
+  hover or keyboard focus). Pair phone opens the QR code, the typed code with a copy button and a
+  countdown bar inline in the same card, and the four words to compare take that spot when a phone
+  asks to pair. The browser remote control keeps every setting, now folded into one "Browser
+  access (old)" row at the bottom, with switches for read-only and shell commands. The long how-to
+  list and the startup note are gone; one line on how to show a terminal remains.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
   next to the version, instead of the old white knight mark, which is gone from the app.
 - **Home moved to the top bar.** The Home button now sits in the top bar next to the sidebar toggle,

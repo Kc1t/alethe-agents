@@ -1,0 +1,200 @@
+.section {
+  outline: none;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 620;
+}
+
+.head p {
+  margin: 6px 0 0;
+  color: var(--fg-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.card {
+  margin-top: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.tile {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  color: var(--fg-muted);
+  background: var(--panel);
+  transition:
+    color var(--anim-fast) ease,
+    background var(--anim-fast) ease;
+}
+
+.tile[data-on='true'] {
+  color: var(--accent);
+  background: var(--accent-faint);
+}
+
+.copy {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.copy strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status,
+.waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.waiting {
+  margin-left: auto;
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-stopped);
+}
+
+.status[data-tone='on'] .dot {
+  background: var(--status-working);
+}
+
+.status[data-tone='wait'] .dot,
+.dot[data-tone='wait'] {
+  background: var(--status-waiting);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.status[data-tone='error'] .dot {
+  background: var(--status-offline);
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.label {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.count {
+  color: var(--fg-faint);
+  font-size: 11px;
+}
+
+.pair {
+  min-height: 26px;
+  margin-left: auto;
+}
+
+/* Things that open inside the card grow from zero height, as ui/Collapse does. */
+.grow {
+  display: grid;
+  grid-template-rows: 1fr;
+  border-top: 1px solid var(--border-soft);
+  animation: grow 200ms var(--ease-out-fluid) both;
+}
+
+.grow > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--fg-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.note p {
+  margin: 0;
+}
+
+.note[data-tone='error'] {
+  color: var(--status-offline);
+  overflow-wrap: anywhere;
+}
+
+.note[data-tone='wait'] {
+  box-shadow: inset 2px 0 0 var(--status-waiting);
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg);
+  font-family: var(--font-mono);
+}
+
+.error {
+  margin: 10px 0 0;
+  color: var(--status-offline);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes grow {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grow,
+  .dot {
+    animation: none !important;
+  }
+}

@@ -88,13 +88,14 @@ export function createTerminalPanesSlice({ get, update }: SliceCtx): TerminalPan
       return terminal
     },
 
-    createAgentTerminal: async (projectId, args) => {
+    createAgentTerminal: async (projectId, { isolate, ...creation }) => {
       const state = get()
       const project = state.projects.find((p) => p.id === projectId)
-      args = { ...args, gridId: args.gridId }
-      const wantsIsolation = Boolean(project?.autoWorktree) && !isShellAgentType(args.firstTab.type)
+      const args = { ...creation, gridId: creation.gridId }
+      const wantsIsolation =
+        (isolate ?? Boolean(project?.autoWorktree)) && !isShellAgentType(args.firstTab.type)
       if (project && wantsIsolation) {
-        // worktree_provision resolve a raiz de verdade via `--git-common-dir`
+        // worktree_provision resolves the real root through `--git-common-dir`
 
         const repo =
           getProjectRepoRoot(project) ||

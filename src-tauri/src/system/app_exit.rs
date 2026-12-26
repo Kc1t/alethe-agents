@@ -7,6 +7,8 @@ use crate::{
 };
 
 pub fn tear_down(app: &AppHandle) {
+    // First, so phones hear the app is quitting before its terminals close.
+    crate::remote::v2::shutdown();
     events::release_all_permissions(app);
     events::cleanup_settings_files();
     activity_stats::flush_pending();
