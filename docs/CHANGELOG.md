@@ -119,6 +119,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   ([#180](https://github.com/Kc1t/alethe-agents/issues/180)).
 - **Typing no longer lags in Linux terminals.** Linux terminals stay on the DOM renderer:
   WebKitGTK runs without the DMABUF renderer, so each WebGL frame was read back through the CPU.
+- **Settings spacing.** About & updates lost its cards, gaps and row layout, so buttons touched each
+  other and text sat against the borders. The layout is back there and in the other pages that share
+  it (Plugins, AI Memory, Multi-Agent & Telemetry, Tutorials and custom agents), and the clean style
+  no longer halves the space around sections.
 
 ## [1.7.11] — 2026-12-24
 

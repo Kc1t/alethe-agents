@@ -84,6 +84,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · feat(ui): move Home to the top bar and turn Source Control on by default
   - Files: `src/components/TitleBar/index.tsx`, `src/components/ProjectSidebar/NormalSidebarNav.tsx`, `src/lib/plugins/legacyMigration.ts`
   - Mac port: the Home button moves from the sidebar tab list to the title bar, right after the sidebar toggle; once per install (marker `defaultsVersion` in the git-control plugin storage) enable the git-control plugin and set its view placement to the left sidebar.
+- `skip` (stylesheets of the web settings; the Mac app lays out its own) · `ui` · fix(settings): restore the spacing of About & updates and the pages that share its layout
+  - Files: `src/components/modals/preferences/settingsLayout.module.css`, `src/components/modals/preferences/AboutPage.tsx`
 - `skip` (ported from the macOS app's PluginsWebPanel) · `ui` · feat(plugins): bring the macOS plugins panel design to the Plugins sidebar
   - Files: `src/components/PluginsSidebar/index.tsx`, `src/components/PluginsSidebar/PluginsSidebar.module.css`
 - `pending` · `ui` · fix(plugins): list a local plugin whose manifest has no spec
