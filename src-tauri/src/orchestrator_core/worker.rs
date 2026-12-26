@@ -3,7 +3,7 @@
 use super::*;
 
 impl Core {
-    pub(super) fn spawn_worker(&self, job_id: &str) {
+    pub(super) fn spawn_worker(&self, job_id: &str, run: u64) {
         // Read before `inner` is locked: `Core::rule_sets` takes its own lock, and holding both at
         // once is how this file deadlocks.
         let sets = self.rule_sets();
@@ -13,7 +13,7 @@ impl Core {
                 return;
             };
             // A worker that ended while it waited in the queue stays ended.
-            if job.settled() {
+            if job.settled() || job.run != run {
                 return;
             }
             job.status = STATUS_RUNNING.to_string();
@@ -123,11 +123,21 @@ impl Core {
 
         {
             let mut inner = guard(&self.inner);
-            if let Some(job) = inner.jobs.get_mut(job_id) {
-                job.child = Some(Arc::clone(&child));
-                // OpenCode's input ends with its prompt, so nothing can be written to it later.
-                job.stdin = (backend != Backend::OpenCode).then(|| Arc::clone(&stdin));
-            }
+            let wanted = inner
+                .jobs
+                .get_mut(job_id)
+                .filter(|job| job.run == run && job.status == STATUS_RUNNING);
+            let Some(job) = wanted else {
+                // Cancelled while its CLI was starting, when there was no process to stop yet.
+                drop(inner);
+                let mut child = guard(&child);
+                kill_tree(&mut child);
+                let _ = child.wait();
+                return;
+            };
+            job.child = Some(Arc::clone(&child));
+            // OpenCode's input ends with its prompt, so nothing can be written to it later.
+            job.stdin = (backend != Backend::OpenCode).then(|| Arc::clone(&stdin));
             self.notify(&inner);
         }
 
@@ -199,9 +209,19 @@ impl Core {
             let stdin = (backend == Backend::Codex).then(|| Arc::clone(&stdin));
             let own_child = Arc::clone(&child);
             thread::spawn(move || {
+                // What a stopped process still had to say must not reach the run after it.
+                let current = || {
+                    guard(&core.inner)
+                        .jobs
+                        .get(&owned_id)
+                        .is_some_and(|job| job.run == run)
+                };
                 let mut failure = None;
                 for line in BufReader::new(stdout).lines() {
                     let Ok(line) = line else { break };
+                    if !current() {
+                        return;
+                    }
                     if line.trim().is_empty() {
                         continue;
                     }
@@ -227,18 +247,12 @@ impl Core {
                         }
                     }
                 }
-                // A process torn down before a revive closes late; it must not end the new run.
-                let current = guard(&core.inner).jobs.get(&owned_id).is_some_and(|job| {
-                    job.child
-                        .as_ref()
-                        .is_none_or(|live| Arc::ptr_eq(live, &own_child))
-                });
-                if !current {
-                    return;
-                }
                 if backend.restarts_to_steer() {
                     let errors = errors.map(LastWords::read).unwrap_or_default();
-                    core.on_cli_exit(&owned_id, backend, &own_child, failure, &errors);
+                    core.on_cli_exit(&owned_id, run, backend, &own_child, failure, &errors);
+                    return;
+                }
+                if !current() {
                     return;
                 }
                 core.finish(

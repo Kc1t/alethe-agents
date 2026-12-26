@@ -198,7 +198,9 @@ pub(super) fn dispatch_tool(
                     .jobs
                     .get_mut(&job_id)
                     .ok_or_else(|| format!("unknown job {job_id}"))?;
-                if job.status == STATUS_RUNNING && backend.restarts_to_steer() {
+                // One that is still starting has no process to stop: the correction waits its turn.
+                let stoppable = job.child.is_some() || job.awaiting_steer;
+                if job.status == STATUS_RUNNING && backend.restarts_to_steer() && stoppable {
                     job.inbox.push_front(message);
                     job.awaiting_steer = true;
                     // The session is on disk. The exit this causes starts the worker again on it.

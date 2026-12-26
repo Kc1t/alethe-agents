@@ -39,6 +39,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 - `pending` · `ui` · fix(plugins): keep the app up when a plugin crashes and turn that plugin off
   - Files: `src/components/PluginBoundary/index.tsx`, `src/lib/plugins/host.ts`, `src/lib/plugins/manifestCheck.ts`, `src-tauri/src/plugins/mod.rs`
   - Mac port: read a missing or null manifest `spec` as empty (the Mac registry ignores it already; its `description` and `capabilities` are optional now). Plugins do not render inside the native app, so there is no crash to contain yet.
+- `pending` · `backend` · fix(orchestrator): keep a stopped worker from working or from ending the next one
+  - Files: `src-tauri/src/orchestrator_core/worker.rs`, `src-tauri/src/orchestrator_core/control.rs`, `src-tauri/src/orchestrator_core/cli_exit.rs`
+  - Mac port: number each process started for a job. Output and the exit of a process that is no longer the job's current one are ignored, and a job cancelled while its CLI starts has that process stopped as soon as it exists.
 - `pending` · `contract` · feat(orchestrator): ask before orchestrating, add /orchestrate and run OpenCode and Antigravity workers
   - Files (OpenCode and Antigravity workers): `src-tauri/src/orchestrator_core/backend.rs`, `src-tauri/src/orchestrator_core/opencode.rs`, `src-tauri/src/orchestrator_core/antigravity.rs`, `src-tauri/src/orchestrator_core/cli_exit.rs`, `src-tauri/src/orchestrator_core/activity/opencode.rs`, `src-tauri/src/orchestrator_core/activity/antigravity.rs`, `src/components/modals/preferences/orchestration/RoleCard.tsx`
   - Contract (OpenCode and Antigravity workers): a job's and a role's `agent` can be `opencode` or `antigravity` (`agy` is accepted as an alias in `alethe_delegate` and stored as `antigravity`). `readOnly` stays Codex only, `askForApproval` is refused for both, `effort` is refused for OpenCode. Without an agent, a call runs on Codex, else on the first CLI installed.

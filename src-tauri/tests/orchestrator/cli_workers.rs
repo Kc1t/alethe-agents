@@ -4,33 +4,9 @@ use std::path::Path;
 
 use serde_json::{json, Value};
 
+use super::cli_stand_ins::{antigravity_turn, events, opencode_turn};
 use super::common::{call, job_field, silent_launcher, workspace};
 use super::orchestrator_core::{Core, Launcher};
-
-fn events(list: &[Value]) -> String {
-    list.iter().map(|event| format!("{event}\n")).collect()
-}
-
-fn opencode_turn(text: &str) -> String {
-    events(&[
-        json!({ "type": "step_start", "sessionID": "ses_1", "part": { "type": "step-start" } }),
-        json!({ "type": "text", "sessionID": "ses_1", "part": { "id": "prt_1", "text": text } }),
-        json!({ "type": "step_finish", "sessionID": "ses_1", "part": {
-            "reason": "stop", "cost": 0,
-            "tokens": { "input": 100, "output": 20, "reasoning": 5, "cache": { "read": 1000, "write": 0 } }
-        } }),
-    ])
-}
-
-fn antigravity_turn(text: &str, output_tokens: u64) -> String {
-    events(&[
-        json!({ "event": "init", "conversation_id": "conv-1", "init": {} }),
-        json!({ "event": "result", "result": {
-            "conversation_id": "conv-1", "status": "SUCCESS", "response": text,
-            "usage": { "input_tokens": 100, "output_tokens": output_tokens, "cache_read_tokens": 0 }
-        } }),
-    ])
-}
 
 /// Prints a fixed transcript and exits.
 fn replay(kind: &str, dir: &Path, transcript: &str) -> Launcher {
@@ -62,7 +38,7 @@ fn delivered(core: &Core) -> Vec<Value> {
     let checked = call(
         core,
         "alethe_check",
-        json!({ "wait": true, "timeoutMs": 15000 }),
+        json!({ "wait": true, "timeoutMs": 45000 }),
     );
     checked["deliveries"]
         .as_array()
@@ -171,28 +147,18 @@ fn a_call_without_an_agent_runs_on_a_cli_that_is_installed() {
     call(&core, "alethe_cancel", json!({ "jobIds": ["job-02"] }));
 }
 
-/// The rest needs a stand-in that reads its input and keeps a log, which `sh` writes simply.
-#[cfg(unix)]
+/// These need a stand-in that reads its input and keeps a log.
 mod scripted {
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
+    use super::super::cli_stand_ins::{
+        antigravity, antigravity_stuck_at_first, opencode, refuses, FirstRun,
+    };
     use super::super::common::wait_for_status;
     use super::*;
 
-    const LIMIT: Duration = Duration::from_secs(10);
-
-    /// Runs `body` with `$log` set to a file that collects one line per thing worth asserting on.
-    fn script(kind: &str, dir: &Path, body: &str) -> Launcher {
-        let path = dir.join("cli.sh");
-        let log = dir.join("log");
-        std::fs::write(&path, format!("log='{}'\n{body}", log.display())).expect("write script");
-        Launcher {
-            kind: kind.into(),
-            program: "sh".into(),
-            args: vec![path.to_string_lossy().into_owned()],
-            env: Vec::new(),
-        }
-    }
+    /// Room for a Windows runner to start PowerShell.
+    const LIMIT: Duration = Duration::from_secs(45);
 
     fn log(dir: &Path) -> Vec<String> {
         std::fs::read_to_string(dir.join("log"))
@@ -203,11 +169,22 @@ mod scripted {
     }
 
     fn wait_for_log(dir: &Path, lines: usize) -> Vec<String> {
-        let deadline = std::time::Instant::now() + LIMIT;
-        while log(dir).len() < lines && std::time::Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(30));
-        }
+        wait_until("the stand-in's log", || log(dir).len() >= lines);
         log(dir)
+    }
+
+    fn wait_until(what: &str, ready: impl Fn() -> bool) {
+        let deadline = Instant::now() + LIMIT;
+        while !ready() {
+            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn wait_for_session(core: &Core) {
+        wait_until("the session", || {
+            !job_field(core, "job-01", "threadId").is_null()
+        });
     }
 
     /// Whether a run continued the session with this message, after the budget notice it may carry.
@@ -215,27 +192,12 @@ mod scripted {
         run.contains("|--session ses_1|") && run.trim_end().ends_with(message)
     }
 
-    /// Logs its arguments and prompt, then replays a turn; the first run takes a while.
-    fn opencode_script(dir: &Path, first_run: &str) -> Launcher {
-        std::fs::write(dir.join("turn.jsonl"), opencode_turn("done")).expect("write turn");
-        script(
-            "opencode",
-            dir,
-            &format!(
-                "prompt=$(cat | tr '\\n' ' ')\nprintf '%s\\n' \"$PWD|$*|$prompt\" >> \"$log\"\n\
-                 head -n 1 '{turn}'\n\
-                 case \"$*\" in *--session*) ;; *) {first_run} ;; esac\n\
-                 tail -n +2 '{turn}'\n",
-                turn = dir.join("turn.jsonl").display()
-            ),
-        )
-    }
-
+    #[cfg(unix)]
     #[test]
     fn opencode_is_told_its_folder_and_reads_the_task_from_its_input() {
         let dir = workspace("opencode-folder");
         let core = Core::default();
-        let mut launcher = opencode_script(&dir, "true");
+        let mut launcher = opencode(&dir, &FirstRun::Answers);
         // `sh` sets PWD itself, so the stand-in reports what it was given before that.
         launcher.args = vec![
             "-c".into(),
@@ -254,7 +216,7 @@ mod scripted {
     fn more_work_for_an_opencode_worker_resumes_its_session() {
         let dir = workspace("opencode-send");
         let core = Core::default();
-        core.set_launcher(opencode_script(&dir, "true"));
+        core.set_launcher(opencode(&dir, &FirstRun::Answers));
         delegate(&core, &dir, "opencode");
         assert_eq!(delivered(&core).len(), 1);
 
@@ -275,12 +237,10 @@ mod scripted {
     fn a_message_for_a_busy_opencode_worker_waits_for_its_turn_to_end() {
         let dir = workspace("opencode-queued");
         let core = Core::default();
-        core.set_launcher(opencode_script(&dir, "sleep 1"));
+        core.set_launcher(opencode(&dir, &FirstRun::TakesSeconds(1)));
         delegate(&core, &dir, "opencode");
         wait_for_log(&dir, 1);
-        while job_field(&core, "job-01", "threadId").is_null() {
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        wait_for_session(&core);
 
         let sent = call(
             &core,
@@ -300,11 +260,9 @@ mod scripted {
     fn steering_an_opencode_worker_restarts_it_on_the_correction_and_reports_once() {
         let dir = workspace("opencode-steer");
         let core = Core::default();
-        core.set_launcher(opencode_script(&dir, "sleep 30"));
+        core.set_launcher(opencode(&dir, &FirstRun::TakesSeconds(60)));
         delegate(&core, &dir, "opencode");
-        while job_field(&core, "job-01", "threadId").is_null() {
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        wait_for_session(&core);
 
         let steered = call(
             &core,
@@ -325,19 +283,104 @@ mod scripted {
     fn cancelling_an_opencode_worker_ends_what_its_launcher_started() {
         let dir = workspace("opencode-cancel");
         let core = Core::default();
-        let late = dir.join("late.txt");
         // An npm install puts a launcher in front of the program that does the work.
-        core.set_launcher(opencode_script(
-            &dir,
-            &format!("sh -c 'sleep 1; touch {}'", late.display()),
-        ));
+        core.set_launcher(opencode(&dir, &FirstRun::WritesLate));
         delegate(&core, &dir, "opencode");
-        wait_for_log(&dir, 1);
+        wait_for_session(&core);
         call(&core, "alethe_cancel", json!({ "jobIds": ["job-01"] }));
 
-        std::thread::sleep(Duration::from_millis(1800));
+        std::thread::sleep(Duration::from_secs(if cfg!(windows) { 6 } else { 2 }));
         assert_eq!(job_field(&core, "job-01", "status"), "cancelled");
-        assert!(!late.exists(), "the program outlived the cancel");
+        assert!(
+            !dir.join("late.txt").exists(),
+            "the program outlived the cancel"
+        );
+    }
+
+    /// The CLI is asked for its help before its first worker, which leaves room to cancel.
+    #[cfg(unix)]
+    #[test]
+    fn a_worker_cancelled_while_its_cli_starts_never_works() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = workspace("opencode-cancel-early");
+        let cli = dir.join("opencode");
+        std::fs::write(
+            &cli,
+            format!(
+                "#!/bin/sh\ncase \"$*\" in *--help*) touch '{dir}/asked'; sleep 1; exit ;; esac\n\
+                 sleep 1; touch '{dir}/late.txt'\n",
+                dir = dir.display()
+            ),
+        )
+        .expect("write CLI");
+        std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o755)).expect("runnable");
+        let core = Core::default();
+        core.set_launcher(Launcher::opencode_run(cli));
+
+        let (starting, folder) = (core.clone(), dir.clone());
+        let start = std::thread::spawn(move || delegate(&starting, &folder, "opencode"));
+        wait_until("the help", || dir.join("asked").exists());
+        call(&core, "alethe_cancel", json!({ "jobIds": ["job-01"] }));
+        start.join().expect("delegated");
+
+        std::thread::sleep(Duration::from_secs(2));
+        assert_eq!(job_field(&core, "job-01", "status"), "cancelled");
+        assert!(
+            !dir.join("late.txt").exists(),
+            "the cancelled worker worked"
+        );
+    }
+
+    #[test]
+    fn a_stopped_process_that_ends_late_does_not_end_the_one_after_it() {
+        let dir = workspace("agy-late-exit");
+        let core = Core::default();
+        core.set_launcher(antigravity_stuck_at_first(&dir));
+        delegate(&core, &dir, "antigravity");
+        wait_for_session(&core);
+
+        call(&core, "alethe_cancel", json!({ "jobIds": ["job-01"] }));
+        let sent = call(
+            &core,
+            "alethe_send",
+            json!({ "jobId": "job-01", "message": "try again" }),
+        );
+        assert_eq!(sent["revived"], "job-01", "{sent}");
+        assert!(wait_for_status(&core, "job-01", "done", LIMIT));
+        std::thread::sleep(Duration::from_secs(1));
+
+        // Still there and still reachable, so the next message goes to the same process.
+        let sent = call(
+            &core,
+            "alethe_send",
+            json!({ "jobId": "job-01", "message": "more" }),
+        );
+        assert_eq!(sent["sent"], "job-01", "{sent}");
+        call(&core, "alethe_cancel", json!({ "jobIds": ["job-01"] }));
+    }
+
+    #[test]
+    fn steering_an_antigravity_worker_restarts_it_on_the_correction() {
+        let dir = workspace("agy-steer");
+        let core = Core::default();
+        core.set_launcher(antigravity_stuck_at_first(&dir));
+        delegate(&core, &dir, "antigravity");
+        wait_for_session(&core);
+
+        let steered = call(
+            &core,
+            "alethe_steer",
+            json!({ "jobId": "job-01", "message": "use c.txt instead" }),
+        );
+        assert_eq!(steered["steered"], "job-01", "{steered}");
+        let deliveries = delivered(&core);
+
+        assert_eq!(deliveries.len(), 1, "{deliveries:?}");
+        assert_eq!(deliveries[0]["text"], "second try");
+        let runs = log(&dir);
+        assert!(runs[1].starts_with("--conversation conv-1|"), "{runs:?}");
+        assert!(runs[1].contains("use c.txt instead"), "{runs:?}");
+        call(&core, "alethe_release", json!({ "jobIds": ["job-01"] }));
     }
 
     #[test]
@@ -345,11 +388,7 @@ mod scripted {
         for agent in ["opencode", "antigravity"] {
             let dir = workspace(&format!("{agent}-exit"));
             let core = Core::default();
-            core.set_launcher(script(
-                agent,
-                &dir,
-                "echo 'not signed in: run login first' >&2\nexit 3\n",
-            ));
+            core.set_launcher(refuses(agent, &dir, "not signed in: run login first"));
             delegate(&core, &dir, agent);
             let deliveries = delivered(&core);
 
@@ -360,26 +399,11 @@ mod scripted {
         }
     }
 
-    /// Answers one turn per line, as the real CLI does, and never closes on its own.
-    fn antigravity_script(dir: &Path) -> Launcher {
-        std::fs::write(dir.join("1.jsonl"), antigravity_turn("first", 10)).expect("first");
-        std::fs::write(dir.join("2.jsonl"), antigravity_turn("second", 25)).expect("second");
-        script(
-            "antigravity",
-            dir,
-            &format!(
-                "n=0\nwhile read -r line; do n=$((n+1)); printf '%s\\n' \"$*|$line\" >> \"$log\"; \
-                 cat '{}/'$n.jsonl; done\n",
-                dir.display()
-            ),
-        )
-    }
-
     #[test]
     fn an_antigravity_worker_takes_its_next_turn_on_the_same_process() {
         let dir = workspace("agy-turns");
         let core = Core::default();
-        core.set_launcher(antigravity_script(&dir));
+        core.set_launcher(antigravity(&dir));
         delegate(&core, &dir, "antigravity");
         let first = delivered(&core);
         assert_eq!(first[0]["text"], "first", "{first:?}");
@@ -408,7 +432,7 @@ mod scripted {
     fn the_model_the_effort_and_the_session_reach_the_command_line() {
         let dir = workspace("agy-args");
         let core = Core::default();
-        core.set_launcher(antigravity_script(&dir));
+        core.set_launcher(antigravity(&dir));
         call(
             &core,
             "alethe_delegate",

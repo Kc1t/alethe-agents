@@ -41,24 +41,30 @@ impl Core {
     pub(super) fn on_cli_exit(
         &self,
         job_id: &str,
+        run: u64,
         backend: Backend,
         child: &Arc<Mutex<Child>>,
         failure: Option<String>,
         errors: &str,
     ) {
         let status = exit_status(child);
-        let steering = {
+        self.refresh_diff(job_id);
+        let (steering, written) = {
             let mut inner = guard(&self.inner);
-            let Some(job) = inner.jobs.get_mut(job_id) else {
-                return;
-            };
+            let job = inner.jobs.get_mut(job_id).filter(|job| job.run == run);
+            let Some(job) = job else { return };
             job.child = None;
             job.stdin = None;
             // Settled already, or waiting in line for a new process of its own.
             if job.status != STATUS_RUNNING {
                 return;
             }
-            std::mem::take(&mut job.awaiting_steer)
+            let written = if job.report.is_empty() {
+                tail(job.reply.trim(), REPLY_LIMIT)
+            } else {
+                job.report.clone()
+            };
+            (std::mem::take(&mut job.awaiting_steer), written)
         };
         if steering {
             // Stopped on purpose: the correction is waiting in its inbox, and starts it again.
@@ -72,18 +78,6 @@ impl Core {
             );
             return;
         }
-        self.refresh_diff(job_id);
-        let written = guard(&self.inner)
-            .jobs
-            .get(job_id)
-            .map(|job| {
-                if job.report.is_empty() {
-                    tail(job.reply.trim(), REPLY_LIMIT)
-                } else {
-                    job.report.clone()
-                }
-            })
-            .unwrap_or_default();
         let clean = status.is_some_and(|status| status.success());
         if backend == Backend::OpenCode && clean && failure.is_none() {
             self.finish(

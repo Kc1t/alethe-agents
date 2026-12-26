@@ -212,6 +212,9 @@ struct Job {
     /// Set while an interrupt this side requested is still in flight, so the `result` it aborts is
     /// not reported to the planner as a finished turn.
     awaiting_steer: bool,
+    /// Counts the processes started for this job. One that was stopped closes late, and must not
+    /// speak for the one that took its place.
+    run: u64,
     next_request_id: i64,
     /// The worker that took this one's task over after it ended without finishing. The board
     /// leaves a superseded worker out, so a task shows only the worker that currently has it.

@@ -126,8 +126,8 @@ impl Launcher {
 }
 
 impl Core {
-    /// The flag that gives this worker its own server, when the installed CLI has one. Asked once
-    /// per CLI, and only of the real one: a test's stand-in has no help to read.
+    /// The flag that gives this worker its own server, when the installed CLI has one. Asked until
+    /// the CLI answers, and only of the real one: a test's stand-in has no help to read.
     pub(super) fn own_server_arg(
         &self,
         backend: Backend,
@@ -138,11 +138,11 @@ impl Core {
             return None;
         }
         let known = guard(&self.own_server).get(&backend).copied();
-        let supported = known.unwrap_or_else(|| {
-            let supported = help_mentions(&launcher.program, help, flag);
-            guard(&self.own_server).insert(backend, supported);
-            supported
+        let supported = known.or_else(|| {
+            let answer = help_mentions(&launcher.program, help, flag)?;
+            guard(&self.own_server).insert(backend, answer);
+            Some(answer)
         });
-        supported.then_some(flag)
+        supported.unwrap_or_default().then_some(flag)
     }
 }

@@ -269,14 +269,15 @@ impl Core {
                         .filter(|job| job.status == STATUS_QUEUED)
                     {
                         job.status = STATUS_RUNNING.to_string();
-                        next = Some(id);
+                        job.run += 1;
+                        next = Some((job.run, id));
                         break;
                     }
                 }
                 next
             };
-            let Some(job_id) = next else { break };
-            self.spawn_worker(&job_id);
+            let Some((run, job_id)) = next else { break };
+            self.spawn_worker(&job_id, run);
         }
     }
 }

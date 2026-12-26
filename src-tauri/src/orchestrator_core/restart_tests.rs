@@ -37,6 +37,7 @@ pub(super) fn finished_job(
         inbox: VecDeque::new(),
         routing: None,
         awaiting_steer: false,
+        run: 0,
         next_request_id: 10,
         superseded_by: None,
         turn: 0,

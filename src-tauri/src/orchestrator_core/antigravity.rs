@@ -58,6 +58,10 @@ impl Core {
                 };
                 job.tokens = Some(json!({ "total": total, "last": last }));
             }
+            if job.awaiting_steer {
+                // Being stopped for a correction: what it finished meanwhile is not the answer.
+                return;
+            }
             tail(job.reply.trim(), REPLY_LIMIT)
         };
         self.refresh_diff(job_id);

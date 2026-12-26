@@ -71,8 +71,8 @@ fn hide_window(command: &mut Command) {
     let _ = command;
 }
 
-/// Whether a CLI's help lists `flag`. A CLI that does not answer in time counts as not having it.
-pub(super) fn help_mentions(program: &std::path::Path, args: &[&str], flag: &str) -> bool {
+/// Whether a CLI's help lists `flag`, or `None` when the CLI did not answer in time.
+pub(super) fn help_mentions(program: &std::path::Path, args: &[&str], flag: &str) -> Option<bool> {
     let mut command = Command::new(program);
     command
         .args(args)
@@ -82,9 +82,7 @@ pub(super) fn help_mentions(program: &std::path::Path, args: &[&str], flag: &str
     command.env_remove(PLANNER_ENV);
     lead_own_group(&mut command);
     hide_window(&mut command);
-    let Ok(mut child) = command.spawn() else {
-        return false;
-    };
+    let mut child = command.spawn().ok()?;
     // Some CLIs print their help on stderr. Both are read at once so neither pipe fills up.
     let (sender, receiver) = channel();
     let pipes: [Option<Box<dyn Read + Send>>; 2] = [
@@ -101,14 +99,15 @@ pub(super) fn help_mentions(program: &std::path::Path, args: &[&str], flag: &str
     }
     drop(sender);
     let deadline = Instant::now() + Duration::from_secs(10);
-    let mut found = false;
-    while !found {
+    let found = loop {
         let left = deadline.saturating_duration_since(Instant::now());
-        let Ok(text) = receiver.recv_timeout(left) else {
-            break;
-        };
-        found = text.split_whitespace().any(|word| word == flag);
-    }
+        match receiver.recv_timeout(left) {
+            Ok(text) if text.split_whitespace().any(|word| word == flag) => break Some(true),
+            Ok(_) => {}
+            Err(RecvTimeoutError::Disconnected) => break Some(false),
+            Err(RecvTimeoutError::Timeout) => break None,
+        }
+    };
     kill_tree(&mut child);
     let _ = child.wait();
     found
@@ -179,7 +178,8 @@ mod process_tests {
     #[test]
     fn the_help_is_read_from_either_pipe_and_matched_by_the_whole_flag() {
         let sh = std::path::Path::new("sh");
-        let mentions = |script: &str| super::help_mentions(sh, &["-c", script], "--standalone");
+        let mentions =
+            |script: &str| super::help_mentions(sh, &["-c", script], "--standalone") == Some(true);
         assert!(mentions(
             "echo '  --standalone   Run with a private server'"
         ));

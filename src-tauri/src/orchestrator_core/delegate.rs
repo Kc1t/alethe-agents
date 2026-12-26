@@ -327,6 +327,7 @@ pub(super) fn dispatch_delegate(
                     inbox: VecDeque::new(),
                     routing: routing_at_start.clone(),
                     awaiting_steer: false,
+                    run: 0,
                     next_request_id: 10,
                     superseded_by: None,
                     turn: 0,
