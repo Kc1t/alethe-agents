@@ -27,6 +27,8 @@ export const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 /** A week. Past what any worker budget needs, and far below what the orchestrator can hold. */
 export const MAX_TIMEOUT_SECONDS = 7 * 24 * 60 * 60
 
+export const MAX_PLANNER_INSTRUCTIONS_LENGTH = 8000
+
 /**
  * A role, model or effort name the orchestrator accepts: not empty, no whitespace, and not starting
  * with `-`, because a Claude model ends up on a command line.
@@ -133,6 +135,10 @@ export function normalizeOrchestrationSettings(raw: unknown): OrchestrationSetti
     ),
     routing: normalizeRoutingSettings(source.routing),
     skill: normalizeSkillSettings(source.skill),
+    plannerInstructions:
+      typeof source.plannerInstructions === 'string'
+        ? source.plannerInstructions.slice(0, MAX_PLANNER_INSTRUCTIONS_LENGTH)
+        : '',
   }
 }
 

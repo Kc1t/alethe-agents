@@ -1,18 +1,22 @@
 use serde_json::json;
 
-use super::common::{call, rpc, shell_core, silent_launcher};
+use super::common::{call, rpc, settings, shell_core, silent_launcher};
 use super::orchestrator_core::{handle_mcp_body, Core, RuleSet};
 
 #[test]
 fn the_core_serves_the_shipped_rules_until_the_app_injects_its_own() {
     let core = Core::default();
     let names: Vec<String> = core.rule_sets().into_iter().map(|set| set.name).collect();
-    assert_eq!(names, vec!["General", "Backend", "Frontend"]);
+    assert_eq!(
+        names,
+        vec!["General", "Backend", "Frontend", "Review", "Research"]
+    );
 
     core.set_rule_sets(vec![RuleSet {
         id: "general".into(),
         name: "Geral".into(),
         text: "minhas regras".into(),
+        when: String::new(),
     }]);
     let names: Vec<String> = core.rule_sets().into_iter().map(|set| set.name).collect();
     assert_eq!(
@@ -138,6 +142,7 @@ fn the_briefing_names_the_rule_sets_and_says_to_choose_one() {
         id: "general".into(),
         name: "General".into(),
         text: "always".into(),
+        when: String::new(),
     }]);
     let alone = instructions_of(&core);
     assert!(alone.contains("General (always applied)"), "{alone}");
@@ -159,11 +164,13 @@ fn the_briefing_names_come_from_live_state_not_the_defaults() {
             id: "general".into(),
             name: "General".into(),
             text: "g".into(),
+            when: String::new(),
         },
         RuleSet {
             id: "db".into(),
             name: "Banco de Dados".into(),
             text: "sql".into(),
+            when: String::new(),
         },
     ]);
     let text = instructions_of(&core);
@@ -192,6 +199,7 @@ fn without_a_general_set_the_briefing_does_not_claim_one_applies() {
         id: "db".into(),
         name: "Banco de Dados".into(),
         text: "sql".into(),
+        when: String::new(),
     }]);
     let text = instructions_of(&core);
     assert!(text.contains("Banco de Dados"), "{text}");
@@ -264,4 +272,42 @@ fn a_notification_gets_no_response_body() {
     let core = Core::default();
     let body = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
     assert!(handle_mcp_body(&core, body, None).is_none());
+}
+
+#[test]
+fn the_briefing_says_when_each_set_fits_and_carries_the_persons_instructions() {
+    let core = Core::default();
+    core.set_rule_sets(vec![
+        RuleSet {
+            id: "general".into(),
+            name: "General".into(),
+            text: "always".into(),
+            when: String::new(),
+        },
+        RuleSet {
+            id: "db".into(),
+            name: "Database".into(),
+            text: "sql".into(),
+            when: "Schema changes and queries.".into(),
+        },
+    ]);
+    let plain = instructions_of(&core);
+    assert!(
+        plain.contains("- Database: Schema changes and queries."),
+        "{plain}"
+    );
+    assert!(!plain.contains("own instructions"), "{plain}");
+
+    core.apply_settings(settings(json!({
+        "maxConcurrent": 2,
+        "defaultTimeoutSeconds": 60,
+        "plannerInstructions": "  State the plan in one line first.  "
+    })));
+    let text = instructions_of(&core);
+    assert!(
+        text.contains(
+            "own instructions for you as a planner:\nState the plan in one line first.\n"
+        ),
+        "{text}"
+    );
 }

@@ -16,6 +16,8 @@ export type RuleSet = {
   id: string
   name: string
   text: string
+  // One line telling the planner when this set fits the work
+  when?: string
 }
 
 /** Which 9router install Alethe runs: the one it manages, or one the user installed themselves. */
@@ -111,6 +113,8 @@ export type OrchestrationSettings = {
   routing: RoutingSettings
   /** Portable preferences exported for the bundled MCP-free orchestration skill. */
   skill: OrchestrationSkillSettings
+  // What the person tells every planner, after Alethe's own instructions
+  plannerInstructions: string
 }
 
 /** Task category the planner reports on a delegate call; drives routing rules. */

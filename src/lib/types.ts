@@ -482,6 +482,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
       conserveProvider: null,
       preferredProvider: null,
     },
+    plannerInstructions: '',
   },
   workersOnScreen: false,
   expandFocusedPane: false,

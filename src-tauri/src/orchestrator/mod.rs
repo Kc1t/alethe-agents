@@ -216,6 +216,8 @@ pub struct RuleSetInput {
     pub id: String,
     pub name: String,
     pub text: String,
+    #[serde(default)]
+    pub when: String,
 }
 
 /// The person's sets, pushed from the frontend whenever they change. An empty list is a real
@@ -231,6 +233,7 @@ pub fn orchestrator_set_rule_sets(
                 id: set.id,
                 name: set.name,
                 text: set.text,
+                when: set.when.trim().to_string(),
             })
             .collect(),
     );
@@ -241,7 +244,7 @@ pub fn orchestrator_set_rule_sets(
 pub fn orchestrator_default_rule_sets() -> Value {
     json!(crate::orchestrator_core::default_rule_sets()
         .into_iter()
-        .map(|set| json!({ "id": set.id, "name": set.name, "text": set.text }))
+        .map(|set| json!({ "id": set.id, "name": set.name, "text": set.text, "when": set.when }))
         .collect::<Vec<_>>())
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { MAX_PLANNER_INSTRUCTIONS_LENGTH } from '../lib/orchestrator/orchestrationSettings'
 import { DEFAULT_PREFERENCES, DEFAULT_TERMINAL_FONT_FAMILY } from '../lib/types'
 import { normalizePreferences } from './projectsStore.migrations'
 
@@ -103,7 +104,25 @@ describe('preference normalization', () => {
       workerDisabledPlugins: [],
       routing: DEFAULT_PREFERENCES.orchestration.routing,
       skill: DEFAULT_PREFERENCES.orchestration.skill,
+      plannerInstructions: '',
     })
+  })
+
+  it('keeps the planner instructions only as text, capped', () => {
+    const withInstructions = (plannerInstructions: unknown) =>
+      normalizePreferences({
+        ...DEFAULT_PREFERENCES,
+        orchestration: {
+          ...DEFAULT_PREFERENCES.orchestration,
+          plannerInstructions,
+        } as unknown as typeof DEFAULT_PREFERENCES.orchestration,
+      }).orchestration.plannerInstructions
+
+    expect(withInstructions('Plan first.')).toBe('Plan first.')
+    expect(withInstructions(42)).toBe('')
+    expect(withInstructions('x'.repeat(MAX_PLANNER_INSTRUCTIONS_LENGTH + 5))).toHaveLength(
+      MAX_PLANNER_INSTRUCTIONS_LENGTH,
+    )
   })
 
   // Codex plugins turned off in worker threads (#266).
@@ -323,6 +342,7 @@ describe('preference normalization', () => {
       workerDisabledPlugins: [],
       routing: DEFAULT_PREFERENCES.orchestration.routing,
       skill: DEFAULT_PREFERENCES.orchestration.skill,
+      plannerInstructions: '',
     })
   })
 

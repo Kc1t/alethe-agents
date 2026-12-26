@@ -251,6 +251,8 @@ struct Inner {
     worker_disabled_plugins: Vec<String>,
     /// Kind/effort/quota rules that pick a role when the call leaves the choice to Alethe.
     routing: RoutingSettings,
+    /// What the person tells every planner, read when a planner connects.
+    planner_instructions: String,
     playbooks: playbooks::Loaded,
     job_counter: u64,
     run_counter: u64,

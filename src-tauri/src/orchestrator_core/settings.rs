@@ -175,4 +175,7 @@ pub struct OrchestrationSettings {
     pub routing: RoutingSettings,
     #[serde(default)]
     pub skill: SkillOrchestrationSettings,
+    /// What the person tells every planner, after Alethe's own instructions.
+    #[serde(default)]
+    pub planner_instructions: String,
 }

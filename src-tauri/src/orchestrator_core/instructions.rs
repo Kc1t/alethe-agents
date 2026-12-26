@@ -126,10 +126,21 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
              worker gets the general rules only.\n"
                 .to_string()
         };
+        let described: String = sets
+            .iter()
+            .filter(|set| set.id != GENERAL_ID && !set.when.trim().is_empty())
+            .map(|set| format!("  - {}: {}\n", set.name, set.when.trim()))
+            .collect();
         format!(
-            "\nRule sets: {listed}\n{choose}- Read a set with alethe_rules before writing code \
-             yourself.\n"
+            "\nRule sets: {listed}\n{described}{choose}- Read a set with alethe_rules before \
+             writing code yourself.\n"
         )
+    };
+    let own = guard(&core.inner).planner_instructions.trim().to_string();
+    let own = if own.is_empty() {
+        own
+    } else {
+        format!("\nThe person's own instructions for you as a planner:\n{own}\n")
     };
     let side_chats = if is_chat_planner(planner) {
         PLANNER_SIDE_CHATS
@@ -139,7 +150,7 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
     format!(
         "{PLANNER_OPENING}\nThis session is a planner: besides your own tools, {reach}\n\
          {PLANNER_WORKERS}{available}{shells_section}{rules}{side_chats}{PLANNER_PLAYBOOKS}\
-         {PLANNER_WORKING}"
+         {PLANNER_WORKING}{own}"
     )
 }
 
