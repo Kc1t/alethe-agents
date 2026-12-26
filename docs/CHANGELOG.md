@@ -40,6 +40,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
   open the same page, which replaces the What's new dialog.
 
+### Changed
+
+- **OpenCode Go quota in the playbooks editor.** The editor reads the OpenCode Go 5-hour, weekly and
+  monthly limits when its usage reading is on, instead of always showing a sample 20%.
+- **"No reading" instead of sample quota in the playbooks editor.** A provider whose quota Alethe
+  cannot read now shows **no reading**, and never counts as low or as having quota to spare, instead
+  of showing an example as if it were real. The example values remain in the simulated scenarios.
+
 ### Fixed
 
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
