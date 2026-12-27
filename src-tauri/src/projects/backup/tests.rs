@@ -49,6 +49,7 @@ fn device_bound_and_secret_bearing_data_stays_out_of_backups() {
         "profile/mcp/backups/claude-user-1.json",
         "profile/speech-models/parakeet/model.onnx",
         "profile/tools/ai-memory/ai-memory.exe",
+        "profile/import-backups/20260101-000000-000/projects.json",
         "profile/cloud_sync.json",
         "profile/sync-state.json",
     ] {

@@ -40,6 +40,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
   open the same page, which replaces the What's new dialog.
 
+### Fixed
+
+- **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
+  the profile changes, and an import that fails puts the profile back as it was. The files it
+  replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
+
 ## [1.7.12] — 2026-12-27
 
 ### Added

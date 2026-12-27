@@ -1,6 +1,7 @@
 //! App-wide plumbing: paths, logging, diagnostics, windows, secure storage, WSL, telemetry and the event bus.
 
 pub(crate) mod app_exit;
+pub(crate) mod archive_entry;
 #[cfg(desktop)]
 pub(crate) mod desktop_window;
 pub(crate) mod diagnostics;

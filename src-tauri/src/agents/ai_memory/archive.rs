@@ -1,7 +1,7 @@
 use std::io::Read;
 use std::path::Path;
 
-use crate::plugins::package::safe_entry_path;
+use crate::system::archive_entry::safe_entry_path;
 
 use super::release::{MAX_ENTRIES, MAX_UNPACKED_BYTES};
 

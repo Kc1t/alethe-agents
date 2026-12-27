@@ -7,9 +7,11 @@
 //! still arrives disabled.
 
 use std::io::Read;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
+
+use crate::system::archive_entry::safe_entry_path;
 
 /// Caps chosen to stop a zip bomb, not to be generous. A plugin is source code
 /// and a few assets; anything near these numbers is not a plugin.
@@ -44,39 +46,6 @@ pub fn verify_sha256(bytes: &[u8], expected: &str) -> Result<(), String> {
     } else {
         Err(format!("hash_mismatch:{actual}"))
     }
-}
-
-/// Resolves an archive entry name to a path inside the destination, or refuses.
-/// Zip names are attacker-controlled: `..`, absolute paths, Windows drive
-/// prefixes and UNC roots all have to be rejected rather than normalized away.
-pub fn safe_entry_path(name: &str) -> Result<PathBuf, String> {
-    if name.is_empty() {
-        return Err("empty_entry".to_string());
-    }
-    if name.contains('\0') {
-        return Err("nul_in_entry".to_string());
-    }
-    let normalized = name.replace('\\', "/");
-    if normalized.starts_with('/') || normalized.contains(':') {
-        return Err(format!("absolute_entry:{name}"));
-    }
-
-    let mut out = PathBuf::new();
-    for part in normalized.split('/') {
-        match part {
-            "" | "." => continue,
-            ".." => return Err(format!("escaping_entry:{name}")),
-            part => out.push(part),
-        }
-    }
-    if out.as_os_str().is_empty() {
-        return Err("empty_entry".to_string());
-    }
-    // A second pass: `PathBuf::push` can still absorb something odd on Windows.
-    if out.components().any(|c| !matches!(c, Component::Normal(_))) {
-        return Err(format!("unexpected_entry:{name}"));
-    }
-    Ok(out)
 }
 
 /// Unpacks into `destination`, which must not already exist. Directories are
@@ -210,36 +179,6 @@ mod tests {
         assert_eq!(
             verify_sha256(b"x", &"a".repeat(63)).unwrap_err(),
             "bad_expected_hash"
-        );
-    }
-
-    #[test]
-    fn an_entry_may_not_escape_the_destination() {
-        for name in [
-            "../evil.js",
-            "a/../../evil.js",
-            "/etc/passwd",
-            "C:/Windows/System32/evil.dll",
-            "..\\evil.js",
-            "a\\..\\..\\evil.js",
-        ] {
-            assert!(safe_entry_path(name).is_err(), "{name}");
-        }
-    }
-
-    #[test]
-    fn an_ordinary_entry_keeps_its_shape() {
-        assert_eq!(
-            safe_entry_path("main.js").unwrap(),
-            PathBuf::from("main.js")
-        );
-        assert_eq!(
-            safe_entry_path("./assets/icon.svg").unwrap(),
-            PathBuf::from("assets").join("icon.svg")
-        );
-        assert_eq!(
-            safe_entry_path("assets\\icon.svg").unwrap(),
-            PathBuf::from("assets").join("icon.svg")
         );
     }
 

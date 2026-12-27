@@ -36,6 +36,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · `6f49c466` fix(backup): make backup import safer to interrupt
+  - Files: `src-tauri/src/projects/backup/import.rs`, `src-tauri/src/system/archive_entry.rs`
+  - Contract: a profile folder may hold `import-backups/<yyyymmdd-hhmmss-mmm>/` with the files the last three imports replaced; it never goes into a backup and is ignored when one is imported. The backup format does not change.
+  - Mac port: unpack into a temporary folder, check it, move the replaced files into the dated folder, then put the new ones in place with `projects.json` last; put everything back when a step fails, and restore agent transcripts only after that.
+
 - `pending` · `ui` · feat(onboarding): three-step setup with goals, agents, shared MCP servers, a folder and a summary
   - Files: `src/components/modals/onboarding/`, `src/lib/onboarding/`, `src/lib/projects/openFolder.ts`, `src/lib/i18n/systemLocale.ts`
   - Contract: no new command or stored key. Goals write `orchestration` (`routing.preset`, `routing.rules`, `roles`, `skill.defaultStrategy`, `maxConcurrent`) and turn on `enabledFeatures.orchestrator` with the Claude and Codex usage reading. A preset role whose CLI is missing moves to the other one (`fitRoles`). `displayName` is never left empty, because an empty one reopens the setup. Skip only writes the name, `accountCreated` and `onboardingDone`. `explore` stands alone and changes nothing. Goals, MCP servers and the project are applied by the button of the last step (`WelcomeStep`); the language and an unchecked agent apply at once. The language comes from the system list, then the region, then the time zone (`systemLocale`)
