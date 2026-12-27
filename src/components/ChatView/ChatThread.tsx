@@ -4,7 +4,7 @@ import { memo, type MutableRefObject, useCallback, useState } from 'react'
 import { agentMessageBefore, isShellMessage } from '../../lib/chat/chatShell'
 import { type ChatLive, IDLE_LIVE } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
-import type { ChatConversation } from '../../lib/types'
+import type { ChatConversation, ChatUserMessage } from '../../lib/types'
 import { AssistantMessage } from './AssistantMessage'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import { AttachmentChip } from './ChatComposer'
@@ -17,6 +17,7 @@ import styles from './ChatThread.module.css'
 import { ChatThreadEmpty } from './ChatThreadEmpty'
 import chatViewStyles from './ChatView.module.css'
 import { formatStamp } from './format'
+import { useChatVisible } from './useChatVisible'
 import { useStickToBottom } from './useStickToBottom'
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -55,27 +56,130 @@ function canRewind(conv: ChatConversation, index: number, busy: boolean): boolea
   return previous.role === 'assistant' && Boolean(previous.lastUuid) && Boolean(conv.sessionId)
 }
 
+type MessageHandlers = {
+  onRetry: () => void
+  onEdit: (text: string) => void
+  onRewind: (messageId: string) => void
+  onSignIn?: () => void
+}
+
+type UserMessageProps = {
+  message: ChatUserMessage
+  rewindable: boolean
+  onEdit: (text: string) => void
+  onRewind: (messageId: string) => void
+}
+
+const UserMessage = memo(function UserMessage({
+  message,
+  rewindable,
+  onEdit,
+  onRewind,
+}: UserMessageProps) {
+  const t = useT()
+  return (
+    <div className={styles.msgUser} data-outline-id={message.id}>
+      {message.attachments && message.attachments.length > 0 ? (
+        <div className={chatViewStyles.userAtt}>
+          {message.attachments.map((attachment) => (
+            <AttachmentChip key={attachment.path} attachment={attachment} />
+          ))}
+        </div>
+      ) : null}
+      <div className={styles.bubble}>
+        <LinkedText text={message.text} />
+      </div>
+      <ChatVideoEmbeds text={message.text} />
+      <span className={styles.userFoot}>
+        <span className={styles.userActions}>
+          {rewindable ? (
+            <button
+              type="button"
+              title={t('chatMode.rewind')}
+              aria-label={t('chatMode.rewind')}
+              onClick={() => onRewind(message.id)}
+            >
+              <Undo2 size={12} />
+            </button>
+          ) : null}
+          <CopyButton text={message.text} label={t('chatMode.copyPrompt')} />
+          <button
+            type="button"
+            title={t('chatMode.editPrompt')}
+            aria-label={t('chatMode.editPrompt')}
+            onClick={() => onEdit(message.text)}
+          >
+            <Pencil size={12} />
+          </button>
+        </span>
+        <span className={styles.when} title={new Date(message.at).toLocaleString()}>
+          {formatStamp(message.at)}
+        </span>
+      </span>
+    </div>
+  )
+})
+
+const ChatMessages = memo(function ChatMessages({
+  conv,
+  live,
+  onRetry,
+  onEdit,
+  onRewind,
+  onSignIn,
+}: { conv: ChatConversation; live: ChatLive } & MessageHandlers) {
+  return (
+    <>
+      {conv.messages.map((message, index) =>
+        isShellMessage(message) ? (
+          <ChatShellMessage
+            key={message.id}
+            message={message}
+            running={live.busy && index === conv.messages.length - 1}
+            onEdit={onEdit}
+          />
+        ) : message.role === 'user' ? (
+          <UserMessage
+            key={message.id}
+            message={message}
+            rewindable={canRewind(conv, index, live.busy)}
+            onEdit={onEdit}
+            onRewind={onRewind}
+          />
+        ) : (
+          <AssistantMessage
+            key={message.id}
+            message={message}
+            conversationId={conv.id}
+            agent={conv.agent}
+            model={conv.resolvedModel ?? conv.model}
+            cwd={conv.cwd}
+            live={index === conv.messages.length - 1 ? live : IDLE_LIVE}
+            isLast={index === conv.messages.length - 1}
+            onRetry={index === conv.messages.length - 1 ? onRetry : undefined}
+            onSignIn={message.error ? onSignIn : undefined}
+          />
+        ),
+      )}
+    </>
+  )
+})
+
 export const ChatThread = memo(function ChatThread({
   elementRef,
   conv,
   live,
   onOpenSource,
-  onRetry,
-  onEdit,
-  onRewind,
-  onSignIn,
+  ...handlers
 }: {
   elementRef?: MutableRefObject<HTMLElement | null>
   conv: ChatConversation
   live: ChatLive
   onOpenSource: (id: string) => void
-  onRetry: () => void
-  onEdit: (text: string) => void
-  onRewind: (messageId: string) => void
-  onSignIn?: () => void
-}) {
+} & MessageHandlers) {
   const t = useT()
-  const stick = useStickToBottom(conv.id, lastPromptId(conv))
+  const visible = useChatVisible()
+  const stick = useStickToBottom(conv.id, lastPromptId(conv), visible)
   const { setScrollElement } = stick
   const [scroller, setScroller] = useState<HTMLElement | null>(null)
   const attachThread = useCallback(
@@ -104,66 +208,7 @@ export const ChatThread = memo(function ChatThread({
               </button>
             </div>
           ) : null}
-          {conv.messages.map((message, index) =>
-            isShellMessage(message) ? (
-              <ChatShellMessage
-                key={message.id}
-                message={message}
-                running={live.busy && index === conv.messages.length - 1}
-                onEdit={onEdit}
-              />
-            ) : message.role === 'user' ? (
-              <div key={message.id} className={styles.msgUser} data-outline-id={message.id}>
-                {message.attachments && message.attachments.length > 0 ? (
-                  <div className={chatViewStyles.userAtt}>
-                    {message.attachments.map((attachment) => (
-                      <AttachmentChip key={attachment.path} attachment={attachment} />
-                    ))}
-                  </div>
-                ) : null}
-                <div className={styles.bubble}>
-                  <LinkedText text={message.text} />
-                </div>
-                <ChatVideoEmbeds text={message.text} />
-                <span className={styles.userFoot}>
-                  <span className={styles.userActions}>
-                    {canRewind(conv, index, live.busy) ? (
-                      <button
-                        type="button"
-                        title={t('chatMode.rewind')}
-                        aria-label={t('chatMode.rewind')}
-                        onClick={() => onRewind(message.id)}
-                      >
-                        <Undo2 size={12} />
-                      </button>
-                    ) : null}
-                    <CopyButton text={message.text} label={t('chatMode.copyPrompt')} />
-                    <button
-                      type="button"
-                      title={t('chatMode.editPrompt')}
-                      aria-label={t('chatMode.editPrompt')}
-                      onClick={() => onEdit(message.text)}
-                    >
-                      <Pencil size={12} />
-                    </button>
-                  </span>
-                  <span className={styles.when} title={new Date(message.at).toLocaleString()}>
-                    {formatStamp(message.at)}
-                  </span>
-                </span>
-              </div>
-            ) : (
-              <AssistantMessage
-                key={message.id}
-                message={message}
-                conv={conv}
-                live={index === conv.messages.length - 1 ? live : IDLE_LIVE}
-                isLast={index === conv.messages.length - 1}
-                onRetry={index === conv.messages.length - 1 ? onRetry : undefined}
-                onSignIn={message.error ? onSignIn : undefined}
-              />
-            ),
-          )}
+          <ChatMessages conv={conv} live={live} {...handlers} />
         </div>
         <ChatThreadEmpty conv={conv} busy={live.busy} />
         {stick.away ? (

@@ -61,6 +61,17 @@ export function formatSeconds(ms: number): string {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`
 }
 
+const STOPPED_CLOCK = 0
+
+function isTicking(tool: ChatToolBlock): boolean {
+  if (tool.endedAt === undefined || tool.task?.status === 'running') return true
+  return (tool.children ?? []).some((child) => child.kind === 'tool' && isTicking(child))
+}
+
+export function toolClock(tool: ChatToolBlock, now: number): number {
+  return isTicking(tool) ? now : STOPPED_CLOCK
+}
+
 function lineCount(text: unknown): number {
   return typeof text === 'string' && text.length > 0 ? text.split('\n').length : 0
 }

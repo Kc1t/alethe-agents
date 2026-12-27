@@ -1,5 +1,5 @@
 import { Brain, ChevronRight, ExternalLink, ListChecks, X } from 'lucide-react'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
 import type { ChatPlanBlock, ChatThinkingBlock, ChatToolBlock } from '../../lib/types'
@@ -13,6 +13,7 @@ import {
   AGENT_TOOLS,
   formatSeconds,
   toolArgument,
+  toolClock,
   toolDiffs,
   toolIcon,
   toolImage,
@@ -35,7 +36,7 @@ function ToolDetail({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string; now:
         <div className={`${styles.steps} ${styles.subSteps}`}>
           {children.map((child, index) =>
             child.kind === 'tool' ? (
-              <ToolStep key={child.id} tool={child} cwd={cwd} now={now} />
+              <ToolStep key={child.id} tool={child} cwd={cwd} now={toolClock(child, now)} />
             ) : child.kind === 'text' ? (
               <div key={`t-${index}`} className={styles.subText}>
                 <ChatMarkdown content={child.text} />
@@ -56,7 +57,9 @@ function ToolDetail({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string; now:
   )
 }
 
-export function ToolStep({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string; now: number }) {
+type ToolStepProps = { tool: ChatToolBlock; cwd: string; now: number }
+
+export const ToolStep = memo(function ToolStep({ tool, cwd, now }: ToolStepProps) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const Icon = toolIcon(tool.name)
@@ -118,9 +121,9 @@ export function ToolStep({ tool, cwd, now }: { tool: ChatToolBlock; cwd: string;
       ) : null}
     </>
   )
-}
+})
 
-export function PlanStep({ block }: { block: ChatPlanBlock }) {
+export const PlanStep = memo(function PlanStep({ block }: { block: ChatPlanBlock }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const done = block.steps.filter((step) => step.status === 'completed').length
@@ -152,9 +155,9 @@ export function PlanStep({ block }: { block: ChatPlanBlock }) {
       ) : null}
     </>
   )
-}
+})
 
-export function ThinkingStep({ block }: { block: ChatThinkingBlock }) {
+export const ThinkingStep = memo(function ThinkingStep({ block }: { block: ChatThinkingBlock }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const expandable = Boolean(block.text.trim())
@@ -180,4 +183,4 @@ export function ThinkingStep({ block }: { block: ChatThinkingBlock }) {
       {open ? <div className={`${styles.stepOut} ${styles.stepProse}`}>{block.text}</div> : null}
     </>
   )
-}
+})

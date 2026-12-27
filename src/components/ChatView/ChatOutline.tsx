@@ -4,6 +4,7 @@ import { useT } from '../../lib/i18n'
 import type { ChatConversation } from '../../lib/types'
 import styles from './ChatOutline.module.css'
 import { outlineTarget, useActiveOutline } from './useActiveOutline'
+import { useChatVisible } from './useChatVisible'
 
 const MIN_ITEMS = 2
 const DENSE_ITEMS = 18
@@ -28,9 +29,11 @@ export function ChatOutline({
 }) {
   const t = useT()
   const items = outlineItems(conv)
+  const visible = useChatVisible()
   const active = useActiveOutline(
     scroller,
     items.map((item) => item.id),
+    visible,
   )
   if (items.length < MIN_ITEMS || !scroller) return null
   const jump = (id: string) =>

@@ -1,5 +1,5 @@
 import { Check, Copy, Pencil } from 'lucide-react'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 
 import {
   type ChatShellMessage as ShellMessage,
@@ -36,7 +36,7 @@ function CopyAction({ text, label }: { text: string; label: string }) {
 }
 
 /** A `!command` the user ran from the composer: the command, how it ended and what it printed. */
-export function ChatShellMessage({
+export const ChatShellMessage = memo(function ChatShellMessage({
   message,
   running,
   onEdit,
@@ -110,4 +110,4 @@ export function ChatShellMessage({
       </span>
     </div>
   )
-}
+})

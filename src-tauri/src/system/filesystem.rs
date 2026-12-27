@@ -242,7 +242,7 @@ fn existing_entry(path: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rename_filesystem_entry(path: String, new_name: String) -> Result<String, String> {
     let target = existing_entry(&path)?;
     let trimmed_name = new_name.trim();
@@ -264,7 +264,7 @@ pub fn rename_filesystem_entry(path: String, new_name: String) -> Result<String,
     Ok(destination.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_filesystem_entry(path: String) -> Result<(), String> {
     let target = existing_entry(&path)?;
     let metadata = fs::symlink_metadata(&target).map_err(|error| error.to_string())?;
@@ -286,7 +286,7 @@ pub fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(&file).map_err(|error| error.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn write_text_file(path: String, content: String) -> Result<(), String> {
     let file = PathBuf::from(path.trim());
     if !file.is_file() {
@@ -315,7 +315,7 @@ pub fn write_project_marker(project_dir: String, content: String) -> Result<(), 
 /// "already-configured project" when pointing a new project at that folder.
 /// `None` (not an error) when the marker simply doesn't exist yet, which is
 /// the normal case for any folder new to / never used by Alethe.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_project_marker(project_dir: String) -> Option<String> {
     let marker = PathBuf::from(project_dir.trim())
         .join(".alethe")

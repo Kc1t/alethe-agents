@@ -274,7 +274,7 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
     result.map(reaper::reap).map_err(|error| error.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn export_logs(app: AppHandle, target_path: String) -> Result<(), String> {
     use std::io::Write;
     use zip::write::SimpleFileOptions;

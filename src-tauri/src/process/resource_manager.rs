@@ -202,7 +202,7 @@ pub fn on_sample(app: &AppHandle, mem: &MemoryStats) {
 
 // ── Tauri Commands ───────────────────────────────────────────────────────
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_resource_metrics() -> ResourceMetrics {
     let mem = crate::system::stats::memory_stats_cached();
     state()

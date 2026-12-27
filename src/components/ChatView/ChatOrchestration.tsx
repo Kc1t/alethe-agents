@@ -1,5 +1,5 @@
 import { Network, PanelRight, Workflow } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { type ComponentProps, memo, useEffect, useMemo, useState } from 'react'
 
 import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { openPlannerActivity } from '../../hooks/usePlannerJobs'
@@ -8,7 +8,8 @@ import { earlierAttempts, retryCandidates } from '../../lib/chat/orchestrationHi
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
 import type { ChatConversation, ChatToolBlock } from '../../lib/types'
-import { chatPlannerId } from '../../stores/chatStore'
+import { chatPlannerId, useChatStore } from '../../stores/chatStore'
+import { conversationById } from '../../stores/chatStore.records'
 import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import styles from './ChatOrchestration.module.css'
 import { EarlierAttempts, RetryOffer } from './ChatOrchestrationHistory'
@@ -87,13 +88,24 @@ function promptBefore(conv: ChatConversation, toolId: string): string {
   return ''
 }
 
-export function OrchestrationStep({
+type StepDiagramProps = Omit<ComponentProps<typeof OrchestrationDiagram>, 'conv' | 'prompt'> & {
+  conversationId: string
+  toolId: string
+}
+
+function StepDiagram({ conversationId, toolId, ...diagram }: StepDiagramProps) {
+  const conv = useChatStore((s) => conversationById(s.conversations, conversationId))
+  if (!conv) return null
+  return <OrchestrationDiagram {...diagram} conv={conv} prompt={promptBefore(conv, toolId)} />
+}
+
+export const OrchestrationStep = memo(function OrchestrationStep({
   tool,
-  conv,
+  conversationId,
   checks,
 }: {
   tool: ChatToolBlock
-  conv: ChatConversation
+  conversationId: string
   checks: number
 }) {
   const t = useT()
@@ -108,7 +120,7 @@ export function OrchestrationStep({
     }
   }
   const runId = tool.result ? (RUN_ID.exec(tool.result)?.[1] ?? null) : null
-  const plannerJobs = usePlannerFeed(conv.id, runId !== null)
+  const plannerJobs = usePlannerFeed(conversationId, runId !== null)
   const jobs = useMemo(
     () => plannerJobs.filter((job) => job.runId === runId && !job.supersededBy),
     [plannerJobs, runId],
@@ -152,8 +164,8 @@ export function OrchestrationStep({
       if (!next.delete(key)) next.add(key)
       return next
     })
-  const plannerIds = [chatPlannerId(conv.id)]
-  const open = () => openPlannerActivity(plannerIds, `chat-${conv.id}`)
+  const plannerIds = [chatPlannerId(conversationId)]
+  const open = () => openPlannerActivity(plannerIds, `chat-${conversationId}`)
 
   return (
     <div className={styles.card}>
@@ -227,7 +239,7 @@ export function OrchestrationStep({
           ))}
         </div>
       ) : null}
-      <RetryOffer conversationId={conv.id} failed={retry} />
+      <RetryOffer conversationId={conversationId} failed={retry} />
       {diagram && !tool.isError && workers.length > 0 ? (
         <div
           className={styles.styleBar}
@@ -249,11 +261,11 @@ export function OrchestrationStep({
         </div>
       ) : null}
       {diagram && !tool.isError && workers.length > 0 ? (
-        <OrchestrationDiagram
+        <StepDiagram
+          conversationId={conversationId}
+          toolId={tool.id}
           look={look}
           workers={workers}
-          conv={conv}
-          prompt={promptBefore(conv, tool.id)}
           settled={settled}
           attempts={attempts}
           onOpen={(key) => setExpanded((prev) => new Set(prev).add(key))}
@@ -261,4 +273,4 @@ export function OrchestrationStep({
       ) : null}
     </div>
   )
-}
+})

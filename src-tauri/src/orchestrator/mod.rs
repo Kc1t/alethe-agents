@@ -158,7 +158,7 @@ pub fn orchestrator_mcp_config_path(
     Ok(path.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn orchestrator_jobs(app: AppHandle, state: tauri::State<'_, OrchestratorState>) -> Value {
     restore(&app, &state);
     state.core.snapshot()
@@ -268,7 +268,7 @@ pub fn orchestrator_answer(
     state.core.answer(&job_id, &decision)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn orchestrator_job_diff(
     state: tauri::State<'_, OrchestratorState>,
     job_id: String,
@@ -276,7 +276,7 @@ pub fn orchestrator_job_diff(
     state.core.job_diff(&job_id)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn orchestrator_job_activity(
     state: tauri::State<'_, OrchestratorState>,
     job_id: String,

@@ -6,12 +6,27 @@ import {
   UI_STALL_SHOW_MS,
   type UiStall,
 } from '../lib/responsiveness/uiStallMonitor'
+import { describeUiStall, type UiStallContext } from '../lib/responsiveness/uiStallReport'
 import { recordAppEvent } from '../lib/tauri'
+import { useChatStore } from '../stores/chatStore'
+import { useProjectsStore } from '../stores/projectsStore'
+import { useUiStore } from '../stores/uiStore'
 
 /** Stalls are written to the app log at most this often, so a slow hour does not flood it. */
 const STALL_LOG_INTERVAL_MS = 60_000
+const UI_STALL_EVENT = 'ui.stall'
 
 let monitor: ReturnType<typeof createUiStallMonitor> | null = null
+
+function stallContext(): UiStallContext {
+  const { tabs, activeTabId } = useProjectsStore.getState().workspace
+  return {
+    view: useUiStore.getState().activeView,
+    tabKind: tabs.find((tab) => tab.id === activeTabId)?.kind,
+    tabCount: tabs.length,
+    busyChats: Object.values(useChatStore.getState().live).filter((live) => live.busy).length,
+  }
+}
 
 function sharedMonitor() {
   if (monitor) return monitor
@@ -27,10 +42,9 @@ function sharedMonitor() {
     const stall = created.current()
     if (!stall || stall.at - lastLoggedAt < STALL_LOG_INTERVAL_MS) return
     lastLoggedAt = stall.at
-    const cause = stall.flooding
-      ? `flooding=${stall.flooding.label} chars_per_s=${Math.round(stall.flooding.charsPerSecond)}`
-      : 'flooding=none'
-    void recordAppEvent('ui.stall', `ms=${stall.durationMs} ${cause}`).catch(() => undefined)
+    void recordAppEvent(UI_STALL_EVENT, describeUiStall(stall, stallContext())).catch(
+      () => undefined,
+    )
   })
   monitor = created
   return created
