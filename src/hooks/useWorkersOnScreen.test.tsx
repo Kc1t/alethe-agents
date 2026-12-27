@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { asJobsUpdate } from '../lib/orchestrator/orchestratorFeed.fixtures'
 import type { OrchestratorJob, OrchestratorSnapshot } from '../lib/tauri/orchestrator'
 
 const bridge = vi.hoisted(() => ({
@@ -12,7 +13,7 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/tauri')>()),
   orchestratorJobs: vi.fn(async () => bridge.snapshot),
   listenOrchestratorJobs: vi.fn(async (handler: (snapshot: unknown) => void) => {
-    bridge.push = handler
+    bridge.push = (snapshot) => handler(asJobsUpdate(snapshot))
     return () => {}
   }),
 }))

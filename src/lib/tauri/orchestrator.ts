@@ -203,6 +203,9 @@ export type OrchestratorSnapshot = {
   roles: OrchestrationRole[]
 }
 
+/** What a push carries: only the jobs that changed since the last one, and the ids of them all. */
+export type OrchestratorJobsUpdate = OrchestratorSnapshot & { order: string[] }
+
 const JOBS_EVENT = 'orchestrator://jobs'
 
 /** Registers the calling terminal as a planner, so its runs can be told apart from another's. */
@@ -361,9 +364,9 @@ export async function openOrchestrationWindow(terminalId: string): Promise<void>
 }
 
 export async function listenOrchestratorJobs(
-  handler: (snapshot: OrchestratorSnapshot) => void,
+  handler: (update: OrchestratorJobsUpdate) => void,
 ): Promise<UnlistenFn> {
-  return listen<OrchestratorSnapshot>(JOBS_EVENT, (event) => handler(event.payload))
+  return listen<OrchestratorJobsUpdate>(JOBS_EVENT, (event) => handler(event.payload))
 }
 
 const JOB_ACTIVITY_EVENT = 'orchestrator://job-activity'

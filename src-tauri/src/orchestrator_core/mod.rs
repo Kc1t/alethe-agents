@@ -69,6 +69,7 @@ mod cli_exit;
 use cli_exit::LastWords;
 mod config;
 mod control;
+mod feed;
 mod messages;
 mod opencode;
 use opencode::opencode_error;
