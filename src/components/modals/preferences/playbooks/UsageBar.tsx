@@ -125,7 +125,11 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
             onClick={() => setOpen(open === id ? null : id)}
           >
             <ProviderMark id={id} size={13} />
-            {known ? `${load}%` : t('playbooks.noReading')}
+            {known ? (
+              `${load}%`
+            ) : (
+              <span className={styles.noReading}>{t('playbooks.noReading')}</span>
+            )}
             {spareOf(s, id) ? (
               <span className={styles.dot} data-tone="on" />
             ) : low.includes(id) ? (

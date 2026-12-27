@@ -11,7 +11,11 @@
 }
 
 .crumbLabel {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .crumb {
