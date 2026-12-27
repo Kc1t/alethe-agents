@@ -64,7 +64,6 @@ export const usageOf = (s: PlaybooksState, provider: string, key: string) =>
 export const windowRead = (s: PlaybooksState, provider: string, key: string): boolean =>
   typeof s.usage[provider]?.[key] === 'number'
 
-/** False when no window of the provider has a value: an unknown quota, not an unused one. */
 export const hasReading = (s: PlaybooksState, provider: string): boolean =>
   windowsOf(s, provider).some((w) => windowRead(s, provider, w.key))
 
@@ -121,7 +120,6 @@ export function usagePresetIds(s: PlaybooksState): UsagePresetId[] {
   return ['now', ...simulated]
 }
 
-/** `now` holds real readings only; every other preset is a simulation over sample values. */
 export function presetUsage(s: PlaybooksState, key: UsagePresetId, today = new Date()): Usage {
   const usage: Usage = {}
   if (key === 'now') {

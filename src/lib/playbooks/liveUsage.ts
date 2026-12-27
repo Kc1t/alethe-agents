@@ -24,7 +24,6 @@ export function codexLiveUsage(usage: CodexUsage, now = Date.now()): ProviderUsa
   }
 }
 
-/** `null` when there is no reading, such as no account sign-in or no Go subscription. */
 export function openCodeLiveUsage(usage: OpenCodeUsage, now = Date.now()): ProviderUsage | null {
   if (usage.status !== 'ready' || !usage.windows.length) return null
   const find = (label: string) => usage.windows.find((window) => window.label === label)
