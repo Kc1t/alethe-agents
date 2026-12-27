@@ -31,7 +31,6 @@ pub(super) fn user_bin_dirs() -> Vec<PathBuf> {
         dirs.push(home.join(".bun").join("bin"));
         dirs.push(home.join(".volta").join("bin"));
         dirs.push(home.join(".local").join("share").join("pnpm"));
-        dirs.push(home.join(".opencode").join("bin"));
     }
     if let Some(volta_home) = env::var_os("VOLTA_HOME").map(PathBuf::from) {
         dirs.push(volta_home.join("bin"));
@@ -74,6 +73,9 @@ pub(super) fn user_bin_dirs() -> Vec<PathBuf> {
                 dirs.push(bin);
             }
         }
+    }
+    if let Some(home) = env::var_os("HOME").map(PathBuf::from) {
+        dirs.push(home.join(".opencode").join("bin"));
     }
     dirs
 }
