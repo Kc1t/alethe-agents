@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core'
 import { Ungroup } from 'lucide-react'
-import { type RefObject, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { memo, type RefObject, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { Panel, Separator } from 'react-resizable-panels'
 
 import { useEmphasisMotion, useEmphasizedPaneId } from '../../hooks/useFocusEmphasis'
@@ -41,7 +41,8 @@ function focusPane(projectId: string, terminalId: string) {
   if (ui.activeTerminal?.terminalId !== terminalId) ui.setActiveTerminal(projectId, terminalId)
 }
 
-function Pane(props: {
+// Hidden tabs stay mounted, so a switch must not render the panes it does not change
+const Pane = memo(function Pane(props: {
   projectId: string
   terminal: Terminal
   paneDragEnabled?: boolean
@@ -55,7 +56,7 @@ function Pane(props: {
       <PaneContent {...props} />
     </div>
   )
-}
+})
 
 function PaneContent({
   projectId,

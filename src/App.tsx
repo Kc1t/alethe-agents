@@ -1,12 +1,10 @@
-import { lazy, memo, Suspense, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { Group as PanelGroup, Panel, Separator, usePanelRef } from 'react-resizable-panels'
 
 import styles from './App.module.css'
 import { useAppPreferenceSync } from './app/useAppPreferenceSync'
 import { useAppStartupTasks } from './app/useAppStartupTasks'
-import { loadChatView, loadHomeView } from './appViewChunks'
 import homeBackground from './assets/home-bg-right.png'
-import { AgentSandbox } from './components/AgentSandbox'
 import { ContributedOverlays } from './components/ContributedOverlays'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
@@ -14,12 +12,12 @@ import { GsdSyncActivityView } from './components/GsdSyncActivityView'
 import { InAppNotifications } from './components/InAppNotifications'
 import { LinkViewerOverlay } from './components/LinkViewerOverlay'
 import { MainMenu } from './components/MainMenu'
+import { MainViews } from './components/MainViews'
 import { AppModals } from './components/modals/AppModals'
 import { ProjectSidebar as ProjectSidebarView } from './components/ProjectSidebar'
 import { RightSidebar as RightSidebarView } from './components/RightSidebar'
 import { TitleBar as TitleBarView } from './components/TitleBar'
 import { AsciiEffect } from './components/ui/AsciiEffect'
-import { WorkspaceView as WorkspaceViewRegion } from './components/WorkspaceView'
 import { useAgentBrowserOffers } from './hooks/useAgentBrowserOffers'
 import { useAgentHookBridge } from './hooks/useAgentHookBridge'
 import { useAgentsSidebarAutoOpen } from './hooks/useAgentsSidebarAutoOpen'
@@ -43,19 +41,14 @@ import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { resumeAgentCanvasMirror } from './lib/agents/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
-import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
 import { useT } from './lib/i18n'
 import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebar/sidebarPanelState'
 import { useSidebarViews } from './lib/sidebar/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
-const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.ChatView })))
-const HomeView = lazy(() => loadHomeView().then((module) => ({ default: module.HomeView })))
-
 const TitleBar = memo(TitleBarView)
 const ProjectSidebar = memo(ProjectSidebarView)
-const WorkspaceView = memo(WorkspaceViewRegion)
 const RightSidebar = memo(RightSidebarView)
 
 const LEFT_SIDEBAR_MIN_PX = 220
@@ -400,19 +393,7 @@ export default function App() {
 
           <Panel id="alethe-main" minSize="360px">
             <main className={styles.mainView}>
-              <ErrorBoundary label="view">
-                <Suspense fallback={null}>
-                  {activeView === 'home' ? (
-                    <HomeView />
-                  ) : activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED ? (
-                    <AgentSandbox />
-                  ) : activeView === 'chat' ? (
-                    <ChatView />
-                  ) : (
-                    <WorkspaceView />
-                  )}
-                </Suspense>
-              </ErrorBoundary>
+              <MainViews />
             </main>
           </Panel>
 

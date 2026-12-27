@@ -11,6 +11,7 @@ import {
   SQUARE_PITCH_PX,
   SQUARE_RESUME_MS,
   SQUARE_SEED_AGE_MS,
+  SQUARE_SIZE_PX,
 } from './homeSquares.constants'
 
 type Cell = { x: number; y: number; logo: string; el: HTMLElement; since: number }
@@ -88,12 +89,15 @@ export function useHomeSquares(
       const area = box.getBoundingClientRect()
       const content = contentBounds(hero)
       const floor = Math.min(area.height, hero.getBoundingClientRect().bottom - area.top)
+      const originLeft = root.offsetLeft
+      const originTop = root.offsetTop
       const next: Cell[] = []
       for (const cell of cells) {
-        const left = root.offsetLeft + cell.el.offsetLeft
-        const top = root.offsetTop + cell.el.offsetTop
-        const right = left + cell.el.offsetWidth
-        const bottom = top + cell.el.offsetHeight
+        // The grid uses fixed CSS dimensions. Do not force layout after each attribute write.
+        const left = originLeft + cell.x * SQUARE_PITCH_PX
+        const top = originTop + cell.y * SQUARE_PITCH_PX
+        const right = left + SQUARE_SIZE_PX
+        const bottom = top + SQUARE_SIZE_PX
         const beside =
           !content ||
           right < content.left - area.left - SQUARE_EDGE_PX ||
@@ -162,29 +166,41 @@ export function useHomeSquares(
         other.el.dataset.light = index === 0 ? 'hot' : 'near'
       })
     }
-    const move = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || !onScreen) return
+    let pointerFrame = 0
+    let pointer: { x: number; y: number } | null = null
+    const updatePointer = () => {
+      pointerFrame = 0
+      if (!pointer || !onScreen) return
       const area = box.getBoundingClientRect()
       const inside =
-        event.clientX >= area.left &&
-        event.clientX <= area.right &&
-        event.clientY >= area.top &&
-        event.clientY <= area.bottom
+        pointer.x >= area.left &&
+        pointer.x <= area.right &&
+        pointer.y >= area.top &&
+        pointer.y <= area.bottom
       if (!inside) {
         light()
         return
       }
       const origin = root.getBoundingClientRect()
-      const x = Math.floor((event.clientX - origin.left) / SQUARE_PITCH_PX)
-      const y = Math.floor((event.clientY - origin.top) / SQUARE_PITCH_PX)
+      const x = Math.floor((pointer.x - origin.left) / SQUARE_PITCH_PX)
+      const y = Math.floor((pointer.y - origin.top) / SQUARE_PITCH_PX)
       light(grid.get(squareKey(x, y)))
     }
-    const leave = () => light()
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !onScreen) return
+      pointer = { x: event.clientX, y: event.clientY }
+      if (!pointerFrame) pointerFrame = window.requestAnimationFrame(updatePointer)
+    }
+    const leave = () => {
+      pointer = null
+      light()
+    }
     window.addEventListener('pointermove', move, { passive: true })
     document.documentElement.addEventListener('pointerleave', leave)
 
     return () => {
       window.clearTimeout(timer)
+      window.cancelAnimationFrame(pointerFrame)
       resize.disconnect()
       visibility.disconnect()
       window.removeEventListener('pointermove', move)

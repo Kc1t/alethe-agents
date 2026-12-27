@@ -420,10 +420,7 @@ export function WorkspaceView() {
   return shell(
     <div className={styles.surfaceStack}>
       {inMountOrder(surfaces).map((surface) => (
-        <WorkspaceSurfaceProvider
-          key={surface.key}
-          value={{ tabId: surface.tabId, active: surface.active }}
-        >
+        <WorkspaceSurfaceProvider key={surface.key} tabId={surface.tabId} active={surface.active}>
           <div
             className={`${styles.surface} ${surface.active ? '' : styles.surfaceHidden}`}
             aria-hidden={surface.active ? undefined : true}
