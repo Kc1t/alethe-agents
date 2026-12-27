@@ -45,6 +45,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
+- **Maximized Settings uses the whole window.** On every page, the content and the header buttons now
+  follow the window width when Settings is maximized, instead of stopping at 960px and leaving the
+  right side empty.
 
 ## [1.7.12] — 2026-12-27
 
