@@ -24,6 +24,7 @@ import {
 import { withConversation } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
 import { detach, processes } from './chatStore.runtime'
+import { createSaveSchedule, type SaveUrgency } from './chatStore.saveSchedule'
 import { type ConversationChange, createStreamQueue } from './chatStore.streamQueue'
 import { createTurnsSlice } from './chatStore.turnsSlice'
 import type { ChatSessionImport, ChatState } from './chatStore.types'
@@ -43,15 +44,11 @@ export type {
   QueuedMessage,
 } from './chatStore.types'
 
-const SAVE_DEBOUNCE_MS = 500
-const SAVE_MAX_WAIT_MS = 5000
-
 const filesLoading = new Set<string>()
 const catalogsLoading = new Set<string>()
 const FILE_INDEX_TTL_MS = 30_000
 let saveBlocked = false
-let saveTimer: ReturnType<typeof setTimeout> | null = null
-let saveSince = 0
+let flushSaves: () => Promise<void> = () => Promise.resolve()
 let loading: Promise<void> | null = null
 let codexModelsLoading: Promise<void> | null = null
 let claudeModelsLoading: Promise<void> | null = null
@@ -71,39 +68,34 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       () => get().queued,
     )
   }
-  const scheduleSave = () => {
-    if (!get().loaded || saveBlocked) return
-    if (saveTimer) {
-      // A long stream keeps pushing the debounce back; let a pending save run after the cap
-      if (Date.now() - saveSince >= SAVE_MAX_WAIT_MS) return
-      clearTimeout(saveTimer)
-    } else {
-      saveSince = Date.now()
-    }
-    saveTimer = setTimeout(() => {
-      saveTimer = null
-      void saveConversations(
-        () => get().conversations,
-        () => get().queued,
-      ).then(() => set((state) => withoutSavedMessages(state) ?? state))
-    }, SAVE_DEBOUNCE_MS)
+  const saves = createSaveSchedule(() =>
+    saveConversations(
+      () => get().conversations,
+      () => get().queued,
+    ).then(() => set((state) => withoutSavedMessages(state) ?? state)),
+  )
+  flushSaves = saves.flush
+  const scheduleSave = (urgency: SaveUrgency = 'soon') => {
+    if (get().loaded && !saveBlocked) saves.schedule(urgency)
   }
   const applyChange = (id: string, change: ConversationChange<ChatConversation, ChatLive>) => {
     if (messagesOnDisk(id))
       return void diskMessages.show(id).then(() => !messagesOnDisk(id) && update(id, change))
     let finished = false
+    let midTurn = false
     set((state) => {
       const conv = state.conversations.find((item) => item.id === id)
       if (!conv) return state
       const before = liveOf(state, id)
       const next = change(conv, before)
       finished = before.busy && !next.live.busy
+      midTurn = before.busy && next.live.busy
       return {
         conversations: withConversation(state.conversations, next.conv),
         live: { ...state.live, [id]: next.live },
       }
     })
-    scheduleSave()
+    scheduleSave(midTurn ? 'midTurn' : 'soon')
     if (finished) {
       if (get().approvals[id]?.length)
         set((state) => ({ approvals: { ...state.approvals, [id]: [] } }))
@@ -264,6 +256,10 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     ...createTurnsSlice(sliceCtx),
   }
 })
+
+export function flushChatStore(): Promise<void> {
+  return flushSaves()
+}
 
 // Opens the session as a new chat pane next to its terminal, never replacing a chat already on screen
 export async function openSessionInChat(session: ChatSessionImport) {

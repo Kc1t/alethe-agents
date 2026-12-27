@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { getLocale, translate } from '../lib/i18n'
 import { type CloseFailureStage, createCloseCoordinator } from '../lib/platform/closeCoordinator'
 import { quitApp, recordFrontendError } from '../lib/tauri'
+import { flushChatStore } from '../stores/chatStore'
 import { flushProjectsState } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 
@@ -45,7 +46,9 @@ const closeCoordinator = createCloseCoordinator({
   // The question could not be shown: let the app close anyway, or it could never be closed. The
   // workspace is saved before it quits.
   confirmFallback: () => true,
-  beforeClose: flushProjectsState,
+  beforeClose: async () => {
+    await Promise.all([flushProjectsState(), flushChatStore()])
+  },
   destroyWindow: () => appWindow.destroy(),
   quitApp: () => quitApp(),
   onFailure: reportCloseFailure,
