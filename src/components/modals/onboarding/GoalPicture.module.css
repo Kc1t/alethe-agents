@@ -1,0 +1,145 @@
+.picture {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 208px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  border-radius: 7px 7px 0 0;
+  background: var(--bg);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 226px;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+}
+
+.caption {
+  color: var(--fg-muted);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.meter b {
+  color: var(--fg-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter > i {
+  grid-column: 1 / -1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.meter > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--agent-claude);
+}
+
+.meter > i > i[data-agent='codex'] {
+  background: var(--agent-codex);
+}
+
+.team {
+  position: relative;
+  width: 226px;
+  height: 168px;
+}
+
+.team > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.team > svg path {
+  fill: none;
+  stroke: var(--border-strong);
+}
+
+.node,
+.worker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.worker {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+.panel[data-list] {
+  gap: 2px;
+  padding: 10px;
+}
+
+.project,
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 5px;
+}
+
+.project {
+  font-weight: 500;
+}
+
+.entry {
+  padding-left: 26px;
+  color: var(--fg-muted);
+}
+
+.entry[data-on] {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+@media (max-height: 740px) {
+  .picture {
+    height: 176px;
+  }
+
+  .picture > * {
+    zoom: 0.92;
+  }
+}
+
+@media (max-height: 580px) {
+  .picture {
+    height: 128px;
+  }
+
+  .picture > * {
+    zoom: 0.68;
+  }
+}

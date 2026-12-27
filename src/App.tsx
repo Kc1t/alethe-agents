@@ -37,6 +37,7 @@ import { useRemoteControlService } from './hooks/useRemoteControlService'
 import { useResourceSupervisor } from './hooks/useResourceSupervisor'
 import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
 import { useSystemThemeSync } from './hooks/useSystemThemeSync'
+import { useWhatsNewAfterUpdate } from './hooks/useWhatsNewAfterUpdate'
 import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { resumeAgentCanvasMirror } from './lib/agents/agentCanvasMirror'
@@ -158,6 +159,7 @@ export default function App() {
   useAgentsSidebarAutoOpen()
   useCliOpenRequests(hydrated)
   usePrefetchWhenIdle(hydrated)
+  useWhatsNewAfterUpdate(hydrated)
 
   useEffect(() => {
     void hydrate()

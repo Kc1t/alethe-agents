@@ -54,6 +54,7 @@ module.
 | `keyboard/` | app shortcuts, focus targets, keybinding suspension |
 | `platform/` | OS paths, WSL, dialogs, CLI open, file drag, notifications, window close, updater, releases, changelog |
 | `mcp/`, `skills/`, `remote/`, `projects/` | MCP configs; skills and tooling manifest; Remote Control; profiles, backup, project sync |
+| `onboarding/` | what the first-launch choices change: goals to delegation settings, tools of each agent |
 | `plugins/`, `playbooks/`, `sync/`, `events/`, `startup/`, `i18n/` | their subsystem |
 | `tauri/` | the typed IPC wrappers (every `invoke` goes through here) |
 | `voice/`, `speech/` | voice plugin glue: engine install watcher, error keys, model download stats |

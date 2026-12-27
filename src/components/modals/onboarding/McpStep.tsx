@@ -2,8 +2,9 @@ import { Check, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
-import { groupServersByName, isAgentReadable, mcpErrorKey } from '../../../lib/mcp/mcp'
-import { mcpScan, mcpSync } from '../../../lib/tauri'
+import { groupServersByName, isAgentReadable } from '../../../lib/mcp/mcp'
+import { copyMcps } from '../../../lib/onboarding/tools'
+import { mcpScan } from '../../../lib/tauri'
 import type { McpAgentSnapshot } from '../../../lib/types'
 import { AGENT_TYPE_LABELS } from '../../../lib/types'
 import { useUiStore } from '../../../stores/uiStore'
@@ -38,30 +39,16 @@ export function McpStep() {
 
   const syncEverything = async () => {
     setBusy(true)
-    let written = 0
-    const failures: string[] = []
-    for (const group of gaps) {
-      try {
-        const outcomes = await mcpSync(
-          group.records[0].agent,
-          group.missingAgents,
-          'global',
-          null,
-          group.name,
-        )
-        written += outcomes.filter((outcome) => outcome.status === 'written').length
-        for (const outcome of outcomes) {
-          if (outcome.status === 'failed' && outcome.error) {
-            failures.push(t(mcpErrorKey(outcome.error)))
-          }
-        }
-      } catch (error) {
-        failures.push(t(mcpErrorKey(error instanceof Error ? error.message : String(error))))
-      }
-    }
+    const { written, errors } = await copyMcps(
+      gaps.map((group) => ({
+        name: group.name,
+        from: group.records[0].agent,
+        to: group.missingAgents,
+      })),
+    )
     setSynced(written)
-    if (failures.length > 0) {
-      pushToast({ title: t('mcp.writeFailed'), body: [...new Set(failures)].join(' ') })
+    if (errors.length > 0) {
+      pushToast({ title: t('mcp.writeFailed'), body: errors.map((key) => t(key)).join(' ') })
     }
     await scan()
     setBusy(false)

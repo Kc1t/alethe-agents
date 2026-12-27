@@ -55,6 +55,7 @@ export type NewChatArgs = {
   cwd: string
   projectId: string | null
   permissionMode?: ChatPermissionMode
+  starter?: boolean
 }
 
 export type ChatState = {

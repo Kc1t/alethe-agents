@@ -16,7 +16,7 @@ const PROCEDURE_NAME = process.env.npm_config_name
 describe('playing back a recorded procedure', () => {
   before(async () => {
     await suppressWindowFocusTax()
-    await quickLogin(`E2E Replay ${Date.now()}`)
+    await quickLogin()
     // Procedures recorded via `npm run replay:record` may include
     // clicks on the `RecorderHelper` panel (e.g. "Recording shortcuts" →
     // "Create temporary project") — without this, that button doesn't even exist on screen

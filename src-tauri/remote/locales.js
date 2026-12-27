@@ -130,7 +130,7 @@ export const messages = {
     'home.startingAgent': 'Iniciando…',
     'home.startAgentError': 'Agente não iniciado: {message}',
     'home.startAgentTimeout':
-      'O computador não abriu o agente a tempo. Confira o Alethe no computador.',
+      'O computador não abriu o agente a tempo. Confira a Alethe no computador.',
     'chat.loading': 'Carregando conversa…',
     'chat.loadFailed': 'Não foi possível atualizar a conversa. Suas mensagens continuam aqui.',
     'chat.loadTimeout': 'O desktop demorou para responder.',
@@ -161,7 +161,7 @@ export const messages = {
     'question.multiple': 'Selecione uma ou mais opções.',
     'question.submit': 'Enviar resposta',
     'question.answered': 'Esta pergunta já foi respondida.',
-    'question.readOnly': 'Abra o Alethe no desktop para responder esta pergunta.',
+    'question.readOnly': 'Abra a Alethe no desktop para responder esta pergunta.',
     'question.sendError': 'Resposta não enviada: {message}',
     'question.sendUncertain':
       'Não foi possível confirmar o envio. Confira a pergunta antes de tentar novamente.',
@@ -184,7 +184,7 @@ export const messages = {
     'home.description':
       'Escolha um terminal compartilhado e continue seu trabalho neste dispositivo.',
     'home.emptyDescription':
-      'Abra um terminal no Alethe ou permita o acesso remoto a um terminal existente.',
+      'Abra um terminal na Alethe ou permita o acesso remoto a um terminal existente.',
     'home.emptyTitle': 'Nenhuma conversa compartilhada',
     'home.noMatchesDescription': 'Busque pelo nome de um projeto, grupo, agente ou terminal.',
     'home.noMatchesTitle': 'Nenhuma conversa encontrada',
@@ -213,7 +213,7 @@ export const messages = {
       'A visão de mensagens lê o transcript do agente, que só o Claude Code e o Codex escrevem. Use o terminal neste aqui.',
     'chat.messageHint': 'Enter envia · Shift + Enter adiciona uma linha',
     'chat.readOnly':
-      'Este dispositivo tem acesso somente leitura. O envio de mensagens está desativado no Alethe.',
+      'Este dispositivo tem acesso somente leitura. O envio de mensagens está desativado na Alethe.',
     'chat.send': 'Enviar mensagem',
     'chat.sendError': 'Mensagem não enviada: {message}',
     'chat.sendPlaceholder': 'Enviar mensagem para este terminal…',
@@ -225,15 +225,15 @@ export const messages = {
     'role.assistant': 'Agente',
     'role.user': 'Você',
     'state.connectionDescription':
-      'Não foi possível alcançar o Alethe na rede local. Confira se o app desktop e este dispositivo continuam conectados à mesma rede.',
+      'Não foi possível alcançar a Alethe na rede local. Confira se o app desktop e este dispositivo continuam conectados à mesma rede.',
     'state.connectionTitle': 'Conexão indisponível',
     'state.loadingDescription': 'Preparando seu workspace compartilhado…',
-    'state.loadingTitle': 'Conectando ao Alethe',
+    'state.loadingTitle': 'Conectando à Alethe',
     'state.pairingDescription':
-      'Abra o Controle remoto no Alethe e escaneie o QR code para conectar este dispositivo.',
+      'Abra o Controle remoto na Alethe e escaneie o QR code para conectar este dispositivo.',
     'state.pairingTitle': 'Conecte este dispositivo',
     'state.sessionDescription':
-      'Este dispositivo não está mais pareado. Abra o Controle remoto no Alethe e escaneie um novo QR code.',
+      'Este dispositivo não está mais pareado. Abra o Controle remoto na Alethe e escaneie um novo QR code.',
     'state.sessionTitle': 'Sessão remota encerrada',
     'state.terminalError': 'Não foi possível carregar a saída do terminal.',
   },

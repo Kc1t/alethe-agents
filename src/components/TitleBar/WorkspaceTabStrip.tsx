@@ -8,6 +8,7 @@ import { useUiStore } from '../../stores/uiStore'
 import type { MenuItem } from '../ProjectSidebar/ContextMenu'
 import { GridTabsToggle } from './GridTabsToggle'
 import { useTabReorder } from './useTabReorder'
+import { WhatsNewTab } from './WhatsNewTab'
 import { WorkspaceTabIcon } from './WorkspaceTabIcon'
 import styles from './WorkspaceTabStrip.module.css'
 
@@ -21,6 +22,7 @@ type Props = {
 export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
   const t = useT()
   const setActiveView = useUiStore((s) => s.setActiveView)
+  const readingNews = useUiStore((s) => s.activeView === 'whatsNew')
   const workspaceTabs = useProjectsStore((s) => s.workspace.tabs)
   const activeWorkspaceTabId = useProjectsStore((s) => s.workspace.activeTabId)
   const toggleWorkspaceTabPinned = useProjectsStore((s) => s.toggleWorkspaceTabPinned)
@@ -43,7 +45,7 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
       data-tauri-drag-region
     >
       {workspaceTabs.map((tab, index) => {
-        const active = activeWorkspaceTabId === tab.id
+        const active = activeWorkspaceTabId === tab.id && !readingNews
         const name = workspaceTabLabel(tab)
         return (
           <div
@@ -186,6 +188,7 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
           </div>
         )
       })}
+      <WhatsNewTab />
     </div>
   )
 }

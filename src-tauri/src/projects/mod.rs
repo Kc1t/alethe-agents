@@ -1,6 +1,7 @@
 pub(crate) mod backup;
 pub(crate) mod cloud_sync;
 pub(crate) mod contract_check;
+pub(crate) mod demo;
 pub(crate) mod detector;
 pub(crate) mod graphify;
 pub(crate) mod planning;

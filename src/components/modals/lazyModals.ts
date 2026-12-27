@@ -107,6 +107,3 @@ export const RemoteControlModal = lazyNamed(() =>
   import('./remote/RemoteControlModal').then((m) => m.RemoteControlModal),
 )
 export const SyncModal = lazyNamed(() => import('./sync/SyncModal').then((m) => m.SyncModal))
-export const WhatsNewModal = lazyNamed(() =>
-  import('./onboarding/WhatsNewModal').then((m) => m.WhatsNewModal),
-)

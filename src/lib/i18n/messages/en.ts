@@ -1,4 +1,9 @@
+import { onboardingEn } from './onboarding/en'
+import { whatsNewEn } from './whatsNew/en'
+
 export const en = {
+  ...onboardingEn,
+  ...whatsNewEn,
   'projectGrid.default': 'Default',
   'projectGrid.tabs': 'Grids',
   'projectGrid.newGrid': 'New grid',
@@ -57,48 +62,6 @@ export const en = {
   'language.subtitle': 'Choose the interface language. You can change it later in Preferences.',
 
   /* ---- onboarding ---- */
-  'onboarding.kicker': 'Quick setup',
-  'onboarding.localNote': 'Local only. Your profile stays on this device.',
-  'onboarding.profileTitle': 'What should we call you?',
-  'onboarding.profileSubtitle':
-    'Just so the app can greet you. You can change it whenever you want.',
-  'onboarding.name': 'Name',
-  'onboarding.namePlaceholder': 'Your name',
-  'onboarding.photoTitle': 'Photo',
-  'onboarding.photoChange': 'change',
-  'onboarding.photoHint': 'Click the avatar to choose a photo.',
-  'onboarding.orImportFrom': 'or import from',
-  'onboarding.githubImport': 'Use my GitHub avatar',
-  'onboarding.githubHandlePlaceholder': 'GitHub username',
-  'onboarding.githubUse': 'Use',
-  'onboarding.githubSignIn': 'Sign in with GitHub — optional',
-  'onboarding.githubSignedIn': 'Signed in as {login} — your preferences will sync to the cloud.',
-  'onboarding.githubFailed': 'GitHub sign-in failed — you can try again or continue without it.',
-  'onboarding.agentsTitle': 'Which AIs do you use?',
-  'onboarding.agentsFound': 'Tap to turn one on or off. Found {count} on this machine.',
-  'onboarding.agentsDetecting': 'Detecting installed CLIs…',
-  'onboarding.agentsEnabledOf': '{active} of {total} enabled',
-  'onboarding.agentChecking': 'Checking',
-  'onboarding.agentReady': 'ready',
-  'onboarding.usageTitle': 'Show your usage limits?',
-  'onboarding.usageSubtitle':
-    'Alethe can show how much of each plan you have used. To read it, Alethe uses the credentials of the CLI already installed on this computer and contacts the provider. Everything is off until you turn it on.',
-  'onboarding.usageFooter': 'Nothing is read while a provider is off · change later in Preferences',
-  'onboarding.workMode.title': 'Two ways to work',
-  'onboarding.workMode.subtitle':
-    'Both run on the Claude Code and Codex you already have signed in. Pick where Alethe opens; the other one stays a click away.',
-  'onboarding.workMode.terminals': 'Terminals',
-  'onboarding.workMode.terminalsDesc':
-    'The agents’ real CLIs, side by side in your projects, with splits, layouts and shells.',
-  'onboarding.workMode.chat': 'Chat',
-  'onboarding.workMode.chatDesc':
-    'A clean conversation in bubbles: pick the AI and model, attach files and follow each step.',
-  'onboarding.workMode.bridge':
-    'A conversation moves between them: “Continue in chat” on a Claude or Codex terminal, “Open in terminal” inside a chat.',
-  'onboarding.workModeFooter': 'You can switch anytime from the sidebar.',
-  'onboarding.featuresTitle': 'Choose your features',
-  'onboarding.featuresSubtitle':
-    'Start lean. Each module you enable shows up in the interface, and you can change them any time in Preferences.',
   'onboarding.featuresSearch': 'search module',
   'onboarding.featuresClearSearch': 'Clear search',
   'onboarding.featuresGroupWorkspace': 'in the workspace',
@@ -108,9 +71,6 @@ export const en = {
   'onboarding.featuresShowMore': 'Show {count} more modules',
   'onboarding.featuresNoMatch': 'No module with that name.',
   'onboarding.openAiMemorySettings': 'Open AI Memory settings',
-  'onboarding.featuresEnabledOf': '{enabled} of {total} enabled · change later in Preferences',
-  'onboarding.goToApp': 'Go to the app',
-  'onboarding.footerNote': 'The setup is local and can be changed later in Preferences.',
 
   /* ---- home setup walkthrough ---- */
   'walkthrough.title': 'Finish the setup',
@@ -441,9 +401,7 @@ export const en = {
     'This removes {agent} from this machine. Alethe will run the command below in a shell:',
   'agentInstall.uninstallConfirmAction': 'Yes, uninstall',
   'agentInstall.cancel': 'Cancel',
-  'onboarding.agentUpdate': 'Update to {version}',
   'onboarding.agentUpdateAction': 'Update',
-  'onboarding.agentNotFoundPath': 'Not found on this machine',
   'onboarding.agentsRescan': 'Scan again',
   'agentInstall.needsNode':
     'This agent installs through npm, and Node.js was not found on this machine.',
@@ -1567,14 +1525,6 @@ export const en = {
   'rightSidebar.markdownTabs': 'Open Markdown files',
   'rightSidebar.closeMarkdownTab': 'Close Markdown tab',
   'rightSidebar.dropMarkdown': 'Drop Markdown files to open them here',
-  'whatsNew.title': "What's new in v{version}",
-  'whatsNew.subtitle': 'Alethe keeps getting sharper.',
-  'whatsNew.body': 'Here are the latest improvements in the app.',
-  'whatsNew.pendingTitle': 'A newer version is ready',
-  'whatsNew.pendingBody': 'Version {version} is available, but it has not been downloaded yet.',
-  'whatsNew.close': 'Got it',
-  'whatsNew.update': 'View update',
-  'whatsNew.releaseHeading': 'v{version} — {date}',
   'whatsNew.v1712.note1':
     'Switching between projects and working in long chats is much lighter: Alethe redraws only what changed and saves less often during a reply.',
   'whatsNew.v1712.note2':

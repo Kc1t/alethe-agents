@@ -13,7 +13,7 @@ import { clickByText, snapshot, waitForText, waitForTextGone } from '../support/
 describe('sandbox: ad-hoc exploration', () => {
   before(async () => {
     await suppressWindowFocusTax()
-    await quickLogin(`E2E Sandbox ${Date.now()}`)
+    await quickLogin()
   })
 
   it('Settings modal renders Multi-Agent & Telemetry / About cleanly in EN and pt-BR', async () => {

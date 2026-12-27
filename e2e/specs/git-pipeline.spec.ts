@@ -79,7 +79,7 @@ describe('Merge Center: full git pipeline', function () {
     // Every e2e profile starts isolated and empty — without this, the rest of the spec
     // hangs waiting for the "Project name" field that never appears, because
     // onboarding is still blocking the screen (seen live in this session).
-    await completeOnboarding(`E2E git-pipeline ${Date.now()}`)
+    await completeOnboarding()
   })
 
   after(() => {
@@ -90,9 +90,6 @@ describe('Merge Center: full git pipeline', function () {
     repoPath = fixture.path
     expect(hasRealGitDir(repoPath)).toBe(false)
 
-    // `completeOnboarding` already leaves the "New project" modal open on its own
-    // (the same automatic chain from `OnboardingModal.tsx`'s `finish()`) —
-    // `createProjectViaUi` reuses that screen, no need to reopen it.
     await createProjectViaUi(projectName, repoPath)
     projectId = await findProjectId(projectName)
 

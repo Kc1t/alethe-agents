@@ -4,16 +4,24 @@ import type { ChatConversation } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import styles from './ChatThreadEmpty.module.css'
+import { ChatThreadStarter } from './ChatThreadStarter'
 
 const LOGO_SIZE = 44
 
-type ChatThreadEmptyProps = { conv: ChatConversation; busy: boolean }
+type ChatThreadEmptyProps = {
+  conv: ChatConversation
+  busy: boolean
+  onWrite: (text: string) => void
+}
 
-export function ChatThreadEmpty({ conv, busy }: ChatThreadEmptyProps) {
+export function ChatThreadEmpty({ conv, busy, onWrite }: ChatThreadEmptyProps) {
   const t = useT()
   const language = useProjectsStore((s) => s.preferences.language)
   const displayName = useProjectsStore((s) => s.preferences.displayName)
   if (conv.messages.length > 0 || conv.handoff || conv.sessionId || busy) return null
+  if (conv.starter) {
+    return <ChatThreadStarter conv={conv} onWrite={onWrite} />
+  }
   const firstName = displayName.trim().split(/\s+/)[0] ?? ''
   const greeting = getGreeting(new Date(), language)
   return (

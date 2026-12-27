@@ -50,7 +50,7 @@ function conflictRules(locale: Locale): string {
       '3. Se as duas mudanças forem compatíveis, combine preservando a intenção das duas (não é ambíguo — resolva direto, sem perguntar).\n' +
       '4. Depois de resolver, confirme que não sobrou nenhum marcador de conflito (<<<<<<<, =======, >>>>>>>) no arquivo.\n\n' +
       '## AO TERMINAR — prioridade alta\n' +
-      '- Crie um arquivo vazio chamado ALETHE_RESOLVED neste diretório (é o sinal que o Alethe usa pra saber que você acabou).\n' +
+      '- Crie um arquivo vazio chamado ALETHE_RESOLVED neste diretório (é o sinal que a Alethe usa pra saber que você acabou).\n' +
       '- Avise que terminou.'
     )
   }

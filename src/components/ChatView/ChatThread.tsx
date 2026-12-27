@@ -210,7 +210,7 @@ export const ChatThread = memo(function ChatThread({
           ) : null}
           <ChatMessages conv={conv} live={live} {...handlers} />
         </div>
-        <ChatThreadEmpty conv={conv} busy={live.busy} />
+        <ChatThreadEmpty conv={conv} busy={live.busy} onWrite={handlers.onEdit} />
         {stick.away ? (
           <button
             type="button"

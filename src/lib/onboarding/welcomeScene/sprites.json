@@ -1,0 +1,167 @@
+{
+  "ink": {
+    "a": "#b9a3d8",
+    "b": "#4b3129",
+    "c": "#7d5747",
+    "d": "#f6cfaa",
+    "e": "#0d0b1d",
+    "f": "#d69b7e",
+    "g": "#aebccd",
+    "h": "#eef3f8",
+    "i": "#71829c",
+    "j": "#fffbf0",
+    "k": "#d8c8ec",
+    "l": "#8a5a34",
+    "m": "#d4b85a",
+    "n": "#404a66"
+  },
+  "clips": {
+    "idle": {
+      "ax": 8.5,
+      "ay": 21,
+      "frames": [
+        "......----.../.....abbbb-../....abbccbb-./...abbbbbbb-./..abbbbbded-./..abbbbbfdd-./..abbbbfff-../..abbaghhh-../..abbighhhi-./.abbagihhgg-./..abjgaghag-./..akjglmlld-./..akjaghhg-../..ajkighhhg-./.akjkighhhgi-/.akja-agh---./.akj-aiag-.../.ajk-aiag-.../akkk-aiag-.../.akaai-ai-.../.aa-annani-../..-..--.--.../.............",
+        "......----.../.....abbbb-../....abbccbb-./...abbbbbbb-./..abbbbbded-./..abbbbbfdd-./..abbbbfff-../..abbaghhh-../..abbighhhi-./..abbgihhgg-./...abgaghag-./...abglmlld-./...ajkghhg-../..akjighhhg-./..akjighhhgi-/..akj-agh---./..ajkaiag-.../.akjkaiag-.../.akkaaiag-.../..akai-ai-.../..aaannani-../...-.--.--.../.............",
+        "............./......----.../.....abbbb-../....abbccbb-./...abbbbbbb-./..abbbbbded-./..abbbbbfdd-./..abbbbfff-../...abcghhh-../...abighhhi-./...abgihhgg-./...abglmllg-./..akbgghhgd-./..akjighhhg-./..ajkighhhgi-/.ajkk-agh---./akjkaaiag-.../akja-aiag-.../akj-.aiag-.../akk-ai-ai-.../.ak-annani-../.aa-.--.--.../..-..........",
+        "............./......----.../.....abbbb-../....abbccbb-./...abbbbbbb-./...abbbbded-./..abbbbbfdd-./..abbbbfff-../...abcghhh-../...abighhhi-./..abbgihhgg-./...abglmllg-./..akbgghhgd-./..ajkighhhg-./.akjaighhhgi-/.ajk--agh---./akjk-aiag-.../akja-aiag-.../akj-.aiag-.../akk-ai-ai-.../.ak-annani-../.aa-.--.--.../..-..........",
+        "......----.../.....abbbb-../....abbccbb-./...abbbbbbb-./..abbbbbded-./..abbbbbfdd-./..abbbbfff-../...abcghhh-../..abbighhhi-./..abbgihhgg-./...abgaghag-./..abjglmlld-./..akjaghhg-../..akjighhhg-./..akjighhhgi-/..akj-agh---./..ajkaiag-.../.akjkaiag-.../.akkaaiag-.../..akai-ai-.../..aaannani-../...-.--.--.../.............",
+        "......----.../.....abbbb-../....abbccbb-./...abbbbbbb-./..abbbbbded-./..abbbbbfdd-./..abbbbfff-../..abbaghhh-../..abbighhhi-./.abbagihhgg-./..abkgaghag-./...ajglmlld-./..akjaghhg-../..akjighhhg-./..akjighhhgi-/..ajk-agh---./.akjkaiag-.../.ajkaaiag-.../akkk-aiag-.../.akaai-ai-.../.aa-annani-../..-..--.--.../............."
+      ]
+    },
+    "hop": {
+      "ax": 11.5,
+      "ay": 22,
+      "frames": [
+        "................/..........----../.........abbbb-./........abbccbb-/.......abbbbbbb-/.......abbbbded-/.......abbbbfdd-/.......abbbfff-./.......abcghhh-./.......agighhhi-/.......agbihgg-./......agbbagg-../.......aklmld-../.......akghhg-../.......aighhhg-./.......aighhhgi-/.......akg--ag-./.....-aiii-ag-../....aiiakj-ag-../....annakjai-.../.....--akkani-../........ak---.../........aa-...../.........-......",
+        "................/..........----../.........abbbb-./........abbccbb-/.......abbbbbbb-/......abbbbbded-/......abbbbbfdd-/......abbbbfff-./.......abighhh-./......aggighhhi-/......agbjihgg-./.......abjagg-../.......ablmdl-../.......akghhg-../.......aighhhg-./......akighhhgi-/......akjg--ag-./......akii-.ag-./.....aiij-.ag-../.....annj-ai-.../......akk-ani-../.......ak-.--.../.......aa-....../........-.......",
+        "................/..........----../.........abbbb-./.......-abbccbb-/.....-abbbbbbbb-/....abbccbbbded-/....abccabbbfdd-/....abb-abbfff-./...abb--aighhh-./....abaggighhhi-/....abagkaihgg-./.....ajka-adg-../....akjaalmll-../....akj-aghhg-../....ajkaighhhg-./...akjkaighhhgi-/...akja-ag--ag-./...akj-aii-.ag-./...akkii--.ag-../....aknn-.ai-.../....aa--..ani-../.....-.....--.../................/................",
+        "................/..........----../.........abbbb-./......--abbccbb-/.....abbcbbbbbb-/....abbccbbbded-/....abb-abbbfdd-/...abb-.abbfff-./...ab-.-aighhh-./...ab-aggighhgi-/....-.agkaihgg-./.....ajka-adh-../....ajkaalmll-../...akjk-aghhg-../...ajkaaighhhg-./..akjk-aighhhgi-/..ajka-.ag--ag-./.akkk--aii-.ag-./..akaaii--.ag-../..aa-ann-.ai-.../...-..--..ani-../...........--.../................/................",
+        "................/..........----../.........abbbb-./.......-abbccbb-/.....-abbbbbbbb-/....abbccbbbded-/....abbcabbbfdd-/...abb--abbfff-./...ab-.-aighhh-./....-.aggighhgi-/......agkkihgg-./.....ajkaaadh-../....ajkaalmll-../...ajjk-aghhg-../..akjkaaighhhg-./..ajkk-aighhhgi-/.akjka-.ag--ag-./.akka--aii-.ag-./..ak-aii--.ag-../..aa-ann-.ai-.../...-..--..ani-../...........--.../................/................",
+        "................/..........----../.........abbbb-./........abbccbb-/......-abbbbbbb-/.....abbcbbbded-/....abbcabbbfdd-/....abb-abbfff-./...abb-.aighhh-./...abb-agighhhi-/....--.agkihgg-./......agkaagg-../.....ajkalmdl-../....ajjaaghhg-../...akjkaighhhg-./...ajkkaighhhgi-/..ajjka-ag--ag-./.akkka-aii-ag-../..akkaiii-.ag-../..aaaann-.ai-.../...--.--..ani-../...........--.../................/................",
+        "................/..........----../.........abbbb-./........abbccbb-/.....--abbbbbbb-/....abbccbbbded-/....abccabbbfdd-/...abb--abbfff-./..abb-..-aghhh-./..ab-..agighhhi-/...-..ajgaihgg-./.....ajkg-agg-../....ajkaalmld-../...ajka-aghhg-../..akjk-aighhhg-./..ajka-aighhhgi-/.akjk-..-agah--./.akka---aiiagg-./..ak-aiii--ag-../..aa-ann-.ai-.../...-..--..ani-../...........--.../................/................",
+        ".........----.../........abbbb-../......-abbccbb-./....-abbbbbbbb-./...abbccbbbded-./...abb-abbbfdd-./..abb-.abb-af-../..abb-..-aff-.../..ab-..ajghhh-../...-..ajighhhi-./.....ajjaihhg-../....ajkk-aghg-../...ajjaaalmld-../..akjk--aghhg-../..ajkk-aighhhg-./.ajkka-aighhhgi-/akjka---ag-ah--./akkaaiiiii-ag-../.ak-ann---.ag-../.aa-.--....ag-../..-.......ai-.../..........ani-../...........--.../................",
+        ".........----.../........abbbb-../......-abbccbb-./....-abbbbbbbb-./...abbcgbbbded-./...abbcabbbfdd-./..abb--abb-af-../..ab-..aiaff-.../..ab-..ajghhh-../...-..ajighhhi-./.....ajkkihhg-../....ajjaaaghag-./...ajkk-almlld-./..ajjka-aghhg-../.akjka-aighhhg-./.ajkk--aighhhgi-/akjkiii-ag-ah--./akkannaii-.ag-../.ak---.--..ag-../.aa-.......ag-../..-........ai-../...........ani-./............--../................",
+        ".........----.../........abbbb-../.......abbccbb-./......abbbbbbb-./....-abbbbbded-./...abbgcbbbfdd-./...abbagbb-af-../..abb-agiaff-.../..abb-.-aghhh-../...--..aighhhi-./......ajkihhgg-./.....ajkaaghag-./....ajkaalmlld-./...ajja-aghhg-../..akjk-aighhhg-./..ajkk-aighhhgi-/.akjiiiiag-ah--./.ajknn-ai-.ag-../akkk--..-..ag-../.aka-......ag-../.aa-.......ai-../..-........ani-./............--../................",
+        ".........----.../........abbbb-../......-abbccbb-./....-abbbbbbbb-./...abbccbbbded-./...abcgabbbfdd-./..abb-agbb-af-../.abb-.agiaff-.../.ab-...-aghhh-../..-...ajighhhi-./.....ajkaihhgg-./....ajka-aghag-./...ajka-almlld-./..ajka-.aghhg-../.akjk-.aighhhg-./.ajka--aighhhgi-/akjkiiiiag-ah--./akkann-ai-.ag-../.ak---..-..ag-../.aa-.......ag-../..-........ai-../...........ani-./............--../................",
+        ".........----.../........abbbb-../......-abbccbb-./....-abbbbbbbb-./...abbccbbbded-./...abbgabbbfdd-./..abb-agbb-af-../..ab-.agiaff-.../..ab-..ajghhh-../...-..ajighhhi-./.....ajkaihhgg-./....ajka-aghag-./...ajka-almlld-./..akjk-.aghhg-../..ajka-aighhhg-./.ajkk--aighhhgi-/akjkiiiiag-ah--./akkann-ai-.ag-../.ak---..-..ag-../.aa-.......ag-../..-........ai-../...........ani-./............--../................"
+      ]
+    },
+    "land": {
+      "ax": 10.5,
+      "ay": 20,
+      "frames": [
+        ".............../.............../.........----../........abbbb-./......-abbccbb-/....-abbbbbbbb-/...abbccbbbded-/...abbcabbbfdd-/..abb--abbhhh-./..abb--aighhhi-/..ab-ajjkihhg-./...-akjkaaghag-/...ajjkalmllad-/..aiikaaghhg--./..anniaighhhg-./.ajkkaiighhhgi-/akjkaai----agg-/akka-.-...ag--./.ak-.....ai-.../.aa-.....ani-../..-.......--.../.............../...............",
+        ".............../.............../.............../.........----../........abbbb-./.......abbccbb-/......abbbbbbb-/.....abbbbbded-/....abbcbbbfdd-/.....abcbbhhh-./....abbbighhhi-/...abbajjihhg-./...abbjkkgghag-/...-ajkalmllad-/..aikjaaghhg--./..anniaighhhg-./..ajkkiighhhgi-/.akjkai---aggg-/.ajka--..aig--./akkk-....ani-../.aka-.....--.../.aa-.........../..-............",
+        ".............../.............../.........----../........abbbb-./.......abbccbb-/......abbbbbbb-/......abbbbded-/.....abbbbbfdd-/.....abbbbhhh-./......abighhhi-/......abbihhg-./.....abbjgghag-/......ablmllad-/...--.abghhg--./..aii-aighhhg-./..annijighhhgi-/...-akiia---ag-/....ajkk-.agg-./...akjka-ai--../...akka-.ani-../....ak-...--.../....aa-......../.....-.........",
+        ".........----../........abbbb-./.......abbccbb-/......abbbbbbb-/......abbbbded-/......abbbbfdd-/......abbbfff-./.......abghhh-./.......aighhhi-/.......abihhg-./......akbgghag-/......aklmllad-/......akghhg--./......aighhhg-./......aighhhgi-/....--akg-ah--./...aiiiii-.ag-./...annjjk-ag-../....akkkaai-.../.....akk-ani-../.....aaa-.--.../......--......./...............",
+        "........----.../.......abbbb-../.....-abbccbb-./....abbbbbbbb-./...abbcbbbded-./...abbcbbbfdd-./...abbabbfff-../...abb-aghhh-../...abbjighhhi-./....abjgihhgg-./....abkglmllg-./...akjagghhgd-./...akjaighhhg-./...akjaighhhgi-/...akj--agh---./...akj-ai-ag-../...akj-aiag-.../...akj-aiag-.../...akkai-ai-.../....akannani-../....aa---.--.../.....-........./...............",
+        "........----.../.......abbbb-../......abbccbb-./....-abbbbbbb-./...abbcbbbded-./..abbcabbbfdd-./..abb-abbfff-../.abb-..aghhh-../..ab-.aighhhi-./..ab-ajgihhgg-./...-akjglmllg-./....ajkgghhgd-./...akjaighhhg-./...ajkaighhhgi-/..akjk--agh---./..akja-aiag-.../..akj-.aiag-.../..akj-.aiag-.../..akk-ai-ai-.../...ak-annani-../...aa-.--.--.../....-........../...............",
+        "........----.../.......abbbb-../......abbccbb-./.....abbbbbbb-./....abbbbbffd-./...abbcbbbfdd-./...abccbbfff-../..abbb-aghhh-../..abb-aighhhi-./..ab-ajgihhgg-./...-akjglmllg-./....ajkgghhgd-./...akjaighhhg-./...ajkaighhhgi-/..akjk--agh---./..ajka-aiag-.../.akjk-.aiag-.../.akja-.aiag-.../.akk-.ai-ai-.../..ak-.annani-../..aa-..--.--.../...-.........../..............."
+      ]
+    },
+    "wave": {
+      "ax": 7.5,
+      "ay": 22,
+      "frames": [
+        "................./.....----...--.../....abbbb-.add-../...abbccbbagh-.../..abbbbbbbagh-.../.abbbbbdedgh-..../.abbbbbfdhg-...../.abbbbfffhg-...../.abbcghhhg-....../.abbighhgi-....../.abbgihhg-......./.abjghgh-......../.akjglmll-......./.akjaghhg-......./.ajkighhhg-....../akjkighhhgi-...../akja-agh---....../akj-aiag-......../akj-aiag-......../akk-aiag-......../.akai-ai-......../.aaannani-......./..-.--.--........",
+        "................./.....----......../....abbbb-......./...abbccbb-...--./..abbbbbbb-.-add-/.abbbbbded-aggh-./.abbbbbfddagh--../.abbbbfffhhg-..../.abbcghhhg--...../.abbighhgi-....../.abbgihhg-......./.abjghgh-......../.akjglmll-......./.akjaghhg-......./.ajkighhhg-....../akjkighhhgi-...../akja-agh---....../akj-aiag-......../akj-aiag-......../akk-aiag-......../.akai-ai-......../.aaannani-......./..-.--.--........",
+        "................./.....----......../....abbbb-......./...abbccbb-...--./..abbbbbbb-.-add-/.abbbbbded-aggh-./.abbbbbfddagh--../.abbbbfffhhg-..../.abbcghhhg--...../.abbighhgi-....../.abbgihhg-......./.abjghgh-......../.akjglmll-......./.akjaghhg-......./.ajkighhhg-....../akjkighhhgi-...../akja-agh---....../akj-aiag-......../akj-aiag-......../akk-aiag-......../.akai-ai-......../.aaannani-......./..-.--.--........",
+        "................./.....----...--.../....abbbb-.add-../...abbccbbagh-.../..abbbbbbbagh-.../.abbbbbdedgh-..../.abbbbbfdhg-...../.abbbbfffhg-...../.abbcghhhg-....../.abbighhgi-....../.abbgihhg-......./.abjghgh-......../.akjglmll-......./.akjaghhg-......./.ajkighhhg-....../akjkighhhgi-...../akja-agh---....../akj-aiag-......../akj-aiag-......../akk-aiag-......../.akai-ai-......../.aaannani-......./..-.--.--........",
+        ".........--....../.....---add-...../....abbbbgh-...../...abbccbgh-...../..abbbbbbgh-...../.abbbbbdegh-...../.abbbbbfhg-....../.abbbbffhg-....../.abbcghhhg-....../.abbighhgi-....../.abbgihhg-......./.abjghgh-......../.akjglmll-......./.akjaghhg-......./.ajkighhhg-....../akjkighhhgi-...../akja-agh---....../akj-aiag-......../akj-aiag-......../akk-aiag-......../.akai-ai-......../.aaannani-......./..-.--.--........",
+        ".........--....../.....---add-...../....abbbbgh-...../...abbccbgh-...../..abbbbbbgh-...../.abbbbbdegh-...../.abbbbbfhg-....../.abbbbffhg-....../.abbcghhhg-....../.abbighhgi-....../.abbgihhg-......./.abjghgh-......../.akjglmll-......./.akjaghhg-......./.ajkighhhg-....../akjkighhhgi-...../akja-agh---....../akj-aiag-......../akj-aiag-......../akk-aiag-......../.akai-ai-......../.aaannani-......./..-.--.--........"
+      ]
+    },
+    "sit": {
+      "ax": 10.5,
+      "ay": 15,
+      "frames": [
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgig-.../.ajkk-.-----aii-.../akjka-......aini-../akka-.......ann-.../.ak-.........--..../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgig-.../.ajkk-.-----aii-.../akjka-......ani-.../akka-........ann-../.ak-..........--.../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgi-..../.ajkk-.-----aii-.../akjka-......anii-../akka-........-ann-./.ak-...........--../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgig-.../.ajkk-.-----aii-.../akjka-......ani-.../akka-........ann-../.ak-..........--.../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgig-.../.ajkk-.-----aii-.../akjka-......aini-../akka-.......ann-.../.ak-.........--..../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgiag-../.ajkk-.----ai-ai-../akjka-.....ai-ani-./akka-......ann---../.ak-........--...../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgiag-../.akjkaaighhhgiag-../.ajkk-.----ai-.ai-./akjka-.....ai-.ani-/akka-......ann-.--./.ak-........--...../..a................",
+        "........----......./.......abbbb-....../......abbccbb-...../.....abbbbbbb-...../....abbbbbded-...../....abbbbbfdd-...../....abbbbfff-....../....abbcghhh-....../....abbighhhi-...../....abbgihhg-....../....abjgaghg-....../...akjgalmld---..../...ajkaaghhghhg-.../..ajjkaighhhgig-.../.akjkaaighhhgiag-../.ajkk-.----ai-ai-../akjka-.....ai-ani-./akka-......ann---../.ak-........--...../..a................"
+      ]
+    }
+  },
+  "agents": [
+    {
+      "name": "claude",
+      "color": "#d97757",
+      "size": 1,
+      "rows": "..aaaaaaaaaaaa../..aaaaaaaaaaaa../..aa-aaaaaa-aa../..aa-aaaaaa-aa../aaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaa/..aaaaaaaaaaaa../..aaaaaaaaaaaa../...a.a....a.a.../...a.a....a.a...",
+      "paint": {
+        "a": "#d97757"
+      },
+      "closed": "..aaaaaaaaaaaa../..aaaaaaaaaaaa../..aaaaaaaaaaaa../..aa-aaaaaa-aa../aaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaa/..aaaaaaaaaaaa../..aaaaaaaaaaaa../...a.a....a.a.../...a.a....a.a..."
+    },
+    {
+      "name": "codex",
+      "color": "#7d8bff",
+      "size": 1,
+      "rows": "....aaaa....../...aaaaaaaa.../...bbbbbbbbb../.bbbbbbbbbbbb./cccdccccccccc./eeeedeeeeeeee./fffffdffffffff/fffffdffffffff/.gggdggggggggg/.hhdhhhiiiihhh/.jjjjjjjjjjjj./..kkkkkkkkk.../...llllllll.../......mmmm....",
+      "paint": {
+        "a": "#a8a5ff",
+        "b": "#98a3ff",
+        "c": "#8da1ff",
+        "d": "#ffffff",
+        "e": "#869fff",
+        "f": "#799aff",
+        "g": "#6c89ff",
+        "h": "#637cff",
+        "i": "#fffffe",
+        "j": "#5a70ff",
+        "k": "#5569ff",
+        "l": "#4754ff",
+        "m": "#3d48ff"
+      },
+      "closed": "....aaaa....../...aaaaaaaa.../...bbbbbbbbb../.bbbbbbbbbbbb./cccdccccccccc./eeeedeeeeeeee./fffffdffffffff/fffffdffffffff/.gggdggggggggg/.hhdhhhhhhhhhh/.jjjjjjjjjjjj./..kkkkkkkkk.../...llllllll.../......mmmm...."
+    },
+    {
+      "name": "open",
+      "color": "#f0eded",
+      "size": 1.35,
+      "rows": "aaaaaaaa/aaaaaaaa/aa----aa/aa----aa/aabbbbaa/aabbbbaa/aabbbbaa/aabbbbaa/aaaaaaaa/aaaaaaaa",
+      "paint": {
+        "a": "#f0eded",
+        "b": "#5b5654"
+      }
+    },
+    {
+      "name": "antigravity",
+      "color": "#3b8cff",
+      "size": 1,
+      "rows": "......aabc....../.....dddbcc...../.....eeebbc...../.....fgghicc..../....fggjgiic..../....gjkkklmi..../....jknnoplm..../...jknoooopll.../...knoo..oopl.../...nno....opp.../..nno......opp../..no........oo../.noo........ooo./.no..........oo./oo............oo",
+      "paint": {
+        "a": "#d8a631",
+        "b": "#d06e53",
+        "c": "#d95e56",
+        "d": "#c1ab41",
+        "e": "#99ab5e",
+        "f": "#6db878",
+        "g": "#589ea2",
+        "h": "#8a838b",
+        "i": "#976f9f",
+        "j": "#3ba0bc",
+        "k": "#3794d4",
+        "l": "#5e84e0",
+        "m": "#737bc8",
+        "n": "#2f8bee",
+        "o": "#3588fb",
+        "p": "#4b89f7"
+      }
+    },
+    {
+      "name": "copilot",
+      "color": "#e6edf3",
+      "size": 1,
+      "rows": "....aaa..aaa..../..aaaaaaaaaaaa../..aa--aaaa--aa../..a----aa----a../..a----aa----a../..aa--aaaa--aa../.aaaaaa--aaaaaa./aaa----------aaa/aaa--aa--aa--aaa/aaa--aa--aa--aaa/aaa--aa--aa--aaa/.aaa--------aaa./..aaaaaaaaaaaa../....aaaaaaaa....",
+      "paint": {
+        "a": "#e6edf3"
+      },
+      "closed": "....aaa..aaa..../..aaaaaaaaaaaa../..aa--aaaa--aa../..a----aa----a../..a----aa----a../..aa--aaaa--aa../.aaaaaa--aaaaaa./aaa----------aaa/aaa----------aaa/aaa----------aaa/aaa--aa--aa--aaa/.aaa--------aaa./..aaaaaaaaaaaa../....aaaaaaaa...."
+    }
+  ]
+}

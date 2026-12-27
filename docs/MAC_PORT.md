@@ -36,6 +36,22 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(onboarding): three-step setup with goals, agents, shared MCP servers, a folder and a summary
+  - Files: `src/components/modals/onboarding/`, `src/lib/onboarding/`, `src/lib/projects/openFolder.ts`, `src/lib/i18n/systemLocale.ts`
+  - Contract: no new command or stored key. Goals write `orchestration` (`routing.preset`, `routing.rules`, `roles`, `skill.defaultStrategy`, `maxConcurrent`) and turn on `enabledFeatures.orchestrator` with the Claude and Codex usage reading. A preset role whose CLI is missing moves to the other one (`fitRoles`). `displayName` is never left empty, because an empty one reopens the setup. Skip only writes the name, `accountCreated` and `onboardingDone`. `explore` stands alone and changes nothing. Goals, MCP servers and the project are applied by the button of the last step (`WelcomeStep`); the language and an unchecked agent apply at once. The language comes from the system list, then the region, then the time zone (`systemLocale`)
+
+- `pending` · `ui` · feat(onboarding): sample project with a first message ready to send
+  - Files: `src/components/modals/onboarding/openStarter.ts`, `src/lib/onboarding/starter.ts`, `src/components/ChatView/ChatThreadStarter.tsx`, `src/components/ChatView/StarterDemo.tsx`, `src/lib/onboarding/orchestrationDemo.ts`, `src-tauri/src/projects/demo.rs`
+  - Contract: `create_demo_project(page, welcome)` writes `start-here.md` and `welcome.txt` in `~/Alethe/demo` only when they are missing and returns `{dir, page}`. The conversation is saved with `starter: true`, and the first message goes in as a draft, never sent. Claude uses `haiku` in the sample. A demonstration of one task split between four agents plays in a loop while the conversation is empty. It is a function of the time (`orchestrationDemo`), calls no AI and stands still for less motion. The button turns on `enabledFeatures.orchestrator` and writes the request in the box. An agent without chat opens in its terminal, with the message on the page
+
+- `pending` · `ui` · feat(whats-new): page with pictures that opens as a tab after an update
+  - Files: `src/components/WhatsNewView/`, `src/components/TitleBar/WhatsNewTab.tsx`, `src/hooks/useWhatsNewAfterUpdate.ts`, `src/lib/platform/whatsNewVisit.ts`, `src/lib/platform/releasePages/`, `src/assets/whats-new/`
+  - Contract: preference `whatsNewAfterUpdate` (default true, synced) and the local key `alethe:whats-new-seen` with the last version that ran on this computer. The page opens when the setup is done and the running version is newer than the one seen, or none was. A release may carry a `page` (lead, parts, pictures, actions); without it the page lists `noteKeys`. A build hides notes of later versions; a development build shows them
+
+- `pending` · `ui` · feat(onboarding): living welcome in the sample's terminal
+  - Files: `src/lib/onboarding/welcomeScene/`, `src/components/XTermView/welcomeScene.ts`, `src/components/XTermView/useXtermSession.ts`
+  - Contract: no command and no stored key. It draws over the plain name that `cat welcome.txt` printed, only in a shell whose folder ends in `Alethe/demo`, and finds it by the text of `WELCOME_LOGO`. `sprites.json` has the drawings: Alethe comes from her game, without the sword, and the agents from the app icons. On the Mac the same text is there; the drawing needs a layer over SwiftTerm that follows the row
+
 - `pending` · `contract` · `a36afebb` fix(projects): stop storing icon copies in workspace tabs and shrink picked icons
   - Files: `src/lib/images/imageFile.ts`, `src/stores/projectsStore.migrations.ts`, `src/components/TitleBar/WorkspaceTabIcon.tsx`
   - Contract: `workspace.tabs[]` and `workspace.closedTabs[]` no longer have `iconUrl`; it is dropped on load. A tab shows the icon of its project (`sourceId`, or `sourceProjectId` for a terminal tab) or group. Icons picked from a file are at most 128 px (profile photo 256 px), stored as WebP when that is smaller, so more of them fit the 32,768-character sync limit.

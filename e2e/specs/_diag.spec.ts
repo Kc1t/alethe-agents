@@ -16,7 +16,7 @@ import { clickByText, snapshot } from '../support/uiKit'
 describe('diagnostic: non-interactive OpenCode click', () => {
   before(async () => {
     await suppressWindowFocusTax()
-    await quickLogin(`E2E Diag ${Date.now()}`)
+    await quickLogin()
     await attachRecorder()
   })
 

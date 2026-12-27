@@ -88,9 +88,6 @@ export function AppModals(): ReactElement {
       <ModalSlot kind="updateAvailable" keepMounted>
         <Modals.UpdateModal />
       </ModalSlot>
-      <ModalSlot kind="whatsNew">
-        <Modals.WhatsNewModal />
-      </ModalSlot>
       <ModalSlot kind="recentChats">
         <Modals.RecentChatsModal />
       </ModalSlot>

@@ -1,15 +1,34 @@
 import { version as appVersion } from '../../../package.json'
 import type { MessageKey } from '../i18n'
+import type { ReleasePage } from './releasePages/releasePage.types'
+import { V180_PAGE } from './releasePages/v180'
+import { compareVersions } from './releases'
 
 export type ChangelogRelease = {
   version: string
   date: string
+  /** A few sentences, for the summary on Home. */
   noteKeys: MessageKey[]
+  /** Pictures and buttons, for a version with news. Without it, the page lists the notes. */
+  page?: ReleasePage
 }
 
 /** Curated by hand, newest first. `npm run release` refuses to stamp a version that has no entry
  * here, so the notes for a release are written before it, not after. */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.8.0',
+    date: '2026-12-26',
+    noteKeys: [
+      'whatsNew.v180.note1',
+      'whatsNew.v180.note2',
+      'whatsNew.v180.note3',
+      'whatsNew.v180.note4',
+      'whatsNew.v180.note5',
+      'whatsNew.v180.note6',
+    ],
+    page: V180_PAGE,
+  },
   {
     version: '1.7.12',
     date: '2026-12-27',
@@ -183,6 +202,16 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
 /** The version of the running build. Read from `package.json`, never from the list above: the
  * list can lag or lead the build, and the panel title must not follow it. */
 export const CURRENT_VERSION = appVersion
+
+/** The versions a build may talk about. The list can run one release ahead of the build. */
+export function releasesUpTo(version: string): ChangelogRelease[] {
+  return CHANGELOG_RELEASES.filter((release) => compareVersions(release.version, version) <= 0)
+}
+
+/** What this build shows. A development build also shows the notes that are being written. */
+export const SHOWN_RELEASES = import.meta.env.DEV
+  ? CHANGELOG_RELEASES
+  : releasesUpTo(CURRENT_VERSION)
 
 /** Release dates are calendar days (the changelog uses UTC). `new Date('YYYY-MM-DD')` is UTC midnight,
  * so formatting it in the viewer's time zone shows the previous day anywhere west of UTC. */

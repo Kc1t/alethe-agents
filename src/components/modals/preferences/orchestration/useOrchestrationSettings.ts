@@ -1,6 +1,6 @@
 import {
-  canFallBackToName,
   MAX_TIMEOUT_SECONDS,
+  withValidFallbacks,
 } from '../../../../lib/orchestrator/orchestrationSettings'
 import type {
   OrchestrationRole,
@@ -14,14 +14,6 @@ type OrchestrationSettingsApi = {
   save: (patch: Partial<OrchestrationSettings>) => void
   saveRole: (index: number, patch: Partial<OrchestrationRole>) => void
   saveSkill: (patch: Partial<OrchestrationSkillSettings>) => void
-}
-
-export function withValidFallbacks(roles: OrchestrationRole[]): OrchestrationRole[] {
-  return roles.map((role) =>
-    role.fallback && !canFallBackToName(role, role.fallback, roles)
-      ? { ...role, fallback: null }
-      : role,
-  )
 }
 
 // A whole number of seconds from an input, null when left empty, undefined when out of range.

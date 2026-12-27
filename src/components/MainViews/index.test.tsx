@@ -18,6 +18,7 @@ vi.mock('../WorkspaceView', () => ({
     return <textarea aria-label="draft" defaultValue="unsent" />
   },
 }))
+vi.mock('../WhatsNewView', () => ({ WhatsNewView: () => <span>News</span> }))
 vi.mock('../AgentSandbox', () => ({ AgentSandbox: () => null }))
 vi.mock('../../appViewChunks', () => ({
   loadHomeView: async () => ({ HomeView: () => <span>Home</span> }),
@@ -31,7 +32,7 @@ beforeEach(() => {
   useView.setState({ activeView: 'home' })
 })
 
-it('mounts the workspace on its first visit and preserves its DOM across Home and Chat', async () => {
+it("mounts the workspace on its first visit and preserves its DOM across Home, Chat and What's New", async () => {
   const { unmount } = render(<MainViews />)
   await screen.findByText('Home')
   expect(lifecycle.mounted).not.toHaveBeenCalled()
@@ -40,7 +41,7 @@ it('mounts the workspace on its first visit and preserves its DOM across Home an
   const draft = screen.getByRole('textbox') as HTMLTextAreaElement
   draft.value = 'unfinished input'
 
-  for (const view of ['home', 'chat']) {
+  for (const view of ['home', 'chat', 'whatsNew']) {
     await act(async () => useView.setState({ activeView: view }))
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(draft.isConnected).toBe(true)

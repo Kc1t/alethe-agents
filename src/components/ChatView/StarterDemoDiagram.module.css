@@ -1,0 +1,57 @@
+.drawing {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: max(220px, calc(100cqh - 285px));
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border-soft);
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  color: var(--fg-muted);
+}
+
+.part {
+  opacity: 0;
+}
+
+.on {
+  opacity: 1;
+}
+
+/* The outline runs first, then the hatch and the words come in */
+.pen path {
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+}
+
+.pen.on path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.65s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.pen path[stroke='none'],
+.pen :is(text, rect, circle, foreignObject) {
+  opacity: 0;
+  transition: opacity 0.35s 0.28s;
+}
+
+.pen.on path[stroke='none'],
+.pen.on :is(text, rect, circle, foreignObject) {
+  opacity: 1;
+}
+
+.part:not(.pen) {
+  transition: opacity 0.5s;
+}
+
+.pen.on .flowing path {
+  stroke-dasharray: 6 6;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part,
+  .part path,
+  .part :is(text, rect, circle, foreignObject) {
+    transition: none;
+  }
+}

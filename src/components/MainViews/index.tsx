@@ -10,6 +10,9 @@ import styles from './MainViews.module.css'
 
 const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.ChatView })))
 const HomeView = lazy(() => loadHomeView().then((module) => ({ default: module.HomeView })))
+const WhatsNewView = lazy(() =>
+  import('../WhatsNewView').then((module) => ({ default: module.WhatsNewView })),
+)
 const WorkspaceView = memo(WorkspaceViewRegion)
 
 export function MainViews(): React.JSX.Element {
@@ -17,6 +20,7 @@ export function MainViews(): React.JSX.Element {
   const workspaceActive =
     activeView !== 'home' &&
     activeView !== 'chat' &&
+    activeView !== 'whatsNew' &&
     !(activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED)
   const [workspaceVisited, setWorkspaceVisited] = useState(workspaceActive)
   if (workspaceActive && !workspaceVisited) setWorkspaceVisited(true)
@@ -39,6 +43,8 @@ export function MainViews(): React.JSX.Element {
                 <HomeView />
               ) : activeView === 'chat' ? (
                 <ChatView />
+              ) : activeView === 'whatsNew' ? (
+                <WhatsNewView />
               ) : (
                 <AgentSandbox />
               )}

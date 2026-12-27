@@ -69,6 +69,13 @@ export async function ensureTodoTemplate(directory: string): Promise<string> {
   return invoke<string>('ensure_todo_template', { directory })
 }
 
+export type DemoProject = { dir: string; page: string }
+
+/** The sample project in `~/Alethe/demo`. The texts are only used the first time it is created. */
+export async function createDemoProject(page: string, welcome: string): Promise<DemoProject> {
+  return invoke<DemoProject>('create_demo_project', { page, welcome })
+}
+
 export async function watchFile(path: string): Promise<void> {
   await invoke('watch_file', { path })
 }

@@ -112,6 +112,8 @@ export type ChatConversation = {
   updatedAt: number
   untitled?: boolean
   openedInTerminalAt?: number
+  /** The first conversation of a new user, whose first message is already written. */
+  starter?: boolean
   resumeAt?: string
   handoff?: ChatHandoff
   // alethe_offer_chat tool id -> the chat it opened, or null once dismissed

@@ -92,7 +92,7 @@ export function AboutPage() {
 
 function VersionSection({ version }: { version: string }) {
   const t = useT()
-  const openModal = useUiStore((state) => state.openModal_)
+  const openWhatsNew = useUiStore((state) => state.openWhatsNew)
   const appIconTheme = useProjectsStore((state) => state.preferences.appIconTheme)
   const [tauriVersion, setTauriVersion] = useState('')
 
@@ -126,12 +126,7 @@ function VersionSection({ version }: { version: string }) {
           </div>
           <span className={about.versionCardNumber}>{version ? `v${version}` : '—'}</span>
         </div>
-        <Button
-          size="sm"
-          type="button"
-          className={styles.alignStart}
-          onClick={() => openModal('whatsNew')}
-        >
+        <Button size="sm" type="button" className={styles.alignStart} onClick={openWhatsNew}>
           <ScrollText size={13} aria-hidden="true" />
           {t('prefs.aboutWhatsNew')}
         </Button>

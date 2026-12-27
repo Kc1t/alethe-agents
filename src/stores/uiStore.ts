@@ -49,7 +49,6 @@ type ModalKind =
   | 'sync'
   | 'topbarSettings'
   | 'updateAvailable'
-  | 'whatsNew'
   | 'remoteControl'
   | 'audit'
   | 'fsBrowser'
@@ -62,7 +61,7 @@ type ModalKind =
   | (string & {})
   | null
 
-export type ActiveView = 'home' | 'workspace' | 'agentSandbox' | 'chat'
+export type ActiveView = 'home' | 'workspace' | 'agentSandbox' | 'chat' | 'whatsNew'
 /** Open on purpose: plugins contribute right-sidebar tabs at runtime. */
 export type RightSidebarMode =
   'markdown' | 'gsdSync' | 'mcp' | 'prs' | 'plugins' | 'agents' | 'chat' | (string & {})
@@ -128,6 +127,8 @@ type UiState = {
   selectedPanes: { projectId: string; terminalId: string }[]
   /** View principal sendo exibida no main. */
   activeView: ActiveView
+  /** Whether the What's new page has its tab in the top bar. */
+  whatsNewOpen: boolean
 
   rightSidebarMode: RightSidebarMode
   /**
@@ -185,6 +186,8 @@ type UiState = {
   selectPane: (projectId: string, terminalId: string, extend: boolean) => void
   clearPaneSelection: () => void
   setActiveView: (v: ActiveView) => void
+  openWhatsNew: () => void
+  closeWhatsNew: () => void
   toggleHome: () => void
   openMarkdownSidebar: (path: string, title?: string) => void
   closeMarkdownSidebarTab: (path: string) => void
@@ -243,6 +246,7 @@ export const useUiStore = create<UiState>((set) => ({
   activeTerminal: null,
   selectedPanes: [],
   activeView: 'workspace',
+  whatsNewOpen: false,
   rightSidebarMode: TODOS_VIEW_ID,
   agentsSidebarPrev: null,
   leftSidebarTab: 'projects',
@@ -311,6 +315,13 @@ export const useUiStore = create<UiState>((set) => ({
     }),
   clearPaneSelection: () => set({ selectedPanes: [] }),
   setActiveView: (v) => set((s) => (s.activeView === v ? s : { activeView: v })),
+  openWhatsNew: () =>
+    set({ activeView: 'whatsNew', whatsNewOpen: true, openModal: null, modalContext: null }),
+  closeWhatsNew: () =>
+    set((s) => ({
+      whatsNewOpen: false,
+      activeView: s.activeView === 'whatsNew' ? 'workspace' : s.activeView,
+    })),
   toggleHome: () => set((s) => ({ activeView: s.activeView === 'home' ? 'workspace' : 'home' })),
   openMarkdownSidebar: (path, title) =>
     set((state) => {

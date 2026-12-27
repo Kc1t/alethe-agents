@@ -18,6 +18,7 @@ import { guardHorizontalScroll } from './terminalHorizontalScroll'
 import { getTerminalScrollbackRows } from './terminalInput'
 import { detectTerminalLinks, getLogicalTerminalLine, makeXtermLink } from './terminalLinks'
 import { createTerminalWebglRenderer, type TerminalWebglRenderer } from './terminalWebgl'
+import { attachWelcomeScene, isSampleShell } from './welcomeScene'
 import { createXtermAttach } from './xtermSession.attach'
 import { createXtermSessionIdentity } from './xtermSession.identity'
 import { createXtermInput, listenXtermData } from './xtermSession.input'
@@ -207,6 +208,9 @@ export function useXtermSession(params: UseXtermSessionParams): void {
       if (linkActionsRef.current) setLinkActions(null)
     })
 
+    const welcomeScene =
+      cwd && isSampleShell(command, cwd) ? attachWelcomeScene(terminal, cwd) : null
+
     terminal.focus()
 
     const scope: XtermSessionScope = {
@@ -304,6 +308,7 @@ export function useXtermSession(params: UseXtermSessionParams): void {
       unlistenMemoryWait?.()
       linkProviderDisposable?.dispose()
       linkScrollDisposable?.dispose()
+      welcomeScene?.dispose()
       state.completionMonitor?.dispose()
       state.completionMonitor = null
       setLinkActions(null)

@@ -5,7 +5,7 @@ import { translate } from '../../lib/i18n'
 import { HomeWhatsNew } from './HomeWhatsNew'
 
 vi.mock('../../lib/platform/changelogData', () => ({
-  CHANGELOG_RELEASES: [
+  SHOWN_RELEASES: [
     {
       version: '1.7.10',
       date: '2026-12-17',

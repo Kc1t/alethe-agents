@@ -286,3 +286,12 @@ export function pluginIds(values: readonly unknown[]): string[] {
   )
   return [...new Set(ids)]
 }
+
+/** Drops a fallback that points at a role which is gone or cannot stand in for this one. */
+export function withValidFallbacks(roles: OrchestrationRole[]): OrchestrationRole[] {
+  return roles.map((role) =>
+    role.fallback && !canFallBackToName(role, role.fallback, roles)
+      ? { ...role, fallback: null }
+      : role,
+  )
+}

@@ -8,6 +8,7 @@ import type { Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { EmptyState } from '../EmptyState'
+import { openSample } from '../modals/onboarding/openStarter'
 import { ActivityGraph } from './ActivityGraph'
 import { HomeBackdrop } from './HomeBackdrop'
 import { HomeFooter } from './HomeFooter'
@@ -44,9 +45,10 @@ export function HomeView() {
     })),
   )
 
-  const { openModal, setActiveView, notifications, clearNotifications } = useUiStore(
+  const { openModal, openWhatsNew, setActiveView, notifications, clearNotifications } = useUiStore(
     useShallow((s) => ({
       openModal: s.openModal_,
+      openWhatsNew: s.openWhatsNew,
       setActiveView: s.setActiveView,
       notifications: s.notifications,
       clearNotifications: s.clearNotifications,
@@ -162,6 +164,10 @@ export function HomeView() {
                 label: t('home.projectsEmptyAction'),
                 onClick: () => openModal('newProject'),
               }}
+              secondaryAction={{
+                label: t('onboarding.starter.openSample'),
+                onClick: () => void openSample(),
+              }}
             />
           )}
         </section>
@@ -232,15 +238,11 @@ export function HomeView() {
         <section className={styles.section}>
           <div className={styles.sectionHeader}>
             {t('home.whatsNew')}
-            <button
-              type="button"
-              className={styles.sectionAction}
-              onClick={() => openModal('whatsNew')}
-            >
+            <button type="button" className={styles.sectionAction} onClick={openWhatsNew}>
               {t('home.whatsNewAll')}
             </button>
           </div>
-          <HomeWhatsNew language={language} onOpenAll={() => openModal('whatsNew')} />
+          <HomeWhatsNew language={language} onOpenAll={openWhatsNew} />
         </section>
       </div>
 
