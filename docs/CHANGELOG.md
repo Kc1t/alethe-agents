@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.7.12] — 2026-12-27
+
 ### Added
 
 - **OpenCode and Antigravity as workers.** Orchestration can now hand work to OpenCode and
@@ -148,6 +150,19 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Smoother navigation with large chats.** Returning from Home keeps workspace panes and scroll
+  positions intact. Hidden chats stop measuring their layout, the message outline uses fewer
+  measurements, and Home's animated squares no longer force layout for every square. Switching
+  project tabs no longer redraws every message of every open chat.
+- **Lighter while agents work.** A tool step in a long chat redraws only the message being written.
+  A chat is written to disk less often in the middle of a reply, and at once when the reply ends or
+  the app closes. The orchestration board receives only the workers that changed, and several
+  background reads no longer hold up the window.
+- **Smaller project icons.** Icons and photos picked from a file are stored at the size they are
+  shown, and open tabs no longer keep their own copy, so a tab follows a new project or group icon
+  right away. Pick an existing large icon again to shrink it.
+- **Freeze reports say where they happened.** The log entry for a frozen interface now has the open
+  view, the kind of tab and how many chats were working. It has no names or content.
 - **9router started outside Alethe.** A 9router launched from a terminal, the tray or a login item
   now shows as running in the title bar, Preferences and New Terminal, instead of off with a
   port-in-use warning. Alethe routes through it but leaves stopping it to whatever started it.

@@ -36,6 +36,22 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · `a36afebb` fix(projects): stop storing icon copies in workspace tabs and shrink picked icons
+  - Files: `src/lib/images/imageFile.ts`, `src/stores/projectsStore.migrations.ts`, `src/components/TitleBar/WorkspaceTabIcon.tsx`
+  - Contract: `workspace.tabs[]` and `workspace.closedTabs[]` no longer have `iconUrl`; it is dropped on load. A tab shows the icon of its project (`sourceId`, or `sourceProjectId` for a terminal tab) or group. Icons picked from a file are at most 128 px (profile photo 256 px), stored as WebP when that is smaller, so more of them fit the 32,768-character sync limit.
+- `pending` · `backend` · `4422b0dc` fix(orchestrator): push only the jobs that changed to the board
+  - Files: `src-tauri/src/orchestrator_core/feed.rs`, `src/lib/orchestrator/orchestratorFeed.ts`, `src/stores/orchestratorFeedStore.ts`
+  - Contract: the live jobs event adds `order` (every job id) and its `jobs` holds only the ones changed since the last event; `orchestrator_jobs` still answers with the whole board. A client that finds an unknown id in `order` loads the board again.
+- `pending` · `ui` · `20857179` fix(chat): save a chat less often during a reply and flush it on close
+  - Files: `src/stores/chatStore.saveSchedule.ts`, `src/stores/chatStore.ts`, `src/hooks/useCloseConfirmation.ts`
+  - Contract: no persisted data changes.
+- `skip` (React rendering, WebView stall log and Tauri command threading) · `ui` · `efb12bb0` fix(performance): redraw only the changed chat message and keep reads off the main thread
+  - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ToolSteps.tsx`, `src/lib/responsiveness/uiStallReport.ts`, `src-tauri/src/system/filesystem.rs`
+
+- `skip` (React and WebView rendering only) · `ui` · `7998bd8c` fix(navigation): avoid rebuilding workspace panes and repeated layout during navigation
+  - Files: `src/components/MainViews/index.tsx`, `src/components/ChatView/useActiveOutline.ts`, `src/components/HomeView/useHomeSquares.ts`, `src/components/WorkspaceView/PaneArea.tsx`, `src/components/ChatView/ChatThread.tsx`
+  - Contract: no persisted data changes.
+
 - `pending` · `backend` · fix(router9): show a 9router started outside Alethe as running
   - Files: `src-tauri/src/integrations/router9.rs`, `src/lib/router9.ts`, `src/components/Router9/Router9Settings.tsx`
   - Contract: `router9_status` adds `externalRunning`, true when the app's own child is not running

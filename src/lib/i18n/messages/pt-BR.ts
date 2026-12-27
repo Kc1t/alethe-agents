@@ -1603,6 +1603,22 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v1712.note1':
+    'Trocar de projeto e usar chats longos ficou muito mais leve: o Alethe redesenha só o que mudou e salva menos vezes durante uma resposta.',
+  'whatsNew.v1712.note2':
+    'A orquestração agora pode usar OpenCode e Antigravity como workers, junto com Codex e Claude.',
+  'whatsNew.v1712.note3':
+    'O agente pergunta antes de dividir uma tarefa entre workers, e o /orchestrate ou a opção de orquestrar em Nova sessão começa quando você quiser.',
+  'whatsNew.v1712.note4':
+    'Depois de uma queda, a próxima abertura lista os agentes que estavam trabalhando e pode retomar cada um.',
+  'whatsNew.v1712.note5':
+    'Arraste as abas da barra superior para reordenar, dê dois cliques para renomear e use Ctrl+clique nos chats da barra lateral para abrir vários juntos.',
+  'whatsNew.v1712.note6':
+    'O Controle de versão segue o VS Code, encontra repositórios aninhados e agora vem ligado na barra lateral esquerda.',
+  'whatsNew.v1712.note7':
+    'Agentes ociosos podem ser suspensos para liberar memória. Ative em Preferências, na página Terminal.',
+  'whatsNew.v1712.note8':
+    'Correções: o WSL não pede mais para ser instalado de novo, os links dos agentes abrem o menu e os terminais do OpenCode mostram quando estão trabalhando.',
   'whatsNew.v1711.note1':
     'O Alethe voltou a perguntar "Tem certeza?" antes de apagar arquivos, projetos ou terminais, descartar mudanças do Git, importar um backup ou apagar seus dados. Nas versões anteriores a pergunta não aparecia e a ação seguia.',
   'whatsNew.v1711.note2':
