@@ -67,11 +67,9 @@ mod tests {
         let demo = create_in(&home, "# page", "welcome").unwrap();
         assert_eq!(Path::new(&demo.dir), home.join("Alethe").join("demo"));
         assert_eq!(fs::read_to_string(&demo.page).unwrap(), "# page");
-        assert!(
-            fs::read_to_string(Path::new(&demo.dir).join(WELCOME_FILE))
-                .unwrap()
-                .ends_with("welcome")
-        );
+        assert!(fs::read_to_string(Path::new(&demo.dir).join(WELCOME_FILE))
+            .unwrap()
+            .ends_with("welcome"));
 
         fs::write(&demo.page, "written by the agent").unwrap();
         let again = create_in(&home, "# page", "welcome").unwrap();
