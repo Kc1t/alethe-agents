@@ -231,7 +231,6 @@ export const useProjectsStore = create<ProjectsState>((set, get) => {
                   sourceProjectId: undefined,
                   label: groupForTab.name,
                   color: groupForTab.color,
-                  iconUrl: groupForTab.iconUrl,
                   snapshot,
                   updatedAt: now,
                 }

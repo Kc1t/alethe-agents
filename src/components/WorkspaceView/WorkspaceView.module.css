@@ -40,6 +40,7 @@
 
 .surfaceStack {
   position: relative;
+  isolation: isolate;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -57,9 +58,16 @@
    content-visibility skips style, layout and paint for the subtree, so terminals still streaming
    in a background tab stop costing the renderer a relayout on every write. */
 .surfaceHidden {
-  visibility: hidden;
-  pointer-events: none;
+  /* Not visibility or pointer-events: they inherit, so toggling them restyles every node inside */
   content-visibility: hidden;
+  z-index: -1;
+}
+
+@supports not (content-visibility: hidden) {
+  .surfaceHidden {
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 .singlePane,

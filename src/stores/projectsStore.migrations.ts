@@ -64,11 +64,15 @@ function normalizeStoredTabName(value: unknown): string | undefined {
 }
 
 function normalizeStoredAccents(file: MigratedProjectsFile): MigratedProjectsFile {
-  const normalizeTab = (tab: WorkspaceTab): WorkspaceTab => ({
-    ...tab,
-    color: normalizeStoredAccent(tab.color),
-    customLabel: normalizeStoredTabName(tab.customLabel),
-  })
+  const normalizeTab = (tab: WorkspaceTab): WorkspaceTab => {
+    const stored: WorkspaceTab & { iconUrl?: string } = {
+      ...tab,
+      color: normalizeStoredAccent(tab.color),
+      customLabel: normalizeStoredTabName(tab.customLabel),
+    }
+    delete stored.iconUrl
+    return stored
+  }
 
   return {
     ...file,
@@ -189,7 +193,6 @@ export function migrateWorkspaceNavigation(base: {
           sourceId: group.id,
           label: group.name,
           color: group.color,
-          iconUrl: group.iconUrl,
           snapshot: cloneWorkspaceSnapshot(currentSnapshot),
           createdAt: now + index,
           updatedAt: now + index,
@@ -212,7 +215,6 @@ export function migrateWorkspaceNavigation(base: {
         sourceId: project.id,
         label: project.name,
         color: project.color,
-        iconUrl: project.iconUrl,
         snapshot,
         createdAt: now + index,
         updatedAt: now + index,

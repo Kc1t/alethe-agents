@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { asJobsUpdate } from '../../lib/orchestrator/orchestratorFeed.fixtures'
+
 const fixtures = vi.hoisted(() => {
   const job = {
     id: 'job-1',
@@ -43,7 +45,7 @@ const fixtures = vi.hoisted(() => {
     jobs: vi.fn(),
     push: undefined as ((snapshot: unknown) => void) | undefined,
     listen: vi.fn((handler: (snapshot: unknown) => void) => {
-      fixtures.push = handler
+      fixtures.push = (snapshot) => handler(asJobsUpdate(snapshot))
       return Promise.resolve(() => {})
     }),
   }

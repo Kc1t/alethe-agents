@@ -62,6 +62,23 @@ afterEach(() => {
 })
 
 describe('useStickToBottom', () => {
+  it('keeps the reading position and skips resize work while a chat is hidden', () => {
+    const view = thread(2000)
+    const { result, rerender } = renderHook(
+      ({ visible }) => useStickToBottom('conv-1', 'prompt-1', visible),
+      { initialProps: { visible: true } },
+    )
+    act(() => result.current.setScrollElement(view.element))
+    act(() => view.scrollTo(400))
+    expect(result.current.away).toBe(true)
+    rerender({ visible: false })
+    view.grow(500)
+    expect(view.element.scrollTop).toBe(400)
+    rerender({ visible: true })
+    expect(view.element.scrollTop).toBe(400)
+    expect(result.current.away).toBe(true)
+  })
+
   it('follows the reply while it grows', () => {
     const { view } = mount()
     expect(view.element.scrollTop).toBe(view.bottom())

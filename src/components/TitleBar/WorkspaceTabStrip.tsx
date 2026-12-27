@@ -1,4 +1,4 @@
-import { Pencil, Pin, Workflow, X } from 'lucide-react'
+import { Pencil, Pin, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -9,6 +9,7 @@ import type { MenuItem } from '../ProjectSidebar/ContextMenu'
 import { GridTabsToggle } from './GridTabsToggle'
 import { useTabReorder } from './useTabReorder'
 import { WhatsNewTab } from './WhatsNewTab'
+import { WorkspaceTabIcon } from './WorkspaceTabIcon'
 import styles from './WorkspaceTabStrip.module.css'
 
 type Props = {
@@ -164,16 +165,7 @@ export function WorkspaceTabStrip({ className, onTabMenu }: Props) {
                 title={name}
               >
                 {tab.pinned ? <Pin size={11} className={styles.groupTabPinIcon} /> : null}
-                {tab.iconUrl ? (
-                  <img src={tab.iconUrl} alt="" className={styles.groupTabIcon} />
-                ) : tab.kind === 'composition' ? (
-                  <Workflow size={14} className={styles.groupTabIconSvg} />
-                ) : (
-                  <span
-                    className={styles.groupTabDot}
-                    style={{ background: tab.color ?? '#6ea8ff' }}
-                  />
-                )}
+                <WorkspaceTabIcon tab={tab} />
                 <span className={styles.groupTabName}>{name}</span>
               </button>
             )}

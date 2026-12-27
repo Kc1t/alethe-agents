@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { asJobsUpdate } from '../../lib/orchestrator/orchestratorFeed.fixtures'
 import type {
   OrchestratorActivityItem,
   OrchestratorJob,
@@ -26,7 +27,7 @@ vi.mock('../../lib/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/tauri')>()),
   orchestratorJobs: vi.fn(async () => bridge.snapshot),
   listenOrchestratorJobs: vi.fn(async (handler: (snapshot: unknown) => void) => {
-    bridge.pushJobs = handler
+    bridge.pushJobs = (snapshot) => handler(asJobsUpdate(snapshot))
     return () => {}
   }),
   orchestratorJobActivity: (jobId: string) => bridge.activity(jobId),

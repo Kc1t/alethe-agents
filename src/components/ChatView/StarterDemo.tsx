@@ -16,6 +16,7 @@ import { ChatSpinner } from './ChatSpinner'
 import { ChatWorkerIcon } from './ChatWorkerIcon'
 import styles from './StarterDemo.module.css'
 import { StarterDemoDiagram } from './StarterDemoDiagram'
+import { useChatVisible } from './useChatVisible'
 import { useDemoTime } from './useDemoTime'
 
 function Step({ icon: Icon, name, arg, right }: StepProps) {
@@ -77,7 +78,7 @@ function useFollow() {
 export function StarterDemo({ lead, helper }: { lead: ChatAgent; helper: ChatAgent }) {
   const t = useT()
   const { view, flow, shift } = useFollow()
-  const { cycle, ms } = useDemoTime(view)
+  const { cycle, ms } = useDemoTime(view, useChatVisible())
   const on = (key: keyof typeof DEMO_AT) => ms >= DEMO_AT[key]
   const total = DEMO_WORKERS.length
   const done = demoDoneCount(ms)

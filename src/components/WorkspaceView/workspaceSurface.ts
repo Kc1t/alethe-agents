@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, createElement, type ReactNode, useContext, useMemo } from 'react'
 
 export type WorkspaceSurfaceInfo = {
   tabId: string | null
@@ -7,7 +7,14 @@ export type WorkspaceSurfaceInfo = {
 
 const WorkspaceSurfaceContext = createContext<WorkspaceSurfaceInfo | null>(null)
 
-export const WorkspaceSurfaceProvider = WorkspaceSurfaceContext.Provider
+export function WorkspaceSurfaceProvider({
+  tabId,
+  active,
+  children,
+}: WorkspaceSurfaceInfo & { children: ReactNode }) {
+  const value = useMemo(() => ({ tabId, active }), [tabId, active])
+  return createElement(WorkspaceSurfaceContext.Provider, { value }, children)
+}
 
 export function useWorkspaceSurface(): WorkspaceSurfaceInfo | null {
   return useContext(WorkspaceSurfaceContext)

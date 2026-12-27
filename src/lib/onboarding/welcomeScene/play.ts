@@ -10,7 +10,9 @@ const STILL_AT = 3.6
 
 /** Nothing moves while nobody can see it. */
 function isSeen(canvas: HTMLCanvasElement): boolean {
-  return !document.hidden && document.hasFocus() && canvas.offsetParent !== null
+  if (document.hidden || !document.hasFocus()) return false
+  // The workspace stays mounted, unpainted, behind the other pages; only this call notices that
+  return canvas.checkVisibility?.({ visibilityProperty: true }) ?? canvas.offsetParent !== null
 }
 
 /** Plays the welcome on a canvas until it is disposed. */

@@ -23,22 +23,27 @@ function scrollBehavior(): ScrollBehavior {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 }
 
-export function useStickToBottom(resetKey: string, followKey: string | undefined): StickToBottom {
+export function useStickToBottom(
+  resetKey: string,
+  followKey: string | undefined,
+  visible = true,
+): StickToBottom {
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null)
   const [contentElement, setContentElement] = useState<HTMLElement | null>(null)
   const [away, setAway] = useState(false)
   const locked = useRef(true)
   const lastTop = useRef(0)
+  const followed = useRef<{ resetKey: string; followKey: string | undefined } | null>(null)
 
   const jumpToBottom = useCallback(() => {
-    if (!scrollElement) return
+    if (!scrollElement || !visible) return
     locked.current = true
     setAway(false)
     scrollElement.scrollTo({ top: scrollElement.scrollHeight, behavior: scrollBehavior() })
-  }, [scrollElement])
+  }, [scrollElement, visible])
 
   useEffect(() => {
-    if (!scrollElement) return
+    if (!scrollElement || !visible) return
     let holding = false
     const follow = () => {
       if (locked.current && !holding) pinToBottom(scrollElement, lastTop)
@@ -75,13 +80,17 @@ export function useStickToBottom(resetKey: string, followKey: string | undefined
       window.removeEventListener('pointerup', release)
       window.removeEventListener('pointercancel', release)
     }
-  }, [scrollElement, contentElement])
+  }, [scrollElement, contentElement, visible])
 
   useEffect(() => {
-    locked.current = true
-    setAway(false)
-    if (scrollElement) pinToBottom(scrollElement, lastTop)
-  }, [resetKey, followKey, scrollElement])
+    if (!visible) return
+    if (followed.current?.resetKey !== resetKey || followed.current?.followKey !== followKey) {
+      locked.current = true
+      setAway(false)
+      followed.current = { resetKey, followKey }
+    }
+    if (scrollElement && locked.current) pinToBottom(scrollElement, lastTop)
+  }, [resetKey, followKey, scrollElement, visible])
 
   return { setScrollElement, setContentElement, away, jumpToBottom }
 }

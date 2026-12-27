@@ -43,6 +43,7 @@ import { shortPath } from './format'
 import { useChatPaneAttachments } from './useChatPaneAttachments'
 import { useChatPaneActions, useChatPaneState } from './useChatPaneStore'
 import { useRecentSessions } from './useRecentSessions'
+import { useStableHandlers } from './useStableHandlers'
 import { useUsagePercent } from './useUsagePercent'
 
 const NO_HISTORY: string[] = []
@@ -195,6 +196,19 @@ export function ChatPane({
     if (!conv || live.busy || prompt?.role !== 'user') return
     void actions.send(pane, prompt.text, prompt.attachments ?? [])
   }
+
+  const threadHandlers = useStableHandlers({
+    onOpenSource: (id: string) => actions.select(id),
+    onRetry: retryLast,
+    onEdit: (text: string) => {
+      actions.focusPane(pane)
+      actions.insertIntoComposer(text)
+    },
+    onRewind: (messageId: string) => void rewindTo(messageId),
+    onSignIn: signIn,
+  })
+  const mediaCwd = conv?.cwd ?? ''
+  const media = useMemo(() => ({ owner: mediaOwner, cwd: mediaCwd }), [mediaOwner, mediaCwd])
 
   const exportMarkdown = async () => {
     if (!conv) return
@@ -448,7 +462,7 @@ export function ChatPane({
   if (!conv) {
     return (
       <div ref={rootRef} className={rootClass} onMouseDown={() => actions.focusPane(pane)}>
-        <ChatMediaContext.Provider value={{ owner: mediaOwner, cwd: '' }}>
+        <ChatMediaContext.Provider value={media}>
           <ChatLightbox owner={mediaOwner} />
           <div className={styles.chatHead}>
             {dragHandle}
@@ -489,7 +503,7 @@ export function ChatPane({
         }
       }}
     >
-      <ChatMediaContext.Provider value={{ owner: mediaOwner, cwd: conv.cwd }}>
+      <ChatMediaContext.Provider value={media}>
         <ChatLightbox owner={mediaOwner} />
         <div className={styles.chatHead}>
           {dragHandle}
@@ -522,19 +536,7 @@ export function ChatPane({
             onClose={() => setFindOpen(false)}
           />
         ) : null}
-        <ChatThread
-          elementRef={threadRef}
-          conv={conv}
-          live={live}
-          onOpenSource={(id) => actions.select(id)}
-          onRetry={retryLast}
-          onEdit={(text) => {
-            actions.focusPane(pane)
-            actions.insertIntoComposer(text)
-          }}
-          onRewind={(messageId) => void rewindTo(messageId)}
-          onSignIn={signIn}
-        />
+        <ChatThread elementRef={threadRef} conv={conv} live={live} {...threadHandlers} />
         <div className={styles.dock}>
           <div className={chatViewStyles.dockCol}>
             {conv.openedInTerminalAt ? (

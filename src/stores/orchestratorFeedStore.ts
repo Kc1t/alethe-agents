@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 
-import { listenOrchestratorJobs, orchestratorJobs, type OrchestratorSnapshot } from '../lib/tauri'
+import { applyJobsUpdate } from '../lib/orchestrator/orchestratorFeed'
+import {
+  listenOrchestratorJobs,
+  orchestratorJobs,
+  type OrchestratorJobsUpdate,
+  type OrchestratorSnapshot,
+} from '../lib/tauri'
 
 type OrchestratorFeed = {
   snapshot: OrchestratorSnapshot | null
@@ -16,28 +22,45 @@ let stopFeed: (() => void) | null = null
 
 function startFeed(): () => void {
   let cancelled = false
-  let pushed = false
+  let loading = false
+  let missed: OrchestratorJobsUpdate[] = []
   let unlisten: (() => void) | undefined
   const receive = (snapshot: OrchestratorSnapshot) =>
     useOrchestratorFeedStore.setState({ snapshot, receivedAt: Date.now() })
 
-  void listenOrchestratorJobs((snapshot) => {
+  const loadBoard = async () => {
+    if (loading || cancelled) return
+    loading = true
+    try {
+      const board = await orchestratorJobs()
+      if (cancelled) return
+      receive(
+        missed.reduce((snapshot, update) => applyJobsUpdate(snapshot, update) ?? snapshot, board),
+      )
+    } catch {
+      // The next push asks again
+    } finally {
+      loading = false
+      missed = []
+    }
+  }
+
+  const onUpdate = (update: OrchestratorJobsUpdate) => {
     if (cancelled) return
-    pushed = true
-    receive(snapshot)
-  })
+    if (loading) missed.push(update)
+    const merged = applyJobsUpdate(useOrchestratorFeedStore.getState().snapshot, update)
+    if (merged) receive(merged)
+    else void loadBoard()
+  }
+
+  // Loaded only once listening, so no change can fall between the board and the first push
+  void listenOrchestratorJobs(onUpdate)
     .then((off) => {
       if (cancelled) off()
       else unlisten = off
     })
     .catch(() => {})
-
-  void orchestratorJobs()
-    .then((snapshot) => {
-      // A push that landed first is newer than this answer.
-      if (!cancelled && !pushed) receive(snapshot)
-    })
-    .catch(() => {})
+    .then(loadBoard)
 
   return () => {
     cancelled = true

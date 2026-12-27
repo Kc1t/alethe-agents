@@ -30,6 +30,20 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     page: V180_PAGE,
   },
   {
+    version: '1.7.12',
+    date: '2026-12-27',
+    noteKeys: [
+      'whatsNew.v1712.note1',
+      'whatsNew.v1712.note2',
+      'whatsNew.v1712.note3',
+      'whatsNew.v1712.note4',
+      'whatsNew.v1712.note5',
+      'whatsNew.v1712.note6',
+      'whatsNew.v1712.note7',
+      'whatsNew.v1712.note8',
+    ],
+  },
+  {
     version: '1.7.11',
     date: '2026-12-24',
     noteKeys: ['whatsNew.v1711.note1', 'whatsNew.v1711.note2', 'whatsNew.v1711.note3'],

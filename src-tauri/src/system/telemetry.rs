@@ -261,13 +261,13 @@ pub fn start_telemetry_watcher(app: AppHandle) {
     });
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_telemetry_metrics() -> Result<HashMap<String, MetricData>, String> {
     let metrics = get_metrics().lock().map_err(|e| e.to_string())?;
     Ok(metrics.clone())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_telemetry_traces(
     correlation_id: Option<String>,
 ) -> Result<Vec<EventBusPayload>, String> {

@@ -505,7 +505,7 @@ pub fn kill_tree_by_root(root: u32) {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_pty_tree_info(pty_id: String) -> Option<PtyTreeInfo> {
     get_pty_tree(&pty_id)
 }

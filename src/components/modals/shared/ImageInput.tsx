@@ -2,6 +2,7 @@ import { Upload, X } from 'lucide-react'
 import { useRef } from 'react'
 
 import { useT } from '../../../lib/i18n'
+import { ICON_MAX_EDGE, imageFileToDataUrl } from '../../../lib/images/imageFile'
 import { Field, FieldHint, FieldLabel } from '../../ui/Field'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
@@ -18,6 +19,7 @@ export type ImageInputProps = {
   onEnter?: () => void
   previewColor?: string
   projectName?: string
+  maxEdge?: number
 }
 
 export function ImageInput({
@@ -29,6 +31,7 @@ export function ImageInput({
   onEnter,
   previewColor,
   projectName,
+  maxEdge = ICON_MAX_EDGE,
 }: ImageInputProps) {
   const t = useT()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -46,13 +49,7 @@ export function ImageInput({
       return
     }
 
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result ?? ''))
-      reader.onerror = () => reject(reader.error)
-      reader.readAsDataURL(file)
-    })
-    onChange(dataUrl)
+    onChange(await imageFileToDataUrl(file, maxEdge))
   }
 
   const initial = (projectName || 'P').trim().charAt(0).toUpperCase()

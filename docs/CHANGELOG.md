@@ -12,6 +12,38 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
+  faster, or just explore, with a small picture of what each one changes. Spending less and going
+  faster turn on delegation with the matching models; exploring keeps the defaults. The second shows
+  the agents found on the computer with how many MCP servers and skills each one has, can give all
+  of them the same MCP servers, and lets you start with a sample project or with a folder of yours.
+  The last one is a welcome with a summary of what you chose, to look over before starting. The app
+  now starts in the closest language to your system, your region or your time zone, and no longer
+  asks for a name: it uses your computer's user, and you can change it in Preferences. Skip leaves
+  everything as it was. Choosing features, usage reading and terminals or chat moved out of the
+  setup; they stay in Preferences and in the sidebar, and so does the GitHub sign-in.
+- **The app opens with something to do.** After the setup you land in a sample project in
+  `~/Alethe/demo` with three panes: a terminal with a welcome, a page, and a conversation with the
+  agent you chose. Your first message is already written: press Enter and the agent writes on the
+  page while you watch. Nothing is sent before that. Until then the conversation plays a
+  demonstration, over and over, of one task split between four agents, with its diagram: no AI is
+  called and no tokens are spent. A button writes a real request for two agents. Your own folder
+  opens the same way, with its README. Skipped the setup? "Open the sample" is on the home screen.
+- **A living welcome in the sample's terminal.** The name of the app moves like water, and Alethe
+  hops over the agents and wakes them up one by one. Rest the mouse on an agent to call her. She
+  moves faster while an agent is answering, and stands still for anyone who asked the system for
+  less motion. It only plays in that terminal, and stops when the window is not in use.
+- **Portuguese: Alethe is now "a Alethe".** Every text in the app treats the name as feminine.
+- **A What's new page after every update.** The first time a new version runs, its news open as a tab
+  in the top bar, like the release notes in VS Code: what changed with pictures, buttons that open
+  each feature, an index on the side and the earlier versions in a list. It opens once per version,
+  never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
+  open the same page, which replaces the What's new dialog.
+
+## [1.7.12] — 2026-12-27
+
+### Added
+
 - **OpenCode and Antigravity as workers.** Orchestration can now hand work to OpenCode and
   Antigravity (`agy`) next to Codex and Claude, when their CLIs are installed. They can be corrected
   while they work, take more work on the same session, and show their commands, files, tokens and
@@ -88,28 +120,6 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
-- **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
-  faster, or just explore, with a small picture of what each one changes. Spending less and going
-  faster turn on delegation with the matching models; exploring keeps the defaults. The second shows
-  the agents found on the computer with how many MCP servers and skills each one has, can give all
-  of them the same MCP servers, and lets you start with a sample project or with a folder of yours.
-  The last one is a welcome with a summary of what you chose, to look over before starting. The app
-  now starts in the closest language to your system, your region or your time zone, and no longer
-  asks for a name: it uses your computer's user, and you can change it in Preferences. Skip leaves
-  everything as it was. Choosing features, usage reading and terminals or chat moved out of the
-  setup; they stay in Preferences and in the sidebar, and so does the GitHub sign-in.
-- **The app opens with something to do.** After the setup you land in a sample project in
-  `~/Alethe/demo` with three panes: a terminal with a welcome, a page, and a conversation with the
-  agent you chose. Your first message is already written: press Enter and the agent writes on the
-  page while you watch. Nothing is sent before that. Until then the conversation plays a
-  demonstration, over and over, of one task split between four agents, with its diagram: no AI is
-  called and no tokens are spent. A button writes a real request for two agents. Your own folder
-  opens the same way, with its README. Skipped the setup? "Open the sample" is on the home screen.
-- **A living welcome in the sample's terminal.** The name of the app moves like water, and Alethe
-  hops over the agents and wakes them up one by one. Rest the mouse on an agent to call her. She
-  moves faster while an agent is answering, and stands still for anyone who asked the system for
-  less motion. It only plays in that terminal, and stops when the window is not in use.
-- **Portuguese: Alethe is now "a Alethe".** Every text in the app treats the name as feminine.
 - **The bundled alethe skill is now version 24.** Installing it from MCP & Skills gives the current
   skill: Antigravity quota readings, consent before costly orchestrations, native OpenCode and
   Copilot workers, and checks that keep workers inside their worktree.
@@ -139,11 +149,6 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   of squares from the website: squares with agent logos come and go on both sides of the greeting,
   and the squares under the mouse light up and fade, softer behind the text. With reduced motion
   the squares stay still and only light up under the mouse.
-- **A What's new page after every update.** The first time a new version runs, its news open as a tab
-  in the top bar, like the release notes in VS Code: what changed with pictures, buttons that open
-  each feature, an index on the side and the earlier versions in a list. It opens once per version,
-  never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
-  open the same page, which replaces the What's new dialog.
 - **What's new on Home.** Home has a What's new section with the first notes of the latest release
   and a link to every release. Preferences ▸ About still opens the full list.
 - **About shows the app icon.** Preferences ▸ About now shows the app icon picked in Appearance
@@ -175,6 +180,19 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Smoother navigation with large chats.** Returning from Home keeps workspace panes and scroll
+  positions intact. Hidden chats stop measuring their layout, the message outline uses fewer
+  measurements, and Home's animated squares no longer force layout for every square. Switching
+  project tabs no longer redraws every message of every open chat.
+- **Lighter while agents work.** A tool step in a long chat redraws only the message being written.
+  A chat is written to disk less often in the middle of a reply, and at once when the reply ends or
+  the app closes. The orchestration board receives only the workers that changed, and several
+  background reads no longer hold up the window.
+- **Smaller project icons.** Icons and photos picked from a file are stored at the size they are
+  shown, and open tabs no longer keep their own copy, so a tab follows a new project or group icon
+  right away. Pick an existing large icon again to shrink it.
+- **Freeze reports say where they happened.** The log entry for a frozen interface now has the open
+  view, the kind of tab and how many chats were working. It has no names or content.
 - **9router started outside Alethe.** A 9router launched from a terminal, the tray or a login item
   now shows as running in the title bar, Preferences and New Terminal, instead of off with a
   port-in-use warning. Alethe routes through it but leaves stopping it to whatever started it.

@@ -280,6 +280,32 @@ describe('projects file migration chain', () => {
     ])
   })
 
+  it('drops the icon copies older versions kept in open and closed tabs', () => {
+    const tab = (id: string) => ({
+      id,
+      kind: 'project',
+      sourceId: 'p1',
+      label: 'Risk Engine',
+      iconUrl: 'data:image/png;base64,AAAA',
+      snapshot: { containers: [] },
+      createdAt: 1,
+      updatedAt: 1,
+    })
+    const migrated = migrate({
+      ...EMPTY_PROJECTS_FILE,
+      workspace: {
+        ...EMPTY_PROJECTS_FILE.workspace,
+        tabs: [tab('open')],
+        closedTabs: [tab('closed')],
+      },
+    })
+
+    for (const item of [...migrated.workspace.tabs, ...(migrated.workspace.closedTabs ?? [])]) {
+      expect(item).not.toHaveProperty('iconUrl')
+      expect(item.label).toBe('Risk Engine')
+    }
+  })
+
   it('fails on a file that is not an object', () => {
     expect(() => migrate(null)).toThrow()
   })

@@ -53,7 +53,11 @@ export function ChatPinnedOrchestration({
     <div className={`${styles.pinned} ${activity.blocked > 0 ? styles.blocked : ''}`}>
       {open && delegate ? (
         <div className={styles.panel}>
-          <OrchestrationStep tool={delegate.tool} conv={conv} checks={delegate.checks} />
+          <OrchestrationStep
+            tool={delegate.tool}
+            conversationId={conv.id}
+            checks={delegate.checks}
+          />
         </div>
       ) : null}
       <div className={styles.bar}>

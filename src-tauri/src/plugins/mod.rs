@@ -559,7 +559,7 @@ pub fn plugin_storage_read(app: AppHandle, id: String) -> Result<Option<String>,
     storage_read_in(&plugin_data_root(&app)?, &id)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugin_storage_write(
     app: AppHandle,
     id: String,

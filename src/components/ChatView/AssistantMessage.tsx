@@ -1,15 +1,10 @@
 import { Check, Copy, LogIn, RotateCcw } from 'lucide-react'
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 
 import { aletheAction, foldOrchestration } from '../../lib/chat/chatOrchestration'
 import { type ChatLive, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
-import type {
-  ChatAssistantMessage,
-  ChatBlock,
-  ChatConversation,
-  ChatToolBlock,
-} from '../../lib/types'
+import type { ChatAgent, ChatAssistantMessage, ChatBlock, ChatToolBlock } from '../../lib/types'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import { chatErrorText } from './chatErrors'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -18,7 +13,7 @@ import { agentName } from './chatOptions'
 import { OrchestrationStep } from './ChatOrchestration'
 import { ChatSpinner } from './ChatSpinner'
 import styles from './ChatThread.module.css'
-import { formatSeconds } from './chatThreadTools'
+import { formatSeconds, toolClock } from './chatThreadTools'
 import chatViewStyles from './ChatView.module.css'
 import { formatTokens } from './format'
 import { PlanStep, ThinkingStep, ToolStep } from './ToolSteps'
@@ -49,16 +44,35 @@ function segments(blocks: ChatBlock[]): Segment[] {
   return out
 }
 
+function layoutOf(blocks: ChatBlock[]) {
+  const tools = blocks.filter((block): block is ChatToolBlock => block.kind === 'tool')
+  const offers = tools.filter((tool) => aletheAction(tool.name) === 'offer_chat' && !tool.isError)
+  return {
+    parts: segments(blocks),
+    fold: foldOrchestration(tools),
+    offers,
+    offerIds: new Set(offers.map((tool) => tool.id)),
+    toolsSettled: tools.every((tool) => tool.endedAt !== undefined),
+    fullText: blocks.flatMap((block) => (block.kind === 'text' ? [block.text] : [])).join('\n\n'),
+  }
+}
+
 export const AssistantMessage = memo(function AssistantMessage({
   message,
-  conv,
+  conversationId,
+  agent,
+  model,
+  cwd,
   live,
   isLast,
   onRetry,
   onSignIn,
 }: {
   message: ChatAssistantMessage
-  conv: ChatConversation
+  conversationId: string
+  agent: ChatAgent
+  model: string
+  cwd: string
   live: ChatLive
   isLast: boolean
   onRetry?: () => void
@@ -69,7 +83,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const [now, setNow] = useState(() => Date.now())
   const [copied, setCopied] = useState(false)
   const [thoughtsOpen, setThoughtsOpen] = useState(false)
-  const errorText = message.error ? chatErrorText(t, message.error, conv.agent) : undefined
+  const errorText = message.error ? chatErrorText(t, message.error, agent) : undefined
   const needsSignIn = Boolean(message.error && AUTH_ERROR.test(message.error))
 
   useEffect(() => {
@@ -78,32 +92,19 @@ export const AssistantMessage = memo(function AssistantMessage({
     return () => clearInterval(timer)
   }, [streaming])
 
-  const parts = segments(message.blocks)
-  const fold = foldOrchestration(
-    message.blocks.filter((block): block is ChatToolBlock => block.kind === 'tool'),
+  const { parts, fold, offers, offerIds, toolsSettled, fullText } = useMemo(
+    () => layoutOf(message.blocks),
+    [message.blocks],
   )
-  const offers = message.blocks.filter(
-    (block): block is ChatToolBlock =>
-      block.kind === 'tool' && aletheAction(block.name) === 'offer_chat' && !block.isError,
-  )
-  const offerIds = new Set(offers.map((block) => block.id))
   const thinking = streaming && live.thinkingSince !== null
-  const waiting =
-    streaming &&
-    !live.draft &&
-    !thinking &&
-    message.blocks.every((block) => block.kind !== 'tool' || block.endedAt !== undefined)
-  const label = modelLabel(message.model ?? conv.resolvedModel ?? conv.model)
-  const fullText = message.blocks
-    .filter((block) => block.kind === 'text')
-    .map((block) => (block.kind === 'text' ? block.text : ''))
-    .join('\n\n')
+  const waiting = streaming && !live.draft && !thinking && toolsSettled
+  const label = modelLabel(message.model ?? model)
 
   return (
     <div className={styles.msgAi}>
       <div className={styles.aiHead}>
-        <ChatAgentIcon agent={conv.agent} size={18} />
-        <b>{agentName(t, conv.agent)}</b>
+        <ChatAgentIcon agent={agent} size={18} />
+        <b>{agentName(t, agent)}</b>
         {label ? <span className={styles.mono}>{label}</span> : null}
       </div>
       {parts.map((part, index) =>
@@ -130,11 +131,11 @@ export const AssistantMessage = memo(function AssistantMessage({
                   <OrchestrationStep
                     key={block.id}
                     tool={block}
-                    conv={conv}
+                    conversationId={conversationId}
                     checks={fold.checks.get(block.id) ?? 0}
                   />
                 ) : (
-                  <ToolStep key={block.id} tool={block} cwd={conv.cwd} now={now} />
+                  <ToolStep key={block.id} tool={block} cwd={cwd} now={toolClock(block, now)} />
                 )
               ) : block.kind === 'thinking' ? (
                 <ThinkingStep key={`th-${index}-${block.durationMs ?? 0}`} block={block} />
@@ -177,7 +178,9 @@ export const AssistantMessage = memo(function AssistantMessage({
         <span className={chatViewStyles.caret} aria-label={t('chatMode.responding')} />
       ) : null}
       {!streaming
-        ? offers.map((block) => <ChatOfferCard key={block.id} tool={block} conv={conv} />)
+        ? offers.map((block) => (
+            <ChatOfferCard key={block.id} tool={block} conversationId={conversationId} />
+          ))
         : null}
       {errorText ? (
         <div className={styles.turnError}>
@@ -185,7 +188,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           {needsSignIn && onSignIn ? (
             <button type="button" className={styles.signIn} onClick={onSignIn}>
               <LogIn size={12} />
-              {t('chatMode.signIn', { agent: agentName(t, conv.agent) })}
+              {t('chatMode.signIn', { agent: agentName(t, agent) })}
             </button>
           ) : null}
         </div>

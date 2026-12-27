@@ -1525,6 +1525,22 @@ export const en = {
   'rightSidebar.markdownTabs': 'Open Markdown files',
   'rightSidebar.closeMarkdownTab': 'Close Markdown tab',
   'rightSidebar.dropMarkdown': 'Drop Markdown files to open them here',
+  'whatsNew.v1712.note1':
+    'Switching between projects and working in long chats is much lighter: Alethe redraws only what changed and saves less often during a reply.',
+  'whatsNew.v1712.note2':
+    'Orchestration can now use OpenCode and Antigravity as workers, next to Codex and Claude.',
+  'whatsNew.v1712.note3':
+    'The agent asks before splitting a task between workers, and /orchestrate or the Orchestrate switch in New session starts it when you want.',
+  'whatsNew.v1712.note4':
+    'After a crash, the next launch lists the agents that were working and can resume each one.',
+  'whatsNew.v1712.note5':
+    'Drag top bar tabs to reorder them, double-click one to rename it, and Ctrl+click chats in the sidebar to open them together.',
+  'whatsNew.v1712.note6':
+    'Source Control follows VS Code, finds nested repositories and is now on in the left sidebar.',
+  'whatsNew.v1712.note7':
+    'Idle agents can be suspended to free memory. Turn it on in Preferences, under Terminal.',
+  'whatsNew.v1712.note8':
+    'Fixes: WSL no longer asks to be installed again, links printed by agents open their menu, and OpenCode terminals show when they are working.',
   'whatsNew.v1711.note1':
     'Alethe asks "Are you sure?" again before it deletes files, projects or terminals, discards Git changes, imports a backup or erases your data. In earlier versions the question never appeared and the action went ahead.',
   'whatsNew.v1711.note2':

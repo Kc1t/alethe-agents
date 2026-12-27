@@ -111,6 +111,7 @@ impl Core {
     /// costs one snapshot instead of one each. Only the latest state matters to the feed.
     fn deliver_snapshots(&self) {
         let mut last_sent: Option<Instant> = None;
+        let mut feed = feed::SnapshotFeed::default();
         loop {
             self.snapshots.wait_for_change();
             if let Some(sent) = last_sent {
@@ -125,7 +126,7 @@ impl Core {
             let snapshot = guard(&self.inner).snapshot();
             let observer = guard(&self.observer).clone();
             if let Some(observer) = observer {
-                observer(snapshot);
+                observer(feed.update(snapshot));
             }
             last_sent = Some(Instant::now());
         }

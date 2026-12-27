@@ -1,6 +1,7 @@
 import { Check, ChevronRight, Cloud, UserRound } from 'lucide-react'
 
 import { LOCALES, useT } from '../../../lib/i18n'
+import { PHOTO_MAX_EDGE } from '../../../lib/images/imageFile'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { Input } from '../../ui/Input'
@@ -43,6 +44,7 @@ export function AccountPage({
             <ImageInput
               label={t('prefs.profilePhoto')}
               value={profileImageUrl}
+              maxEdge={PHOTO_MAX_EDGE}
               onChange={(profileImageUrl) => setPreferences({ profileImageUrl })}
               placeholder={t('prefs.photoPlaceholder')}
               hint={t('image.urlOrUpload')}

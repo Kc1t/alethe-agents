@@ -38,7 +38,14 @@ function showBeside(source: ChatConversation, id: string, title: string) {
   chats.openBeside(source.id, id)
 }
 
-export function ChatOfferCard({ tool, conv }: { tool: ChatToolBlock; conv: ChatConversation }) {
+type ChatOfferCardProps = { tool: ChatToolBlock; conversationId: string }
+
+export function ChatOfferCard({ tool, conversationId }: ChatOfferCardProps) {
+  const conv = useChatStore((s) => conversationById(s.conversations, conversationId))
+  return conv ? <OfferCard tool={tool} conv={conv} /> : null
+}
+
+function OfferCard({ tool, conv }: { tool: ChatToolBlock; conv: ChatConversation }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const title = text(tool.input.title)

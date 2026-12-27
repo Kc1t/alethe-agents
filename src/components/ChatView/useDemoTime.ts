@@ -8,13 +8,15 @@ const STILL = DEMO_AT.fade - 1
 type DemoTime = { cycle: number; ms: number }
 
 /** The time of the demonstration. It only runs while the person can see it. */
-export function useDemoTime(ref: RefObject<HTMLElement | null>): DemoTime {
+export function useDemoTime(ref: RefObject<HTMLElement | null>, visible: boolean): DemoTime {
   const [time, setTime] = useState<number>(DEMO_START)
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setTime(STILL)
       return
     }
+    // The workspace stays mounted behind the other pages
+    if (!visible) return
     let seen = true
     const watcher = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting
@@ -32,6 +34,6 @@ export function useDemoTime(ref: RefObject<HTMLElement | null>): DemoTime {
       clearInterval(timer)
       watcher.disconnect()
     }
-  }, [ref])
+  }, [ref, visible])
   return { cycle: Math.floor(time / DEMO_CYCLE), ms: time % DEMO_CYCLE }
 }

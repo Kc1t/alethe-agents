@@ -49,6 +49,8 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 400px;
 }
 
 .aiHead {
