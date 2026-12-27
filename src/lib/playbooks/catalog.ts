@@ -116,7 +116,7 @@ export const BUILT_IN_PROVIDERS: Record<string, ProviderDef> = {
     effort: true,
     reader: true,
     models: [],
-    windows: [FIVE_HOURS, WEEK, { key: 'month', token: 'month', label: 'month', main: true }],
+    windows: [FIVE_HOURS, WEEK, { key: 'month', token: 'credits', label: 'month', main: true }],
   },
   kiro: {
     label: 'Kiro',

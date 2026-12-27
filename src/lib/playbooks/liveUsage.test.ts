@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { OpenCodeUsage } from '../tauri/usage'
-import { openCodeLiveUsage, readLiveUsage } from './liveUsage'
+import { codexLiveUsage, openCodeLiveUsage, readLiveUsage } from './liveUsage'
 import {
   applyLiveUsage,
-  conditionList,
   context,
   createPlaybooksState,
   hasReading,
@@ -81,10 +80,22 @@ describe('OpenCode live usage', () => {
     expect(windowsOf(state, 'opencode').map((window) => window.token)).toEqual([
       '5h',
       'week',
-      'month',
+      'credits',
     ])
     expect(mainLoad(state, 'opencode')).toBe(68)
-    expect(conditionList(state)).toContain('opencode-week-above:80')
+  })
+})
+
+describe('codexLiveUsage', () => {
+  it('has no 5-hour reading when the plan has no such window', () => {
+    const usage = {
+      primary: { used_percent: 0, window_minutes: 0, resets_at_ms: 0 },
+      secondary: { used_percent: 12, window_minutes: 10080, resets_at_ms: 0 },
+      plan: 'prolite',
+      rate_limited: false,
+      reset_credits: 0,
+    }
+    expect(codexLiveUsage(usage)).toMatchObject({ short: null, week: 12 })
   })
 })
 

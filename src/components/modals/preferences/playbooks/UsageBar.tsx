@@ -46,6 +46,9 @@ function Range({
   onCommit: (value: number) => void
 }) {
   const [draft, setDraft] = useState(value)
+  const commit = () => {
+    if (draft !== value) onCommit(draft)
+  }
   return (
     <div className={styles.usageLine}>
       <span>{label}</span>
@@ -57,8 +60,8 @@ function Range({
         value={draft}
         aria-label={label}
         onChange={(event) => setDraft(Number(event.target.value))}
-        onPointerUp={() => onCommit(draft)}
-        onKeyUp={() => onCommit(draft)}
+        onPointerUp={commit}
+        onKeyUp={commit}
       />
       <span className={draft >= hot ? `${styles.usageValue} ${styles.hot}` : styles.usageValue}>
         {read || draft !== value ? `${draft}%` : '—'}

@@ -308,7 +308,6 @@ export function conditionList(s: PlaybooksState): string[] {
         ]
       : []),
     ...(s.providers.includes('codex') ? ['codex-5h-above:80', 'codex-week-above:80'] : []),
-    ...(s.providers.includes('opencode') ? ['opencode-5h-above:80', 'opencode-week-above:80'] : []),
     'deep',
     'standard',
     'light',

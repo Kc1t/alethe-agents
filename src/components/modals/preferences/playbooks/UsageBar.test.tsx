@@ -67,6 +67,20 @@ describe('UsageBar', { timeout: 20_000 }, () => {
     expect(screen.getByRole('button', { name: 'OpenCode: no quota reading' })).toBeTruthy()
   })
 
+  it('keeps no reading when a slider only gets focus', async () => {
+    render(<PlaybooksPage />)
+    const pill = await screen.findByRole('button', { name: 'OpenCode: no quota reading' })
+    fireEvent.click(pill)
+    const week = screen.getByRole('slider', { name: 'week' })
+    fireEvent.keyUp(week, { key: 'Tab' })
+    fireEvent.pointerUp(week)
+    expect(pill.textContent).toBe('no reading')
+
+    fireEvent.change(week, { target: { value: '45' } })
+    fireEvent.pointerUp(week)
+    expect(pill.textContent).toBe('45%')
+  })
+
   it('still lets a scenario simulate the missing provider', async () => {
     render(<PlaybooksPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'OpenCode: no quota reading' }))
