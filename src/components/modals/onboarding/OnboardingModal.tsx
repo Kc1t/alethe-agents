@@ -7,6 +7,7 @@ import { latestVersionFor } from '../../../lib/agents/agentVersions'
 import { getThemeIcon } from '../../../lib/appearance/themeIcons'
 import { FEATURES } from '../../../lib/features'
 import { LOCALES, useT } from '../../../lib/i18n'
+import { PHOTO_MAX_EDGE } from '../../../lib/images/imageFile'
 import { defaultProfileImageUrl, getProfileInitial } from '../../../lib/projects/profile'
 import { openChatPane } from '../../../lib/sessions/quickSessions'
 import { syncNow } from '../../../lib/sync'
@@ -367,6 +368,7 @@ function OnboardingFlow() {
                     <ImageInput
                       label={t('prefs.photoPlaceholder')}
                       value={photoUrl}
+                      maxEdge={PHOTO_MAX_EDGE}
                       onChange={(value) => {
                         setPhotoUrl(value)
                         setImgFailed(false)

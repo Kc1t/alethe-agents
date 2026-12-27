@@ -74,7 +74,6 @@ export function createProjectGridsSlice({
           sourceId: projectId,
           label: project.name,
           color: project.color,
-          iconUrl: project.iconUrl,
           snapshot,
           createdAt: existing?.createdAt ?? now,
           updatedAt: now,
