@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import type { OpenCodeUsage } from '../tauri/usage'
 import { openCodeLiveUsage, readLiveUsage } from './liveUsage'
-import { applyLiveUsage, conditionList, createPlaybooksState, mainLoad, windowsOf } from './state'
+import {
+  applyLiveUsage,
+  conditionList,
+  context,
+  createPlaybooksState,
+  hasReading,
+  mainLoad,
+  presetUsage,
+  spareOf,
+  usageKey,
+  windowsOf,
+} from './state'
 
 const NOW = Date.parse('2026-12-25T20:00:00Z')
 
@@ -74,5 +85,23 @@ describe('OpenCode live usage', () => {
     ])
     expect(mainLoad(state, 'opencode')).toBe(68)
     expect(conditionList(state)).toContain('opencode-week-above:80')
+  })
+})
+
+describe('provider without a reading', () => {
+  it('has no numbers for a provider without a live reading', () => {
+    const state = createPlaybooksState(PLAYBOOKS)
+    expect(usageKey(state)).toBe('now')
+    expect(state.providers.some((id) => hasReading(state, id))).toBe(false)
+
+    state.quota.planEnds = { claude: '2026-12-29' }
+    const today = new Date(2026, 11, 27)
+    state.usage = presetUsage(state, 'now', today)
+    expect(state.usage.claude.expires).toBe(2)
+    expect(spareOf(state, 'claude')).toBeNull()
+    expect(context(state)).toMatchObject({ low: [], spare: [] })
+
+    state.usage.claude.week = 30
+    expect(spareOf(state, 'claude')).toMatchObject({ left: 70, reason: 'plan' })
   })
 })

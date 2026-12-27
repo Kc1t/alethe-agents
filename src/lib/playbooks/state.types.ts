@@ -117,7 +117,7 @@ export type PlaybooksState = {
   catalog: Record<string, ProviderDef>
   patterns: Patterns
   workflows: Record<string, Workflow>
-  liveUsage: Usage | null
+  liveUsage: Usage
   wf: string
   task: TaskId
   usage: Usage

@@ -4299,6 +4299,10 @@ export const en = {
   'playbooks.usageTitle': 'Usage',
   'playbooks.usagePillTitle': '{provider}: {detail}',
   'playbooks.usageSimulatedTitle': '{provider}: {detail}. Alethe does not read this yet; simulated',
+  'playbooks.noReading': 'no reading',
+  'playbooks.noReadingTitle': '{provider}: no quota reading',
+  'playbooks.noReadingNote':
+    'There is no real reading for this provider. Move a slider to simulate one.',
   'playbooks.unreadNote': 'Alethe does not read this usage yet; the values below are a simulation.',
   'playbooks.stateLow': 'low',
   'playbooks.stateSpare': 'spare',
