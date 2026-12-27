@@ -31,7 +31,6 @@ pub(super) fn user_bin_dirs() -> Vec<PathBuf> {
         dirs.push(home.join(".bun").join("bin"));
         dirs.push(home.join(".volta").join("bin"));
         dirs.push(home.join(".local").join("share").join("pnpm"));
-        // The official OpenCode installer only adds this folder to the shell's rc file.
         dirs.push(home.join(".opencode").join("bin"));
     }
     if let Some(volta_home) = env::var_os("VOLTA_HOME").map(PathBuf::from) {
