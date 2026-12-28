@@ -11,7 +11,7 @@ vi.mock('../../../stores/projectsStore', () => ({
 }))
 
 import type { Project } from '../../../lib/types'
-import { createResumedTerminal, recentTerminalFolders } from './newTerminalResume'
+import { createResumedTerminal, findOpenChat, recentTerminalFolders } from './newTerminalResume'
 
 describe('createResumedTerminal', () => {
   it('opens the pane in the chat folder and points its tab at the chosen chat', () => {
@@ -56,5 +56,30 @@ describe('recentTerminalFolders', () => {
     ] as unknown as Project[]
 
     expect(recentTerminalFolders(projects)).toEqual(['C:/new', 'C:/mid', 'C:/old'])
+  })
+})
+
+describe('findOpenChat', () => {
+  const projects = [
+    {
+      id: 'project-1',
+      terminals: [
+        { id: 'terminal-1', tabs: [{ id: 'tab-1', type: 'codex', sessionId: 'session-1' }] },
+        { id: 'terminal-2', tabs: [{ id: 'tab-2', type: 'claude', sessionId: 'session-1' }] },
+      ],
+    },
+  ] as unknown as Project[]
+
+  it('finds the tab that already holds the chat', () => {
+    expect(findOpenChat(projects, 'claude', 'session-1')).toEqual({
+      projectId: 'project-1',
+      terminalId: 'terminal-2',
+      tabId: 'tab-2',
+    })
+  })
+
+  it('ignores a closed chat and another agent with the same id', () => {
+    expect(findOpenChat(projects, 'claude', 'session-2')).toBeNull()
+    expect(findOpenChat(projects, 'gemini', 'session-1')).toBeNull()
   })
 })

@@ -1,5 +1,6 @@
-import type { Project, Terminal, TerminalCreationPreset } from '../../../lib/types'
+import type { AgentType, Project, Terminal, TerminalCreationPreset } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
+import { useUiStore } from '../../../stores/uiStore'
 
 const RECENT_FOLDER_LIMIT = 4
 const PANE_NAME_LIMIT = 32
@@ -43,4 +44,32 @@ export function recentTerminalFolders(projects: readonly Project[]): string[] {
     .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
     .slice(0, RECENT_FOLDER_LIMIT)
     .map((folder) => folder.path)
+}
+
+export type OpenChat = { projectId: string; terminalId: string; tabId: string }
+
+/** The tab already running this chat: a second pane on it would start blank instead (#447). */
+export function findOpenChat(
+  projects: readonly Project[],
+  agent: AgentType,
+  sessionId: string,
+): OpenChat | null {
+  for (const project of projects) {
+    for (const terminal of project.terminals) {
+      const tab = terminal.tabs.find((t) => t.type === agent && t.sessionId === sessionId)
+      if (tab) return { projectId: project.id, terminalId: terminal.id, tabId: tab.id }
+    }
+  }
+  return null
+}
+
+export function focusOpenChat({ projectId, terminalId, tabId }: OpenChat): void {
+  const projects = useProjectsStore.getState()
+  projects.setActiveProjectOnly(projectId)
+  projects.focusWorkspaceTerminal(projectId, terminalId)
+  projects.setActiveTab(projectId, terminalId, tabId)
+  const ui = useUiStore.getState()
+  ui.setActiveTerminal(projectId, terminalId)
+  ui.requestPaneFocus(terminalId)
+  ui.requestPaneFlash(terminalId)
 }

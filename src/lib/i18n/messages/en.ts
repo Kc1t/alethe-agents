@@ -2132,6 +2132,7 @@ export const en = {
   'term.resumeChatChange': 'Change',
   'term.resumeChatStartFresh': 'Start fresh',
   'term.resumeChatSearch': 'Search by name, first message, or ID',
+  'term.resumeChatOpen': 'Open in a pane',
   'term.nameOptional': 'Name (optional)',
   'term.folderCwd': 'Folder (cwd)',
   'term.shellDefaultPlaceholder': '(shell default)',

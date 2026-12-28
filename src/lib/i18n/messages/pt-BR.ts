@@ -2160,6 +2160,7 @@ export const ptBR: Record<MessageKey, string> = {
   'term.resumeChatChange': 'Trocar',
   'term.resumeChatStartFresh': 'Começar do zero',
   'term.resumeChatSearch': 'Buscar por nome, primeira mensagem ou ID',
+  'term.resumeChatOpen': 'Aberto em um painel',
   'term.nameOptional': 'Nome (opcional)',
   'term.folderCwd': 'Pasta (cwd)',
   'term.shellDefaultPlaceholder': '(default da shell)',

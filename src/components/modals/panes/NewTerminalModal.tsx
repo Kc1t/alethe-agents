@@ -34,7 +34,12 @@ import { NEW_GRID, UNGROUPED_GRID } from './newTerminalConstants'
 import { NewTerminalFolder } from './NewTerminalFolder'
 import styles from './NewTerminalModal.module.css'
 import { NewTerminalOrchestration, type OrchestrationStyle } from './NewTerminalOrchestration'
-import { createResumedTerminal, recentTerminalFolders } from './newTerminalResume'
+import {
+  createResumedTerminal,
+  findOpenChat,
+  focusOpenChat,
+  recentTerminalFolders,
+} from './newTerminalResume'
 import { ResumeChatField, type ResumeChoice } from './ResumeChatField'
 import { RowSelect, type RowSelectOption } from './RowSelect'
 import { SubmitError } from './SubmitError'
@@ -281,6 +286,13 @@ export function NewTerminalModal() {
         })
       }
       if (createMore && !withBoard) return
+      reset()
+      closeModal()
+      return
+    }
+    const openChat = resume && findOpenChat(useProjectsStore.getState().projects, type, resume.id)
+    if (openChat) {
+      focusOpenChat(openChat)
       reset()
       closeModal()
       return

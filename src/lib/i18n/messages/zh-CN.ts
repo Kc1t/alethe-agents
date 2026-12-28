@@ -1722,6 +1722,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'term.resumeChatChange': '更换',
   'term.resumeChatStartFresh': '重新开始',
   'term.resumeChatSearch': '按名称、第一条消息或 ID 搜索',
+  'term.resumeChatOpen': '已在窗格中打开',
   'term.nameOptional': '姓名（可选）',
   'term.folderCwd': '文件夹（当前工作目录）',
   'term.shellDefaultPlaceholder': '（默认 shell）',

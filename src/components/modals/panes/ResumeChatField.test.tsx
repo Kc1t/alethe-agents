@@ -10,7 +10,17 @@ vi.mock('../../../lib/tauri', () => tauri)
 
 vi.mock('../../../stores/projectsStore', () => ({
   useProjectsStore: (selector: (state: unknown) => unknown) =>
-    selector({ preferences: { language: 'en' } }),
+    selector({
+      preferences: { language: 'en' },
+      projects: [
+        {
+          id: 'project-1',
+          terminals: [
+            { id: 'terminal-1', tabs: [{ id: 'tab-1', type: 'claude', sessionId: 'aaa-111' }] },
+          ],
+        },
+      ],
+    }),
 }))
 
 import { ResumeChatField } from './ResumeChatField'
@@ -66,6 +76,21 @@ describe('ResumeChatField', () => {
       title: 'Fix the backup export',
     })
     expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('marks a chat that is already open in a pane', async () => {
+    tauri.listClaudeSessions.mockResolvedValue([
+      session('aaa-111', 'Risk on AWS', null),
+      session('bbb-222', 'Fix the backup export', null),
+    ])
+    render(<ResumeChatField agent="claude" cwd="/repo" value={null} onChange={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue an existing chat' }))
+
+    const open = await screen.findByRole('option', { name: /Risk on AWS/ })
+    expect(open.textContent).toContain('Open in a pane')
+    const closed = screen.getByRole('option', { name: /Fix the backup export/ })
+    expect(closed.textContent).not.toContain('Open in a pane')
   })
 
   it('lists Codex chats from the Codex store', async () => {

@@ -11,6 +11,7 @@ import {
   sessionTitle,
   useAgentSessions,
 } from '../sessions/useAgentSessions'
+import { findOpenChat } from './newTerminalResume'
 import styles from './ResumeChatField.module.css'
 
 export type ResumeChoice = {
@@ -30,6 +31,7 @@ type Props = {
 export function ResumeChatField({ agent, cwd, value, onChange }: Props) {
   const t = useT()
   const language = useProjectsStore((s) => s.preferences.language)
+  const projects = useProjectsStore((s) => s.projects)
   const [isPicking, setIsPicking] = useState(false)
   const [filter, setFilter] = useState('')
   const { entries, error } = useAgentSessions(agent, cwd, isPicking)
@@ -107,6 +109,9 @@ export function ResumeChatField({ agent, cwd, value, onChange }: Props) {
                 >
                   <span className={styles.itemTitle}>{sessionTitle(entry, t)}</span>
                   <span className={styles.itemMeta}>
+                    {findOpenChat(projects, agent, entry.id) ? (
+                      <span className={styles.openBadge}>{t('term.resumeChatOpen')}</span>
+                    ) : null}
                     {formatRelative(entry.modifiedAtMs, t, language)}
                     {entry.messageCount !== null
                       ? ` · ${t('mod.msgsCount', { count: entry.messageCount })}`
