@@ -32,7 +32,7 @@ vi.mock('../tauri', () => ({
   aiMemoryMcpConfigPath: (mocks.aiMemory = lookup('aiMemory', 'fail')),
   playwrightMcpConfigPath: lookup('playwright', 'playwright.json'),
   orchestratorMcpConfigPath: lookup('orchestrator', 'orchestrator.json'),
-  orchestrateCommandDir: lookup('command', 'C:/Alethe/claude-commands'),
+  orchestrateCommandDir: lookup('command', 'C:/Alethe/claude-plugin'),
   agentHooksSettingsPath: lookup('hooks', 'hooks.json'),
 }))
 vi.mock('../platform/wsl', () => ({ wslTargetFor: () => null, toWslGuestPath: (p: string) => p }))
@@ -59,7 +59,7 @@ describe('claudeLaunchExtras', () => {
     expect(await pending).toEqual({
       mcpConfigPaths: ['graphify.json', 'playwright.json', 'orchestrator.json'],
       hooksSettingsPath: 'hooks.json',
-      commandDir: 'C:/Alethe/claude-commands',
+      commandDir: 'C:/Alethe/claude-plugin',
       orchestrator: true,
     })
   })

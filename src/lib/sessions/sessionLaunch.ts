@@ -78,8 +78,8 @@ export function claudeLaunchFlags(
   return [
     ...(mcpConfigPaths ?? []).flatMap((path) => ['--mcp-config', path]),
     ...(hooksSettingsPath ? ['--settings', hooksSettingsPath] : []),
-    // Joined, because the flag takes a list and would swallow a prompt that follows it.
-    ...(commandDir ? [`--add-dir=${commandDir}`] : []),
+    // A plugin, not --add-dir: Claude asks to trust an added folder in every session.
+    ...(commandDir ? [`--plugin-dir=${commandDir}`] : []),
   ]
 }
 

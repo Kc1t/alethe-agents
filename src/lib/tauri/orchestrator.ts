@@ -226,7 +226,7 @@ export async function orchestratorMcpConfigPath(
   })
 }
 
-/** The folder that gives a Claude session the `/orchestrate` command through `--add-dir`. */
+/** The plugin folder that gives a Claude session `/alethe:orchestrate` through `--plugin-dir`. */
 export async function orchestrateCommandDir(): Promise<string> {
   return invoke<string>('orchestrate_command_dir')
 }

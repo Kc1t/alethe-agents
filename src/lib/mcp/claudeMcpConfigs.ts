@@ -40,7 +40,7 @@ export function graphifyRepoOf(project: Project | undefined, terminalCwd?: strin
 export type ClaudeLaunchExtras = {
   mcpConfigPaths: string[]
   hooksSettingsPath: string | undefined
-  /** The folder with the `/orchestrate` command, while the orchestrator is on. */
+  /** The plugin folder with the `/alethe:orchestrate` command, while the orchestrator is on. */
   commandDir: string | undefined
   /** Whether the MCP servers include the orchestrator's `alethe_*` tools. */
   orchestrator: boolean

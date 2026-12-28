@@ -23,7 +23,7 @@ describe('buildAgentLaunch', () => {
     expect(second.args).toEqual(['--session-id', ids[1], '--dangerously-skip-permissions'])
   })
 
-  it('hands Claude the folder with its command joined to the flag, before a prompt', () => {
+  it('hands Claude the plugin with its command joined to the flag, before a prompt', () => {
     const launch = buildAgentLaunch(
       'claude',
       ['fix the login'],
@@ -31,7 +31,7 @@ describe('buildAgentLaunch', () => {
       undefined,
       ['orchestrator.json'],
       'hooks.json',
-      'C:/Alethe/claude-commands',
+      'C:/Alethe/claude-plugin',
     )
 
     expect(launch.args).toEqual([
@@ -41,7 +41,7 @@ describe('buildAgentLaunch', () => {
       'orchestrator.json',
       '--settings',
       'hooks.json',
-      '--add-dir=C:/Alethe/claude-commands',
+      '--plugin-dir=C:/Alethe/claude-plugin',
       'fix the login',
     ])
   })
