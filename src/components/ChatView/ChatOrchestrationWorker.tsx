@@ -57,7 +57,6 @@ function jobStats(job: OrchestratorJob | null): string[] {
   if (job.seconds) stats.push(`${Math.round(job.seconds)}s`)
   const tokens = job.tokens?.total?.totalTokens
   if (tokens) stats.push(`${formatTokens(tokens)} tok`)
-  if (job.costUsd) stats.push(`$${job.costUsd.toFixed(2)}`)
   return stats
 }
 

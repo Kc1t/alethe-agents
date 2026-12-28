@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
+  - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
+  - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.
 - `pending` · `ui` · feat(git): tree view, cheapest commit suggestions and no emoji in Source Control
   - Files: `src/plugins/git-control/GitChangeGroups.tsx`, `src/plugins/git-control/GitChangeTree.tsx`, `src/plugins/git-control/gitChanges.ts`, `src/plugins/git-control/SuggestEngineMenu.tsx`, `src/plugins/git-control/commitSuggestSettings.ts`, `src-tauri/src/git/control/commit_suggest.rs`
   - Mac port: changed files default to a tree (folders first, single-child folders joined like `src/lib`, each folder with its file count and stage/unstage/discard for everything under it); a button on each group head toggles a flat list, saved in the plugin storage key `filesView` (`tree` | `list`). The commit message engine keeps only the agent (`commitSuggest` = `{ agent }`): Claude runs `--model haiku`, Codex runs its shortest model id containing `mini` (or the CLI default) with `model_reasoning_effort="low"`. The menu lists Claude and Codex with that model name and a check; the suggest button reads Suggest with a pen icon. The prompt forbids emoji and gitmoji codes, and the reply drops emoji characters and leading `:code:` words.
