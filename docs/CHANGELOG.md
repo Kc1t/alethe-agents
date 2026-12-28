@@ -12,6 +12,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Continue an existing chat from New terminal.** When you open a Claude Code or Codex terminal,
+  Continue an existing chat lists the saved chats for the chosen folder, searchable by name, first
+  message or ID. Pick one and the new pane resumes it, with no `--resume` to type. A chat already
+  open in a pane is marked, and picking it takes you to that pane instead of opening a blank one.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows

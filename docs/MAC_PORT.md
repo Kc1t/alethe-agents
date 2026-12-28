@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(terminal): continue an existing chat from New terminal
+  - Files: `src/components/modals/panes/ResumeChatField.tsx`, `src/components/modals/panes/newTerminalResume.ts`, `src/components/modals/sessions/useAgentSessions.ts`
+  - Mac port: in New terminal, for Claude Code and Codex in terminal mode, "Continue an existing chat" loads the chats saved for the chosen folder (the same list as Recent chats) with a search on title, first message and ID. Picking one creates the pane in that folder without auto-isolation (a new worktree would not find the chat), named after the chat, with the tab's session id set so it launches with resume. Changing agent or folder drops the pick. A chat already held by a tab (same agent and session id) shows an "Open in a pane" marker; picking it focuses that pane and creates nothing, since a second pane on the same chat starts blank.
+
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
   - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
   - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.
