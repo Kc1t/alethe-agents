@@ -88,7 +88,10 @@ export type ProjectsState = ProjectsFile & {
   setProjectGithubUrl: (id: string, url: string) => void
   setProjectLocalOverrides: (id: string, groups: ProjectOverrideGroup[]) => void
   setProjectToolingManifest: (id: string, manifest: ToolingManifest | undefined) => void
+  /** Points the project at `path` and moves its chats that were inside the old folder. */
   relocateProject: (id: string, path: string) => void
+  /** Marks projects whose folder is missing on this machine, so their settings offer to locate it. */
+  flagMissingProjectFolders: (ids: string[]) => void
   renameProject: (id: string, name: string) => void
   archiveProject: (id: string) => void
   unarchiveProject: (id: string) => void
