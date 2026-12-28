@@ -5,7 +5,7 @@ argument-hint: "[task]"
 disable-model-invocation: true
 ---
 
-The person typed `/orchestrate`, so they already said yes to using other agents: do not ask
+The person typed `/alethe:orchestrate`, so they already said yes to using other agents: do not ask
 whether to orchestrate.
 
 Their request: $ARGUMENTS

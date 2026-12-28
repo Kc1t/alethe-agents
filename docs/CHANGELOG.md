@@ -42,6 +42,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **No more trust question in every Claude terminal.** With orchestration on, each new Claude
+  session asked whether to trust Alethe's `claude-commands` folder. The command now loads as a
+  plugin, without the question, and is listed as `/alethe:orchestrate`.
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.

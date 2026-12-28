@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(orchestrator): load the Claude orchestrate command as a plugin, not an added folder
+  - Files: `src-tauri/src/orchestrator/command.rs`, `src/lib/sessions/sessionLaunch.ts`
+  - Mac port: if the Mac app hands Claude the orchestrate command, write it as a plugin (`.claude-plugin/plugin.json` named `alethe`, `skills/orchestrate/SKILL.md`) and pass `--plugin-dir=<folder>`; `--add-dir` makes Claude ask to trust the folder in every session.
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
   - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
   - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.
