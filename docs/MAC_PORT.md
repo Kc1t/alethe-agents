@@ -119,6 +119,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Mac port: if the Mac app writes `~/.config/opencode/plugin/alethe-bridge.js`, write it as `export default { id: "alethe-bridge", setup }`; `setup` reports `working` from `ctx.tool.hook("execute.before")` and `idle` on `session.execution.succeeded|failed|interrupted` from `ctx.event.subscribe`, and its cleanup disposes the tool hook. opencode 2.x refuses the old named-export format, and 1.x can't load the 2.x one, so when `opencode --version` reports 1.x write the named-export `AletheBridgePlugin` instead, also sending `X-Alethe-Token`.
 - `pending` · `ui` · feat(crash): offer to resume the agents that were working when Alethe crashed
   - Files: `src/lib/crashResume/workingAgents.ts`, `src/lib/crashResume/resumeAgents.ts`, `src/components/CrashResumeModal/index.tsx`
+- `pending` · `ui` · feat(backup): find missing project folders after importing a backup
+  - Files: `src/lib/projects/backupFolders.ts`, `src/lib/projects/relocate.ts`, `src/stores/projectsStore.projectSlices.ts`, `src/components/MainMenu/index.tsx`
+  - Mac port: before exporting the active profile, fill `githubUrl` from `git remote get-url origin` for projects without one. After an import, set `pendingRelocation.originalPath` = `defaultCwd` on each project whose folder does not exist and say how many (existing fields, no format change). Relocating a project also rewrites the `cwd` of its terminals and sub-tabs that were inside the old folder (case-insensitive on Windows paths).
+
 - `pending` · `ui` · fix(terminal): open the link actions menu for OSC 8 hyperlinks
   - Files: `src/components/XTermView/useXtermSession.ts`
 

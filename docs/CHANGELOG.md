@@ -12,6 +12,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Importing a backup on another machine finds missing folders.** Projects whose folder does not
+  exist on this machine are marked after the import, and their settings offer to locate the folder
+  or clone it again. Exports now record each project's repository URL so the clone works, and
+  locating a project's folder also moves the chats that were inside it.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows
