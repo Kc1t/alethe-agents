@@ -7,13 +7,11 @@ type Visit = {
   current: string
   /** The last version that ran here, or null when none left a mark. */
   seen: string | null
-  /** False on a first install, where nothing is new yet. */
-  setUp: boolean
   wanted: boolean
 }
 
-export function shouldOpenWhatsNew({ current, seen, setUp, wanted }: Visit): boolean {
-  if (!setUp || !wanted) return false
+export function shouldOpenWhatsNew({ current, seen, wanted }: Visit): boolean {
+  if (!wanted) return false
   return seen === null || compareVersions(current, seen) > 0
 }
 

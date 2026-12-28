@@ -7,26 +7,34 @@ import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 import { useWhatsNewAfterUpdate } from './useWhatsNewAfterUpdate'
 
-function launch(onboardingDone: boolean) {
-  useProjectsStore.getState().setPreferences({ onboardingDone })
+function launch() {
   useUiStore.setState({ activeView: 'workspace', whatsNewOpen: false })
   renderHook(() => useWhatsNewAfterUpdate(true)).unmount()
-  return useUiStore.getState().activeView
+  const { activeView, whatsNewOpen } = useUiStore.getState()
+  return { activeView, whatsNewOpen }
 }
 
 describe('useWhatsNewAfterUpdate', () => {
-  beforeEach(() => localStorage.clear())
-
-  it('opens the page on the first launch of a version and not on the next one', () => {
-    saveSeenVersion('1.0.0')
-    expect(launch(true)).toBe('whatsNew')
-    expect(launch(true)).toBe('workspace')
+  beforeEach(() => {
+    localStorage.clear()
+    useProjectsStore.getState().setPreferences({ whatsNewAfterUpdate: true })
   })
 
-  it('leaves a new person in the setup, and counts this version as seen', () => {
-    expect(launch(false)).toBe('workspace')
+  it('adds the tab on the first launch of a version without leaving the current view', () => {
+    saveSeenVersion('1.0.0')
+    expect(launch()).toEqual({ activeView: 'workspace', whatsNewOpen: true })
+    expect(launch()).toEqual({ activeView: 'workspace', whatsNewOpen: false })
+  })
+
+  it('adds the tab on a first install too, and counts this version as seen', () => {
+    expect(launch().whatsNewOpen).toBe(true)
     expect(readSeenVersion()).toBe(CURRENT_VERSION)
-    expect(launch(true)).toBe('workspace')
+  })
+
+  it('stays away when the person turned it off', () => {
+    useProjectsStore.getState().setPreferences({ whatsNewAfterUpdate: false })
+    saveSeenVersion('1.0.0')
+    expect(launch().whatsNewOpen).toBe(false)
   })
 
   it('waits for the saved preferences', () => {
