@@ -40,6 +40,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
   open the same page, which replaces the What's new dialog.
 
+- **Automatic GPU rendering on Linux.** WebKitGTK's DMABUF renderer now turns on by itself on
+  Intel GPUs (WebKitGTK 2.52 or newer, outside AppImages), keeping typing more responsive while
+  another terminal prints a lot. It stays off on AMD, NVIDIA, mixed GPUs, older WebKitGTK, AppImages, and when `WEBKIT_DISABLE_DMABUF_RENDERER` is already set;
+  start Alethe with `ALETHE_DMABUF=0` or `ALETHE_DMABUF=1` to force it off or on.
+  `app-events.log` records the chosen mode and why at startup.
+
 ### Fixed
 
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in

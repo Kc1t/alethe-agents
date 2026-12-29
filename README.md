@@ -350,6 +350,12 @@ If the folder is already a project, it is brought into the workspace instead of 
 is already running, the existing window is focused. The command lands in `~/.local/bin/alethe`
 (Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
 
+On Linux, GPU rendering (DMABUF) turns on by itself on Intel GPUs
+(WebKitGTK 2.52+, non-AppImage), so typing stays more responsive while another terminal
+prints a lot. It stays off if `WEBKIT_DISABLE_DMABUF_RENDERER` is already set. Close
+Alethe first and use `ALETHE_DMABUF=1` to turn it on for another GPU, such as AMD, or
+`ALETHE_DMABUF=0` to turn it off.
+
 ## Roadmap
 
 - [x] Multi-agent workspace with projects, groups, containers, and sub-tabs.

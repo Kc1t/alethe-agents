@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Linux WebKitGTK only) · `platform` · feat(linux): turn on the DMABUF renderer on Intel GPUs
+  - Files: `src-tauri/src/system/webview_rendering.rs`
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
   - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
   - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.
