@@ -19,15 +19,29 @@ type Model = {
   providerID: string
   name: string
   enabled: boolean
-  capabilities: { tools: boolean }
+  capabilities: { tools: boolean; input: string[] }
   cost: { input: number; output: number }[]
+}
+type Message = {
+  type: string
+  model?: { providerID: string; id: string }
+  content?: { type: string; text?: string }[]
+  finish?: string
+  error?: unknown
+  files?: { mime: string }[]
 }
 type Decision = { retry: boolean; delay?: number }
 type RetryEvent = {
   sessionID: string
   model: { providerID: string; id: string }
   attempt: number
-  error: { status?: number; retryAfterMs?: number; response?: { body: string } }
+  error: {
+    type?: string
+    message?: string
+    status?: number
+    retryAfterMs?: number
+    response?: { body: string }
+  }
   decision: Decision
 }
 type FreewayModule = {
@@ -41,6 +55,7 @@ type FreewayModule = {
     failure: Pick<RetryEvent, 'error' | 'decision'> & { failures: number },
   ) => string | undefined
   failureCounter: () => (sessionID: string, model: string, now: number) => number
+  isDeadAnswer: (message: Message | undefined) => boolean
   pauseFor: (reason: string, error: RetryEvent['error']) => number
 }
 
@@ -51,9 +66,14 @@ const model = (ref: string, price = 0): Model => {
     providerID,
     name: ref,
     enabled: true,
-    capabilities: { tools: true },
+    capabilities: { tools: true, input: ['text'] },
     cost: [{ input: price, output: price }],
   }
+}
+
+const toRef = (ref: string) => {
+  const { providerID, id } = model(ref)
+  return { providerID, id }
 }
 
 const refOf = (entry: { providerID: string; id: string }) => `${entry.providerID}/${entry.id}`
@@ -71,37 +91,59 @@ async function load(config: Record<string, unknown> = {}): Promise<FreewayModule
 /** The pieces of OpenCode's plugin context that Freeway touches. */
 function createOpencode(
   refs: string[],
-  { ownsKilo = false, sessionModel = DEEPSEEK, disabled = [] as string[] } = {},
+  {
+    owns = [] as string[],
+    sessionModel = DEEPSEEK,
+    disabled = [] as string[],
+    seeing = [] as string[],
+    messages = [] as Message[],
+  } = {},
 ) {
   const store = new Map<string, unknown>()
   const catalog = new Map<string, Map<string, Model>>()
   for (const ref of [...refs, PAID]) {
     const entry = { ...model(ref, ref === PAID ? 3 : 0), enabled: !disabled.includes(ref) }
+    if (seeing.includes(ref)) entry.capabilities.input = ['text', 'image']
     const known = catalog.get(entry.providerID) ?? new Map<string, Model>()
     catalog.set(entry.providerID, known.set(entry.id, entry))
   }
   catalog.set('kilo', new Map())
   const active = new Set([...catalog.keys()].filter((id) => id !== 'kilo'))
   let selected = ''
-  let onRetry: ((event: RetryEvent) => Promise<void>) | undefined
+  const settings = new Map<string, Record<string, unknown>>()
+  const hooks = new Map<string, (event: unknown) => Promise<void>>()
   let applyModels = () => {}
   const list = () => [...active].flatMap((id) => [...(catalog.get(id)?.values() ?? [])])
-  const switchModel = vi.fn()
+  let current = sessionModel
+  const switchModel = vi.fn(
+    async ({ model: next }: { model: { providerID: string; id: string } }) => {
+      current = refOf(next)
+    },
+  )
+  const synthetic = vi.fn()
 
   const ctx = {
     storage: {
       get: async (key: string) => store.get(key),
       set: async (key: string, value: unknown) => void store.set(key, value),
     },
-    integration: { connection: { active: async () => (ownsKilo ? { id: 'mine' } : undefined) } },
+    integration: {
+      connection: {
+        active: async (id: string) => (owns.includes(id) ? { id: 'mine' } : undefined),
+      },
+    },
     provider: {
       reload: async () => {},
       transform: async (edit: (editor: unknown) => void) =>
         edit({
-          get: (id: string) => ({ models: catalog.get(id) ?? new Map() }),
+          get: (id: string) => {
+            const models = catalog.get(id)
+            return models && { models }
+          },
           update: (id: string, change: (provider: Record<string, unknown>) => void) => {
-            const provider: Record<string, unknown> = {}
+            const provider: Record<string, unknown> = { settings: settings.get(id) }
             change(provider)
+            settings.set(id, provider.settings as Record<string, unknown>)
             if (provider.activation === 'enabled') active.add(id)
           },
           models: {
@@ -125,30 +167,38 @@ function createOpencode(
       },
     },
     session: {
-      get: async () => {
-        const [providerID, ...id] = sessionModel.split('/')
-        return { model: { providerID, id: id.join('/') } }
-      },
+      get: async () => ({ model: toRef(current) }),
+      context: async () => messages,
       switchModel,
-      hook: async (_name: string, run: (event: RetryEvent) => Promise<void>) =>
-        void (onRetry = run),
+      synthetic,
+      hook: async (name: string, run: (event: unknown) => Promise<void>) =>
+        void hooks.set(name, run),
     },
   }
 
   const fail = async (ref: string, status: number, patch: Partial<RetryEvent> = {}) => {
-    const { providerID, id } = model(ref)
     const event: RetryEvent = {
       sessionID: 's1',
-      model: { providerID, id },
+      model: toRef(ref),
       attempt: 2,
       error: { status },
       decision: { retry: true, delay: 15 * 60 * 1000 },
       ...patch,
     }
-    await onRetry?.(event)
+    await hooks.get('retry')?.(event)
     return event.decision
   }
-  return { ctx, store, fail, switchModel, selected: () => selected, refs: () => list().map(refOf) }
+  return {
+    ctx,
+    store,
+    fail,
+    settings,
+    switchModel,
+    synthetic,
+    finish: () => hooks.get('experimental.idle')?.({ sessionID: 's1', background: [] }),
+    selected: () => selected,
+    refs: () => list().map(refOf),
+  }
 }
 
 const answer = (data: unknown[]) => ({ ok: true, json: async () => ({ data }) })
@@ -191,7 +241,7 @@ describe('Freeway inside OpenCode', () => {
 
   it('leaves a connected Kilo account alone', async () => {
     const { default: plugin } = await load()
-    const opencode = createOpencode([DEEPSEEK], { ownsKilo: true })
+    const opencode = createOpencode([DEEPSEEK], { owns: ['kilo'] })
     const stop = await plugin.setup(opencode.ctx)
     expect(opencode.refs()).not.toContain(KILO_AUTO)
     stop()
@@ -210,6 +260,82 @@ describe('Freeway inside OpenCode', () => {
       model: { providerID: 'opencode', id: 'hy4-flash-free' },
     })
     expect(opencode.selected()).toBe(HY4)
+    stop()
+  })
+
+  it('gives a silent model two minutes, but leaves a connected Zen account alone', async () => {
+    const { default: plugin } = await load()
+    const limits = { headerTimeout: 120_000, chunkTimeout: 120_000 }
+    const free = createOpencode([DEEPSEEK])
+    const stopFree = await plugin.setup(free.ctx)
+    expect(free.settings.get('opencode')).toEqual(limits)
+    expect(free.settings.get('kilo')).toEqual({ ...limits, apiKey: 'anonymous' })
+    stopFree()
+
+    const connected = createOpencode([DEEPSEEK], { owns: ['opencode'] })
+    const stopConnected = await plugin.setup(connected.ctx)
+    expect(connected.settings.has('opencode')).toBe(false)
+    stopConnected()
+  })
+
+  it('goes on with another model after an answer that does nothing', async () => {
+    const { default: plugin } = await load()
+    const empty = { type: 'assistant', model: toRef(DEEPSEEK), content: [], finish: 'stop' }
+    const opencode = createOpencode([DEEPSEEK, HY4], { messages: [empty] })
+    const stop = await plugin.setup(opencode.ctx)
+
+    await opencode.finish()
+
+    expect(opencode.switchModel).toHaveBeenCalledWith({ sessionID: 's1', model: toRef(HY4) })
+    expect(opencode.synthetic).toHaveBeenCalledOnce()
+    stop()
+  })
+
+  it('ends there when no other model is left, or the model is a paid one', async () => {
+    const { default: plugin } = await load({ strict: true, order: [DEEPSEEK] })
+    for (const ref of [DEEPSEEK, PAID]) {
+      const empty = { type: 'assistant', model: toRef(ref), content: [], finish: 'stop' }
+      const opencode = createOpencode([DEEPSEEK], { sessionModel: ref, messages: [empty] })
+      const stop = await plugin.setup(opencode.ctx)
+      await opencode.finish()
+      expect(opencode.switchModel).not.toHaveBeenCalled()
+      expect(opencode.synthetic).not.toHaveBeenCalled()
+      stop()
+    }
+  })
+
+  it('moves a conversation with an image to a model that sees it', async () => {
+    const { default: plugin } = await load()
+    const messages = [{ type: 'user', files: [{ mime: 'image/png' }] }]
+    const opencode = createOpencode([DEEPSEEK, HY4, PICKLE], { messages, seeing: [PICKLE] })
+    const stop = await plugin.setup(opencode.ctx)
+    await opencode.fail(DEEPSEEK, 429)
+    expect(opencode.switchModel).toHaveBeenCalledWith({ sessionID: 's1', model: toRef(PICKLE) })
+    stop()
+  })
+
+  it('blames no model while the computer is offline', async () => {
+    const { default: plugin } = await load()
+    const opencode = createOpencode([DEEPSEEK, HY4])
+    const stop = await plugin.setup(opencode.ctx)
+    const error = { type: 'provider.transport', message: 'Timed out waiting for response headers' }
+    const decision = { retry: true, delay: 2_000 }
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    expect(await opencode.fail(DEEPSEEK, 0, { error, decision })).toEqual(decision)
+    expect(opencode.switchModel).not.toHaveBeenCalled()
+    expect(opencode.store.get('spent')).toBeUndefined()
+    stop()
+  })
+
+  it('ends on the FreeLLMAPI of the person when the others are used up', async () => {
+    const { default: plugin } = await load()
+    const opencode = createOpencode([DEEPSEEK, 'freellmapi/auto'], { sessionModel: KILO_AUTO })
+    const stop = await plugin.setup(opencode.ctx)
+    await opencode.fail(DEEPSEEK, 429)
+    await opencode.fail(KILO_AUTO, 429)
+    const model = toRef('freellmapi/auto')
+    expect(opencode.switchModel).toHaveBeenCalledWith({ sessionID: 's1', model })
     stop()
   })
 
@@ -338,6 +464,34 @@ describe('Freeway rules', () => {
     expect(freeway.switchReason({ error: { status: 400 }, failures: 1, decision })).toBeUndefined()
   })
 
+  it('leaves a model that is stuck at once, and one that OpenCode gives up on', () => {
+    const retry = { retry: true, delay: 2_000 }
+    const stuck = { type: 'provider.transport', message: 'Timed out waiting for response headers' }
+    const offline = { type: 'provider.transport', message: 'Unable to connect' }
+    expect(freeway.switchReason({ error: stuck, failures: 1, decision: retry })).toBe('failing')
+    expect(freeway.switchReason({ error: offline, failures: 1, decision: retry })).toBeUndefined()
+    const decision = { retry: false }
+    expect(freeway.switchReason({ error: offline, failures: 1, decision })).toBe('failing')
+    expect(freeway.switchReason({ error: { status: 503 }, failures: 1, decision })).toBe('failing')
+  })
+
+  it.each<[string, Partial<Message>, boolean]>([
+    ['nothing at all', { content: [] }, true],
+    ['only thoughts', { content: [{ type: 'reasoning', text: 'hm' }] }, true],
+    ['a call as text', { content: [{ type: 'text', text: 'Ok.\n<tool_call>{"name":"x"}' }] }, true],
+    ['a real answer', { content: [{ type: 'text', text: 'It is 7.' }] }, false],
+    ['a tool', { content: [{ type: 'tool' }] }, false],
+    ['a refusal', { content: [], finish: 'content-filter' }, false],
+    ['an error', { content: [], error: {} }, false],
+    [
+      'an example in a code block',
+      { content: [{ type: 'text', text: 'Like this:\n```\n<tool_call>{}\n```' }] },
+      false,
+    ],
+  ])('judges an answer with %s', (_case, message, expected) => {
+    expect(freeway.isDeadAnswer({ type: 'assistant', finish: 'stop', ...message })).toBe(expected)
+  })
+
   it('leaves a model that keeps asking for a short wait', () => {
     // A shared free pool that is full answers "retry in 10 s" for as long as it is asked.
     const wait = { error: { status: 429 }, decision: { retry: true, delay: 10_000 } }
@@ -375,5 +529,8 @@ describe('Freeway rules', () => {
     expect(freeway.isFree(model('orcarouter/z-ai/glm-5.3-flash-free'))).toBe(true)
     expect(freeway.isFree(model('openrouter/z-ai/glm-5.3:free'))).toBe(true)
     expect(freeway.isFree(model('unknown/some-free'))).toBe(false)
+    // A model from the person's own configuration has no price; only their router may lack one.
+    expect(freeway.isFree({ ...model('freellmapi/auto'), cost: [] })).toBe(true)
+    expect(freeway.isFree({ ...model('nvidia/some'), cost: [] })).toBe(false)
   })
 })

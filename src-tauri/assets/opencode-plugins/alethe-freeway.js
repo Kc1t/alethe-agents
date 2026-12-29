@@ -4,6 +4,8 @@ const CONFIG = {"model":null,"order":[],"strict":false,"statePath":null}
 
 const ZEN = "opencode"
 const KILO = "kilo"
+/** FreeLLMAPI, a router of free keys that the person runs on this computer. */
+const FREELLMAPI = "freellmapi"
 const LISTS = {
   [ZEN]: "https://opencode.ai/zen/v1/models",
   [KILO]: "https://api.kilo.ai/api/gateway/models",
@@ -13,7 +15,11 @@ const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 /** A longer wait than this means the quota is gone, not that requests came too fast. */
 const MAX_QUOTA_WAIT_MS = 60_000
-/** Server errors get this many tries on the same model before another one takes over. */
+/**
+ * OpenCode waits up to ten minutes for a model to start and fifteen between two pieces of an answer.
+ * Zen and Kilo are stuck when silent for this long: whole answers took a little over two minutes.
+ */
+const STALL = { headerTimeout: 2 * 60 * 1000, chunkTimeout: 2 * 60 * 1000 }
 /** Failures in a row before a model that keeps failing, or keeps asking for a short wait, is left. */
 const MAX_FAILURES = 3
 /** Failures further apart than this are not in a row. */
@@ -28,6 +34,9 @@ const TOO_LARGE_STATUS = 413
  * gateway whose own provider turned it down, such as Kilo when the key it pays for is used up.
  */
 const REFUSAL_CODES = ["free_rate_limited", "upstream_error"]
+const TRANSPORT_ERROR = "provider.transport"
+/** What OpenCode says when one of the `STALL` limits runs out. */
+const STALLED = /^timed out waiting/i
 /** Used when the provider does not say how long to wait, and never for longer than a day. */
 const PAUSE_MS = { quota: 60 * 60 * 1000, gone: 6 * 60 * 60 * 1000, failing: 10 * 60 * 1000 }
 const MAX_PAUSE_MS = 24 * 60 * 60 * 1000
@@ -35,7 +44,7 @@ const MAX_PAUSE_MS = 24 * 60 * 60 * 1000
 /** These neither keep nor train on what they receive, so private mode may start on them. */
 const PRIVATE_ORDER = ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-free"]
 /** Used when Alethe sends no order. The last one trains on what it receives. */
-const DEFAULT_ORDER = [...PRIVATE_ORDER, "kilo/kilo-auto/free"]
+const DEFAULT_ORDER = [...PRIVATE_ORDER, "kilo/kilo-auto/free", "freellmapi/auto"]
 
 const FREE_SUFFIX = /[:/-]free$/
 /** Price 0 is not enough: some catalogues list a paid router as 0. */
@@ -43,6 +52,7 @@ const FREE_RULES = {
   [ZEN]: () => true,
   [KILO]: (id, live) => live?.kilo?.some((entry) => entry.id === id) ?? FREE_SUFFIX.test(id),
   nvidia: () => true,
+  [FREELLMAPI]: () => true,
   requesty: () => true,
   openrouter: (id) => FREE_SUFFIX.test(id),
   orcarouter: (id) => FREE_SUFFIX.test(id),
@@ -53,7 +63,8 @@ export const reference = (model) => `${model.providerID}/${model.id}`
 export function isFree(model, live) {
   const rule = FREE_RULES[model.providerID]
   const costsNothing =
-    model.cost.length > 0 && model.cost.every((tier) => tier.input === 0 && tier.output === 0)
+    (model.cost.length > 0 || model.providerID === FREELLMAPI) &&
+    model.cost.every((tier) => tier.input === 0 && tier.output === 0)
   return Boolean(rule) && costsNothing && rule(model.id, live)
 }
 
@@ -80,6 +91,16 @@ export function pickDefault(models, options) {
   return rankFree(models, options)[0] ?? rankFree(models, { ...options, spent: {} })[0]
 }
 
+const hasImage = (message) => Boolean(message.files?.some((file) => file.mime?.startsWith("image/")))
+
+/** The first of the ranked models, or the first that sees when the conversation has an image. */
+export function pickNext(ranked, messages) {
+  const seeing = messages.some(hasImage)
+    ? ranked.find((model) => model.capabilities.input?.includes("image"))
+    : undefined
+  return seeing ?? ranked[0]
+}
+
 /** Why this failure should move the task to another model, or undefined to let OpenCode handle it. */
 export function switchReason({ error, failures, decision }) {
   const { status } = error
@@ -90,8 +111,33 @@ export function switchReason({ error, failures, decision }) {
   const refused =
     status !== QUOTA_STATUS &&
     (status === TOO_LARGE_STATUS || REFUSAL_CODES.some((code) => error.response?.body?.includes(code)))
-  return refused || failures >= MAX_FAILURES ? "failing" : undefined
+  // OpenCode counts its tries over all models, so the last ones may get a single one.
+  const isGivenUp = !decision.retry && (error.type === TRANSPORT_ERROR || status >= 500)
+  const isStuck = error.type === TRANSPORT_ERROR && STALLED.test(error.message)
+  return refused || isGivenUp || isStuck || failures >= MAX_FAILURES ? "failing" : undefined
 }
+
+/** How models write a tool call when they miss the format, at the start of a line. */
+const TOOL_CALL_AS_TEXT =
+  /(^|\n)\s*(<\|tool_calls?_(section_)?begin\|>|<tool_call>|<function=|<function_calls>)/
+const CODE_FENCE = "```"
+
+/** An answer that ends the task without doing it: nothing at all, or a tool call written as text. */
+export function isDeadAnswer(message) {
+  if (message?.type !== "assistant" || message.error) return false
+  if (message.finish === "content-filter") return false
+  if (message.content.some((part) => part.type === "tool")) return false
+  const written = message.content.filter((part) => part.type === "text").map((part) => part.text)
+  const text = written.join("\n")
+  if (!text.trim()) return true
+  const call = TOOL_CALL_AS_TEXT.exec(text)
+  // Inside a code block it is an example, not a call.
+  return Boolean(call) && text.slice(0, call.index).split(CODE_FENCE).length % 2 === 1
+}
+
+const RESUME_TEXT =
+  "The last answer was empty or malformed, and another model took over. If the task is done, say " +
+  "what was done. If not, continue it from where it stopped."
 
 /** Counts the failures in a row of each model in each session; OpenCode's own count spans models. */
 export function failureCounter() {
@@ -118,6 +164,15 @@ async function fetchList(url) {
   return body.data
 }
 
+/** Whether any of the two gateways answers at all. */
+const isOnline = () =>
+  Promise.any(
+    Object.values(LISTS).map((url) => fetch(url, { signal: AbortSignal.timeout(LIST_TIMEOUT_MS) })),
+  ).then(
+    () => true,
+    () => false,
+  )
+
 const isFreeKiloModel = (model) =>
   model?.isFree === true && model.supported_parameters?.includes("tools") === true
 
@@ -126,6 +181,7 @@ const toKiloEntry = (model) => ({
   name: String(model.name ?? model.id),
   context: Number(model.context_length) || 128_000,
   output: Number(model.top_provider?.max_completion_tokens) || 32_000,
+  input: model.architecture?.input_modalities ?? ["text"],
 })
 
 /** Reads both public lists. A list that fails keeps what was known before. */
@@ -147,7 +203,7 @@ const kiloModel = (entry, known) => ({
   providerID: KILO,
   type: "chat",
   name: entry.name,
-  capabilities: known?.capabilities ?? { tools: true, input: ["text"], output: ["text"] },
+  capabilities: known?.capabilities ?? { tools: true, input: entry.input ?? ["text"], output: ["text"] },
   variants: known?.variants ?? [],
   time: known?.time ?? { released: 0 },
   cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
@@ -176,7 +232,11 @@ export default {
     let spent = (await ctx.storage.get("spent")) ?? {}
     let lastSwitch = (await ctx.storage.get("lastSwitch")) ?? null
     // Someone who connected their own Kilo account keeps it as it is.
-    const ownsKilo = Boolean(await ctx.integration.connection.active(KILO).catch(() => undefined))
+    const owns = async (id) =>
+      Boolean(await ctx.integration.connection.active(id).catch(() => undefined))
+    const ownsKilo = await owns(KILO)
+    // A connected Zen account has paid models too, and those may need longer.
+    const ownsZen = await owns(ZEN)
 
     const usesKilo =
       !ownsKilo &&
@@ -222,6 +282,11 @@ export default {
           if (isFree(model, live) && !live.zen.includes(model.id)) editor.models.remove(ZEN, model.id)
         }
       }
+      if (zen && !ownsZen) {
+        editor.update(ZEN, (provider) => {
+          provider.settings = { ...STALL, ...provider.settings }
+        })
+      }
       const kilo = editor.get(KILO)
       if (kilo && usesKilo && live?.kilo?.length) {
         editor.models.set(
@@ -230,7 +295,7 @@ export default {
         )
         editor.update(KILO, (provider) => {
           provider.activation = "enabled"
-          provider.settings = { ...provider.settings, apiKey: "anonymous" }
+          provider.settings = { ...STALL, ...provider.settings, apiKey: "anonymous" }
         })
       }
     })
@@ -240,42 +305,66 @@ export default {
       if (best) editor.default.set(best.providerID, best.id)
     })
 
+    /** Pauses a free model and gives the session the next one. Tells whether there was one. */
+    const moveOn = async (sessionID, model, reason, pauseMs) => {
+      const now = Date.now()
+      const from = reference(model)
+      // Read again: another OpenCode running next to this one may have found a spent model.
+      spent = { ...(await ctx.storage.get("spent")), [from]: { until: now + pauseMs, reason } }
+      spent = Object.fromEntries(Object.entries(spent).filter(([, entry]) => entry.until > now))
+      await ctx.storage.set("spent", spent)
+
+      const session = await ctx.session.get({ sessionID })
+      const { data: models } = await ctx.model.list()
+      const next = pickNext(rank(models), await ctx.session.context({ sessionID }))
+      // Titles run on a model of their own; losing one must not change the session's.
+      const isSessionModel = !session.model || reference(session.model) === from
+      const moved = Boolean(next) && isSessionModel
+      if (moved) {
+        await ctx.session.switchModel({
+          sessionID,
+          model: { providerID: next.providerID, id: next.id },
+        })
+        lastSwitch = { from, to: reference(next), reason, at: now }
+        await ctx.storage.set("lastSwitch", lastSwitch)
+      }
+      await ctx.model.reload()
+      await share().catch(report)
+      return moved
+    }
+
+    /** Paid models and the person's own plans are never touched. */
+    const isFreeRef = async (ref) => {
+      const { data: models } = await ctx.model.list()
+      const model = models.find((entry) => reference(entry) === ref)
+      return Boolean(model) && isFree(model, live)
+    }
+
     // Without this, a spent quota leaves the task waiting for up to 15 minutes with nothing on screen.
     const countFailure = failureCounter()
     await ctx.session.hook("retry", async (event) => {
       const failures = countFailure(event.sessionID, reference(event.model), Date.now())
       const reason = switchReason({ ...event, failures })
-      if (!reason) return
-      const { data: models } = await ctx.model.list()
-      const failed = models.find((model) => reference(model) === reference(event.model))
-      // Paid models and the person's own plans are never touched.
-      if (!failed || !isFree(failed, live)) return
-
-      const now = Date.now()
-      const from = reference(failed)
-      // Read again: another OpenCode running next to this one may have found a spent model.
-      spent = { ...(await ctx.storage.get("spent")), [from]: { until: now + pauseFor(reason, event.error), reason } }
-      spent = Object.fromEntries(Object.entries(spent).filter(([, entry]) => entry.until > now))
-      await ctx.storage.set("spent", spent)
-
-      const session = await ctx.session.get({ sessionID: event.sessionID })
-      const [next] = rank(models)
-      // Titles run on a model of their own; losing one must not change the session's.
-      const isSessionModel = !session.model || reference(session.model) === from
-      if (!next || !isSessionModel) {
-        event.decision = { retry: false }
-      } else {
-        await ctx.session.switchModel({
-          sessionID: event.sessionID,
-          model: { providerID: next.providerID, id: next.id },
-        })
-        lastSwitch = { from, to: reference(next), reason, at: now }
-        await ctx.storage.set("lastSwitch", lastSwitch)
-        event.decision = { retry: true, delay: 0 }
-      }
-      await ctx.model.reload()
-      await share().catch(report)
+      if (!reason || !(await isFreeRef(reference(event.model)))) return
+      // Without internet every model fails alike: pausing them all would outlast the outage.
+      if (event.error.type === TRANSPORT_ERROR && !(await isOnline())) return
+      const pauseMs = pauseFor(reason, event.error)
+      const moved = await moveOn(event.sessionID, event.model, reason, pauseMs)
+      event.decision = moved ? { retry: true, delay: 0 } : { retry: false }
     })
+
+    // A dead answer is no error, so OpenCode would end the task there and call it done. Each one
+    // pauses its model, so this stops by itself when no model is left.
+    const reviveDeadAnswer = async ({ sessionID }) => {
+      const last = (await ctx.session.context({ sessionID })).at(-1)
+      if (!isDeadAnswer(last) || !(await isFreeRef(reference(last.model)))) return
+      if (!(await moveOn(sessionID, last.model, "failing", PAUSE_MS.failing))) return
+      await ctx.session.synthetic({ sessionID, text: RESUME_TEXT })
+    }
+    // Experimental in OpenCode: without it the rest of Freeway still works.
+    await Promise.resolve(
+      ctx.session.hook("experimental.idle", (event) => reviveDeadAnswer(event).catch(report)),
+    ).catch(report)
 
     const update = () =>
       refresh()

@@ -18,6 +18,24 @@ That file adds the free models, sets the default one and handles failures throug
 hooks. Moving to another model happens inside the running session, so no worker has to be restarted
 and the orchestrator needed no change.
 
+Some failures come without an error, too late, or blame the wrong side. The file handles them itself:
+
+- A silent model. OpenCode waits up to ten minutes for a first byte and fifteen between two pieces;
+  for Zen and Kilo without an account the limit is two minutes, and the first time it runs out the
+  task moves on. Every other provider keeps OpenCode's limits: NVIDIA's queue and a FreeLLMAPI that
+  tries several models can take longer and still answer.
+- An empty answer, or a tool call written as text. OpenCode would end the task as done. The
+  `experimental.idle` hook asks the next model to go on. Each dead answer pauses its model, so this
+  ends when no model is left.
+- A failure OpenCode no longer retries. It counts tries over all models, so the last ones would get
+  a single one.
+- No internet. Every model fails alike, so before blaming one the file checks that a gateway answers;
+  if none does, OpenCode's own retries wait for the connection.
+- An image in the conversation, which a model that only reads text would lose.
+
+`freellmapi` is the one source without a price that counts as free: it is a router the person runs
+and set up. Private mode leaves it out, because nobody knows where it sends a request.
+
 ## Alternatives rejected
 
 - **Edit `opencode.json`.** It belongs to the person, may be JSONC, which Alethe does not rewrite,
@@ -32,6 +50,8 @@ and the orchestrator needed no change.
 - A fix in the OpenCode side ships with Alethe, not with Freeway. The model list does not: it is data
   in the Freeway repository.
 - OpenCode 1 is refused, because its plugins have another format.
+- `experimental.idle` may change in OpenCode. Without it dead answers end the task again; the rest
+  keeps working.
 - A `model` in the person's `opencode.json` wins over Freeway. The panel says so.
 - Paid models are never replaced: the failure hook ignores every model that is not free.
 - Uninstalling Freeway while it is on leaves the file. It names itself in its first lines and can be
