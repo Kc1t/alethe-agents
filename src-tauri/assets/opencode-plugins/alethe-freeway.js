@@ -32,12 +32,10 @@ const REFUSAL_CODES = ["free_rate_limited", "upstream_error"]
 const PAUSE_MS = { quota: 60 * 60 * 1000, gone: 6 * 60 * 60 * 1000, failing: 10 * 60 * 1000 }
 const MAX_PAUSE_MS = 24 * 60 * 60 * 1000
 
-/** Used when Alethe sends no order. These two neither keep nor train on what they receive. */
-const DEFAULT_ORDER = [
-  "opencode/deepseek-v4.1-flash-free",
-  "opencode/hy4-flash-free",
-  "kilo/kilo-auto/free",
-]
+/** These neither keep nor train on what they receive, so private mode may start on them. */
+const PRIVATE_ORDER = ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-free"]
+/** Used when Alethe sends no order. The last one trains on what it receives. */
+const DEFAULT_ORDER = [...PRIVATE_ORDER, "kilo/kilo-auto/free"]
 
 const FREE_SUFFIX = /[:/-]free$/
 /** Price 0 is not enough: some catalogues list a paid router as 0. */
@@ -61,7 +59,8 @@ export function isFree(model, live) {
 
 /** Free models that can run a task now, best first. */
 export function rankFree(models, { chosen, order, strict, spent, live, now }) {
-  const wanted = [chosen, ...(order?.length ? order : DEFAULT_ORDER)].filter(Boolean)
+  const fallback = strict ? PRIVATE_ORDER : DEFAULT_ORDER
+  const wanted = [chosen, ...(order?.length ? order : fallback)].filter(Boolean)
   const position = (model) => {
     const index = wanted.indexOf(reference(model))
     return index === -1 ? wanted.length : index
@@ -196,7 +195,9 @@ export default {
     const share = async () => {
       const { data } = await ctx.model.list()
       const { data: effective } = await ctx.model.default()
-      const free = data.filter((model) => isFree(model, live) && model.capabilities.tools)
+      const free = data.filter(
+        (model) => model.enabled && model.capabilities.tools && isFree(model, live),
+      )
       await publish({
         updatedAt: Date.now(),
         current: rank(data).map(reference)[0] ?? null,

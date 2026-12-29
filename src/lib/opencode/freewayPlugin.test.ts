@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -32,6 +33,10 @@ type RetryEvent = {
 type FreewayModule = {
   default: { setup: (ctx: unknown) => Promise<() => void> }
   isFree: (model: Model, live?: unknown) => boolean
+  rankFree: (
+    models: Model[],
+    options: { chosen: string | null; order: string[]; strict: boolean; now: number },
+  ) => Model[]
   switchReason: (
     failure: Pick<RetryEvent, 'error' | 'decision'> & { failures: number },
   ) => string | undefined
@@ -64,11 +69,14 @@ async function load(config: Record<string, unknown> = {}): Promise<FreewayModule
 }
 
 /** The pieces of OpenCode's plugin context that Freeway touches. */
-function createOpencode(refs: string[], { ownsKilo = false, sessionModel = DEEPSEEK } = {}) {
+function createOpencode(
+  refs: string[],
+  { ownsKilo = false, sessionModel = DEEPSEEK, disabled = [] as string[] } = {},
+) {
   const store = new Map<string, unknown>()
   const catalog = new Map<string, Map<string, Model>>()
   for (const ref of [...refs, PAID]) {
-    const entry = model(ref, ref === PAID ? 3 : 0)
+    const entry = { ...model(ref, ref === PAID ? 3 : 0), enabled: !disabled.includes(ref) }
     const known = catalog.get(entry.providerID) ?? new Map<string, Model>()
     catalog.set(entry.providerID, known.set(entry.id, entry))
   }
@@ -205,6 +213,25 @@ describe('Freeway inside OpenCode', () => {
     stop()
   })
 
+  it('tells the panel nothing about a model the person disabled', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'alethe-freeway-'))
+    const statePath = join(folder, 'state.json')
+    const { default: plugin } = await load({ statePath })
+    const opencode = createOpencode([DEEPSEEK, HY4], { disabled: [DEEPSEEK] })
+    const stop = await plugin.setup(opencode.ctx)
+    const state = await vi.waitFor(
+      () =>
+        JSON.parse(readFileSync(statePath, 'utf8')) as {
+          current: string
+          models: { ref: string }[]
+        },
+    )
+    stop()
+    rmSync(folder, { recursive: true, force: true })
+    expect(state.current).toBe(HY4)
+    expect(state.models.map((entry) => entry.ref)).toEqual([HY4, KILO_AUTO])
+  })
+
   it('never touches a paid model of the person', async () => {
     const { default: plugin } = await load()
     const opencode = createOpencode([DEEPSEEK], { sessionModel: PAID })
@@ -235,6 +262,21 @@ describe('Freeway inside OpenCode', () => {
 
       expect(await opencode.fail(DEEPSEEK, 429)).toEqual({ retry: true, delay: 0 })
       stop()
+    })
+
+    it('keeps away from models that train on the code when it gets no list', async () => {
+      const { default: plugin, rankFree } = await load({ strict: true })
+      const opencode = createOpencode([PICKLE, KILO_AUTO, HY4], { ownsKilo: true })
+      const stop = await plugin.setup(opencode.ctx)
+      expect(opencode.selected()).toBe(HY4)
+      expect(await opencode.fail(HY4, 429)).toEqual({ retry: false })
+      stop()
+
+      const models = [PICKLE, KILO_AUTO, HY4].map((ref) => model(ref))
+      const refs = (strict: boolean) =>
+        rankFree(models, { chosen: null, order: [], strict, now: 0 }).map(refOf)
+      expect(refs(true)).toEqual([HY4])
+      expect(refs(false)).toEqual([HY4, KILO_AUTO, PICKLE])
     })
 
     it('fails instead of leaving the list, and keeps the default inside it', async () => {
