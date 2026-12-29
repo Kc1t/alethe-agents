@@ -10,7 +10,7 @@ import {
   titleFromPrompt,
 } from '../lib/chat/chatStream'
 import { closeTurnAt } from '../lib/chat/chatStream.turns'
-import { chatWrite } from '../lib/tauri'
+import { chatEditsInside, chatWrite } from '../lib/tauri'
 import type { ChatApproval, ChatConversation } from '../lib/types'
 import {
   acpFormResult,
@@ -19,7 +19,7 @@ import {
   acpQuestions,
 } from './chatStore.acpAnswers'
 import { approvalDetail, text } from './chatStore.approvals'
-import { ACP_GUARD_MISSING, ACP_GUARD_TIMEOUT_MS } from './chatStore.constants'
+import { ACP_GUARD_MISSING, ACP_GUARD_TIMEOUT_MS, CANCELLED } from './chatStore.constants'
 import type { ChatEngine, ChatEngineCtx } from './chatStore.engine'
 import { acpLinks } from './chatStore.runtime'
 import type { AcpLink, ApprovalAnswer } from './chatStore.types'
@@ -58,16 +58,13 @@ function records(value: unknown): Json[] {
 }
 
 export function newAcpLink(): AcpLink {
-  let confirmGuard: () => void = () => undefined
-  const guarded = new Promise<void>((resolve) => {
-    confirmGuard = resolve
-  })
   return {
     sessionId: null,
     nextRequest: 0,
     waiting: new Map(),
-    guarded,
-    confirmGuard,
+    guarded: false,
+    guardWaiters: new Set(),
+    checking: new Set(),
     options: [],
     model: null,
     firstModel: '',
@@ -154,17 +151,29 @@ export function createAcpClient({
 
   const waitForGuard = (link: AcpLink) =>
     new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(ACP_GUARD_MISSING)), ACP_GUARD_TIMEOUT_MS)
-      void link.guarded.then(() => {
+      const settle = (done: () => void) => {
         clearTimeout(timer)
-        resolve()
-      })
+        link.guardWaiters.delete(waiter)
+        done()
+      }
+      const waiter = {
+        resolve: () => settle(resolve),
+        reject: (error: Error) => settle(() => reject(error)),
+      }
+      const timer = setTimeout(
+        () => waiter.reject(new Error(ACP_GUARD_MISSING)),
+        ACP_GUARD_TIMEOUT_MS,
+      )
+      link.guardWaiters.add(waiter)
     })
+
+  /** Without the guard OpenCode runs commands and edits files with nobody asked. */
+  const isExposed = (id: string, link: AcpLink) =>
+    !link.guarded && conversation(id)?.permissionMode !== 'bypassPermissions'
 
   const apply: AcpClient['apply'] = async (conv) => {
     const link = linkOf(conv.id)
-    // Without the guard OpenCode would run commands and edit files with nobody asked.
-    if (conv.permissionMode !== 'bypassPermissions') await waitForGuard(link)
+    if (isExposed(conv.id, link)) await waitForGuard(link)
     const model = conv.model || link.firstModel
     if (model && model !== link.model) {
       await setOption(conv.id, 'model', model)
@@ -232,7 +241,10 @@ export function createAcpClient({
       description: text(item.description),
       argumentHint: text((item.input as Json | null)?.hint),
     }))
-    if (commands.some((command) => command.name === GUARD_COMMAND)) link.confirmGuard()
+    link.guarded = commands.some((command) => command.name === GUARD_COMMAND)
+    if (link.guarded) for (const waiter of [...link.guardWaiters]) waiter.resolve()
+    // The plugin left in the middle of a turn; `prompt` says why once OpenCode has stopped
+    else if (link.inTurn && isExposed(id, link)) void cancel(id).catch(() => undefined)
     const cwd = conversation(id)?.cwd
     if (cwd === undefined) return
     const shown = commands.filter((command) => command.name && command.name !== GUARD_COMMAND)
@@ -253,22 +265,39 @@ export function createAcpClient({
     push(id, (conv, live) => applyAcpUpdate(conv, live, change, now))
   }
 
-  const askPermission = (id: string, requestId: string | number, params: Json) => {
-    const conv = conversation(id)
+  const askPermission = (id: string, link: AcpLink, requestId: string | number, params: Json) => {
     const call = (params.toolCall ?? {}) as Json
     const tool = acpTool(call)
-    if (conv && acpModeAllows(conv.permissionMode, tool, conv.cwd)) {
-      void reply(id, requestId, acpPermissionResult('allow')).catch(() => undefined)
-      return
+    const allows = () => {
+      const conv = conversation(id)
+      return conv ? acpModeAllows(conv.permissionMode, tool, conv.cwd) : false
     }
-    addApproval(id, {
-      requestId,
-      agent: 'opencode',
-      tool: tool.name,
-      detail: approvalDetail(tool.input, text(call.title) || tool.name),
-      input: tool.input,
-      diffs: tool.diffs,
-    })
+    const settle = (allowed: boolean) => {
+      if (allowed) {
+        void reply(id, requestId, acpPermissionResult('allow')).catch(() => undefined)
+        return
+      }
+      addApproval(id, {
+        requestId,
+        agent: 'opencode',
+        tool: tool.name,
+        detail: approvalDetail(tool.input, text(call.title) || tool.name),
+        input: tool.input,
+        diffs: tool.diffs,
+      })
+    }
+    const conv = conversation(id)
+    if (!conv || !allows()) return settle(false)
+    if (conv.permissionMode === 'bypassPermissions') return settle(true)
+    // Only the disk knows whether a link in the project leads out of it
+    link.checking.add(requestId)
+    void chatEditsInside(conv.cwd, tool.paths)
+      .catch(() => false)
+      .then((inside) => {
+        // Meanwhile the request may be withdrawn, the process gone or the mode another one
+        const isOpen = link.checking.delete(requestId) && acpLinks.get(id) === link
+        if (isOpen) settle(inside && allows())
+      })
   }
 
   const askQuestions = (id: string, requestId: string | number, params: Json) => {
@@ -287,10 +316,10 @@ export function createAcpClient({
     })
   }
 
-  const onRequest = (id: string, message: Json) => {
+  const onRequest = (id: string, link: AcpLink, message: Json) => {
     const requestId = message.id as string | number
     const params = (message.params ?? {}) as Json
-    if (message.method === 'session/request_permission') askPermission(id, requestId, params)
+    if (message.method === 'session/request_permission') askPermission(id, link, requestId, params)
     else if (message.method === 'elicitation/create') askQuestions(id, requestId, params)
     else {
       const error = { code: METHOD_NOT_FOUND, message: `${text(message.method)} is not supported` }
@@ -307,10 +336,11 @@ export function createAcpClient({
       return
     }
     const params = (message.params ?? {}) as Json
-    if (message.method && message.id !== undefined) return onRequest(id, message)
+    if (message.method && message.id !== undefined) return onRequest(id, link, message)
     if (message.method === 'session/update')
       return onUpdate(id, link, (params.update ?? {}) as Json)
     if (message.method === '$/cancel_request') {
+      link.checking.delete(params.requestId as string | number)
       return dropApproval(id, params.requestId as string | number)
     }
     const waiter = typeof message.id === 'number' ? link.waiting.get(message.id) : undefined
@@ -321,39 +351,65 @@ export function createAcpClient({
     else waiter.resolve((message.result ?? {}) as Json)
   }
 
-  const prompt: AcpClient['prompt'] = async ({ id }, content) => {
+  const sendFollowUp = (id: string, link: AcpLink) => {
+    const { followUp } = link
+    link.followUp = null
+    if (followUp) void deliverTurn(id, followUp, [])
+  }
+
+  const prompt: AcpClient['prompt'] = async (conv, content) => {
+    const { id } = conv
     const link = linkOf(id)
+    // Stopped while the options were applied or the images read: `cancel` closed the reply
+    const awaited = conv.messages.at(-1)?.id
+    const reply = conversation(id)?.messages.find((message) => message.id === awaited)
+    if (reply?.role === 'assistant' && reply.endedAt !== undefined) throw new Error(CANCELLED)
     link.inTurn = true
     link.followUp = null
     // The answer only comes when the turn ends, so nothing waits for it here.
-    void request(id, 'session/prompt', { sessionId: link.sessionId, prompt: content }).then(
-      (result) => {
-        link.inTurn = false
-        update(id, (conv, live) => finishAcpTurn(conv, live, result, Date.now()))
-        const followUp = link.followUp
-        link.followUp = null
-        if (followUp) void deliverTurn(id, followUp, [])
-      },
-      (error: Error) => {
-        link.inTurn = false
-        // A process that ended has already closed the turn.
-        if (acpLinks.get(id) !== link) return
-        update(id, (conv, live) => settleAcpDraft(conv, live, Date.now()))
-        failTurn(id, error.message)
-      },
-    )
+    void request(id, 'session/prompt', { sessionId: link.sessionId, prompt: content })
+      .then((result) => {
+        if (isExposed(id, link)) throw new Error(ACP_GUARD_MISSING)
+        return result
+      })
+      .then(
+        (result) => {
+          link.inTurn = false
+          update(id, (current, live) => finishAcpTurn(current, live, result, Date.now()))
+          sendFollowUp(id, link)
+        },
+        (error: Error) => {
+          link.inTurn = false
+          // A process that ended has already closed the turn.
+          if (acpLinks.get(id) !== link) return
+          update(id, (current, live) => settleAcpDraft(current, live, Date.now()))
+          failTurn(id, error.message)
+        },
+      )
   }
 
   const steer: AcpClient['steer'] = async ({ id }, content) => {
-    const params = { sessionId: linkOf(id).sessionId, prompt: content }
+    const link = linkOf(id)
+    const params = { sessionId: link.sessionId, prompt: content }
     const { outcome } = await request(id, '_session/steering', params)
-    if (outcome !== 'injected') throw new Error('no turn took the message')
+    // A turn that ended first leaves the message unread, so it goes again as a prompt
+    if (outcome !== 'injected' || !link.inTurn) throw new Error('no turn took the message')
   }
 
   const cancel: AcpClient['cancel'] = async (id) => {
-    const { sessionId } = linkOf(id)
+    const link = linkOf(id)
+    const { sessionId, checking } = link
     if (!sessionId) throw new Error('no turn to interrupt')
-    for (const { requestId, questions } of get().approvals[id] ?? []) {
+    if (!link.inTurn) {
+      // The prompt has not left yet, and `prompt` does not send it for a reply that is closed
+      const stopped = { stopReason: 'cancelled' }
+      update(id, (conv, live) => finishAcpTurn(conv, live, stopped, Date.now()))
+      return
+    }
+    link.followUp = null
+    const unanswered = [...checking].map((requestId) => ({ requestId, questions: undefined }))
+    checking.clear()
+    for (const { requestId, questions } of [...unanswered, ...(get().approvals[id] ?? [])]) {
       dropApproval(id, requestId)
       const closed = questions ? { action: 'cancel' } : { outcome: { outcome: 'cancelled' } }
       await reply(id, requestId, closed)
@@ -369,9 +425,13 @@ export function createAcpClient({
           : acpFormResult(approval.input.requestedSchema, answers ?? {})
       return reply(id, approval.requestId, result)
     }
+    const link = linkOf(id)
+    const { inTurn } = link
     // A refusal ends the turn and carries no text, so the reason goes as the next message.
-    if (decision === 'deny') linkOf(id).followUp = message?.trim() || null
-    return reply(id, approval.requestId, acpPermissionResult(decision))
+    if (decision === 'deny') link.followUp = message?.trim() || link.followUp
+    await reply(id, approval.requestId, acpPermissionResult(decision))
+    // A subagent in the background asks also after the turn, and then nothing else would send it
+    if (!inTurn) sendFollowUp(id, link)
   }
 
   return {

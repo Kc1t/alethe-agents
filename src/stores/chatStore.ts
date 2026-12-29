@@ -30,7 +30,7 @@ import {
 } from './chatStore.persistence'
 import { withConversation } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
-import { detach, processes } from './chatStore.runtime'
+import { acpLinks, detach, processes } from './chatStore.runtime'
 import { createSaveSchedule, type SaveUrgency } from './chatStore.saveSchedule'
 import { type ConversationChange, createStreamQueue } from './chatStore.streamQueue'
 import { createTurnsSlice } from './chatStore.turnsSlice'
@@ -92,6 +92,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       return void diskMessages.show(id).then(() => !messagesOnDisk(id) && update(id, change))
     let finished = false
     let midTurn = false
+    let over = false
     set((state) => {
       const conv = state.conversations.find((item) => item.id === id)
       if (!conv) return state
@@ -99,15 +100,17 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       const next = change(conv, before)
       finished = before.busy && !next.live.busy
       midTurn = before.busy && next.live.busy
+      over = finished || (conv.agent === 'opencode' && !next.live.busy)
       return {
         conversations: withConversation(state.conversations, next.conv),
         live: { ...state.live, [id]: next.live },
       }
     })
     scheduleSave(midTurn ? 'midTurn' : 'soon')
+    // OpenCode withdraws what it no longer asks, and a subagent may go on asking after the turn
+    if (over && !acpLinks.has(id) && get().approvals[id]?.length)
+      set((state) => ({ approvals: { ...state.approvals, [id]: [] } }))
     if (finished) {
-      if (get().approvals[id]?.length)
-        set((state) => ({ approvals: { ...state.approvals, [id]: [] } }))
       notifyTurnDone(id)
       window.setTimeout(() => flushQueue(id), 0)
     }

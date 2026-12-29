@@ -16,7 +16,7 @@ import {
 import type { ChatSliceCtx } from './chatStore.engine'
 import { newestOpus, newId, paneConversation, writePreference } from './chatStore.helpers'
 import { withoutKey } from './chatStore.records'
-import { acpLinks, detach, processes, starting } from './chatStore.runtime'
+import { acpLinks, cancelStart, detach, processes } from './chatStore.runtime'
 import type { ChatState } from './chatStore.types'
 
 type ConversationsSlice = Pick<
@@ -132,8 +132,7 @@ export function createConversationsSlice({
       }),
 
     remove: (id) => {
-      const pending = starting.get(id)
-      if (pending) pending.cancelled = true
+      cancelStart(id)
       if (processes.has(id)) {
         detach(id)
         void chatStop(id)

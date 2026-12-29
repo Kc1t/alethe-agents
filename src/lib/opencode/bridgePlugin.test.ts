@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -15,11 +15,11 @@ async function load(): Promise<BridgeModule> {
   return import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}`)
 }
 
-async function* stream(events: unknown[]) {
+async function* stream(events: Iterable<unknown> | AsyncIterable<unknown>) {
   yield* events
 }
 
-function fakeOpenCode(events: unknown[] = []) {
+function fakeOpenCode(events: Iterable<unknown> | AsyncIterable<unknown> = []) {
   const commands: string[] = []
   let evaluate: ((request: Permission) => void) | undefined
   const ctx = {
@@ -87,6 +87,26 @@ describe('the bridge plugin', () => {
         id: 'opencode/hy4',
         name: 'Hy4 Free',
       }),
+    )
+  })
+
+  it('goes on reporting the model after a write that failed', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'alethe-bridge-'))
+    const file = join(folder, 'model.json')
+    vi.stubEnv('ALETHE_MODEL_FILE', file)
+    // A folder in the way fails the rename, as a file someone has open does on Windows
+    mkdirSync(join(file, 'busy'), { recursive: true })
+    const step = { data: { model: { providerID: 'opencode', id: 'hy4' } } }
+    async function* steps() {
+      yield step
+      await vi.waitFor(() => expect(existsSync(`${file}.tmp`)).toBe(true))
+      rmSync(file, { recursive: true })
+      yield step
+    }
+    const { ctx } = fakeOpenCode(steps())
+    await (await load()).default.setup(ctx)
+    await vi.waitFor(() =>
+      expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ id: 'opencode/hy4' }),
     )
   })
 })

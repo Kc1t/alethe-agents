@@ -15,7 +15,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
   the AI menu of a new conversation. It asks before it edits a file or runs a command, with the
   change in view, and follows the four permission modes; what your own OpenCode rules forbid stays
-  forbidden, also with Full access. Answer its questions with a click, send images, add a message
+  forbidden, also with Full access. Accept edits covers the files of the project, and still asks
+  for a link that leads out of it, for `.git` and for OpenCode's own settings, which could turn the
+  questions off. Answer its questions with a click, send images, add a message
   while it works, stop it, change model, effort or mode without starting again, use its slash
   commands, and move a session between chat and terminal. Going back to an earlier message is not
   available, because OpenCode does not offer it. Needs OpenCode 2.
@@ -62,6 +64,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
+- **Stop a chat while it starts and write again at once.** The end of the start you stopped no longer
+  takes the new one down with it.
+- **OpenCode with its settings in another folder.** Alethe now follows `OPENCODE_CONFIG_DIR` and
+  `XDG_CONFIG_HOME`, so OpenCode finds the file that tells Alethe whether it is working.
 
 ## [1.7.12] — 2026-12-27
 

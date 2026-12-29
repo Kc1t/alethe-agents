@@ -47,10 +47,10 @@ import {
   newCodexLink,
 } from './chatStore.helpers'
 import { createQueue } from './chatStore.queue'
-import { codexLinks, detach, listeners, processes, starting } from './chatStore.runtime'
+import { codexLinks, detach, listeners, processes, runStart } from './chatStore.runtime'
 import { createShellRunner } from './chatStore.shell'
 import { isStreamDelta, type StreamQueue } from './chatStore.streamQueue'
-import type { ChatPaneKey, ChatState } from './chatStore.types'
+import type { ChatPaneKey, ChatStarting, ChatState } from './chatStore.types'
 import { useUiStore } from './uiStore'
 
 /** Store closure mutators the chat engine and the action slices run on. */
@@ -396,20 +396,32 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     apply(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
   }
 
-  const ensureProcess = async (conv: ChatConversation) => {
+  /** Whether the process the chat has can take the next turn. */
+  const isReady = async (conv: ChatConversation) => {
     const running = processes.get(conv.id)
+    if (!running) return false
     // OpenCode takes a new model, effort or mode without starting again
-    if (running && conv.agent === 'opencode') return acp.apply(conv)
-    if (
-      running &&
+    if (conv.agent === 'opencode') {
+      await acp.apply(conv)
+      return true
+    }
+    return (
       running.model === conv.model &&
       running.permissionMode === conv.permissionMode &&
       (conv.agent === 'codex' || running.effort === (conv.effort ?? ''))
     )
-      return
-    const token = { cancelled: false }
-    starting.set(conv.id, token)
-    if (running) {
+  }
+
+  const ensureProcess = async (conv: ChatConversation) => {
+    if (processes.has(conv.id) && (await isReady(conv))) return
+    await runStart(conv.id, async (start) => {
+      // A start that came before this one may have left the process ready
+      if (!(await isReady(conv))) await startProcess(conv, start)
+    })
+  }
+
+  const startProcess = async (conv: ChatConversation, token: ChatStarting) => {
+    if (processes.has(conv.id)) {
       detach(conv.id)
       await chatStop(conv.id)
     }
@@ -539,10 +551,8 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
       }
     } catch (error) {
       detach(conv.id)
-      if (token.cancelled || isAcp) void chatStop(conv.id)
-      throw error
-    } finally {
-      if (starting.get(conv.id) === token) starting.delete(conv.id)
+      if (token.cancelled || isAcp) await chatStop(conv.id).catch(() => undefined)
+      throw token.cancelled ? new Error(CANCELLED) : error
     }
     processes.set(conv.id, {
       model: conv.model,

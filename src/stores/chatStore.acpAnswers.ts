@@ -19,8 +19,10 @@ function record(value: unknown): Json {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {}
 }
 
+/** By name only: `chatEditsInside` then follows the links on disk. */
 function isInside(path: string, folder: string): boolean {
-  if (path.split(/[\\/]/).includes('..')) return false
+  // OpenCode expands `~` when it edits, after it reported the path as one in the project
+  if (path.split(/[\\/]/).some((part) => part === '..' || part === '~')) return false
   const inner = normalizeCwd(path).replace(/\\/g, '/')
   return inner.startsWith(`${normalizeCwd(folder).replace(/\\/g, '/')}/`)
 }

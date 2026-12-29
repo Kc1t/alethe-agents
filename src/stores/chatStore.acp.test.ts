@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { chatStart, chatStop } from '../lib/tauri'
+import { chatEditsInside, chatStart, chatStop } from '../lib/tauri'
 import type { ChatAssistantMessage, ChatConversation } from '../lib/types'
 import { useChatStore } from './chatStore'
 import { ACP_GUARD_TIMEOUT_MS } from './chatStore.constants'
@@ -11,8 +11,11 @@ type Sent = { id?: number; method?: string; params?: Json; result?: Json }
 
 const agent = vi.hoisted(() => ({
   emit: (_event: Record<string, unknown>) => {},
+  exit: (_payload: { code: number | null; pid?: number }) => {},
   sent: [] as unknown[],
   guard: true,
+  /** Methods the agent leaves without an answer. */
+  silent: [] as string[],
 }))
 
 const MODELS = [
@@ -32,15 +35,20 @@ const configOptions = () => [
 const update = (change: Json) =>
   agent.emit({ method: 'session/update', params: { update: change } })
 
+function showCommands(guard: boolean) {
+  const names = ['review', ...(guard ? ['alethe-guard'] : [])]
+  const availableCommands = names.map((name) => ({ name, description: name }))
+  update({ sessionUpdate: 'available_commands_update', availableCommands })
+}
+
 /** Answers the handshake the way `opencode acp` does; a prompt stays open until the test ends it. */
 function answer({ id, method, params }: Sent) {
+  if (method && agent.silent.includes(method)) return
   const reply = (result: Json) => queueMicrotask(() => agent.emit({ id, result }))
   if (method === 'initialize') reply({})
   if (method === 'session/new' || method === 'session/resume') {
     reply({ sessionId: 'ses_1', configOptions: configOptions() })
-    const names = ['review', ...(agent.guard ? ['alethe-guard'] : [])]
-    const availableCommands = names.map((name) => ({ name, description: name }))
-    queueMicrotask(() => update({ sessionUpdate: 'available_commands_update', availableCommands }))
+    queueMicrotask(() => showCommands(agent.guard))
   }
   if (method === 'session/set_config_option') {
     session[params?.configId as keyof typeof session] = params?.value as string
@@ -53,6 +61,9 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/tauri')>()),
   chatStart: vi.fn(async () => 1),
   chatStop: vi.fn(async () => {}),
+  chatEditsInside: vi.fn(async () => true),
+  chatStoreLoad: vi.fn(async () => null),
+  chatStoreSave: vi.fn(async () => {}),
   chatWrite: vi.fn(async (_id: string, message: Sent) => {
     agent.sent.push(message)
     answer(message)
@@ -61,7 +72,10 @@ vi.mock('../lib/tauri', async (importOriginal) => ({
     agent.emit = emit
     return () => {}
   }),
-  listenChatExit: vi.fn(async () => () => {}),
+  listenChatExit: vi.fn(async (_id: string, exit: typeof agent.exit) => {
+    agent.exit = exit
+    return () => {}
+  }),
 }))
 vi.mock('../lib/platform/notifications', () => ({ notifyAgentDone: vi.fn() }))
 
@@ -99,14 +113,22 @@ const askToRun = (command: string, requestId = 0) =>
     params: { toolCall: { toolCallId: 't', name: 'shell', rawInput: { command } } },
   })
 
-describe('a chat with OpenCode', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    agent.sent = []
-    agent.guard = true
-    Object.assign(session, { model: 'opencode/deepseek', mode: 'build', effort: 'default' })
+const askToWrite = (path: string, requestId = 0) =>
+  agent.emit({
+    id: requestId,
+    method: 'session/request_permission',
+    params: { toolCall: { toolCallId: 't', name: 'write', locations: [{ path }] } },
   })
 
+beforeEach(() => {
+  vi.clearAllMocks()
+  agent.sent = []
+  agent.guard = true
+  agent.silent = []
+  Object.assign(session, { model: 'opencode/deepseek', mode: 'build', effort: 'default' })
+})
+
+describe('a chat with OpenCode', () => {
   it('opens a session, names the model and sends the prompt', async () => {
     const id = openChat()
     await store().send(id, 'hello')
@@ -201,6 +223,18 @@ describe('a chat with OpenCode', () => {
     await endTurn(id)
   })
 
+  it('keeps the reason of a refusal when another request is refused without one', async () => {
+    const id = openChat()
+    await store().send(id, 'run both')
+    askToRun('rm -rf build', 1)
+    askToRun('rm -rf dist', 2)
+    await store().answerApproval(id, 1, { decision: 'deny', message: 'Use trash' })
+    await store().answerApproval(id, 2, { decision: 'deny' })
+    await endTurn(id, 'cancelled')
+    await vi.waitFor(() => expect(sent('session/prompt')).toHaveLength(2))
+    await endTurn(id)
+  })
+
   it('answers by itself with full access', async () => {
     const id = openChat('bypassPermissions')
     await store().send(id, 'run it')
@@ -250,5 +284,191 @@ describe('a chat with OpenCode', () => {
     await store().send(id, 'one')
     agent.emit({ id: sent('session/prompt')[0].id, error: { code: -32603, message: 'No credits' } })
     await vi.waitFor(() => expect(lastReply(id).error).toBe('No credits'))
+  })
+})
+
+describe('accept edits in a chat with OpenCode', () => {
+  it('answers by itself for a file that is really in the project', async () => {
+    const id = openChat('acceptEdits')
+    await store().send(id, 'write it')
+    askToWrite('/repo/a.ts', 3)
+    await vi.waitFor(() =>
+      expect(agent.sent.at(-1)).toMatchObject({ id: 3, result: { outcome: { optionId: 'once' } } }),
+    )
+    expect(chatEditsInside).toHaveBeenCalledWith('/repo', ['/repo/a.ts'])
+    await endTurn(id)
+  })
+
+  it.each([
+    ['a link leads out of the project', async () => false],
+    ['the disk cannot tell', () => Promise.reject(new Error('gone'))],
+  ])('asks the person when %s', async (_case, inside) => {
+    vi.mocked(chatEditsInside).mockImplementationOnce(inside)
+    const id = openChat('acceptEdits')
+    await store().send(id, 'write it')
+    askToWrite('/repo/link/a.ts')
+    await vi.waitFor(() => expect(store().approvals[id]).toMatchObject([{ tool: 'Write' }]))
+    expect(agent.sent.at(-1)).toMatchObject({ method: 'session/prompt' })
+    await store().interrupt(id)
+    await endTurn(id, 'cancelled')
+  })
+
+  it('answers nothing for a request that is over before the disk was read', async () => {
+    let found: (inside: boolean) => void = () => undefined
+    const slow = () => new Promise<boolean>((resolve) => (found = resolve))
+    const id = openChat('acceptEdits')
+    await store().send(id, 'write it')
+
+    vi.mocked(chatEditsInside).mockImplementationOnce(slow)
+    askToWrite('/repo/a.ts', 4)
+    agent.emit({ method: '$/cancel_request', params: { requestId: 4 } })
+    found(true)
+
+    vi.mocked(chatEditsInside).mockImplementationOnce(slow)
+    askToWrite('/repo/b.ts', 5)
+    await store().interrupt(id)
+    found(true)
+    await endTurn(id, 'cancelled')
+
+    expect((agent.sent as Sent[]).filter((item) => item.result)).toMatchObject([
+      { id: 5, result: { outcome: { outcome: 'cancelled' } } },
+    ])
+    expect(store().approvals[id] ?? []).toEqual([])
+  })
+})
+
+describe('the guard of a chat with OpenCode', () => {
+  it('stops the turn when it is gone, and holds the next one until it is back', async () => {
+    const id = openChat()
+    await store().send(id, 'one')
+    showCommands(false)
+    await vi.waitFor(() => expect(sent('session/cancel')).toHaveLength(1))
+    await endTurn(id, 'cancelled')
+    expect(lastReply(id).error).toBe('opencode_guard_missing')
+
+    const sending = store().send(id, 'two')
+    await Promise.resolve()
+    expect(sent('session/prompt')).toHaveLength(1)
+    showCommands(true)
+    await sending
+    expect(sent('session/prompt')).toHaveLength(2)
+    await endTurn(id)
+  })
+
+  it('is not waited for once the process has ended', async () => {
+    agent.guard = false
+    const id = openChat()
+    const sending = store().send(id, 'hello')
+    await vi.waitFor(() => expect(store().openCodeCommands['/repo']).toBeDefined())
+    await vi.waitFor(() => expect(conversation(id).sessionId).toBe('ses_1'))
+    agent.exit({ code: 3, pid: 1 })
+    await sending
+    expect(lastReply(id).error).toBe('exit code 3')
+    expect(sent('session/prompt')).toEqual([])
+  })
+})
+
+describe('stopping and sending at the same time in a chat with OpenCode', () => {
+  it('starts again only after the start that was stopped is over', async () => {
+    agent.guard = false
+    const id = openChat()
+    const first = store().send(id, 'one')
+    await vi.waitFor(() => expect(conversation(id).sessionId).toBe('ses_1'))
+    await store().interrupt(id)
+    agent.guard = true
+    await store().send(id, 'two')
+    await first
+    expect(chatStart).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(chatStop).mock.invocationCallOrder).toEqual([
+      expect.toSatisfy((order) => order < vi.mocked(chatStart).mock.invocationCallOrder[1]),
+    ])
+    expect(sent('session/prompt').map((item) => item.params?.prompt)).toEqual([
+      [{ type: 'text', text: 'two' }],
+    ])
+    await endTurn(id)
+  })
+
+  it('does not send a prompt stopped while the model was being changed', async () => {
+    const id = openChat()
+    await store().send(id, 'one')
+    await endTurn(id)
+    agent.silent = ['session/set_config_option']
+    store().setModel(id, 'opencode/hy4')
+    const sending = store().send(id, 'two')
+    await vi.waitFor(() => expect(sent('session/set_config_option')).toHaveLength(1))
+    await store().interrupt(id)
+    expect(liveOf(store(), id).busy).toBe(false)
+    agent.emit({
+      id: sent('session/set_config_option')[0].id,
+      result: { configOptions: configOptions() },
+    })
+    await sending
+    expect(sent('session/prompt')).toHaveLength(1)
+    expect(sent('session/cancel')).toEqual([])
+    expect(lastReply(id)).toMatchObject({ interrupted: true, blocks: [] })
+  })
+
+  it('puts a message sent while a session opens after its history', async () => {
+    agent.silent = ['session/load']
+    const id = await store().continueSession({
+      agent: 'opencode',
+      cwd: '/repo',
+      projectId: null,
+      sessionId: 'ses_old',
+    })
+    store().bindGridPane(id, id)
+    await vi.waitFor(() => expect(sent('session/load')).toHaveLength(1))
+    await store().send(id, 'and now?')
+    expect(store().queued[id]).toHaveLength(1)
+
+    const old = { messageId: 'm1', content: { type: 'text', text: 'before' } }
+    update({ sessionUpdate: 'user_message_chunk', ...old })
+    showCommands(true)
+    agent.emit({ id: sent('session/load')[0].id, result: { configOptions: configOptions() } })
+    await vi.waitFor(() => expect(sent('session/prompt')).toHaveLength(1))
+    const asked = conversation(id).messages.filter((message) => message.role === 'user')
+    expect(asked).toMatchObject([{ text: 'before' }, { text: 'and now?' }])
+    expect(chatStart).toHaveBeenCalledTimes(1)
+    await endTurn(id)
+  })
+
+  it('sends a message again when the turn ended before reading it', async () => {
+    const id = openChat()
+    await store().send(id, 'one')
+    await store().send(id, 'also this')
+    agent.silent = ['_session/steering']
+    const steering = store().sendQueued(id, store().queued[id][0].id)
+    await vi.waitFor(() => expect(sent('_session/steering')).toHaveLength(1))
+    await endTurn(id)
+    agent.emit({ id: sent('_session/steering')[0].id, result: { outcome: 'injected' } })
+    await steering
+    await vi.waitFor(() => expect(sent('session/prompt')).toHaveLength(2))
+    expect(sent('session/prompt')[1].params?.prompt).toEqual([{ type: 'text', text: 'also this' }])
+    await endTurn(id)
+    expect(liveOf(store(), id).busy).toBe(false)
+  })
+})
+
+describe('a subagent of OpenCode that outlives the turn', () => {
+  it('still gets an answer, and the reason of a refusal is sent', async () => {
+    const id = openChat()
+    await store().send(id, 'start it')
+    askToRun('npm test')
+    await endTurn(id)
+    expect(store().approvals[id]).toHaveLength(1)
+    await store().answerApproval(id, 0, { decision: 'deny', message: 'Not now' })
+    await vi.waitFor(() => expect(sent('session/prompt')).toHaveLength(2))
+    expect(sent('session/prompt')[1].params?.prompt).toEqual([{ type: 'text', text: 'Not now' }])
+    await endTurn(id)
+  })
+
+  it('takes its question away when the process ends', async () => {
+    const id = openChat()
+    await store().send(id, 'start it')
+    await endTurn(id)
+    askToRun('npm test')
+    expect(store().approvals[id]).toHaveLength(1)
+    agent.exit({ code: 0, pid: 1 })
+    expect(store().approvals[id]).toEqual([])
   })
 })

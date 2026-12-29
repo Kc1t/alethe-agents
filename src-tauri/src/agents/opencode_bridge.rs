@@ -1,7 +1,8 @@
 // Reports OpenCode working/idle state and the running model to Alethe through a global plugin, and
 // guards the permissions of its chats.
 
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
 const PLUGIN_FILE_NAME: &str = "alethe-bridge.js";
 
@@ -63,13 +64,41 @@ pub(super) fn installed_opencode_version() -> Option<String> {
     crate::agents::cli_resolver::cli_version_at(&binary)
 }
 
+/// The folder OpenCode takes its settings and plugins from, by the same rule on every system. A
+/// plugin written anywhere else is never loaded, and then no chat starts.
+fn config_dir_from(
+    var: impl Fn(&str) -> Option<OsString>,
+    home: Option<PathBuf>,
+) -> Option<PathBuf> {
+    let set = |name| {
+        var(name)
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+    };
+    set("OPENCODE_CONFIG_DIR")
+        .or_else(|| Some(set("XDG_CONFIG_HOME")?.join("opencode")))
+        .or_else(|| Some(home?.join(".config").join("opencode")))
+}
+
+pub(crate) fn config_dir() -> Option<PathBuf> {
+    config_dir_from(|name| std::env::var_os(name), dirs_next::home_dir())
+}
+
 pub(super) fn plugin_dir() -> Option<PathBuf> {
-    Some(
-        dirs_next::home_dir()?
-            .join(".config")
-            .join("opencode")
-            .join("plugin"),
-    )
+    Some(config_dir()?.join("plugin"))
+}
+
+/// Written aside and renamed: OpenCode watches this folder and would load a half-written file.
+pub(super) fn write_plugin(path: &Path, source: &str) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("mkdir_failed:{e}"))?;
+    }
+    let partial = path.with_extension("tmp");
+    std::fs::write(&partial, source).map_err(|e| format!("write_failed:{e}"))?;
+    std::fs::rename(&partial, path).map_err(|e| {
+        let _ = std::fs::remove_file(&partial);
+        format!("write_failed:{e}")
+    })
 }
 
 pub fn ensure_installed() {
@@ -77,10 +106,6 @@ pub fn ensure_installed() {
         eprintln!("[opencode_bridge] could not resolve the home directory");
         return;
     };
-    if let Err(e) = std::fs::create_dir_all(&dir) {
-        eprintln!("[opencode_bridge] failed to create {dir:?}: {e}");
-        return;
-    }
     let path = dir.join(PLUGIN_FILE_NAME);
     let source = plugin_source_for(installed_opencode_version().as_deref());
     let needs_write = match std::fs::read_to_string(&path) {
@@ -90,7 +115,7 @@ pub fn ensure_installed() {
     if !needs_write {
         return;
     }
-    if let Err(e) = std::fs::write(&path, source) {
+    if let Err(e) = write_plugin(&path, source) {
         eprintln!("[opencode_bridge] failed to write plugin to {path:?}: {e}");
     } else {
         eprintln!("[opencode_bridge] plugin instalado em {}", path.display());
@@ -127,6 +152,29 @@ mod tests {
         assert!(!PLUGIN_SOURCE.contains("export const AletheBridgePlugin"));
         assert!(!PLUGIN_SOURCE.contains("session.idle"));
         assert!(!PLUGIN_SOURCE.contains("tool.execute.before"));
+    }
+
+    #[test]
+    fn plugins_go_where_opencode_reads_them() {
+        let dir = |vars: &[(&str, &str)]| {
+            let value = |name: &str| {
+                let found = vars.iter().find(|(key, _)| *key == name);
+                found.map(|(_, value)| OsString::from(value))
+            };
+            config_dir_from(value, Some(PathBuf::from("home")))
+        };
+        let expect = |parts: &[&str]| Some(parts.iter().collect::<PathBuf>());
+        assert_eq!(dir(&[]), expect(&["home", ".config", "opencode"]));
+        let xdg = ("XDG_CONFIG_HOME", "xdg");
+        assert_eq!(dir(&[xdg]), expect(&["xdg", "opencode"]));
+        assert_eq!(
+            dir(&[("XDG_CONFIG_HOME", "")]),
+            expect(&["home", ".config", "opencode"])
+        );
+        assert_eq!(
+            dir(&[xdg, ("OPENCODE_CONFIG_DIR", "own")]),
+            expect(&["own"])
+        );
     }
 
     #[test]

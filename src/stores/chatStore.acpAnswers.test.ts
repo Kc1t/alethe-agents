@@ -18,8 +18,13 @@ describe('what the mode of the chat allows by itself', () => {
     expect(allows('/r/src/a.ts', '/etc/hosts')).toBe(false)
     expect(allows('/r/../etc/hosts')).toBe(false)
     expect(allows('/repo-other/a.ts')).toBe(false)
+    // What `write ~/.zshrc` is reported as; OpenCode then writes in the home folder
+    expect(allows('/r/~/.zshrc')).toBe(false)
+    expect(allows('/r/src/a~.ts')).toBe(true)
     expect(allows()).toBe(false)
     expect(acpModeAllows('acceptEdits', tool('Write', 'C:\\Repo\\a.ts'), 'c:/repo')).toBe(true)
+    expect(acpModeAllows('acceptEdits', tool('Write', 'C:\\Repo\\~\\a.ts'), 'C:\\Repo')).toBe(false)
+    expect(acpModeAllows('acceptEdits', tool('Write', '\\\\pc\\r\\a.ts'), '\\\\pc\\r')).toBe(true)
   })
 
   it('asks about everything else unless the person gave full access', () => {

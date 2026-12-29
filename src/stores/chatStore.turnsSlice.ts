@@ -17,7 +17,7 @@ import type { ChatConversation } from '../lib/types'
 import { DEFAULT_MODEL } from './chatStore.constants'
 import type { ChatSliceCtx } from './chatStore.engine'
 import { liveOf, newId, paneConversation } from './chatStore.helpers'
-import { codexLinks, detach, processes, starting } from './chatStore.runtime'
+import { cancelStart, codexLinks, detach, processes, starting } from './chatStore.runtime'
 import { cancelShellRun } from './chatStore.shell'
 import type { ChatState } from './chatStore.types'
 
@@ -85,7 +85,10 @@ export function createTurnsSlice({
         })
       }
       const waiting = (get().queued[id]?.length ?? 0) > 0
-      if (liveOf(get(), id).busy || waiting) {
+      // A session still being opened writes its history first, so the message comes after it
+      const start = starting.get(id)
+      const opening = start && !start.cancelled ? start : null
+      if (liveOf(get(), id).busy || waiting || opening) {
         const queuedId = id
         set((state) => ({
           queued: {
@@ -96,7 +99,9 @@ export function createTurnsSlice({
             ],
           },
         }))
-        if (!liveOf(get(), id).busy) flushQueue(id, true)
+        if (liveOf(get(), id).busy) return
+        if (opening) void opening.settled.then(() => flushQueue(queuedId, true))
+        else flushQueue(id, true)
         return
       }
       await deliverTurn(id, prompt, attachments, pane)
@@ -263,9 +268,7 @@ export function createTurnsSlice({
       if (cancelShellRun(id)) return
       const live = liveOf(get(), id)
       if (!live.busy) return
-      const pending = starting.get(id)
-      if (pending) {
-        pending.cancelled = true
+      if (cancelStart(id)) {
         update(id, (current, state) => applyProcessExit(current, state, null, Date.now()))
         return
       }

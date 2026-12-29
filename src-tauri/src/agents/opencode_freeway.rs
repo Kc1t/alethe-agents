@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-use crate::agents::opencode_bridge::{installed_opencode_version, major_version, plugin_dir};
+use crate::agents::opencode_bridge::{
+    installed_opencode_version, major_version, plugin_dir, write_plugin,
+};
 use crate::agents::provider_common::run_blocking;
 
 const PLUGIN_SOURCE: &str = include_str!("../../assets/opencode-plugins/alethe-freeway.js");
@@ -98,19 +100,6 @@ fn read_managed(path: &Path) -> Result<Option<String>, String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(format!("read_failed:{error}")),
     }
-}
-
-/// Written aside and renamed: OpenCode watches this folder and would load a half-written file.
-fn write_plugin(path: &Path, source: &str) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("mkdir_failed:{e}"))?;
-    }
-    let partial = path.with_extension("tmp");
-    std::fs::write(&partial, source).map_err(|e| format!("write_failed:{e}"))?;
-    std::fs::rename(&partial, path).map_err(|e| {
-        let _ = std::fs::remove_file(&partial);
-        format!("write_failed:{e}")
-    })
 }
 
 fn enable_at(path: &Path, config: &FreewayConfig) -> Result<(), String> {

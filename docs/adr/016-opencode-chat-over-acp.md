@@ -22,6 +22,13 @@ chat it turns "allow" into "ask" for everything but reading, and the chat answer
 permission mode covers. Rules that deny run before the plugin, so nothing is loosened. The plugin
 also adds a command, `alethe-guard`, and the chat sends no prompt until it sees that command: a
 plugin that did not load fails closed. Full access skips the wait, because it answers yes anyway.
+When the command goes away later, because the file was removed or replaced, the chat stops the
+running turn and waits for it again before the next one.
+
+Accept edits answers yes only when the core finds every file inside the project on disk, with the
+links followed (`chat/inside.rs`). `.git`, `.opencode`, `opencode.json` and OpenCode's own settings
+folder always ask: OpenCode loads a plugin written there into the open session, and that plugin
+could remove the guard. What the core cannot tell also asks.
 
 The model comes from the session's own option updates in the chat. `opencode run` does not print it,
 so for workers the bridge writes it to a file of that run, and the orchestrator reads the file.
@@ -40,7 +47,8 @@ so for workers the bridge writes it to a file of that run, and the orchestrator 
 - "Always allow" is saved by OpenCode for the project, not for the chat. The button says so.
 - A refusal ends the turn, so the reason typed with it goes as the next message.
 - The protocol cannot take a session back to an earlier message: the chat does not offer it.
-- What OpenCode writes outside a turn is not shown.
-- Accept edits compares paths as OpenCode reports them. A link inside the project that points outside
-  it counts as inside.
+- What OpenCode writes outside a turn is not shown, but a subagent left in the background can still
+  ask, and its question stays until it is answered or the process ends.
+- The files are looked up before OpenCode edits them. A link created in between, or a hard link, is
+  not noticed.
 - OpenCode chats are not planners: only Claude and Codex delegate to workers.

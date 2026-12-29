@@ -16,6 +16,7 @@ mod attachments;
 mod catalog;
 mod files;
 pub(crate) mod history;
+mod inside;
 mod lifecycle;
 mod resume_listing;
 mod shell;
@@ -24,6 +25,7 @@ pub mod store;
 pub use attachments::*;
 pub use catalog::*;
 pub use files::*;
+pub use inside::*;
 use lifecycle::{forget_exited, stop_process};
 pub use shell::*;
 

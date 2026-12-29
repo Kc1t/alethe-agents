@@ -47,12 +47,16 @@ async function reportModel(ctx, path, signal) {
     if (!model) continue
     const id = `${model.providerID}/${model.id}`
     if (id === last) continue
-    last = id
-    const { data: models } = await ctx.model.list()
-    const name = models.find((entry) => `${entry.providerID}/${entry.id}` === id)?.name
-    // Renamed into place, so Alethe never reads half a file.
-    await writeFile(`${path}.tmp`, JSON.stringify({ id, name: name ?? id }))
-    await rename(`${path}.tmp`, path)
+    try {
+      const { data: models } = await ctx.model.list()
+      const name = models.find((entry) => `${entry.providerID}/${entry.id}` === id)?.name
+      // Renamed into place, so Alethe never reads half a file.
+      await writeFile(`${path}.tmp`, JSON.stringify({ id, name: name ?? id }))
+      await rename(`${path}.tmp`, path)
+      last = id
+    } catch {
+      // Windows refuses the rename while another program has the file open; the next step retries.
+    }
   }
 }
 

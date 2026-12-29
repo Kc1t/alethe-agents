@@ -361,6 +361,7 @@ pub fn run() {
             chat::chat_claude_models,
             chat::chat_claude_catalog,
             chat::chat_list_files,
+            chat::chat_edits_inside,
             chat::chat_interrupt,
             chat::chat_stop,
             chat::chat_scratch_dir,

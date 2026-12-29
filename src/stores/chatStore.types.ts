@@ -56,9 +56,11 @@ export type AcpLink = {
   sessionId: string | null
   nextRequest: number
   waiting: Map<number, AcpWaiter>
-  /** Settles once the agent shows that Alethe guards its permissions. */
-  guarded: Promise<void>
-  confirmGuard: () => void
+  /** Whether the agent shows that Alethe guards its permissions, and who waits for that. */
+  guarded: boolean
+  guardWaiters: Set<{ resolve: () => void; reject: (error: Error) => void }>
+  /** Permission requests whose files are being looked up on disk. */
+  checking: Set<string | number>
   /** The options the session reports: model, mode and, for some models, effort. */
   options: Record<string, unknown>[]
   /** The last model the chat asked for; the agent may have moved on from it by itself. */
@@ -70,6 +72,13 @@ export type AcpLink = {
   inTurn: boolean
   /** Sent as the next message when the running turn ends. */
   followUp: string | null
+}
+
+/** A process on its way to being ready. */
+export type ChatStarting = {
+  cancelled: boolean
+  /** Resolves when the start is over, whichever way it went. */
+  settled: Promise<void>
 }
 
 export type ChatPaneKey = number | string
