@@ -2,8 +2,12 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use tauri::plugin::{Builder, TauriPlugin};
+use tauri::Wry;
+
 const DMABUF_OVERRIDE_VAR: &str = "ALETHE_DMABUF";
 const WEBKIT_DISABLE_DMABUF_VAR: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
+const DMABUF_INIT_SCRIPT: &str = "window.__ALETHE_DMABUF__ = true;";
 const APPIMAGE_VAR: &str = "APPIMAGE";
 const APP_EVENT_KIND: &str = "webview.rendering";
 const DRM_SYSFS_PATH: &str = "/sys/class/drm";
@@ -67,6 +71,18 @@ pub(crate) fn record_mode() {
     };
     let message = format_mode_message(state.decision, state.webkit_version, &state.vendors);
     let _ = crate::system::logging::record_app_event(APP_EVENT_KIND.to_string(), message);
+}
+
+pub(crate) fn plugin() -> TauriPlugin<Wry> {
+    let builder = Builder::new("webview-rendering");
+    let enabled = RENDERING_STATE
+        .get()
+        .is_some_and(|state| state.decision.is_enabled());
+    if enabled {
+        builder.js_init_script(DMABUF_INIT_SCRIPT).build()
+    } else {
+        builder.build()
+    }
 }
 
 fn detect_rendering_state() -> WebviewRenderingState {

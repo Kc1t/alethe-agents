@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Linux WebKitGTK only) · `ui` · feat(terminal): draw Linux terminals with WebGL when DMABUF is on
+  - Files: `src/components/XTermView/terminalWebgl.ts`, `src-tauri/src/system/webview_rendering.rs`
 - `skip` (Linux WebKitGTK only) · `platform` · feat(linux): turn on the DMABUF renderer on Intel GPUs
   - Files: `src-tauri/src/system/webview_rendering.rs`
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
