@@ -1203,6 +1203,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.pluginsCapabilitySpeech': 'Usar o microfone e o reconhecimento de voz',
   'prefs.pluginsCapabilityAgentVoice': 'Falar pela Fish Audio usando sua chave de API',
   'prefs.pluginsCapabilityJevDecide': 'Enviar comandos falados ao OpenRouter para roteamento',
+  'prefs.pluginsCapabilityFreeway': 'Ligar e desligar modelos grátis no OpenCode',
+  'prefs.pluginsCapabilityOpenBrowser': 'Abrir links no seu navegador',
   'prefs.pluginsCapabilitySpeechEvents': 'Acompanhar downloads de modelos de voz',
   'prefs.pluginsCatalogTitle': 'Explorar plugins',
   'prefs.pluginsCatalogDesc':

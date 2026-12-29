@@ -24,6 +24,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   over, a line says which one left, which one came in and why, and a wait counts down to the next
   try. On the orchestration board, an OpenCode worker shows the model it is on right now instead of
   "CLI default".
+- **Free models in OpenCode with one click, through the new Freeway plugin.** Turn it on and OpenCode
+  starts on a free model that needs no account and no key, also when Claude or Codex hands it a task.
+  When a quota ends, a model disappears or a server keeps failing, the task moves to the next free
+  model and goes on. Private mode, on by default, uses only models that do not train on your code.
+  Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows

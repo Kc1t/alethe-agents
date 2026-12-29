@@ -12,5 +12,6 @@ pub(crate) mod events;
 pub(crate) mod handoff;
 pub(crate) mod library;
 pub(crate) mod opencode_bridge;
+pub(crate) mod opencode_freeway;
 pub(crate) mod opencode_gsd_plugin;
 pub(crate) mod provider_common;

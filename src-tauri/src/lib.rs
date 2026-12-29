@@ -265,6 +265,7 @@ pub fn run() {
                     #[cfg(not(debug_assertions))]
                     let _ = agents::cli_shim::cli_shim_install();
                     agents::opencode_bridge::ensure_installed();
+                    agents::opencode_freeway::refresh_installed();
                 });
             // `alethe <path>` launched while the app was closed: capture the target now.
             agents::cli_launch::capture_cold_start(app.handle());
@@ -640,6 +641,9 @@ pub fn run() {
             projects::planning_gate::read_gsd_child_error,
             projects::planning_gate::read_gsd_procedure,
             agents::opencode_gsd_plugin::gsd_opencode_plugin_write,
+            agents::opencode_freeway::opencode_freeway_status,
+            agents::opencode_freeway::opencode_freeway_enable,
+            agents::opencode_freeway::opencode_freeway_disable,
             process::scheduler::get_scheduler_tasks,
             process::scheduler::trigger_scheduler_tick,
             process::scheduler::cancel_task,

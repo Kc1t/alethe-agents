@@ -1179,6 +1179,8 @@ export const en = {
   'prefs.pluginsCapabilitySpeech': 'Use the microphone and speech recognition',
   'prefs.pluginsCapabilityAgentVoice': 'Speak through Fish Audio with your API key',
   'prefs.pluginsCapabilityJevDecide': 'Send spoken commands to OpenRouter for routing',
+  'prefs.pluginsCapabilityFreeway': 'Turn free models on and off in OpenCode',
+  'prefs.pluginsCapabilityOpenBrowser': 'Open links in your browser',
   'prefs.pluginsCapabilitySpeechEvents': 'Follow speech model downloads',
   'prefs.pluginsCatalogTitle': 'Browse plugins',
   'prefs.pluginsCatalogDesc':
