@@ -35,7 +35,7 @@ function InDialog() {
 describe('Dropdown inside a modal dialog', () => {
   it('keeps focus in its search box so typing filters the options', async () => {
     render(<InDialog />)
-    fireEvent.click(screen.getByRole('button', { name: 'Model' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Model' }))
     const search = await screen.findByPlaceholderText('Search models…')
     await waitFor(() => expect(document.activeElement).toBe(search))
 

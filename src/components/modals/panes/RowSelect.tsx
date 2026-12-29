@@ -163,6 +163,7 @@ export function RowSelect({
         data-alethe-field={field}
         data-autofocus={autoFocus ? '' : undefined}
         aria-label={ariaLabel}
+        role="combobox"
         aria-haspopup="listbox"
         aria-controls={open ? listboxId : undefined}
         aria-activedescendant={

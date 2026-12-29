@@ -61,7 +61,7 @@ function withRoles(roles: OrchestrationRole[]) {
 }
 
 function choose(control: string, option: string) {
-  fireEvent.click(screen.getByRole('button', { name: control }))
+  fireEvent.click(screen.getByRole('combobox', { name: control }))
   fireEvent.click(screen.getByRole('option', { name: option }))
 }
 
@@ -120,9 +120,9 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
   it('asks what to do with a spared provider only once one is chosen', () => {
     render(<OrchestrationPage />)
 
-    expect(screen.queryByRole('button', { name: 'When a plan names it' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'When a plan names it' })).toBeNull()
     choose('Spare quota on', 'Codex')
-    expect(screen.getByRole('button', { name: 'When a plan names it' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'When a plan names it' })).toBeTruthy()
   })
 
   it('previews the selected strategy and shows 9router only for the default route', () => {
@@ -176,7 +176,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     // The effort it had is not one the new model accepts.
     expect(orchestration().roles[0]).toMatchObject({ model: 'gpt-6-astra', effort: null })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Effort for reviewer' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Effort for reviewer' }))
     expect(screen.queryByRole('option', { name: 'ultra' })).toBeNull()
     fireEvent.click(screen.getByRole('option', { name: 'medium' }))
     expect(orchestration().roles[0]).toMatchObject({ effort: 'medium' })
@@ -193,7 +193,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
 
     edit('reviewer')
     expect(screen.getByText(/list the Codex models/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Effort for reviewer' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Effort for reviewer' }))
     expect(screen.getByRole('option', { name: 'xhigh' })).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: 'medium' }))
     expect(orchestration().roles[0]).toMatchObject({ effort: 'medium' })
@@ -206,7 +206,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     openProfiles()
 
     edit('reviewer')
-    fireEvent.click(screen.getByRole('button', { name: 'Effort for reviewer' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Effort for reviewer' }))
     expect(screen.getByRole('option', { name: 'high' })).toBeTruthy()
   })
 
@@ -225,7 +225,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     openProfiles()
 
     edit('executor')
-    fireEvent.click(screen.getByRole('button', { name: 'Effort for executor' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Effort for executor' }))
     expect(screen.getByRole('option', { name: 'max' })).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: 'high' }))
 
@@ -313,7 +313,7 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
 
     // A read-only role cannot fall back to the writable executor.
     edit('reviewer')
-    fireEvent.click(screen.getByRole('button', { name: 'Fallback for reviewer' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Fallback for reviewer' }))
     expect(screen.queryByRole('option', { name: 'executor' })).toBeNull()
     fireEvent.click(screen.getByRole('option', { name: 'reviewer-b' }))
     expect(orchestration().roles[0]).toMatchObject({ name: 'reviewer', fallback: 'reviewer-b' })
@@ -365,13 +365,13 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     expect(orchestration().roles[2].orchestrator).toBeUndefined()
     // The fallback options list each name once.
     edit('lead')
-    fireEvent.click(screen.getByRole('button', { name: 'Fallback for lead' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Fallback for lead' }))
     expect(screen.getAllByRole('option', { name: 'reviewer' })).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Fallback for lead' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Fallback for lead' }))
 
     // That row cannot become a second Codex row of reviewer.
     edit('reviewer')
-    fireEvent.click(screen.getByRole('button', { name: 'Planner for reviewer' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Planner for reviewer' }))
     expect(screen.getByRole('option', { name: 'Codex' })).toBeDisabled()
     fireEvent.click(screen.getByRole('option', { name: 'Claude Code' }))
     expect(orchestration().roles[2]).toMatchObject({ name: 'reviewer', orchestrator: 'claude' })

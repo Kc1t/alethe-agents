@@ -262,6 +262,7 @@ export function Dropdown({
         type="button"
         className={`${styles.trigger} ${className ?? ''}`}
         aria-label={ariaLabel}
+        role="combobox"
         aria-haspopup="listbox"
         aria-controls={open ? listboxId : undefined}
         aria-activedescendant={!searchable ? activeOptionId : undefined}

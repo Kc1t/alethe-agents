@@ -138,12 +138,12 @@ describe('RoutingSection', () => {
 
     expect(
       screen
-        .getByRole('button', { name: 'Role for rule 1' })
+        .getByRole('combobox', { name: 'Role for rule 1' })
         .querySelector('img[src*="codex.png"]'),
     ).not.toBeNull()
     expect(
       screen
-        .getByRole('button', { name: 'Gate agent' })
+        .getByRole('combobox', { name: 'Gate agent' })
         .querySelector('img[src*="claude-code.png"]'),
     ).not.toBeNull()
   })

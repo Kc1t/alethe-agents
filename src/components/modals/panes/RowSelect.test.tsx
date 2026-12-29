@@ -23,7 +23,7 @@ describe('RowSelect', () => {
       />,
     )
 
-    const trigger = screen.getByRole('button', { name: 'Mode' })
+    const trigger = screen.getByRole('combobox', { name: 'Mode' })
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     fireEvent.keyDown(trigger, { key: 'Enter' })

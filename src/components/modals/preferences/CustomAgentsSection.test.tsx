@@ -25,7 +25,7 @@ const openForm = () => {
 describe('custom agent pickers', () => {
   it('names accent colors after their agent instead of the CSS token', () => {
     openForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Accent color' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Accent color' }))
 
     const listbox = screen.getByRole('listbox', { name: 'Accent color' })
     expect(within(listbox).getByRole('option', { name: 'Claude Code' })).toBeInTheDocument()
@@ -34,7 +34,7 @@ describe('custom agent pickers', () => {
 
   it('names icon presets, with the bot preset shown as Generic', () => {
     openForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Icon' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Icon' }))
 
     const listbox = screen.getByRole('listbox', { name: 'Icon' })
     expect(within(listbox).getByRole('option', { name: 'Generic' })).toHaveAttribute(
