@@ -147,8 +147,8 @@ export function chatPaneCommands({
       description: t('chatMode.slash.plan'),
       run: () => actions.setPermissionMode(pane, 'plan'),
     },
-    // The same words for every agent: the orchestrator's own instructions say how.
-    ...(useProjectsStore.getState().preferences.enabledFeatures.orchestrator
+    // The same words for every agent that can plan: the orchestrator's own instructions say how.
+    ...(agent !== 'opencode' && useProjectsStore.getState().preferences.enabledFeatures.orchestrator
       ? [
           {
             name: 'orchestrate',
@@ -282,12 +282,17 @@ export function chatPaneCommands({
   const localNames = new Set(
     localCommands.flatMap((command) => [command.name, ...(command.aliases ?? [])]),
   )
-  const agentCommands: SlashCommand[] =
-    catalog && typeof catalog === 'object'
-      ? agentSlashCommands(catalog.commands, localNames, runInTerminal, (description) =>
-          t('chatMode.slash.inTerminal', { description }),
-        )
-      : []
+  const listed =
+    agent === 'opencode'
+      ? state.openCodeCommands[workCwd]
+      : typeof catalog === 'object'
+        ? catalog.commands
+        : undefined
+  const agentCommands: SlashCommand[] = listed
+    ? agentSlashCommands(listed, localNames, runInTerminal, (description) =>
+        t('chatMode.slash.inTerminal', { description }),
+      )
+    : []
   const codexCommands: SlashCommand[] =
     agent === 'codex'
       ? (state.codexSkills ?? []).map((skill) => ({

@@ -216,6 +216,7 @@ export function WorkerNode({
               const settings = workerSettingDisplay(job)
               const sourceTitle = (field: typeof settings.model) => {
                 if (field.source === 'cli') return t('orchestrator.settingFromCli')
+                if (field.source === 'running') return t('orchestrator.settingRunning')
                 if (field.source === 'role')
                   return t('orchestrator.settingFromRole', { role: field.role ?? job.role ?? '' })
                 if (field.source === 'fallback')

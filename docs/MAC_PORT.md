@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `shared` · feat(chat): chat with OpenCode, and show which model is answering
+  - Files: `src-tauri/src/chat/mod.rs`, `src-tauri/src/agents/opencode_bridge.rs`, `src-tauri/assets/opencode-plugins/alethe-bridge.js`, `src-tauri/src/orchestrator_core/running_model.rs`, `src/stores/chatStore.acp.ts`, `src/lib/chat/chatStream.acp.ts`, `docs/adr/016-opencode-chat-over-acp.md`
+  - Contract: `chat_start` accepts `agent: "opencode"` and runs `opencode acp` with `ALETHE_CHAT_GUARD=1`; the bridge plugin then turns every allowed action but reading into a question and adds the command `alethe-guard`, and the chat sends nothing until it sees that command (except with Full access). A worker's OpenCode gets `ALETHE_MODEL_FILE`, where the bridge writes `{"id","name"}`; the job snapshot has it as `runningModel`.
+  - Mac port: the bridge file is shared on a computer that has both apps, so both must write the same version of it.
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
   - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
   - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.

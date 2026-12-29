@@ -28,6 +28,9 @@ use lifecycle::{forget_exited, stop_process};
 pub use shell::*;
 
 const PERMISSION_MODES: [&str; 4] = ["default", "acceptEdits", "plan", "bypassPermissions"];
+/// The Agent Client Protocol: JSON-RPC, one message per line.
+const OPENCODE_ACP_ARGS: [&str; 1] = ["acp"];
+const CHAT_AGENTS: [&str; 3] = ["claude", "codex", "opencode"];
 const EFFORT_LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 #[derive(Default)]
@@ -178,7 +181,7 @@ pub fn chat_start(
             return Err(format!("unknown effort level: {effort}"));
         }
     }
-    if agent != "claude" && agent != "codex" {
+    if !CHAT_AGENTS.contains(&agent.as_str()) {
         return Err(format!("unknown chat agent: {agent}"));
     }
     if !PERMISSION_MODES.contains(&permission_mode.as_str()) {
@@ -210,6 +213,11 @@ pub fn chat_start(
     let mut command = crate::process::child_env::command(program);
     if agent == "codex" {
         command.args(["app-server", "--stdio"]);
+    } else if agent == "opencode" {
+        command.args(OPENCODE_ACP_ARGS);
+        // OpenCode works in `PWD`, which still names Alethe's own folder.
+        command.env("PWD", &cwd);
+        command.env(crate::agents::opencode_bridge::CHAT_GUARD_ENV, "1");
     } else {
         command.args(claude_chat_args(
             model.as_deref(),

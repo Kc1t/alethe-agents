@@ -16,7 +16,8 @@ export type ChatLive = {
   turnId?: string | null
   turnTokens?: number
   thinking?: string
-  retry?: { attempt: number; max?: number } | null
+  /** `at` is when it tries again; `crowded` when the provider is out of room or of quota. */
+  retry?: { attempt: number; max?: number; at?: number; crowded?: boolean } | null
   interrupting?: boolean
   toolJson?: { id: string; json: string } | null
 }

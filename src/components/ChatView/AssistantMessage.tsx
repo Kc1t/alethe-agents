@@ -5,9 +5,11 @@ import { aletheAction, foldOrchestration } from '../../lib/chat/chatOrchestratio
 import { type ChatLive, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import type { ChatAgent, ChatAssistantMessage, ChatBlock, ChatToolBlock } from '../../lib/types'
+import type { ChatNoticeBlock } from '../../lib/types'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import { chatErrorText } from './chatErrors'
 import { ChatMarkdown } from './ChatMarkdown'
+import { noticeText, retryText } from './chatNotices'
 import { ChatOfferCard } from './ChatOfferCard'
 import { agentName } from './chatOptions'
 import { OrchestrationStep } from './ChatOrchestration'
@@ -24,7 +26,7 @@ const AUTH_ERROR =
 type Segment =
   | { kind: 'steps'; blocks: ChatBlock[] }
   | { kind: 'text'; text: string }
-  | { kind: 'notice'; tokens?: number }
+  | { kind: 'notice'; notice: ChatNoticeBlock }
 
 function segments(blocks: ChatBlock[]): Segment[] {
   const out: Segment[] = []
@@ -34,7 +36,7 @@ function segments(blocks: ChatBlock[]): Segment[] {
       continue
     }
     if (block.kind === 'notice') {
-      out.push({ kind: 'notice', tokens: block.tokens })
+      out.push({ kind: 'notice', notice: block })
       continue
     }
     const last = out[out.length - 1]
@@ -112,11 +114,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           <ChatMarkdown key={index} content={part.text} />
         ) : part.kind === 'notice' ? (
           <div key={index} className={styles.noticeLine}>
-            <span>
-              {part.tokens
-                ? t('chatMode.notice.compactedFrom', { tokens: formatTokens(part.tokens) })
-                : t('chatMode.notice.compacted')}
-            </span>
+            <span>{noticeText(t, part.notice)}</span>
           </div>
         ) : part.blocks.every(
             (block) =>
@@ -169,9 +167,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       {streaming && live.retry ? (
         <div className={styles.retryNote} role="status">
           <ChatSpinner />
-          {live.retry.max
-            ? t('chatMode.retrying', { attempt: live.retry.attempt, max: live.retry.max })
-            : t('chatMode.retryingOnce')}
+          {retryText(t, live.retry, label, now)}
         </div>
       ) : null}
       {waiting ? (

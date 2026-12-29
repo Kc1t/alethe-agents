@@ -12,6 +12,10 @@ describe('workerSettingDisplay', () => {
       'planner',
     )
   })
+  it('shows the model that is answering over the one that was asked for', () => {
+    const running = job({ model: 'opencode/deepseek-v4.1-flash-free', runningModel: 'Hy4.1 Flash' })
+    expect(workerSettingDisplay(running).model).toEqual({ value: 'Hy4.1 Flash', source: 'running' })
+  })
   it('marks role values and rule-picked role values', () => {
     expect(workerSettingDisplay(job({ role: 'expert', model: 'opus' })).model).toEqual({
       value: 'opus',

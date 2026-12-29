@@ -2796,6 +2796,7 @@ export const ptBR: Record<MessageKey, string> = {
   'orchestrator.settingsNotAppliedBody':
     'O planner continua com os papéis e limites anteriores até isso ser corrigido: {error}',
   'orchestrator.cliDefault': 'padrão da CLI',
+  'orchestrator.settingRunning': 'o que está respondendo agora',
   'orchestrator.settingFromCli': 'padrão da CLI',
   'orchestrator.settingFromPlanner': 'definido pelo planner',
   'orchestrator.settingFromRole': 'do papel {role}',
@@ -4955,6 +4956,25 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.copyReply': 'Copiar resposta',
   'chatMode.agent.claude': 'Claude Code',
   'chatMode.agent.codex': 'Codex',
+  'chatMode.agent.opencode': 'OpenCode',
+  'chatMode.agent.opencodeHint':
+    'Vários modelos, inclusive grátis; usa a configuração do seu OpenCode',
+  'chatMode.model.opencodeDefault': 'Padrão',
+  'chatMode.model.opencodeDefaultHint': 'O modelo configurado no seu OpenCode',
+  'chatMode.mode.acceptEditsOpencodeHint':
+    'Edita os arquivos do projeto livremente, pergunta antes do resto',
+  'chatMode.approval.allowProject': 'Sempre permitir neste projeto',
+  'chatMode.notice.modelSwitched': 'Passou de {from} para {to}',
+  'chatMode.notice.modelQuota': 'A cota de {from} acabou, seguiu com {to}',
+  'chatMode.notice.modelFailing': '{from} falhou, seguiu com {to}',
+  'chatMode.retryingCrowded': '{model} está sem vaga, tentando de novo…',
+  'chatMode.retryingCrowdedIn': '{model} está sem vaga, tenta de novo em {seconds}s…',
+  'chatMode.error.opencodeGuard':
+    'Nada foi enviado: o OpenCode não carregou o plugin da Alethe que pede sua permissão. Atualize o OpenCode e reinicie a Alethe, ou use Acesso total.',
+  'chatMode.tools.opencodeNote':
+    'Os comandos aparecem depois da primeira mensagem. Os servidores MCP ficam na configuração do seu OpenCode.',
+  'chatMode.mcp.opencodeNote':
+    'O OpenCode lê os servidores MCP da própria configuração e não informa o estado deles ao chat.',
   'chatMode.model.codexDefault': 'Padrão',
   'chatMode.model.codexDefaultHint': 'O modelo configurado no seu Codex',
   'chatMode.mode.acceptEditsCodexHint': 'Escreve dentro da pasta do projeto, roda sem perguntar',

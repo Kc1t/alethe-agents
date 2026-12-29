@@ -85,7 +85,13 @@ export function ChatPane({
   const otherAgent: ChatAgent = agent === 'claude' ? 'codex' : 'claude'
   const currentModel = conv?.model ?? state.draftModel
   const usage = useUsagePercent(agent)
-  const { loadCodexModels, loadClaudeModels, loadCatalog, loadCodexSkills, loadFiles } = actions
+  const { loadCodexModels, loadClaudeModels, loadOpenCodeModels } = actions
+  const { loadCatalog, loadCodexSkills, loadFiles } = actions
+  const loadModels = {
+    claude: loadClaudeModels,
+    codex: loadCodexModels,
+    opencode: loadOpenCodeModels,
+  }[agent]
   const workCwd =
     conv?.cwd ??
     (state.draftTarget && !('scratch' in state.draftTarget) ? state.draftTarget.cwd : '')
@@ -106,13 +112,17 @@ export function ChatPane({
 
   useEffect(() => {
     if (agent === 'claude') void loadCatalog(workCwd)
-    else void loadCodexSkills()
+    else if (agent === 'codex') void loadCodexSkills()
   }, [agent, workCwd, loadCatalog, loadCodexSkills])
 
   useEffect(() => {
     void loadClaudeModels()
     void loadCodexModels()
   }, [loadClaudeModels, loadCodexModels])
+
+  useEffect(() => {
+    if (agent === 'opencode') void loadOpenCodeModels()
+  }, [agent, loadOpenCodeModels])
 
   const { attachments, setAttachments, dropping, attachFromDialog } = useChatPaneAttachments(
     conv,
@@ -159,8 +169,10 @@ export function ChatPane({
   ]
   const draftFolder = folderOptions.find((option) => option.key === targetKey(state.draftTarget))
 
-  const models = modelOptions(t, agent, state.claudeModels, state.codexModels, currentModel)
+  const models = modelOptions(t, agent, state, currentModel)
   const modelName =
+    // OpenCode may be on another model than the one picked, or on its own default
+    (agent === 'opencode' ? conv?.resolvedModel : undefined) ??
     models.find((option) => option.value === currentModel)?.label ??
     (modelLabel(currentModel) || agentName(t, agent))
 
@@ -262,6 +274,7 @@ export function ChatPane({
     currentModel,
     catalog && typeof catalog === 'object' ? catalog : null,
     state.codexModels,
+    state.openCodeEfforts,
   )
   const modes = modeOptions(t, agent)
   const effortChoices = effortOptions(t, levels)
@@ -339,9 +352,9 @@ export function ChatPane({
       context={conv?.context ?? null}
       onCompact={
         conv && conv.sessionId
-          ? conv.agent === 'claude'
-            ? () => void actions.send(pane, '/compact')
-            : compactCodex
+          ? conv.agent === 'codex'
+            ? compactCodex
+            : () => void actions.send(pane, '/compact')
           : null
       }
       onUnqueue={(queuedId) => {
@@ -370,7 +383,7 @@ export function ChatPane({
         sections: [{ heading: t('chatMode.model.heading'), options: models }],
         value: currentModel,
         onSelect: pickModel,
-        onOpen: () => void (agent === 'claude' ? loadClaudeModels() : loadCodexModels()),
+        onOpen: () => void loadModels(),
       }}
       permissionMode={conv?.permissionMode ?? state.draftPermissionMode}
       modes={modes}

@@ -1,16 +1,23 @@
 import { create } from 'zustand'
 
-import type { ChatLive } from '../lib/chat/chatStream'
+import { type ChatLive, modelLabel } from '../lib/chat/chatStream'
 import { scanSkills } from '../lib/skills/skillsScan'
 import {
   chatClaudeCatalog,
   chatClaudeModels,
   chatListFiles,
   chatStop,
+  discoverProviderModels,
   orchestratorCodexModels,
 } from '../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../lib/types'
-import { AGENT_KEY, DEFAULT_MODEL, MODEL_LIST_MAX_AGE_MS, WIDE_KEY } from './chatStore.constants'
+import {
+  AGENT_KEY,
+  CHAT_AGENTS,
+  DEFAULT_MODEL,
+  MODEL_LIST_MAX_AGE_MS,
+  WIDE_KEY,
+} from './chatStore.constants'
 import { createConversationsSlice } from './chatStore.conversationsSlice'
 import { type ChatSliceCtx, createChatEngine } from './chatStore.engine'
 import { liveOf, newestOpus, readPreference } from './chatStore.helpers'
@@ -31,7 +38,7 @@ import type { ChatSessionImport, ChatState } from './chatStore.types'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
-export { DEFAULT_MODEL, PERMISSION_CYCLE } from './chatStore.constants'
+export { CHAT_AGENTS, DEFAULT_MODEL, PERMISSION_CYCLE } from './chatStore.constants'
 export { chatPlannerId, mentionedSkills, paneConversation } from './chatStore.helpers'
 export type {
   ApprovalAnswer,
@@ -52,12 +59,14 @@ let flushSaves: () => Promise<void> = () => Promise.resolve()
 let loading: Promise<void> | null = null
 let codexModelsLoading: Promise<void> | null = null
 let claudeModelsLoading: Promise<void> | null = null
+let openCodeModelsLoading: Promise<void> | null = null
 let codexModelsAt = 0
 let claudeModelsAt = 0
 
 const fresh = (loadedAt: number) => Date.now() - loadedAt < MODEL_LIST_MAX_AGE_MS
 
-const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 'claude'
+const savedAgent: ChatAgent =
+  CHAT_AGENTS.find((agent) => agent === readPreference(AGENT_KEY)) ?? 'claude'
 
 export const useChatStore = create<ChatState>((set, get, api) => {
   const diskMessages = messagesLoader<ChatState>(set)
@@ -125,6 +134,9 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     wide: readPreference(WIDE_KEY) === '1',
     codexModels: null,
     claudeModels: null,
+    openCodeModels: null,
+    openCodeEfforts: {},
+    openCodeCommands: {},
     catalogs: {},
     composerInsert: null,
     codexSkills: null,
@@ -250,6 +262,23 @@ export const useChatStore = create<ChatState>((set, get, api) => {
           codexModelsLoading = null
         })
       return codexModelsLoading
+    },
+
+    loadOpenCodeModels: () => {
+      // Once a session is open it reports its own list, with the names of the models
+      if (get().openCodeModels?.length) return Promise.resolve()
+      openCodeModelsLoading ??= discoverProviderModels('opencode')
+        .then((models) => {
+          if (get().openCodeModels?.length) return
+          set({ openCodeModels: models.map(({ id }) => ({ id, name: modelLabel(id) })) })
+        })
+        .catch((error) => {
+          console.warn('[chat] opencode models unavailable', error)
+        })
+        .finally(() => {
+          openCodeModelsLoading = null
+        })
+      return openCodeModelsLoading
     },
 
     ...createConversationsSlice(sliceCtx),

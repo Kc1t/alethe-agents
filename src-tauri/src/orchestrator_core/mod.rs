@@ -72,7 +72,9 @@ mod control;
 mod feed;
 mod messages;
 mod opencode;
+mod running_model;
 use opencode::opencode_error;
+pub use running_model::MODEL_FILE_ENV;
 mod shell_control;
 mod store;
 mod worker;
@@ -200,6 +202,8 @@ struct Job {
     role: Option<String>,
     /// The model the planner asked for; None runs the CLI's own default.
     model: Option<String>,
+    /// The model that is answering, by name. Known for OpenCode only.
+    running_model: Option<String>,
     /// Codex reasoning effort (`model_reasoning_effort`); None keeps the CLI's own setting.
     effort: Option<String>,
     /// The request the worker is stopped on, kept with the rpc id it must be answered with.

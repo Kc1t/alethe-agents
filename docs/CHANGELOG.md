@@ -12,6 +12,18 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
+  the AI menu of a new conversation. It asks before it edits a file or runs a command, with the
+  change in view, and follows the four permission modes; what your own OpenCode rules forbid stays
+  forbidden, also with Full access. Answer its questions with a click, send images, add a message
+  while it works, stop it, change model, effort or mode without starting again, use its slash
+  commands, and move a session between chat and terminal. Going back to an earlier message is not
+  available, because OpenCode does not offer it. Needs OpenCode 2.
+- **See which model is answering.** A chat with OpenCode names the model on each reply and next to
+  the message box, also when you left it on the default. When a quota ends and another model takes
+  over, a line says which one left, which one came in and why, and a wait counts down to the next
+  try. On the orchestration board, an OpenCode worker shows the model it is on right now instead of
+  "CLI default".
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows

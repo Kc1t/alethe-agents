@@ -2760,6 +2760,7 @@ export const en = {
   'orchestrator.settingsNotAppliedBody':
     'Planners keep the previous roles and limits until this is fixed: {error}',
   'orchestrator.cliDefault': 'CLI default',
+  'orchestrator.settingRunning': 'the one answering now',
   'orchestrator.settingFromCli': 'CLI default',
   'orchestrator.settingFromPlanner': 'set by planner',
   'orchestrator.settingFromRole': 'from role {role}',
@@ -4902,6 +4903,24 @@ export const en = {
   'chatMode.copyReply': 'Copy reply',
   'chatMode.agent.claude': 'Claude Code',
   'chatMode.agent.codex': 'Codex',
+  'chatMode.agent.opencode': 'OpenCode',
+  'chatMode.agent.opencodeHint': 'Many models, free ones too; uses your OpenCode setup',
+  'chatMode.model.opencodeDefault': 'Default',
+  'chatMode.model.opencodeDefaultHint': 'The model set in your OpenCode config',
+  'chatMode.mode.acceptEditsOpencodeHint':
+    'Edits files in the project freely, asks before anything else',
+  'chatMode.approval.allowProject': 'Always allow in this project',
+  'chatMode.notice.modelSwitched': 'Went from {from} to {to}',
+  'chatMode.notice.modelQuota': '{from} ran out of quota, went on with {to}',
+  'chatMode.notice.modelFailing': '{from} failed, went on with {to}',
+  'chatMode.retryingCrowded': '{model} is out of room, trying again…',
+  'chatMode.retryingCrowdedIn': '{model} is out of room, trying again in {seconds}s…',
+  'chatMode.error.opencodeGuard':
+    'Nothing was sent: OpenCode did not load the Alethe plugin that asks for your permission. Update OpenCode and restart Alethe, or use Full access.',
+  'chatMode.tools.opencodeNote':
+    'The commands show up after the first message. MCP servers live in your OpenCode config.',
+  'chatMode.mcp.opencodeNote':
+    'OpenCode reads its MCP servers from its own config and does not report their status to the chat.',
   'chatMode.model.codexDefault': 'Default',
   'chatMode.model.codexDefaultHint': 'The model set in your Codex config',
   'chatMode.mode.acceptEditsCodexHint': 'Writes inside the project folder, runs without asking',

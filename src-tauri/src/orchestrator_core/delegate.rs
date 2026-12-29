@@ -320,6 +320,7 @@ pub(super) fn dispatch_delegate(
                     web_search,
                     role: role.clone(),
                     model: model.clone(),
+                    running_model: None,
                     effort: effort.clone(),
                     pending: None,
                     child: None,

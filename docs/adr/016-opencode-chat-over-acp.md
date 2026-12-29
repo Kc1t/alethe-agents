@@ -1,0 +1,46 @@
+# ADR 016: The OpenCode chat speaks ACP and asks through a guard of its own
+
+Status: Proposed. Date: 2026-12-29.
+
+## Context
+
+The chat ran Claude Code and Codex, each over its own JSON protocol on stdin and stdout. OpenCode
+offers three ways in: `opencode run --format json`, which takes one prompt and cannot ask anything;
+an HTTP server; and `opencode acp`, the Agent Client Protocol, JSON-RPC with one message per line.
+
+OpenCode allows every action unless the person's rules say otherwise, so a chat on it would edit
+files and run commands with nobody asked. A free model may also be replaced in the middle of a turn,
+and nothing on screen said which one was answering.
+
+## Decision
+
+The chat runs `opencode acp`, with the same process handling as the other two. The protocol lives in
+`chatStore.acp.ts`, and `chatStream.acp.ts` turns its updates into the blocks of the thread.
+
+The permissions are guarded inside OpenCode, by the bridge plugin that Alethe already installs. In a
+chat it turns "allow" into "ask" for everything but reading, and the chat answers by itself what the
+permission mode covers. Rules that deny run before the plugin, so nothing is loosened. The plugin
+also adds a command, `alethe-guard`, and the chat sends no prompt until it sees that command: a
+plugin that did not load fails closed. Full access skips the wait, because it answers yes anyway.
+
+The model comes from the session's own option updates in the chat. `opencode run` does not print it,
+so for workers the bridge writes it to a file of that run, and the orchestrator reads the file.
+
+## Alternatives rejected
+
+- **Permissions through `OPENCODE_CONFIG_CONTENT`.** Tested: it turns a rule that denies in the
+  person's `opencode.json` into a question.
+- **The HTTP server.** Needs a port and a password, and events would have to be matched to chats.
+- **Trust the plugin to be there.** An error while it loads leaves OpenCode allowing everything, in
+  silence. It happened during development.
+
+## Consequences
+
+- Model, effort and permission mode change without starting the process again.
+- "Always allow" is saved by OpenCode for the project, not for the chat. The button says so.
+- A refusal ends the turn, so the reason typed with it goes as the next message.
+- The protocol cannot take a session back to an earlier message: the chat does not offer it.
+- What OpenCode writes outside a turn is not shown.
+- Accept edits compares paths as OpenCode reports them. A link inside the project that points outside
+  it counts as inside.
+- OpenCode chats are not planners: only Claude and Codex delegate to workers.

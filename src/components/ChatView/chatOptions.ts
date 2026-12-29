@@ -6,15 +6,37 @@ import type { MenuOption } from './ChatComposer'
 
 type T = ReturnType<typeof useT>
 
+const AGENT_NAMES: Record<ChatAgent, MessageKey> = {
+  claude: 'chatMode.agent.claude',
+  codex: 'chatMode.agent.codex',
+  opencode: 'chatMode.agent.opencode',
+}
+
 export function agentName(t: T, agent: ChatAgent): string {
-  return agent === 'codex' ? t('chatMode.agent.codex') : t('chatMode.agent.claude')
+  return t(AGENT_NAMES[agent])
+}
+
+export type ChatModelLists = {
+  claudeModels: ChatModelInfo[] | null
+  codexModels: CodexModelOption[] | null
+  openCodeModels: ChatModelInfo[] | null
+}
+
+function openCodeModelOptions(t: T, models: ChatModelInfo[] | null): MenuOption[] {
+  return [
+    {
+      value: '',
+      label: t('chatMode.model.opencodeDefault'),
+      description: t('chatMode.model.opencodeDefaultHint'),
+    },
+    ...(models ?? []).map(({ id, name }) => ({ value: id, label: name, description: id })),
+  ]
 }
 
 export function modelOptions(
   t: T,
   agent: ChatAgent,
-  claudeModels: ChatModelInfo[] | null,
-  codexModels: CodexModelOption[] | null,
+  { claudeModels, codexModels, openCodeModels }: ChatModelLists,
   current: string,
 ): MenuOption[] {
   const options: MenuOption[] =
@@ -42,18 +64,20 @@ export function modelOptions(
               description: t('chatMode.model.haikuHint'),
             },
           ]
-      : [
-          {
-            value: '',
-            label: t('chatMode.model.codexDefault'),
-            description: t('chatMode.model.codexDefaultHint'),
-          },
-          ...(codexModels ?? []).map((model) => ({
-            value: model.model,
-            label: model.name,
-            description: model.model,
-          })),
-        ]
+      : agent === 'opencode'
+        ? openCodeModelOptions(t, openCodeModels)
+        : [
+            {
+              value: '',
+              label: t('chatMode.model.codexDefault'),
+              description: t('chatMode.model.codexDefaultHint'),
+            },
+            ...(codexModels ?? []).map((model) => ({
+              value: model.model,
+              label: model.name,
+              description: model.model,
+            })),
+          ]
   if (current && !options.some((option) => option.value === current)) {
     options.push({ value: current, label: modelLabel(current) || current, description: current })
   }
@@ -64,6 +88,11 @@ export function agentOptions(t: T): MenuOption[] {
   return [
     { value: 'claude', label: agentName(t, 'claude'), description: t('chatMode.agent.claudeHint') },
     { value: 'codex', label: agentName(t, 'codex'), description: t('chatMode.agent.codexHint') },
+    {
+      value: 'opencode',
+      label: agentName(t, 'opencode'),
+      description: t('chatMode.agent.opencodeHint'),
+    },
   ]
 }
 
@@ -83,7 +112,7 @@ export function effortLabel(t: T, level: string): string {
 }
 
 // Used until the CLI lists its models, or when it lists none matching the chat's model
-const FALLBACK_EFFORTS: Record<ChatAgent, string[]> = {
+const FALLBACK_EFFORTS = {
   claude: ['low', 'medium', 'high', 'xhigh', 'max'],
   codex: ['low', 'medium', 'high'],
 }
@@ -97,7 +126,10 @@ export function effortLevels(
   model: string,
   catalog: ClaudeCatalog | null,
   codexModels: CodexModelOption[] | null,
+  openCodeEfforts: Record<string, string[]> = {},
 ): string[] {
+  // Known only once a session has been open on the model
+  if (agent === 'opencode') return openCodeEfforts[model] ?? []
   if (agent === 'codex') {
     const match = codexModels?.find((option) => option.model === model)
     return match ? match.efforts : FALLBACK_EFFORTS.codex
@@ -128,6 +160,12 @@ export function startPermissionMode(
   return draft === 'bypassPermissions' ? 'default' : draft
 }
 
+const ACCEPT_EDITS_HINTS: Record<ChatAgent, MessageKey> = {
+  claude: 'chatMode.mode.acceptEditsHint',
+  codex: 'chatMode.mode.acceptEditsCodexHint',
+  opencode: 'chatMode.mode.acceptEditsOpencodeHint',
+}
+
 export function modeOptions(t: T, agent: ChatAgent): MenuOption[] {
   const codex = agent === 'codex'
   return [
@@ -139,9 +177,7 @@ export function modeOptions(t: T, agent: ChatAgent): MenuOption[] {
     {
       value: 'acceptEdits',
       label: t('chatMode.mode.acceptEdits'),
-      description: codex
-        ? t('chatMode.mode.acceptEditsCodexHint')
-        : t('chatMode.mode.acceptEditsHint'),
+      description: t(ACCEPT_EDITS_HINTS[agent]),
     },
     {
       value: 'plan',
