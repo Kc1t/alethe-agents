@@ -4,8 +4,14 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import { aletheAction, foldOrchestration } from '../../lib/chat/chatOrchestration'
 import { type ChatLive, modelLabel } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
-import type { ChatAgent, ChatAssistantMessage, ChatBlock, ChatToolBlock } from '../../lib/types'
-import type { ChatNoticeBlock } from '../../lib/types'
+import type {
+  ChatAgent,
+  ChatAssistantMessage,
+  ChatBlock,
+  ChatCompactedBlock,
+  ChatModelSwitchBlock,
+  ChatToolBlock,
+} from '../../lib/types'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import { chatErrorText } from './chatErrors'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -18,6 +24,8 @@ import styles from './ChatThread.module.css'
 import { formatSeconds, toolClock } from './chatThreadTools'
 import chatViewStyles from './ChatView.module.css'
 import { formatTokens } from './format'
+import { ModelTrail, type TrailPhase } from './ModelTrail'
+import { ModelWait } from './ModelWait'
 import { PlanStep, ThinkingStep, ToolStep } from './ToolSteps'
 
 const AUTH_ERROR =
@@ -26,7 +34,8 @@ const AUTH_ERROR =
 type Segment =
   | { kind: 'steps'; blocks: ChatBlock[] }
   | { kind: 'text'; text: string }
-  | { kind: 'notice'; notice: ChatNoticeBlock }
+  | { kind: 'notice'; notice: ChatCompactedBlock }
+  | { kind: 'switches'; switches: ChatModelSwitchBlock[] }
 
 function segments(blocks: ChatBlock[]): Segment[] {
   const out: Segment[] = []
@@ -35,11 +44,13 @@ function segments(blocks: ChatBlock[]): Segment[] {
       out.push({ kind: 'text', text: block.text })
       continue
     }
+    const last = out[out.length - 1]
     if (block.kind === 'notice') {
-      out.push({ kind: 'notice', notice: block })
+      if (block.notice === 'compacted') out.push({ kind: 'notice', notice: block })
+      else if (last?.kind === 'switches') last.switches.push(block)
+      else out.push({ kind: 'switches', switches: [block] })
       continue
     }
-    const last = out[out.length - 1]
     if (last?.kind === 'steps') last.blocks.push(block)
     else out.push({ kind: 'steps', blocks: [block] })
   }
@@ -54,6 +65,9 @@ function layoutOf(blocks: ChatBlock[]) {
     fold: foldOrchestration(tools),
     offers,
     offerIds: new Set(offers.map((tool) => tool.id)),
+    tried: blocks.flatMap((block) =>
+      block.kind === 'notice' && block.notice === 'modelSwitched' ? [block.from] : [],
+    ),
     toolsSettled: tools.every((tool) => tool.endedAt !== undefined),
     fullText: blocks.flatMap((block) => (block.kind === 'text' ? [block.text] : [])).join('\n\n'),
   }
@@ -94,13 +108,24 @@ export const AssistantMessage = memo(function AssistantMessage({
     return () => clearInterval(timer)
   }, [streaming])
 
-  const { parts, fold, offers, offerIds, toolsSettled, fullText } = useMemo(
+  const { parts, fold, offers, offerIds, tried, toolsSettled, fullText } = useMemo(
     () => layoutOf(message.blocks),
     [message.blocks],
   )
   const thinking = streaming && live.thinkingSince !== null
   const waiting = streaming && !live.draft && !thinking && toolsSettled
+  const isOpenCode = agent === 'opencode'
   const label = modelLabel(message.model ?? model)
+  /** How it went for the model that came after the ones that failed. */
+  const lastPhase = (): Exclude<TrailPhase, 'queued'> => {
+    if (streaming) return waiting ? 'running' : 'done'
+    if (message.interrupted) return 'stopped'
+    return message.error ? 'failed' : 'done'
+  }
+  const isWaitInTrail = waiting && parts.at(-1)?.kind === 'switches'
+  const hasWait = isWaitInTrail
+    ? live.retry?.subagent !== undefined
+    : waiting || Boolean(live.retry)
 
   return (
     <div className={styles.msgAi}>
@@ -116,6 +141,17 @@ export const AssistantMessage = memo(function AssistantMessage({
           <div key={index} className={styles.noticeLine}>
             <span>{noticeText(t, part.notice)}</span>
           </div>
+        ) : part.kind === 'switches' ? (
+          <ModelTrail
+            key={index}
+            conversationId={conversationId}
+            switches={part.switches}
+            tried={tried}
+            model={part.switches[part.switches.length - 1].to}
+            phase={index < parts.length - 1 ? 'done' : lastPhase()}
+            live={live}
+            now={now}
+          />
         ) : part.blocks.every(
             (block) =>
               block.kind === 'tool' && (fold.hidden.has(block.id) || offerIds.has(block.id)),
@@ -154,6 +190,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           >
             <ChatSpinner />
             <span>{t('chatMode.thinking')}</span>
+            {isOpenCode ? <span className={styles.mono}>{label}</span> : null}
             <span className={styles.thinkingTime}>
               {formatSeconds(now - (live.thinkingSince ?? now))}
             </span>
@@ -164,13 +201,22 @@ export const AssistantMessage = memo(function AssistantMessage({
         </div>
       ) : null}
       {streaming && live.draft ? <ChatMarkdown content={live.draft} streaming /> : null}
-      {streaming && live.retry ? (
+      {isOpenCode && streaming && hasWait ? (
+        <ModelWait
+          conversationId={conversationId}
+          model={message.model ?? model}
+          first={message.blocks.length === 0}
+          live={live}
+          now={now}
+        />
+      ) : null}
+      {!isOpenCode && streaming && live.retry ? (
         <div className={styles.retryNote} role="status">
           <ChatSpinner />
-          {retryText(t, live.retry, label, now)}
+          {retryText(t, live.retry)}
         </div>
       ) : null}
-      {waiting ? (
+      {!isOpenCode && waiting ? (
         <span className={chatViewStyles.caret} aria-label={t('chatMode.responding')} />
       ) : null}
       {!streaming

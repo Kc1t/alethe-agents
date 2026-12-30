@@ -50,13 +50,21 @@ export type ChatToolBlock = {
 export type ChatPlanStep = { text: string; status: 'pending' | 'inProgress' | 'completed' }
 export type ChatPlanBlock = { kind: 'plan'; steps: ChatPlanStep[]; explanation?: string }
 export type ChatCompactedBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
+/** Why a model did not answer. */
+export type ChatModelFailure = 'quota' | 'gone' | 'refused' | 'silent' | 'offline' | 'failing'
 /** The agent went on with another model in the middle of a turn. */
 export type ChatModelSwitchBlock = {
   kind: 'notice'
   notice: 'modelSwitched'
   from: string
   to: string
-  reason?: 'quota' | 'failing'
+  /** The name of the combo of Freeway that went on with `to`. */
+  combo?: string
+  reason?: ChatModelFailure
+  /** What the provider answered. */
+  error?: string
+  /** How long the turn waited for `from`. */
+  waitedMs?: number
 }
 export type ChatNoticeBlock = ChatCompactedBlock | ChatModelSwitchBlock
 export type ChatBlock =

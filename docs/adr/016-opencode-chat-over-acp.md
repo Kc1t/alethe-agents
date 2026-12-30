@@ -37,6 +37,9 @@ With Freeway on, a chat that picked no model follows the panel: before each mess
 what the panel is on and asks OpenCode for it, again when what is in the combo changed. An OpenCode
 that is running loads the file of Freeway again by itself, so a new combo needs no new process.
 
+The thread draws a combo like an orchestration, with one line per model. It takes the ones that
+failed from the session, and the ones still in line from the combo and the state of Freeway.
+
 ## Alternatives rejected
 
 - **Permissions through `OPENCODE_CONFIG_CONTENT`.** Tested: it turns a rule that denies in the

@@ -271,6 +271,16 @@ describe('a chat with OpenCode', () => {
     expect(chatStart).toHaveBeenCalledTimes(1)
   })
 
+  it('tells which combo went on when a model fails', async () => {
+    showPanel({})
+    const id = openChat()
+    await sendOnCombo(id, 'one')
+    session.model = 'opencode/deepseek'
+    update({ sessionUpdate: 'config_option_update', configOptions: configOptions() })
+    expect(lastReply(id).blocks).toMatchObject([{ from: 'Hy4', to: 'DeepSeek', combo: 'Work' }])
+    await endTurn(id)
+  })
+
   it('goes on without a combo that was deleted', async () => {
     const id = openChat('default', 'freeway/deleted')
     await store().send(id, 'one')

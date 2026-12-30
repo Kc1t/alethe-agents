@@ -24,11 +24,15 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   while it works, stop it, change model, effort or mode without starting again, use its slash
   commands, and move a session between chat and terminal. Going back to an earlier message is not
   available, because OpenCode does not offer it. Needs OpenCode 2.
-- **See which model is answering.** A chat with OpenCode names the model on each reply and next to
-  the message box, also when you left it on the default. When a quota ends and another model takes
-  over, a line says which one left, which one came in and why, and a wait counts down to the next
-  try. On the orchestration board, an OpenCode worker shows the model it is on right now instead of
-  "CLI default".
+- **See which model is answering, and why it takes long.** A chat with OpenCode names the model on
+  each reply, and the button next to the message box says which combo or model the conversation is on.
+  While you wait it says which model is loading and for how long, and what holds it up: the queue of a
+  free model, a limit with a countdown to the next try, or the error the provider sent, also when it
+  hit a subagent. When a combo is slow or a model fails, a card like the one of an orchestration opens,
+  with a line for each model: the ones that failed, with the reason, the time they took and the error
+  one click away, the one that is trying, with a countdown to the change, and the ones still in line.
+  The reply keeps the card with the ones that failed and the one that answered. On the orchestration
+  board, an OpenCode worker shows the model it is on right now instead of "CLI default".
 - **Free models in OpenCode with one click, through the new Freeway plugin.** Turn it on and OpenCode
   starts on a free model that needs no account and no key, also when Claude or Codex hands it a task.
   When a quota ends, a model disappears, goes silent for two minutes (one on NVIDIA) or answers

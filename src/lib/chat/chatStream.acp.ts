@@ -7,6 +7,7 @@ import type {
   ChatBlock,
   ChatConversation,
   ChatFileDiff,
+  ChatModelFailure,
   ChatModelSwitchBlock,
   ChatToolBlock,
 } from '../types'
@@ -19,6 +20,7 @@ import {
   closeTools,
   IDLE_LIVE,
   type Json,
+  lastOpenAssistant,
   number,
   updateOpenAssistant,
   updateToolAnywhere,
@@ -28,8 +30,19 @@ import { closeTurnAt } from './chatStream.turns'
 
 type Step = { conv: ChatConversation; live: ChatLive }
 
-const QUOTA_STATUS = 429
 const RETRY_META = 'opencode/retry'
+const CHILD_META = 'opencode/child-session'
+const ERROR_LIMIT = 300
+/** A retry this close means that the agent already went on with another model. */
+const AT_ONCE_MS = 1000
+const FAILURE_BY_STATUS: Record<number, ChatModelFailure> = {
+  401: 'refused',
+  402: 'quota',
+  403: 'refused',
+  404: 'gone',
+  410: 'gone',
+  429: 'quota',
+}
 
 /** The names the chat already has icons and summaries for. */
 const TOOL_NAMES: Record<string, string> = {
@@ -183,14 +196,13 @@ export function acpModel(options: unknown): { id: string; name: string } | null 
 
 /**
  * Records the model that is answering. `switched` when the agent changed it by itself, in the
- * middle of a turn: the thread then says so.
+ * middle of a turn: the thread then keeps the one it left, and the combo that is behind it.
  */
 export function applyAcpModel(
   conv: ChatConversation,
   live: ChatLive,
-  name: string,
+  { name, switched, combo }: { name: string; switched: boolean; combo?: string },
   now: number,
-  switched: boolean,
 ): Step {
   const from = conv.resolvedModel
   const named = { ...conv, resolvedModel: name }
@@ -199,45 +211,58 @@ export function applyAcpModel(
     return { conv: updateOpenAssistant(named, (open) => ({ ...open, model: name })), live }
   }
   const settled = settleAcpDraft(named, live, now)
+  const left: ChatModelSwitchBlock = {
+    kind: 'notice',
+    notice: 'modelSwitched',
+    from,
+    to: name,
+    combo,
+    waitedMs: live.waitingSince ? now - live.waitingSince : undefined,
+  }
   return {
-    conv: withOpenAssistant(settled.conv, now, (open) => {
-      const last = open.blocks.at(-1)
-      // Models that failed on the way to one that answers are not worth a line each.
-      const passing = isSwitch(last)
-      const notice: ChatModelSwitchBlock = {
-        kind: 'notice',
-        notice: 'modelSwitched',
-        from: passing ? last.from : from,
-        to: name,
-        reason: passing ? last.reason : undefined,
-      }
-      const before = passing ? open.blocks.slice(0, -1) : open.blocks
-      return {
-        ...open,
-        model: name,
-        blocks: notice.from === name ? before : [...before, notice],
-      }
-    }),
-    live: settled.live,
+    conv: withOpenAssistant(settled.conv, now, (open) => ({
+      ...open,
+      model: name,
+      blocks: [...open.blocks, left],
+    })),
+    live: { ...settled.live, waitingSince: now, retry: null },
   }
 }
 
-function retryChanged(conv: ChatConversation, live: ChatLive, retry: Json | null): Step {
-  if (!retry) return { conv, live: { ...live, retry: null } }
-  const crowded = asRecord(retry.error)?.status === QUOTA_STATUS
-  const at = Date.parse(asString(retry.nextRetryAt) ?? '')
-  const next: ChatLive = {
-    ...live,
-    retry: { attempt: number(retry.attempt), crowded, at: Number.isNaN(at) ? undefined : at },
+function failureOf(error: Json | null): { reason: ChatModelFailure; error?: string } {
+  const message = (asString(error?.message) ?? '').trim()
+  const lost = /timed? ?out/i.test(message) ? 'silent' : 'offline'
+  const refused = FAILURE_BY_STATUS[number(error?.status)] ?? 'failing'
+  return {
+    reason: error?.type === 'provider.transport' ? lost : refused,
+    error: message.slice(0, ERROR_LIMIT) || undefined,
   }
-  // OpenCode tells why the last model failed only after it is already on the next one.
-  const explained = updateOpenAssistant(conv, (open) => {
-    const last = open.blocks.at(-1)
-    if (!isSwitch(last) || last.reason) return open
-    const reason = crowded ? 'quota' : 'failing'
-    return { ...open, blocks: [...open.blocks.slice(0, -1), { ...last, reason }] }
-  })
-  return { conv: explained, live: next }
+}
+
+function retryChanged(conv: ChatConversation, live: ChatLive, meta: Json, now: number): Step {
+  const retry = asRecord(meta[RETRY_META])
+  const child = asRecord(meta[CHILD_META])
+  const subagent = child ? (asString(child.title) ?? '') : undefined
+  if (!retry) {
+    const failed = live.retry
+    if (!failed || (failed.subagent === undefined) !== (child === null)) return { conv, live }
+    // The next try is running, and what failed still explains the wait
+    return { conv, live: { ...live, retry: child ? null : { ...failed, at: undefined } } }
+  }
+  const failure = failureOf(asRecord(retry.error))
+  const at = Date.parse(asString(retry.nextRetryAt) ?? '')
+  const attempt = number(retry.attempt)
+  const waiting = { conv, live: { ...live, retry: { attempt, at, subagent, ...failure } } }
+  if (at > now + AT_ONCE_MS) return waiting
+  if (child) return { conv, live }
+  const last = lastOpenAssistant(conv.messages)?.blocks.at(-1)
+  if (!isSwitch(last) || last.reason) return waiting
+  // OpenCode tells why the last model failed only after it is already on the next one
+  const explained = updateOpenAssistant(conv, (open) => ({
+    ...open,
+    blocks: [...open.blocks.slice(0, -1), { ...last, ...failure }],
+  }))
+  return { conv: explained, live }
 }
 
 /** Applies the `update` of a `session/update` that belongs to the thread. */
@@ -257,6 +282,7 @@ export function applyAcpUpdate(
           ...settled.live,
           thinking: (settled.live.thinking ?? '') + text,
           thinkingSince: settled.live.thinkingSince ?? now,
+          waitingSince: null,
           retry: null,
         },
       }
@@ -265,13 +291,22 @@ export function applyAcpUpdate(
       const settled = live.thinkingSince !== null ? settleAcpDraft(conv, live, now) : { conv, live }
       return {
         conv: settled.conv,
-        live: { ...settled.live, draft: settled.live.draft + text, retry: null },
+        live: {
+          ...settled.live,
+          draft: settled.live.draft + text,
+          waitingSince: null,
+          retry: null,
+        },
       }
     }
     case 'tool_call':
-      return toolStarted(conv, { ...live, retry: null }, update, now)
-    case 'tool_call_update':
-      return { conv: toolChanged(conv, update, now), live }
+      return toolStarted(conv, { ...live, waitingSince: null, retry: null }, update, now)
+    case 'tool_call_update': {
+      const done = update.status === 'completed' || update.status === 'failed'
+      // With the result in hand, the model owes the next step
+      const next = done ? { ...live, waitingSince: now } : live
+      return { conv: toolChanged(conv, update, now), live: next }
+    }
     case 'usage_update': {
       const used = number(update.used)
       const window = number(update.size) || undefined
@@ -285,14 +320,12 @@ export function applyAcpUpdate(
           ...open,
           blocks: [...open.blocks, { kind: 'notice', notice: 'compacted' }],
         })),
-        live: settled.live,
+        live: { ...settled.live, waitingSince: now },
       }
     }
     case 'session_info_update': {
       const meta = asRecord(update._meta)
-      return meta && RETRY_META in meta
-        ? retryChanged(conv, live, asRecord(meta[RETRY_META]))
-        : { conv, live }
+      return meta && RETRY_META in meta ? retryChanged(conv, live, meta, now) : { conv, live }
     }
     default:
       return { conv, live }

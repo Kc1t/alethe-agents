@@ -45,13 +45,29 @@ const said = (text: string): Update => ({
   sessionUpdate: 'agent_message_chunk',
   content: { type: 'text', text },
 })
-const retry = (status: number, nextRetryAt = '2026-12-29T20:15:36.497Z'): Update => ({
+type Failure = { type?: string; message?: string; status?: number }
+/** A try that failed; `inMs` is how long OpenCode waits before the next one. */
+const failed = (error: Failure, inMs = 0, child?: string): Update => ({
   sessionUpdate: 'session_info_update',
-  _meta: { 'opencode/retry': { attempt: 2, nextRetryAt, error: { status } } },
+  _meta: {
+    'opencode/retry': { attempt: 2, nextRetryAt: new Date(inMs).toISOString(), error },
+    ...(child ? { 'opencode/child-session': { title: child } } : {}),
+  },
 })
+const tryingAgain = (child?: string): Update => ({
+  sessionUpdate: 'session_info_update',
+  _meta: {
+    'opencode/retry': null,
+    ...(child ? { 'opencode/child-session': { title: child } } : {}),
+  },
+})
+const QUOTA = { type: 'provider.rate-limit', message: 'Rate limit exceeded', status: 429 }
 const run = (step: Step, updates: Update[], from = 10) =>
   updates.reduce((at, update, i) => applyAcpUpdate(at.conv, at.live, update, from + i), step)
 const reply = ({ conv }: Step) => conv.messages.at(-1) as ChatAssistantMessage
+
+const switchTo = (step: Step, name: string, now = 50) =>
+  applyAcpModel(step.conv, step.live, { name, switched: true, combo: 'Work' }, now)
 
 describe('a turn of OpenCode', () => {
   it('keeps text and thoughts live, and settles each when something else starts', () => {
@@ -131,50 +147,99 @@ describe('a turn of OpenCode', () => {
 })
 
 describe('the model that is answering', () => {
-  const switchTo = (step: Step, name: string, now = 50) =>
-    applyAcpModel(step.conv, step.live, name, now, true)
-
   it('is named on the reply without a notice when the chat chose it', () => {
     const step = start()
-    const chosen = applyAcpModel(step.conv, step.live, 'Hy4', 5, false)
+    const chosen = applyAcpModel(step.conv, step.live, { name: 'Hy4', switched: false }, 5)
     expect(chosen.conv.resolvedModel).toBe('Hy4')
     expect(reply(chosen)).toMatchObject({ model: 'Hy4', blocks: [] })
   })
 
-  it('leaves a line when the agent changes it, with the reason that comes right after', () => {
-    const switched = switchTo(run(start(), [said('Half')]), 'Hy4')
-    const step = run(switched, [retry(429)])
-    expect(reply(step)).toMatchObject({
-      model: 'Hy4',
-      blocks: [
-        { kind: 'text', text: 'Half' },
-        { kind: 'notice', notice: 'modelSwitched', from: DEEPSEEK, to: 'Hy4', reason: 'quota' },
-      ],
-    })
-  })
+  it('keeps every model it left, with the error that OpenCode tells right after', () => {
+    const asked = start()
+    asked.live.waitingSince = 10
+    const first = run(switchTo(asked, 'Hy4', 2_010), [failed(QUOTA)], 2_011)
+    expect(first.live).toMatchObject({ waitingSince: 2_010, retry: null })
 
-  it('skips the models that failed on the way to the one that answers', () => {
-    const first = run(switchTo(start(), 'Hy4'), [retry(429)])
-    const second = run(switchTo(first, 'Kilo Auto'), [retry(500)])
+    const down = { message: 'upstream is down', status: 500 }
+    const second = run(switchTo(first, 'Kilo Auto', 5_010), [failed(down)], 5_011)
+    const left = { kind: 'notice', notice: 'modelSwitched', combo: 'Work' }
+    expect(reply(second)).toMatchObject({ model: 'Kilo Auto' })
     expect(reply(second).blocks).toEqual([
       {
-        kind: 'notice',
-        notice: 'modelSwitched',
+        ...left,
         from: DEEPSEEK,
-        to: 'Kilo Auto',
+        to: 'Hy4',
         reason: 'quota',
+        error: 'Rate limit exceeded',
+        waitedMs: 2_000,
+      },
+      {
+        ...left,
+        from: 'Hy4',
+        to: 'Kilo Auto',
+        reason: 'failing',
+        error: 'upstream is down',
+        waitedMs: 3_000,
       },
     ])
-    expect(reply(switchTo(second, DEEPSEEK)).blocks).toEqual([])
   })
 
-  it('tells how long the wait is, until something arrives', () => {
-    const at = '2026-12-29T20:15:49.000Z'
-    const waiting = run(start(), [retry(429, at)])
-    expect(waiting.live.retry).toEqual({ attempt: 2, crowded: true, at: Date.parse(at) })
-    expect(run(waiting, [said('Hi')]).live.retry).toBeNull()
-    const over = { sessionUpdate: 'session_info_update', _meta: { 'opencode/retry': null } }
-    expect(run(waiting, [over]).live.retry).toBeNull()
+  it('settles what was written before the change', () => {
+    const switched = switchTo(run(start(), [said('Half')]), 'Hy4')
+    expect(reply(switched).blocks).toMatchObject([{ kind: 'text', text: 'Half' }, { to: 'Hy4' }])
+  })
+
+  it.each<[string, Failure]>([
+    ['quota', { status: 429 }],
+    ['refused', { status: 401 }],
+    ['gone', { status: 404 }],
+    ['failing', { status: 503 }],
+    ['silent', { type: 'provider.transport', message: 'Timed out waiting for response headers' }],
+    ['offline', { type: 'provider.transport', message: 'Unable to connect' }],
+  ])('tells a failure by %s from the others', (reason, error) => {
+    const step = run(switchTo(start(), 'Hy4'), [failed(error)])
+    expect(reply(step).blocks).toMatchObject([{ reason }])
+  })
+})
+
+describe('the wait for the model', () => {
+  it('counts from the last thing the model had to answer', () => {
+    const asked = start()
+    asked.live.waitingSince = 1
+    const call = { sessionUpdate: 'tool_call', toolCallId: 't', name: 'shell' }
+    const working = run(asked, [call])
+    expect(working.live.waitingSince).toBeNull()
+    const result = { sessionUpdate: 'tool_call_update', toolCallId: 't', status: 'completed' }
+    expect(run(working, [result], 30).live.waitingSince).toBe(30)
+    expect(run(asked, [thought('Hm')]).live.waitingSince).toBeNull()
+  })
+
+  it('tells what failed until something arrives, also while the next try runs', () => {
+    const known = { attempt: 2, reason: 'quota', error: 'Rate limit exceeded' }
+    const paused = run(start(), [failed(QUOTA, 9_000)])
+    expect(paused.live.retry).toEqual({ ...known, at: 9_000 })
+    const again = run(paused, [tryingAgain()])
+    expect(again.live.retry).toEqual(known)
+    expect(run(again, [said('Hi')]).live.retry).toBeNull()
+  })
+
+  it('does not take a pause of the new model for the reason of the change', () => {
+    const switched = switchTo(start(), 'Hy4')
+    const step = run(switched, [failed(QUOTA, 9_000)])
+    expect(reply(step).blocks).toMatchObject([{ from: DEEPSEEK, to: 'Hy4' }])
+    expect(reply(step).blocks[0]).not.toHaveProperty('reason')
+    expect(step.live.retry).toMatchObject({ reason: 'quota' })
+  })
+
+  it('names the subagent that failed, and leaves the conversation out of it', () => {
+    const switched = switchTo(start(), 'Hy4')
+    const moved = run(switched, [failed(QUOTA, 0, 'Read the docs')])
+    expect(moved).toEqual(switched)
+
+    const paused = run(switched, [failed(QUOTA, 9_000, 'Read the docs')])
+    expect(paused.live.retry).toMatchObject({ subagent: 'Read the docs', at: 9_000 })
+    expect(run(paused, [tryingAgain()]).live.retry).toEqual(paused.live.retry)
+    expect(run(paused, [tryingAgain('Read the docs')]).live.retry).toBeNull()
   })
 })
 

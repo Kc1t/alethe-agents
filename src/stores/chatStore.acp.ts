@@ -144,8 +144,12 @@ export function createAcpClient({
     }))
     // Freeway swaps it for a real model in a moment
     if (isCombo(model.id)) return
-    const switched = link.inTurn
-    update(id, (current, live) => applyAcpModel(current, live, model.name, Date.now(), switched))
+    const change = {
+      name: model.name,
+      switched: link.inTurn,
+      combo: comboOf(conv.model, get().openCodeFreeway)?.name,
+    }
+    update(id, (current, live) => applyAcpModel(current, live, change, Date.now()))
   }
 
   const setOption = async (id: string, configId: string, value: string) => {
@@ -396,6 +400,7 @@ export function createAcpClient({
     if (reply?.role === 'assistant' && reply.endedAt !== undefined) throw new Error(CANCELLED)
     link.inTurn = true
     link.followUp = null
+    update(id, (current, live) => ({ conv: current, live: { ...live, waitingSince: Date.now() } }))
     // The answer only comes when the turn ends, so nothing waits for it here.
     void request(id, 'session/prompt', { sessionId: link.sessionId, prompt: content })
       .then((result) => {

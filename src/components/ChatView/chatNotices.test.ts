@@ -5,18 +5,15 @@ import { noticeText, retryText } from './chatNotices'
 
 const t = ((key, params) => translate('en', key, params)) as TFunction
 
-describe('what the chat says about the model', () => {
-  it('names both models and why it changed', () => {
-    const notice = { kind: 'notice', notice: 'modelSwitched', from: 'A', to: 'B' } as const
-    expect(noticeText(t, notice)).toBe('Went from A to B')
-    expect(noticeText(t, { ...notice, reason: 'quota' })).toBe('A ran out of quota, went on with B')
-    expect(noticeText(t, { ...notice, reason: 'failing' })).toBe('A failed, went on with B')
+describe('what the chat says by itself', () => {
+  it('tells how much a compaction freed, when the agent says so', () => {
+    const notice = { kind: 'notice', notice: 'compacted' } as const
+    expect(noticeText(t, notice)).toBe('Context compacted')
+    expect(noticeText(t, { ...notice, tokens: 12_300 })).toBe('Context compacted from 12.3k tokens')
   })
 
-  it('counts down to the next try of a model with no room', () => {
-    const retry = { attempt: 2, crowded: true, at: 10_000 }
-    expect(retryText(t, retry, 'A', 7_500)).toBe('A is out of room, trying again in 3s…')
-    expect(retryText(t, retry, 'A', 10_000)).toBe('A is out of room, trying again…')
-    expect(retryText(t, { attempt: 1, max: 3 }, 'A', 0)).toBe('Connection failed, retrying (1/3)…')
+  it('counts the tries, when there is a last one', () => {
+    expect(retryText(t, { attempt: 1, max: 3 })).toBe('Connection failed, retrying (1/3)…')
+    expect(retryText(t, { attempt: 1 })).toBe('Connection failed, retrying…')
   })
 })
