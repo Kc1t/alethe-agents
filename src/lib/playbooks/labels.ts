@@ -269,3 +269,9 @@ export const providerOrderText = (s: PlaybooksState) =>
   activeOrder(s)
     .map((id) => providerLabel(s, id))
     .join(' → ')
+
+export function ageText(t: TFunction, minutes: number): string {
+  if (minutes < 60) return t('playbooks.age.minutes', { count: minutes })
+  if (minutes < 24 * 60) return t('playbooks.age.hours', { count: Math.floor(minutes / 60) })
+  return t('playbooks.age.days', { count: Math.floor(minutes / (24 * 60)) })
+}

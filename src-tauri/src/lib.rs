@@ -316,6 +316,7 @@ pub fn run() {
             orchestrator::orchestrator_provider_catalog,
             orchestrator::orchestrator_save_playbooks,
             orchestrator::orchestrator_reset_playbooks,
+            orchestrator::orchestrator_skill_usage,
             orchestrator::orchestrator_set_playbooks,
             orchestrator::orchestrator_set_agent_fitness,
             orchestrator::orchestrator_set_rule_sets,

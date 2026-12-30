@@ -112,12 +112,18 @@ export type Workflow = PlaybookWorkflow | RoutingWorkflow
 
 export type Patterns = { state: RegExp; above: RegExp; problem: RegExp }
 
+export type UsageSource =
+  | { from: 'app' }
+  | { from: 'skill'; observedAt: number }
+  | { from: 'none'; reason: 'reset' | 'off' }
+
 export type PlaybooksState = {
   data: Record<string, unknown>
   catalog: Record<string, ProviderDef>
   patterns: Patterns
   workflows: Record<string, Workflow>
   liveUsage: Usage
+  usageSource: Record<string, UsageSource>
   wf: string
   task: TaskId
   usage: Usage

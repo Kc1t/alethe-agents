@@ -286,6 +286,10 @@ export function ProviderPanel({ id }: { id: string }) {
     holder[id] = entry
     touch(true)
   }
+  const windowNames = windowsOf(s, id)
+    .map((w) => windowLabel(t, w))
+    .join(', ')
+
   return (
     <>
       <PanelHead
@@ -319,13 +323,11 @@ export function ProviderPanel({ id }: { id: string }) {
           ],
           [
             t('playbooks.factUsage'),
-            def.reader
-              ? t('playbooks.usageRead', {
-                  windows: windowsOf(s, id)
-                    .map((w) => windowLabel(t, w))
-                    .join(', '),
-                })
-              : t('playbooks.usageNotRead'),
+            s.usageSource[id]?.from === 'skill'
+              ? t('playbooks.usageReadBySkill', { windows: windowNames })
+              : def.reader
+                ? t('playbooks.usageRead', { windows: windowNames })
+                : t('playbooks.usageNotRead'),
           ],
           [
             t('playbooks.factTraffic'),

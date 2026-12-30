@@ -64,6 +64,7 @@ export {
   type Spare,
   type Tiers,
   type TierUse,
+  type UsageSource,
   type Workflow,
 } from './state.types'
 export {
@@ -73,6 +74,7 @@ export {
   context,
   daysUntil,
   expiresOf,
+  hasMainReading,
   hasReading,
   longWindow,
   lowProviders,
@@ -82,6 +84,7 @@ export {
   quotaNow,
   resetOf,
   routedVia,
+  shownUsageSource,
   spareOf,
   spareProviders,
   tiersNow,
@@ -269,6 +272,7 @@ export function createPlaybooksState(
     patterns: buildPatterns(catalog),
     workflows,
     liveUsage: {},
+    usageSource: {},
     wf: Object.keys(workflows)[0],
     task: 'all',
     usage: {},

@@ -4235,6 +4235,7 @@ export const en = {
   'playbooks.factUsage': 'Usage',
   'playbooks.usageRead': 'read by Alethe: {windows}',
   'playbooks.usageNotRead': 'not read by Alethe yet; the planner asks you',
+  'playbooks.usageReadBySkill': 'read by the alethe skill: {windows}',
   'playbooks.factTraffic': 'Traffic',
   'playbooks.trafficDirect': 'direct',
   'playbooks.factChecked': 'Checked',
@@ -4303,11 +4304,20 @@ export const en = {
   'playbooks.usageTitle': 'Usage',
   'playbooks.usagePillTitle': '{provider}: {detail}',
   'playbooks.usageSimulatedTitle': '{provider}: {detail}. Alethe does not read this yet; simulated',
+  'playbooks.skillPillTitle': '{provider}: {detail}. Read {age} ago by the alethe skill',
+  'playbooks.skillRead': 'Read {age} ago by the alethe skill',
+  'playbooks.age.minutes': '{count} min',
+  'playbooks.age.hours': '{count} h',
+  'playbooks.age.days': '{count} d',
   'playbooks.noReading': 'no reading',
   'playbooks.noReadingTitle': '{provider}: no quota reading',
   'playbooks.noReadingNote':
     'There is no real reading for this provider. Move a slider to simulate one.',
   'playbooks.unreadNote': 'Alethe does not read this usage yet; the values below are a simulation.',
+  'playbooks.noReadingOffNote':
+    'Usage reading is off for this provider in Preferences. Move a slider to simulate one.',
+  'playbooks.noReadingResetNote':
+    'The quota reset since the last reading. Move a slider to simulate one.',
   'playbooks.stateLow': 'low',
   'playbooks.stateSpare': 'spare',
   'playbooks.resets': 'resets',

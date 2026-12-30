@@ -12,6 +12,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **The playbooks editor shows the quota readings your alethe skill saved.** When Alethe has no
+  reading of its own for a provider, the usage pill shows the skill's last one and says how old it
+  is; after 30 minutes it is marked as old, with its age in the pill. Readings whose quota has
+  reset are not shown, and a provider with usage reading turned off in Preferences is not filled
+  from them. A provider without a reading now says why.
 - **The playbooks editor follows the providers of your installed skill.** A newer copy of the
   alethe skill can add providers and quota windows to the visual editor without an app update. A
   provider that Alethe does not know is marked as coming from the skill. Antigravity now shows its

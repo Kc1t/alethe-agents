@@ -4282,6 +4282,7 @@ export const ptBR: Record<MessageKey, string> = {
   'playbooks.factUsage': 'Uso',
   'playbooks.usageRead': 'lido pela Alethe: {windows}',
   'playbooks.usageNotRead': 'ainda não lido pela Alethe; o planejador pergunta a você',
+  'playbooks.usageReadBySkill': 'lido pela skill alethe: {windows}',
   'playbooks.factTraffic': 'Tráfego',
   'playbooks.trafficDirect': 'direto',
   'playbooks.factChecked': 'Verificado',
@@ -4350,11 +4351,20 @@ export const ptBR: Record<MessageKey, string> = {
   'playbooks.usageTitle': 'Uso',
   'playbooks.usagePillTitle': '{provider}: {detail}',
   'playbooks.usageSimulatedTitle': '{provider}: {detail}. A Alethe ainda não lê isto; simulado',
+  'playbooks.skillPillTitle': '{provider}: {detail}. Lido há {age} pela skill alethe',
+  'playbooks.skillRead': 'Lido há {age} pela skill alethe',
+  'playbooks.age.minutes': '{count} min',
+  'playbooks.age.hours': '{count} h',
+  'playbooks.age.days': '{count} d',
   'playbooks.noReading': 'sem leitura',
   'playbooks.noReadingTitle': '{provider}: sem leitura de cota',
   'playbooks.noReadingNote':
     'Não há leitura real deste provedor. Mova um controle para simular uma.',
   'playbooks.unreadNote': 'A Alethe ainda não lê este uso; os valores abaixo são uma simulação.',
+  'playbooks.noReadingOffNote':
+    'A leitura de uso deste provedor está desligada nas Preferências. Mova um controle para simular uma.',
+  'playbooks.noReadingResetNote':
+    'A cota reiniciou desde a última leitura. Mova um controle para simular uma.',
   'playbooks.stateLow': 'baixo',
   'playbooks.stateSpare': 'sobrando',
   'playbooks.resets': 'reinicia',

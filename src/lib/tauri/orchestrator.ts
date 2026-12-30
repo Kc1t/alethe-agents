@@ -285,6 +285,25 @@ export async function orchestratorProviderCatalog(): Promise<SkillProviderCatalo
   return invoke<SkillProviderCatalog | null>('orchestrator_provider_catalog')
 }
 
+export type SkillUsageWindow = {
+  usedPercent: number
+  resetsAt: string
+}
+
+export type SkillUsageReading = {
+  observedAt: string
+  windows: Partial<Record<string, SkillUsageWindow>>
+}
+
+export type SkillUsage = {
+  providers: Partial<Record<string, SkillUsageReading>>
+}
+
+/** The quota readings the skill saved. Empty when there is no usable file. */
+export async function orchestratorSkillUsage(): Promise<SkillUsage> {
+  return invoke<SkillUsage>('orchestrator_skill_usage')
+}
+
 export async function orchestratorSavePlaybooks(text: string): Promise<SkillPlaybooks> {
   return invoke<SkillPlaybooks>('orchestrator_save_playbooks', { text })
 }

@@ -7,7 +7,7 @@ import {
 } from '../tauri/usage'
 import type { ProviderUsage, Usage } from './catalog'
 
-function hoursUntil(at: number, now: number): number | null {
+export function hoursUntil(at: number, now: number): number | null {
   return Number.isFinite(at) && at > now ? Math.max(1, Math.ceil((at - now) / 3_600_000)) : null
 }
 

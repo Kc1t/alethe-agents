@@ -1,8 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { writeScopedStorage } from '../../../../lib/storageNamespace'
-import { getClaudeUsage, getOpenCodeUsage, orchestratorPlaybooks } from '../../../../lib/tauri'
+import {
+  getClaudeUsage,
+  getOpenCodeUsage,
+  orchestratorPlaybooks,
+  orchestratorSkillUsage,
+} from '../../../../lib/tauri'
 import { clearAllTtlCaches } from '../../../../lib/ttlCache'
 import { EMPTY_PROJECTS_FILE } from '../../../../lib/types'
 import { useProjectsStore } from '../../../../stores/projectsStore'
@@ -13,6 +18,7 @@ vi.mock('../../../../lib/tauri', async (original) => ({
   orchestratorPlaybooks: vi.fn(),
   getClaudeUsage: vi.fn(),
   getOpenCodeUsage: vi.fn(),
+  orchestratorSkillUsage: vi.fn(),
 }))
 
 const PLAYBOOKS = `version: 1
@@ -48,7 +54,31 @@ beforeEach(() => {
     seven_day_opus: { utilization: 0, resets_at: '' },
   })
   vi.mocked(getOpenCodeUsage).mockResolvedValue(NO_GO)
+  vi.mocked(orchestratorSkillUsage).mockResolvedValue({ providers: {} })
 })
+
+afterEach(() => vi.useRealTimers())
+
+const MINUTE = 60_000
+const fromNow = (minutes: number) => new Date(Date.now() + minutes * MINUTE).toISOString()
+
+function saveReading(provider: string, ageMinutes: number, resetsInMinutes = 3 * 24 * 60) {
+  vi.mocked(orchestratorSkillUsage).mockResolvedValue({
+    providers: {
+      [provider]: {
+        observedAt: fromNow(-ageMinutes),
+        windows: { week: { usedPercent: 4, resetsAt: fromNow(resetsInMinutes) } },
+      },
+    },
+  })
+}
+
+function setAccess(access: { claude?: boolean; opencode?: boolean }) {
+  const { preferences } = useProjectsStore.getState()
+  useProjectsStore.setState({
+    preferences: { ...preferences, usageAccess: { ...preferences.usageAccess, ...access } },
+  })
+}
 
 describe('UsageBar', { timeout: 20_000 }, () => {
   it('shows a real reading next to a provider without one', async () => {
@@ -89,5 +119,128 @@ describe('UsageBar', { timeout: 20_000 }, () => {
     expect(screen.getAllByText('—')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'all out' }))
     expect(screen.queryByText('no reading')).toBeNull()
+  })
+
+  it('shows a reading the skill saved, with how old it is', async () => {
+    saveReading('opencode', 5)
+    render(<PlaybooksPage />)
+
+    const pill = await screen.findByRole('button', {
+      name: 'OpenCode: week 4%. Read 5 min ago by the alethe skill',
+    })
+    expect(pill.textContent).toBe('4%')
+    expect(pill.className).not.toContain('unread')
+    fireEvent.click(pill)
+    expect(screen.getByText('Read 5 min ago by the alethe skill')).toBeTruthy()
+  })
+
+  it('marks an old reading and shows its age in the pill', async () => {
+    saveReading('opencode', 125)
+    render(<PlaybooksPage />)
+
+    const pill = await screen.findByRole('button', { name: /^OpenCode: week 4%. Read 2 h ago/ })
+    expect(pill.textContent).toBe('4% · 2 h')
+    expect(pill.className).toContain('unread')
+  })
+
+  it('drops the origin once a scenario or a slider replaces the saved values', async () => {
+    saveReading('opencode', 125)
+    render(<PlaybooksPage />)
+    const pill = await screen.findByRole('button', { name: /^OpenCode: week 4%/ })
+    fireEvent.click(pill)
+
+    fireEvent.click(screen.getByRole('button', { name: 'plenty' }))
+    expect(screen.queryByText(/by the alethe skill/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'now' }))
+    expect(screen.getByText('Read 2 h ago by the alethe skill')).toBeTruthy()
+
+    const week = screen.getByRole('slider', { name: 'week' })
+    fireEvent.change(week, { target: { value: '45' } })
+    fireEvent.pointerUp(week)
+    expect(pill.textContent).toBe('45%')
+    expect(pill.getAttribute('title')).not.toContain('alethe skill')
+    expect(screen.queryByText(/by the alethe skill/)).toBeNull()
+  })
+
+  it('keeps the reading of the app over the saved one', async () => {
+    saveReading('claude', 5)
+    render(<PlaybooksPage />)
+
+    const pill = await screen.findByRole('button', { name: /^Claude: 5h 41%/ })
+    expect(pill.getAttribute('title')).not.toContain('alethe skill')
+  })
+
+  it('says the usage reading is off and ignores the saved reading', async () => {
+    setAccess({ opencode: false })
+    saveReading('opencode', 5)
+    render(<PlaybooksPage />)
+
+    expect((await screen.findByRole('button', { name: /^Claude: 5h 41%/ })).textContent).toBe('41%')
+    fireEvent.click(screen.getByRole('button', { name: 'OpenCode: no quota reading' }))
+    expect(screen.getByText(/Usage reading is off for this provider/)).toBeTruthy()
+  })
+
+  it('does not read the saved file when no provider could use it', async () => {
+    setAccess({ claude: false, opencode: false })
+    render(<PlaybooksPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Claude: no quota reading' }))
+    expect(await screen.findByText(/Usage reading is off for this provider/)).toBeTruthy()
+    expect(orchestratorSkillUsage).not.toHaveBeenCalled()
+  })
+
+  it('says the quota reset since the saved reading', async () => {
+    saveReading('opencode', 600, -1)
+    render(<PlaybooksPage />)
+
+    await screen.findByRole('button', { name: /^Claude: 5h 41%/ })
+    fireEvent.click(screen.getByRole('button', { name: 'OpenCode: no quota reading' }))
+    expect(screen.getByText(/The quota reset since the last reading/)).toBeTruthy()
+  })
+
+  it('drops a saved window that resets while the editor is open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    saveReading('opencode', 5, 2)
+    render(<PlaybooksPage />)
+    await screen.findByRole('button', { name: /^OpenCode: week 4%/ })
+
+    act(() => void vi.advanceTimersByTime(3 * MINUTE))
+    expect(screen.getByRole('button', { name: 'OpenCode: no quota reading' })).toBeTruthy()
+  })
+
+  it('does not show 0% when only a side window still has a reading', async () => {
+    setAccess({ claude: true })
+    vi.mocked(getClaudeUsage).mockRejectedValue(new Error('offline'))
+    vi.mocked(orchestratorSkillUsage).mockResolvedValue({
+      providers: {
+        claude: {
+          observedAt: fromNow(-5),
+          windows: {
+            week: { usedPercent: 60, resetsAt: fromNow(-1) },
+            opus: { usedPercent: 45, resetsAt: fromNow(60) },
+          },
+        },
+      },
+    })
+    render(<PlaybooksPage />)
+
+    const pill = await screen.findByRole('button', { name: 'Claude: no quota reading' })
+    fireEvent.click(pill)
+    expect(await screen.findByText('Read 5 min ago by the alethe skill')).toBeTruthy()
+    expect(pill.textContent).toBe('no reading')
+  })
+
+  it('hides a saved reading once its switch goes off, even next to a simulated provider', async () => {
+    saveReading('opencode', 5)
+    render(<PlaybooksPage />)
+    await screen.findByRole('button', { name: /^OpenCode: week 4%/ })
+    fireEvent.click(screen.getByRole('button', { name: /^Claude: 5h 41%/ }))
+    const slider = screen.getByRole('slider', { name: '5h' })
+    fireEvent.change(slider, { target: { value: '60' } })
+    fireEvent.pointerUp(slider)
+
+    act(() => setAccess({ opencode: false }))
+    expect(await screen.findByRole('button', { name: 'OpenCode: no quota reading' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Claude: 5h 60%/ })).toBeTruthy()
   })
 })

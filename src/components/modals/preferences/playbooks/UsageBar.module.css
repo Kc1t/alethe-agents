@@ -173,6 +173,13 @@
   line-height: 1.4;
 }
 
+.origin {
+  margin: 0 0 6px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .usageLine {
   display: grid;
   grid-template-columns: 56px 1fr 38px;

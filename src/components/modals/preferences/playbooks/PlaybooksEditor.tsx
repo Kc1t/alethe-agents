@@ -21,10 +21,8 @@ import {
   problemPlaybooks,
 } from '../../../../lib/playbooks/flowView'
 import { buildGraph } from '../../../../lib/playbooks/graph'
-import { readLiveUsage } from '../../../../lib/playbooks/liveUsage'
 import {
   activeOrder,
-  applyLiveUsage,
   exportData,
   isEdited,
   lowProviders,
@@ -38,9 +36,7 @@ import {
 } from '../../../../lib/playbooks/state'
 import { playbooksProblems } from '../../../../lib/playbooks/validate'
 import { writeScopedStorage } from '../../../../lib/storageNamespace'
-import { getClaudeUsage, type SkillPlaybooks } from '../../../../lib/tauri'
-import { getCachedCodexUsage } from '../../../../lib/usage/codexUsageCache'
-import { getCachedOpenCodeUsage } from '../../../../lib/usage/opencodeUsageCache'
+import type { SkillPlaybooks } from '../../../../lib/tauri'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { PlaybooksContext, type PlaybooksGuard } from './context'
 import { EditorScenarioBar } from './EditorScenarioBar'
@@ -62,6 +58,7 @@ import { ProviderMark } from './ProviderMark'
 import { SimplePhasePanel, SimpleSettings } from './SimplePanels'
 import { UsageBar } from './UsageBar'
 import { usePlaybooksSave } from './usePlaybooksSave'
+import { useUsageReadings } from './useUsageReadings'
 
 export function PlaybooksEditor({
   file,
@@ -81,9 +78,6 @@ export function PlaybooksEditor({
   const t = useT()
   const uiTheme = useProjectsStore((state) => state.preferences.uiTheme)
   const appliedTheme = useAppliedTheme(uiTheme)
-  const claudeAccess = useProjectsStore((state) => state.preferences.usageAccess.claude)
-  const codexAccess = useProjectsStore((state) => state.preferences.usageAccess.codex)
-  const opencodeAccess = useProjectsStore((state) => state.preferences.usageAccess.opencode)
   const orchestration = useProjectsStore((state) => state.preferences.orchestration)
   const [s] = useState(initial)
   const synced = useRef<typeof orchestration | null>(null)
@@ -113,21 +107,7 @@ export function PlaybooksEditor({
     bump()
   }
 
-  useEffect(() => {
-    let live = true
-    void readLiveUsage({
-      claude: claudeAccess ? getClaudeUsage : undefined,
-      codex: codexAccess ? getCachedCodexUsage : undefined,
-      opencode: opencodeAccess ? getCachedOpenCodeUsage : undefined,
-    }).then((usage) => {
-      if (!live) return
-      applyLiveUsage(s, usage)
-      setVersion((value) => value + 1)
-    })
-    return () => {
-      live = false
-    }
-  }, [s, claudeAccess, codexAccess, opencodeAccess])
+  useUsageReadings(s, () => setVersion((value) => value + 1))
 
   useEffect(() => {
     if (!copied) return

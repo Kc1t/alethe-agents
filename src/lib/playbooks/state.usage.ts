@@ -14,6 +14,7 @@ import {
   type QuotaRule,
   type Spare,
   type Tiers,
+  type UsageSource,
 } from './state.types'
 
 function applyPlanEnds(s: PlaybooksState, usage: Usage, today: Date): void {
@@ -68,6 +69,9 @@ export const windowRead = (s: PlaybooksState, provider: string, key: string): bo
 
 export const hasReading = (s: PlaybooksState, provider: string): boolean =>
   windowsOf(s, provider).some((w) => windowRead(s, provider, w.key))
+
+export const hasMainReading = (s: PlaybooksState, provider: string): boolean =>
+  windowsOf(s, provider).some((w) => w.main && windowRead(s, provider, w.key))
 
 export const resetOf = (s: PlaybooksState, provider: string) => s.usage[provider]?.reset ?? null
 export const expiresOf = (s: PlaybooksState, provider: string) => s.usage[provider]?.expires ?? null
@@ -152,10 +156,32 @@ export function usageKey(s: PlaybooksState): UsagePresetId | 'custom' {
   )
 }
 
-export function applyLiveUsage(s: PlaybooksState, live: Usage, today = new Date()) {
-  const untouched = usageKey(s) === 'now'
+export function applyLiveUsage(
+  s: PlaybooksState,
+  live: Usage,
+  today = new Date(),
+  sources: Record<string, UsageSource> = {},
+) {
+  const key = usageKey(s)
+  const before = presetUsage(s, 'now', today)
   s.liveUsage = live
-  if (untouched) s.usage = presetUsage(s, 'now', today)
+  s.usageSource = sources
+  if (key !== 'now' && key !== 'custom') return
+  const fresh = presetUsage(s, 'now', today)
+  for (const id of s.providers) {
+    if (key === 'now' || JSON.stringify(s.usage[id]) === JSON.stringify(before[id]))
+      s.usage[id] = fresh[id]
+  }
+}
+
+/** Where the numbers on screen came from, or null when a scenario or a slider replaced them. */
+export function shownUsageSource(s: PlaybooksState, provider: string): UsageSource | null {
+  const key = usageKey(s)
+  if (key !== 'now' && key !== 'custom') return null
+  const untouched = ['reset', ...windowsOf(s, provider).map((w) => w.key)].every(
+    (key) => (s.usage[provider]?.[key] ?? null) === (s.liveUsage[provider]?.[key] ?? null),
+  )
+  return untouched ? (s.usageSource[provider] ?? null) : null
 }
 
 export function context(s: PlaybooksState): Context {

@@ -19,17 +19,17 @@ pub struct ProviderCatalogFile {
 }
 
 // The type is checked before opening: opening a FIFO would block.
-fn read_bounded(path: &Path) -> Option<String> {
+pub(super) fn read_bounded(path: &Path, max_bytes: u64) -> Option<String> {
     if !fs::symlink_metadata(path).ok()?.is_file() {
         return None;
     }
     let mut bytes = Vec::new();
     fs::File::open(path)
         .ok()?
-        .take(MAX_SKILL_FILE_BYTES + 1)
+        .take(max_bytes + 1)
         .read_to_end(&mut bytes)
         .ok()?;
-    if bytes.len() as u64 > MAX_SKILL_FILE_BYTES {
+    if bytes.len() as u64 > max_bytes {
         return None;
     }
     String::from_utf8(bytes).ok()
@@ -37,7 +37,8 @@ fn read_bounded(path: &Path) -> Option<String> {
 
 fn read_catalog(root: &Path, min_version: u32) -> Option<ProviderCatalogFile> {
     let skill = root.join(SKILL_NAME);
-    let version = skill_metadata_version(&read_bounded(&skill.join("SKILL.md"))?)?;
+    let manifest = read_bounded(&skill.join("SKILL.md"), MAX_SKILL_FILE_BYTES)?;
+    let version = skill_metadata_version(&manifest)?;
     if version < min_version {
         return None;
     }
@@ -47,7 +48,7 @@ fn read_catalog(root: &Path, min_version: u32) -> Option<ProviderCatalogFile> {
     }
     let path = assets.join("providers.json");
     Some(ProviderCatalogFile {
-        text: read_bounded(&path)?,
+        text: read_bounded(&path, MAX_SKILL_FILE_BYTES)?,
         path: path.display().to_string(),
         version,
     })
