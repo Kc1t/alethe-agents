@@ -223,6 +223,17 @@ describe('a chat with OpenCode', () => {
     await endTurn(id)
   })
 
+  it('sends the reason also when both turns start in the same millisecond', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
+    const id = openChat()
+    await store().send(id, 'run it')
+    askToRun('rm -rf build')
+    await store().answerApproval(id, 0, { decision: 'deny', message: 'Use trash' })
+    agent.emit({ id: sent('session/prompt')[0].id, result: { stopReason: 'cancelled' } })
+    await vi.waitFor(() => expect(sent('session/prompt')).toHaveLength(2))
+    vi.mocked(Date.now).mockRestore()
+  })
+
   it('keeps the reason of a refusal when another request is refused without one', async () => {
     const id = openChat()
     await store().send(id, 'run both')

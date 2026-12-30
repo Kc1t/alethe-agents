@@ -362,7 +362,10 @@ export function createAcpClient({
     const link = linkOf(id)
     // Stopped while the options were applied or the images read: `cancel` closed the reply
     const awaited = conv.messages.at(-1)?.id
-    const reply = conversation(id)?.messages.find((message) => message.id === awaited)
+    // From the end: ids are made of the time, so two quick turns can share one
+    const reply = conversation(id)
+      ?.messages.filter((message) => message.id === awaited)
+      .at(-1)
     if (reply?.role === 'assistant' && reply.endedAt !== undefined) throw new Error(CANCELLED)
     link.inTurn = true
     link.followUp = null
