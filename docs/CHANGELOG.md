@@ -129,6 +129,15 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **No cost in the chat.** Replies and orchestration workers in the chat no longer show a dollar
+  amount; Claude reports the cost of the whole session there, so the figure grew with every turn.
+- **What's new waits in a tab.** The first time a new version runs, including a fresh install, the
+  What's new page is added to the tab bar without leaving the screen you are on.
+- **Clearer Source Control.** Changed files show as a folder tree by default, with a button on each
+  group to switch to a flat list; a folder can be staged, unstaged or discarded at once. Suggested
+  commit messages always use the cheapest model of the chosen agent (Haiku for Claude, the mini
+  model for Codex), picked from a simpler menu, and a Suggest button replaces the sparkles icon.
+  Suggestions never carry emoji.
 - **The bundled alethe skill is now version 24.** Installing it from MCP & Skills gives the current
   skill: Antigravity quota readings, consent before costly orchestrations, native OpenCode and
   Copilot workers, and checks that keep workers inside their worktree.

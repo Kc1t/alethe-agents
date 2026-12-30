@@ -36,26 +36,29 @@
 .boxBar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 2px;
   padding: 0 3px 3px;
 }
 
 .suggest {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex: none;
-  width: 24px;
   height: 22px;
+  padding: 0 7px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--accent);
+  color: var(--fg-muted);
+  font: 500 11px var(--font-sans);
   cursor: pointer;
 }
 
 .suggest:hover:not(:disabled) {
   background: var(--panel-hover);
+  color: var(--fg);
 }
 
 .suggest:disabled {

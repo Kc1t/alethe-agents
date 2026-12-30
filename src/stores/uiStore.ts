@@ -187,6 +187,7 @@ type UiState = {
   clearPaneSelection: () => void
   setActiveView: (v: ActiveView) => void
   openWhatsNew: () => void
+  showWhatsNewTab: () => void
   closeWhatsNew: () => void
   toggleHome: () => void
   openMarkdownSidebar: (path: string, title?: string) => void
@@ -317,6 +318,7 @@ export const useUiStore = create<UiState>((set) => ({
   setActiveView: (v) => set((s) => (s.activeView === v ? s : { activeView: v })),
   openWhatsNew: () =>
     set({ activeView: 'whatsNew', whatsNewOpen: true, openModal: null, modalContext: null }),
+  showWhatsNewTab: () => set({ whatsNewOpen: true }),
   closeWhatsNew: () =>
     set((s) => ({
       whatsNewOpen: false,
