@@ -28,9 +28,19 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   "CLI default".
 - **Free models in OpenCode with one click, through the new Freeway plugin.** Turn it on and OpenCode
   starts on a free model that needs no account and no key, also when Claude or Codex hands it a task.
-  When a quota ends, a model disappears, goes silent for two minutes or answers nothing, the task
-  moves to the next free model and goes on. With an image in the conversation it prefers a model that
-  sees. A FreeLLMAPI you set up in OpenCode steps in when the others are used up. Private mode, on by default, uses only models that do not train on your code.
+  When a quota ends, a model disappears, goes silent for two minutes (one on NVIDIA) or answers
+  nothing, the task moves to the next free model and goes on. With an image in the conversation it
+  prefers a model that sees. A FreeLLMAPI you set up in OpenCode steps in when the others are used
+  up. Private mode, on by default, uses only models that do not train on your code.
+  It starts on a combo of the easiest models. The panel opens on your combos, one click away from
+  each other, and shows the models of the one in use in order, with the ones that still need a key.
+  Save the strategies you use as combos of your own: any models, in the order you want, with a
+  private mode for each combo. One without a key may wait in a combo, and OpenCode never calls it
+  until you set the key up. Drag a model to change its place, or move it with the arrow keys;
+  changing the recommended combo makes a copy that is yours. OpenCode lists the combos next to its
+  models, so they also work in the terminal, as `freeway/<name>`.
+  A window lists every free model with its context size, whether it sees images and what happens to
+  your code, and one click starts OpenCode on any of them.
   Sources that need a free key, such as NVIDIA, take it right there: paste it and click once. OpenCode
   keeps the key, Alethe does not.
   Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.

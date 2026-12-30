@@ -11,8 +11,18 @@ a free quota ends, which on the board looks like a worker that is still running.
 ## Decision
 
 `agents/opencode_freeway.rs` writes one global OpenCode plugin file, next to the status bridge that
-Alethe already installs there. The source is an asset of the app. Freeway sends only data: the first
-model, the order and private mode, each checked against a strict pattern and written as JSON.
+Alethe already installs there. The source is an asset of the app. Freeway sends only data: the combos,
+which one is in use and a model picked by hand, each checked against a strict pattern and written as
+JSON.
+
+A combo is a list of models in order, which may be the only ones allowed. The file adds each combo to
+OpenCode as a model of a provider named `freeway`. Everything that takes a model takes a combo that
+way, with nothing new to learn: the menu of OpenCode, `--model freeway/<id>`, a session over ACP, an
+agent. That provider answers nothing. A session on a combo moves to the first model of its list that
+is not paused before it asks anything, and OpenCode always knows the real model, its limits and its
+price. The session remembers its combo until the person picks another model, and its subagents keep to
+the same list. A combo may name a model whose source has no key yet: OpenCode does not offer it, so
+the file never picks it, and it takes its place in the order once the key is there.
 
 That file adds the free models, sets the default one and handles failures through OpenCode's own
 hooks. Moving to another model happens inside the running session, so no worker has to be restarted
@@ -20,10 +30,14 @@ and the orchestrator needed no change.
 
 Some failures come without an error, too late, or blame the wrong side. The file handles them itself:
 
-- A silent model. OpenCode waits up to ten minutes for a first byte and fifteen between two pieces;
-  for Zen and Kilo without an account the limit is two minutes, and the first time it runs out the
-  task moves on. Every other provider keeps OpenCode's limits: NVIDIA's queue and a FreeLLMAPI that
-  tries several models can take longer and still answer.
+- A silent model. OpenCode waits five minutes for an answer to start, ten for some models, and
+  fifteen between two pieces. For Zen and Kilo without an account both limits are two minutes, and
+  the first time one runs out the task moves on. On NVIDIA a model has one minute to start: its queue
+  says nothing, the models that work start in seconds, and most of the ones that took longer were
+  still silent when OpenCode gave up on them. A slow model can lose its turn that way, but the next
+  one is quicker than the wait. A limit the person wrote in `opencode.json` goes first, and every
+  other provider keeps those of OpenCode: a FreeLLMAPI that tries several models can take longer and
+  still answer. The state file has the limits, so the chat can count down to the change.
 - An empty answer, or a tool call written as text. OpenCode would end the task as done. The
   `experimental.idle` hook asks the next model to go on. Each dead answer pauses its model, so this
   ends when no model is left.
@@ -43,6 +57,8 @@ command reads a key back. NVIDIA is asked first whether the key works, with a re
 
 ## Alternatives rejected
 
+- **Answer for the combos with a local proxy.** One more process to keep alive, and OpenCode would
+  take every model for the same one.
 - **Edit `opencode.json`.** It belongs to the person, may be JSONC, which Alethe does not rewrite,
   and undoing an edit is harder than deleting a file.
 - **Let the plugin send the source.** Any plugin with that permission could run code in OpenCode.
@@ -61,5 +77,7 @@ command reads a key back. NVIDIA is asked first whether the key works, with a re
   keeps working.
 - A `model` in the person's `opencode.json` wins over Freeway. The panel says so.
 - Paid models are never replaced: the failure hook ignores every model that is not free.
+- Changing a combo rewrites the file, and OpenCode loads it again while it runs. A session on a combo
+  that was deleted stays on the model it has and follows the active combo.
 - Uninstalling Freeway while it is on leaves the file. It names itself in its first lines and can be
   deleted by hand.

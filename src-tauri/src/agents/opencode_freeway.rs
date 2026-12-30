@@ -1,8 +1,8 @@
 //! Freeway: free models for OpenCode, turned on and off with one global OpenCode plugin file.
 //!
-//! The Freeway plugin of Alethe only says on, off and which model goes first. The code OpenCode
-//! runs is the asset below, never something a plugin sends. It leaves `opencode.json` alone, so
-//! deleting the file undoes everything.
+//! The Freeway plugin of Alethe only says on, off and which models to use in which order. The code
+//! OpenCode runs is the asset below, never something a plugin sends. It leaves `opencode.json`
+//! alone, so deleting the file undoes everything.
 
 use std::path::{Path, PathBuf};
 
@@ -21,19 +21,33 @@ const CONFIG_PREFIX: &str = "const CONFIG = ";
 const STATE_FILE: &str = "freeway/state.json";
 /// Plugins in the format of the asset load from OpenCode 2 on.
 const MIN_OPENCODE_MAJOR: u32 = 2;
-const MAX_ORDER: usize = 40;
+const MAX_COMBOS: usize = 50;
+const MAX_ORDER: usize = 400;
 const MAX_MODEL_LEN: usize = 160;
+const MAX_COMBO_ID_LEN: usize = 40;
+const MAX_COMBO_NAME_LEN: usize = 60;
+
+/// Models to go through in order. OpenCode lists each combo as a model of its own.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FreewayCombo {
+    id: String,
+    name: String,
+    /// `provider/model`, best first. The plugin skips one that is not free.
+    order: Vec<String>,
+    /// Only `order` may be used, so nothing else ever receives the person's code.
+    strict: bool,
+}
 
 /// The `CONFIG` line of the plugin file.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct FreewayConfig {
-    /// `provider/model` new sessions start on; the plugin ignores one that is not free.
+    /// `provider/model` that new sessions start on, before what the active combo has.
     model: Option<String>,
-    /// What to try next, best first.
-    order: Vec<String>,
-    /// Only `model` and `order` may be used, so nothing else ever receives the person's code.
-    strict: bool,
+    combos: Vec<FreewayCombo>,
+    /// The id of the combo that sessions follow when they picked none.
+    active: Option<String>,
     state_path: Option<PathBuf>,
 }
 
@@ -53,7 +67,8 @@ pub struct FreewayStatus {
     /// Read only while Freeway is off: asking OpenCode for it starts a process.
     opencode_version: Option<String>,
     model: Option<String>,
-    strict: bool,
+    combos: Vec<FreewayCombo>,
+    active: Option<String>,
     /// What the OpenCode side last reported, passed through untouched. `None` until it runs once.
     state: Option<serde_json::Value>,
 }
@@ -70,6 +85,39 @@ fn is_model_reference(value: &str) -> bool {
         && value
             .split_once('/')
             .is_some_and(|(provider, model)| !provider.is_empty() && !model.is_empty())
+}
+
+fn is_combo(combo: &FreewayCombo) -> bool {
+    let id = &combo.id;
+    let name = &combo.name;
+    (1..=MAX_COMBO_ID_LEN).contains(&id.len())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !name.trim().is_empty()
+        && name.chars().count() <= MAX_COMBO_NAME_LEN
+        && !name.chars().any(char::is_control)
+}
+
+fn validate(config: &FreewayConfig) -> Result<(), String> {
+    let combos = &config.combos;
+    let is_known = |id: &String| combos.iter().any(|combo| &combo.id == id);
+    if combos.len() > MAX_COMBOS
+        || !combos.iter().all(is_combo)
+        || !config.active.as_ref().is_none_or(is_known)
+    {
+        return Err("freeway_invalid_combo".to_string());
+    }
+    let mut references = config
+        .model
+        .iter()
+        .chain(combos.iter().flat_map(|combo| &combo.order));
+    if combos.iter().any(|combo| combo.order.len() > MAX_ORDER)
+        || !references.all(|reference| is_model_reference(reference))
+    {
+        return Err("freeway_invalid_model".to_string());
+    }
+    Ok(())
 }
 
 fn render(config: &FreewayConfig) -> Result<String, String> {
@@ -103,10 +151,7 @@ fn read_managed(path: &Path) -> Result<Option<String>, String> {
 }
 
 fn enable_at(path: &Path, config: &FreewayConfig) -> Result<(), String> {
-    let references = config.model.iter().chain(&config.order);
-    if config.order.len() > MAX_ORDER || !references.clone().all(|r| is_model_reference(r)) {
-        return Err("freeway_invalid_model".to_string());
-    }
+    validate(config)?;
     let current = read_managed(path)?;
     let source = render(config)?;
     if current.as_deref() == Some(source.as_str()) {
@@ -155,7 +200,8 @@ fn status_at(
         opencode,
         opencode_version,
         model: config.model,
-        strict: config.strict,
+        combos: config.combos,
+        active: config.active,
         state,
     })
 }
@@ -185,12 +231,24 @@ pub async fn opencode_freeway_status() -> Result<FreewayStatus, String> {
     .await
 }
 
+fn in_use_at(path: &Path) -> Result<Option<FreewayStatus>, String> {
+    let status = status_at(path, || None)?;
+    Ok(status.enabled.then_some(status))
+}
+
+/// What a chat goes by, or nothing while Freeway is off. A chat asks before each message, so this
+/// never starts OpenCode to learn its version, as the status for the panel does.
+#[tauri::command]
+pub async fn opencode_freeway_in_use() -> Result<Option<FreewayStatus>, String> {
+    run_blocking("opencode_freeway_in_use", || in_use_at(&plugin_path()?)).await
+}
+
 #[tauri::command]
 pub async fn opencode_freeway_enable(
     app: AppHandle,
     model: Option<String>,
-    order: Vec<String>,
-    strict: bool,
+    combos: Vec<FreewayCombo>,
+    active: String,
 ) -> Result<FreewayStatus, String> {
     run_blocking("opencode_freeway_enable", move || {
         let version = installed_opencode_version();
@@ -205,8 +263,8 @@ pub async fn opencode_freeway_enable(
             &path,
             &FreewayConfig {
                 model,
-                order,
-                strict,
+                combos,
+                active: Some(active),
                 state_path,
             },
         )?;

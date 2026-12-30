@@ -643,6 +643,7 @@ pub fn run() {
             projects::planning_gate::read_gsd_procedure,
             agents::opencode_gsd_plugin::gsd_opencode_plugin_write,
             agents::opencode_freeway::opencode_freeway_status,
+            agents::opencode_freeway::opencode_freeway_in_use,
             agents::opencode_freeway::opencode_freeway_enable,
             agents::opencode_freeway::opencode_freeway_disable,
             agents::opencode_freeway_key::opencode_freeway_connect,

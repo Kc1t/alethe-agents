@@ -6,14 +6,26 @@ fn scratch(label: &str) -> PathBuf {
     dir
 }
 
-fn config(model: Option<&str>) -> FreewayConfig {
-    FreewayConfig {
-        model: model.map(ToOwned::to_owned),
+fn combo(id: &str, name: &str) -> FreewayCombo {
+    FreewayCombo {
+        id: id.into(),
+        name: name.into(),
         order: vec![
             "opencode/hy4-flash-free".into(),
             "kilo/kilo-auto/free".into(),
         ],
         strict: true,
+    }
+}
+
+fn config(model: Option<&str>) -> FreewayConfig {
+    FreewayConfig {
+        model: model.map(ToOwned::to_owned),
+        combos: vec![
+            combo("recommended", "Recomendado"),
+            combo("work", "Só \"trabalho\" 组合"),
+        ],
+        active: Some("work".into()),
         state_path: None,
     }
 }
@@ -45,6 +57,7 @@ fn turning_off_removes_the_file_and_can_be_repeated() {
 
     assert!(!path.exists());
     assert!(!status_at(&path, || None).unwrap().enabled);
+    assert!(in_use_at(&path).unwrap().is_none());
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -87,6 +100,38 @@ fn a_model_name_cannot_carry_code_into_the_file() {
 }
 
 #[test]
+fn a_combo_needs_a_plain_id_a_short_name_and_to_be_known_when_active() {
+    let dir = scratch("combo");
+    let path = dir.join(PLUGIN_FILE_NAME);
+    let refused = |combos: Vec<FreewayCombo>, active: Option<&str>| {
+        let wanted = FreewayConfig {
+            combos,
+            active: active.map(ToOwned::to_owned),
+            ..config(None)
+        };
+        let expected = Err("freeway_invalid_combo".to_string());
+        assert_eq!(enable_at(&path, &wanted), expected, "{wanted:?}");
+    };
+
+    let long = "b".repeat(MAX_COMBO_NAME_LEN + 1);
+    for (id, name) in [
+        ("", "Work"),
+        ("My Work", "Work"),
+        ("a/b", "Work"),
+        (long.as_str(), "Work"),
+        ("work", " "),
+        ("work", "two\nlines"),
+        ("work", long.as_str()),
+    ] {
+        refused(vec![combo(id, name)], None);
+    }
+    refused(vec![combo("work", "Work")], Some("gone"));
+    refused(vec![combo("work", "Work"); MAX_COMBOS + 1], None);
+    assert!(!path.exists());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn an_older_file_is_updated_without_losing_the_choice() {
     let dir = scratch("upgrade");
     let path = dir.join(PLUGIN_FILE_NAME);
@@ -121,7 +166,11 @@ fn status_passes_on_what_the_opencode_side_reported() {
     let status = status_at(&path, || panic!("no process while it is on")).unwrap();
     assert!(status.enabled);
     assert_eq!(status.opencode, OpencodeSupport::Ready);
+    assert_eq!(status.combos, wanted.combos);
+    assert_eq!(status.active, wanted.active);
     assert_eq!(status.state.unwrap()["current"], "kilo/kilo-auto/free");
+    let in_use = in_use_at(&path).unwrap().unwrap();
+    assert_eq!(in_use.combos, wanted.combos);
 
     std::fs::write(&state_path, "{half").unwrap();
     assert_eq!(status_at(&path, || None).unwrap().state, None);

@@ -1,0 +1,264 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { vi } from 'vitest'
+
+// The asset runs inside OpenCode, so it is loaded the way OpenCode does: as a plain ES module with
+// the CONFIG line Rust writes.
+const ASSET = resolve('src-tauri/assets/opencode-plugins/alethe-freeway.js')
+export const DEEPSEEK = 'opencode/deepseek-v4.1-flash-free'
+export const HY4 = 'opencode/hy4-flash-free'
+export const PICKLE = 'opencode/big-pickle'
+export const KILO_AUTO = 'kilo/kilo-auto/free'
+export const PAID = 'anthropic/claude'
+
+type Model = {
+  id: string
+  providerID: string
+  name: string
+  enabled: boolean
+  capabilities: { tools: boolean; input: string[] }
+  cost: { input: number; output: number }[]
+}
+export type Message = {
+  type: string
+  model?: ModelRef
+  content?: { type: string; text?: string }[]
+  finish?: string
+  error?: unknown
+  files?: { mime: string }[]
+}
+type ModelRef = { providerID: string; id: string }
+type Decision = { retry: boolean; delay?: number }
+type RetryEvent = {
+  sessionID: string
+  model: ModelRef
+  attempt: number
+  error: {
+    type?: string
+    message?: string
+    status?: number
+    retryAfterMs?: number
+    response?: { body: string }
+  }
+  decision: Decision
+}
+export type FreewayModule = {
+  default: { setup: (ctx: unknown) => Promise<() => void> }
+  isFree: (model: Model, live?: unknown) => boolean
+  rankFree: (
+    models: Model[],
+    options: { chosen: string | null; order: string[]; strict: boolean; now: number },
+  ) => Model[]
+  switchReason: (
+    failure: Pick<RetryEvent, 'error' | 'decision'> & { failures: number },
+  ) => string | undefined
+  failureCounter: () => (sessionID: string, model: string, now: number) => number
+  isDeadAnswer: (message: Message | undefined) => boolean
+  pauseFor: (reason: string, error: RetryEvent['error']) => number
+}
+
+export const model = (ref: string, price = 0): Model => {
+  const [providerID, ...id] = ref.split('/')
+  return {
+    id: id.join('/'),
+    providerID,
+    name: ref,
+    enabled: true,
+    capabilities: { tools: true, input: ['text'] },
+    cost: [{ input: price, output: price }],
+  }
+}
+
+export const toRef = (ref: string) => {
+  const { providerID, id } = model(ref)
+  return { providerID, id }
+}
+
+export const refOf = (entry: ModelRef) => `${entry.providerID}/${entry.id}`
+
+export async function load(config: Record<string, unknown> = {}): Promise<FreewayModule> {
+  const full = { model: null, combos: [], active: null, statePath: null, ...config }
+  const source = readFileSync(ASSET, 'utf8').replace(
+    /^const CONFIG = .*$/m,
+    () => `const CONFIG = ${JSON.stringify(full)}`,
+  )
+  const url = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+  return (await import(/* @vite-ignore */ url)) as FreewayModule
+}
+
+export type Combo = { id: string; name: string; order: string[]; strict: boolean }
+
+export const combo = (id: string, order: string[], strict = false): Combo => ({
+  id,
+  name: id,
+  order,
+  strict,
+})
+
+/** The pieces of OpenCode's plugin context that Freeway touches. */
+export function createOpencode(
+  refs: string[],
+  {
+    owns = [] as string[],
+    sessionModel = DEEPSEEK,
+    disabled = [] as string[],
+    seeing = [] as string[],
+    messages = [] as Message[],
+    /** What the session `s1` was started by, and the model that one is on. */
+    parentModel = undefined as string | undefined,
+  } = {},
+) {
+  const store = new Map<string, unknown>()
+  const catalog = new Map<string, Map<string, Model>>()
+  for (const ref of [...refs, PAID]) {
+    const entry = { ...model(ref, ref === PAID ? 3 : 0), enabled: !disabled.includes(ref) }
+    if (seeing.includes(ref)) entry.capabilities.input = ['text', 'image']
+    const known = catalog.get(entry.providerID) ?? new Map<string, Model>()
+    catalog.set(entry.providerID, known.set(entry.id, entry))
+  }
+  catalog.set('kilo', new Map())
+  const active = new Set([...catalog.keys()].filter((id) => id !== 'kilo'))
+  let selected = ''
+  const settings = new Map<string, Record<string, unknown>>()
+  const hooks = new Map<string, (event: unknown) => Promise<void>>()
+  let applyModels = () => {}
+  const list = () => [...active].flatMap((id) => [...(catalog.get(id)?.values() ?? [])])
+  const sessions = new Map([
+    ['s1', { model: sessionModel, parentID: parentModel && 'parent' }],
+    ['parent', { model: parentModel ?? '', parentID: undefined }],
+  ])
+  const selections: { data: unknown }[] = []
+  let onSelection = () => {}
+  const switchModel = vi.fn(async (change: { sessionID: string; model: ModelRef }) => {
+    const session = sessions.get(change.sessionID)
+    if (session) session.model = refOf(change.model)
+    selections.push({ data: { sessionID: change.sessionID, model: change.model } })
+    onSelection()
+  })
+  const synthetic = vi.fn()
+
+  const ctx = {
+    storage: {
+      get: async (key: string) => store.get(key),
+      set: async (key: string, value: unknown) => void store.set(key, value),
+    },
+    integration: {
+      connection: {
+        active: async (id: string) => (owns.includes(id) ? { id: 'mine' } : undefined),
+      },
+    },
+    provider: {
+      reload: async () => {},
+      transform: async (edit: (editor: unknown) => void) =>
+        edit({
+          get: (id: string) => {
+            const models = catalog.get(id)
+            return models && { models }
+          },
+          add: ({ info, models }: { info: { id: string }; models: Model[] }) => {
+            catalog.set(info.id, new Map(models.map((entry) => [entry.id, entry])))
+            active.add(info.id)
+          },
+          update: (id: string, change: (provider: Record<string, unknown>) => void) => {
+            const provider: Record<string, unknown> = { settings: settings.get(id) }
+            change(provider)
+            settings.set(id, provider.settings as Record<string, unknown>)
+            if (provider.activation === 'enabled') active.add(id)
+          },
+          models: {
+            remove: (id: string, name: string) => catalog.get(id)?.delete(name),
+            set: (id: string, models: Model[]) =>
+              catalog.set(id, new Map(models.map((entry) => [entry.id, entry]))),
+          },
+        }),
+    },
+    model: {
+      list: async () => ({ data: list() }),
+      default: async () => ({ data: undefined }),
+      reload: async () => applyModels(),
+      transform: async (edit: (editor: unknown) => void) => {
+        applyModels = () =>
+          edit({
+            list,
+            update: (provider: string, id: string, change: (entry: Model) => void) => {
+              const entry = catalog.get(provider)?.get(id)
+              if (entry) change(entry)
+            },
+            default: { set: (provider: string, id: string) => (selected = `${provider}/${id}`) },
+          })
+        applyModels()
+      },
+    },
+    event: {
+      subscribe: async function* ({ signal }: { signal: AbortSignal }) {
+        signal.addEventListener('abort', () => onSelection())
+        while (!signal.aborted) {
+          const next = selections.shift()
+          if (next) yield next
+          else await new Promise<void>((resolve) => (onSelection = resolve))
+        }
+      },
+    },
+    session: {
+      get: async ({ sessionID }: { sessionID: string }) => {
+        const session = sessions.get(sessionID)
+        return { id: sessionID, parentID: session?.parentID, model: toRef(session?.model ?? '') }
+      },
+      context: async () => messages,
+      switchModel,
+      synthetic,
+      hook: async (name: string, run: (event: unknown) => Promise<void>) =>
+        void hooks.set(name, run),
+    },
+  }
+
+  const fail = async (ref: string, status: number, patch: Partial<RetryEvent> = {}) => {
+    const event: RetryEvent = {
+      sessionID: 's1',
+      model: toRef(ref),
+      attempt: 2,
+      error: { status },
+      decision: { retry: true, delay: 15 * 60 * 1000 },
+      ...patch,
+    }
+    await hooks.get('retry')?.(event)
+    return event.decision
+  }
+  /** Picks a model the way the person does, in the list of OpenCode. */
+  const pick = (ref: string) => switchModel({ sessionID: 's1', model: toRef(ref) })
+  return {
+    ctx,
+    store,
+    fail,
+    pick,
+    say: (prompt: { text: string; files?: { uri: string }[] }) =>
+      hooks.get('prompt')?.({ sessionID: 's1', prompt }),
+    model: () => sessions.get('s1')?.model,
+    settings,
+    switchModel,
+    synthetic,
+    finish: () => hooks.get('experimental.idle')?.({ sessionID: 's1', background: [] }),
+    selected: () => selected,
+    refs: () => list().map(refOf),
+  }
+}
+
+const answer = (data: unknown[]) => ({ ok: true, json: async () => ({ data }) })
+
+/** Both public lists, as they answer now. */
+export function stubLists() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url.includes('kilo.ai')
+        ? answer([
+            { id: 'kilo-auto/free', name: 'Auto', isFree: true, supported_parameters: ['tools'] },
+            { id: 'chat-only:free', name: 'Chat', isFree: true, supported_parameters: [] },
+            { id: 'paid', name: 'Paid', isFree: false, supported_parameters: ['tools'] },
+          ])
+        : answer([DEEPSEEK, HY4, PICKLE].map((ref) => ({ id: ref.slice('opencode/'.length) }))),
+    ),
+  )
+  return () => vi.unstubAllGlobals()
+}
