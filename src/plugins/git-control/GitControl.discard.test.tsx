@@ -22,6 +22,7 @@ vi.mock('./GitGraph', () => ({ GitGraph: () => null }))
 vi.mock('./IncomingOutgoing', () => ({ IncomingOutgoing: () => null }))
 
 import { GitControl } from './GitControl'
+import { useGitFilesView } from './gitFilesView'
 
 const ROOT = '/work/app'
 
@@ -68,5 +69,23 @@ describe('discarding changes in Source Control', () => {
     await waitFor(() => expect(tauri.gitDiscard).toHaveBeenCalledTimes(2))
     expect(tauri.gitDiscard).toHaveBeenCalledWith(ROOT, ['src/a.ts'], false)
     expect(tauri.gitDiscard).toHaveBeenCalledWith(ROOT, ['notes.txt'], true)
+  })
+})
+
+describe('the changed files', () => {
+  it('start as a tree and switch to a flat list', async () => {
+    useGitFilesView.setState({ view: 'tree' })
+    render(<GitControl projectId="p1" cwd={ROOT} ptyId={null} terminalName="app" />)
+
+    const folder = await screen.findByRole('button', { name: 'src' })
+    expect(folder.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('a.ts')).toBeInTheDocument()
+
+    fireEvent.click(folder)
+    expect(screen.queryByText('a.ts')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View as list' }))
+    expect(screen.queryByRole('button', { name: 'src' })).toBeNull()
+    expect(screen.getByText('a.ts')).toBeInTheDocument()
   })
 })

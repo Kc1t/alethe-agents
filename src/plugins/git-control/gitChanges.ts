@@ -66,3 +66,55 @@ export function splitPath(path: string): { dir: string; name: string } {
     ? { dir: '', name: path }
     : { dir: path.slice(0, slash), name: path.slice(slash + 1) }
 }
+
+export type ChangeTreeNode =
+  | { type: 'folder'; path: string; name: string; items: ChangeItem[]; children: ChangeTreeNode[] }
+  | { type: 'file'; item: ChangeItem }
+
+type FolderDraft = { folders: Map<string, FolderDraft>; files: ChangeItem[] }
+
+function emptyDraft(): FolderDraft {
+  return { folders: new Map(), files: [] }
+}
+
+function itemsUnder(nodes: readonly ChangeTreeNode[]): ChangeItem[] {
+  return nodes.flatMap((node) => (node.type === 'file' ? [node.item] : node.items))
+}
+
+function treeNodes(draft: FolderDraft, prefix: string): ChangeTreeNode[] {
+  const folders = [...draft.folders.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, child]): ChangeTreeNode => {
+      let label = name
+      let node = child
+      while (node.files.length === 0 && node.folders.size === 1) {
+        const [nextName, next] = [...node.folders.entries()][0]
+        label = `${label}/${nextName}`
+        node = next
+      }
+      const path = prefix ? `${prefix}/${label}` : label
+      const children = treeNodes(node, path)
+      return { type: 'folder', path, name: label, items: itemsUnder(children), children }
+    })
+  const files = [...draft.files]
+    .sort(byPath)
+    .map((item): ChangeTreeNode => ({ type: 'file', item }))
+  return [...folders, ...files]
+}
+
+export function changeTree(items: readonly ChangeItem[]): ChangeTreeNode[] {
+  const root = emptyDraft()
+  for (const item of items) {
+    let node = root
+    for (const part of item.path.split('/').slice(0, -1)) {
+      let next = node.folders.get(part)
+      if (!next) {
+        next = emptyDraft()
+        node.folders.set(part, next)
+      }
+      node = next
+    }
+    node.files.push(item)
+  }
+  return treeNodes(root, '')
+}
