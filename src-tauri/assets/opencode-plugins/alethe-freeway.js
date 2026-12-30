@@ -702,10 +702,26 @@ export default {
       waits[id] = own
       await ctx.provider.reload()
     }
+    /**
+     * OpenCode names a conversation with a small model of the same provider, which is a paid one
+     * where the account has credit. The model of the conversation is free, and one the combo allows.
+     */
+    const nameForFree = async (event) => {
+      if (event.kind !== "title") return
+      const { data: agent } = await ctx.agent.get({ agentID: event.agent })
+      const session = await ctx.session.get({ sessionID: event.sessionID })
+      const model = session.model ?? (await ctx.model.default()).data
+      // A model that the person set for titles stays.
+      if (agent?.model || model?.providerID !== event.model.providerID) return
+      if (!(await isFreeRef(reference(model)))) return
+      event.model = { providerID: model.providerID, id: model.id }
+    }
     // Experimental in OpenCode: without it every combo keeps to the limits of its providers.
-    await Promise.resolve(
-      ctx.session.hook("experimental.model.resolve", (event) => setWait(event).catch(report)),
-    ).catch(report)
+    const beforeRequest = async (event) => {
+      await nameForFree(event).catch(report)
+      await setWait(event).catch(report)
+    }
+    await Promise.resolve(ctx.session.hook("experimental.model.resolve", beforeRequest)).catch(report)
     await ctx.session.hook("http.request", (event) => {
       const request = requests.get(requestKey(event))
       if (request) request.sentAt = Date.now()

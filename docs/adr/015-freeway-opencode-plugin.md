@@ -79,6 +79,11 @@ A new key lifts the pauses of its source, because what stopped the old one says 
 key without credit pauses a model for an hour, like a spent quota, and not for six, like a refused
 key: some sources start a key at zero until the person moves credit to it.
 
+OpenCode names a conversation with a small model of the same provider. On OpenRouter that one is
+paid, so an account with credit would pay for the name of a free conversation. The file gives the
+name to the model of the conversation, in `experimental.model.resolve`, unless the person chose a
+model for titles or the conversation is on a paid one.
+
 OpenCode turns on every provider that `opencode.json` names, with a key or not. Freeway counts one
 that needs a key only when it has one, there or in the store of OpenCode: without it the panel asks
 for the key, and no task starts on a request that can only be refused.
@@ -102,7 +107,8 @@ for the key, and no task starts on a request that can only be refused.
   in the Freeway repository.
 - OpenCode 1 is refused, because its plugins have another format.
 - `experimental.idle` may change in OpenCode. Without it dead answers end the task again; the rest
-  keeps working. Without `experimental.model.resolve` a combo keeps to the limits of its providers.
+  keeps working. Without `experimental.model.resolve` a combo keeps to the limits of its providers,
+  and the name of a conversation may go to a paid model again.
 - A `model` in the person's `opencode.json` wins over Freeway. The panel says so.
 - Paid models are never replaced: the failure hook ignores every model that is not free.
 - Changing a combo rewrites the file, and OpenCode loads it again while it runs. A session on a combo

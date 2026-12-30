@@ -204,6 +204,28 @@ describe('Freeway inside OpenCode', () => {
     stop()
   })
 
+  describe('when OpenCode names a conversation with a small paid model', () => {
+    const FREE = 'openrouter/z-ai/glm-5.3:free'
+    const SMALL = 'openrouter/openai/gpt-6-luna-pro'
+    const nameWith = async (options: Parameters<typeof createOpencode>[1]) => {
+      const { default: plugin } = await load()
+      const opencode = createOpencode([DEEPSEEK, FREE, SMALL], options)
+      const stop = await plugin.setup(opencode.ctx)
+      const used = await opencode.nameWith(SMALL)
+      stop()
+      return used
+    }
+
+    it('uses the free model of the conversation instead', async () => {
+      expect(await nameWith({ sessionModel: FREE })).toBe(FREE)
+    })
+
+    it('leaves the choice of the person alone', async () => {
+      expect(await nameWith({ sessionModel: FREE, titleModel: SMALL })).toBe(SMALL)
+      expect(await nameWith({ sessionModel: 'openrouter/z-ai/glm-5.3' })).toBe(SMALL)
+    })
+  })
+
   describe('in private mode', () => {
     const PRIVATE = { combos: [combo('work', [DEEPSEEK, HY4], true)] }
 

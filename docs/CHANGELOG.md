@@ -42,7 +42,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   (one on NVIDIA) or answers nothing, the task moves to the next free model and goes on. With an
   image in the conversation it prefers a model that sees. A FreeLLMAPI you set up in OpenCode steps
   in when the others are used up. Private mode, on by default, uses only models that do not train on
-  your code.
+  your code. An account with credit is not charged for the name of a free conversation: OpenCode
+  gives that to a small paid model, and Freeway hands it to the model you are talking to.
   It starts on a combo of the easiest models. The panel opens on your combos, one click away from
   each other, and shows the models of the one in use in order, with the ones that still need a key.
   Save the strategies you use as combos of your own: any models, in the order you want, with a
