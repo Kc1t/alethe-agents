@@ -38,6 +38,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `skip` (web view rendering only) · `ui` · fix(ui): draw the working indicator as one masked element
   - Files: `src/components/ui/DotmCircular2/index.tsx`, `src/components/ui/DotmCircular2/ringMask.ts`
+- `ported` · `ui` · feat(boot): full-window loading screen with Home's squares in a green wave
+  - Files: `src/components/BootScreen/`, `src/lib/appearance/bootAppearance.ts`
+  - Contract: no command and no stored key. Squares of Home's size and distance fill the window, and `BOOT_LOGO_MAP` says which ones carry a logo, about one in six. A cycle of 2 s starts 75 ms later and 6.8% weaker for each square of distance from the middle, down to 34%. The green is the theme's `--status-working`, except in Min Dark, where that color is white. It shows after 200 ms, or not at all when the app is ready before that, and fades out in 200 ms when the workspace is loaded
+  - Mac port: `StartupWave`, `StartupWaveView` and `StartupLoadingView`. Windows draws the wave on one canvas, because hundreds of animated elements made the start slower; the Mac uses Core Animation layers
+
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
   - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
   - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.
