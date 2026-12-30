@@ -28,7 +28,8 @@
 }
 
 .shellBody :global([data-group]:active [data-panel]),
-.shellBody :global([data-group]:has([data-separator='active']) [data-panel]) {
+.shellBody :global([data-group]:has([data-separator='active']) [data-panel]),
+.shellBody:has(> :global([data-separator='active'])) > :global([data-panel]) {
   transition: none !important;
 }
 

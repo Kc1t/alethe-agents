@@ -1,4 +1,5 @@
 export type SidebarPanelSize = { inPixels: number }
+export type SidebarState = { width: number; visible: boolean }
 
 // A resize that lands while the window is hidden is never a user action: closing the app
 // tears the webview down and the panel group emits one last zero-width layout on the way
@@ -16,24 +17,29 @@ export function visibilityFromPanelResize(
   return nextVisible === currentVisible ? null : nextVisible
 }
 
-export function widthFromPanelResize(
-  layoutReady: boolean,
-  userInitiated: boolean,
-  windowHidden: boolean,
+/** What a finished resize changed, or null when the saved state already matches the panel. */
+export function sidebarChangesToSave(
   size: SidebarPanelSize,
-  previous: SidebarPanelSize | undefined,
+  saved: SidebarState,
   min: number,
   max: number,
-): number | null {
-  if (
-    !layoutReady ||
-    !userInitiated ||
-    windowHidden ||
-    !previous ||
-    size.inPixels < min ||
-    Math.abs(size.inPixels - previous.inPixels) < 1
-  ) {
-    return null
+): Partial<SidebarState> | null {
+  const visible = size.inPixels >= 1
+  const width =
+    size.inPixels < min ? saved.width : Math.max(min, Math.min(max, Math.round(size.inPixels)))
+  if (visible === saved.visible && width === saved.width) return null
+  return {
+    ...(visible === saved.visible ? {} : { visible }),
+    ...(width === saved.width ? {} : { width }),
   }
-  return Math.max(min, Math.min(max, Math.round(size.inPixels)))
+}
+
+/** Width to open a sidebar at, so that it never squeezes the other one until it collapses. */
+export function sidebarOpenWidth(
+  savedWidth: number,
+  min: number,
+  windowWidth: number,
+  reservedWidth: number,
+): number {
+  return Math.max(min, Math.min(savedWidth, windowWidth - reservedWidth))
 }
