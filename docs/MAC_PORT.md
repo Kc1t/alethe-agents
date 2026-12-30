@@ -36,6 +36,14 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (WebKitGTK compositing and web layout libraries; the Mac app has its own native panes) · `platform` · fix(terminal): keep the scroll layer from being repainted on resize
+  - Files: `src/components/XTermView/XTermView.module.css`, `src/components/XTermView/terminalBackground.ts`
+- `pending` · `ui` · fix(layout): keep the sidebar under the pointer and reopen it at its width
+  - Files: `src/App.tsx`, `src/app/useSidebarResize.ts`
+  - Mac port: the width is saved once, after the drag ends; a sidebar that is closed and opened again, or that starts closed, opens at the saved width and not at the minimum
+- `pending` · `ui` · fix(layout): resize the grid without refitting terminals mid-drag
+  - Files: `src/hooks/useGridCellDrag.ts`, `src/components/XTermView/xtermSession.resize.ts`
+  - Mac port: while a grid edge is dragged only the frames move; the layout is saved and each terminal is refitted once, on release
 - `ported` · `ui` · feat(boot): full-window loading screen with Home's squares in a green wave
   - Files: `src/components/BootScreen/`, `src/lib/appearance/bootAppearance.ts`
   - Contract: no command and no stored key. Squares of Home's size and distance fill the window, and `BOOT_LOGO_MAP` says which ones carry a logo, about one in six. A cycle of 2 s starts 75 ms later and 6.8% weaker for each square of distance from the middle, down to 34%. The green is the theme's `--status-working`, except in Min Dark, where that color is white. It shows after 200 ms, or not at all when the app is ready before that, and fades out in 200 ms when the workspace is loaded
