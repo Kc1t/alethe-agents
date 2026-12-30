@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `shared` · feat(opencode): a wait limit for each combo, and models that cannot use tools
+  - Files: `src-tauri/src/agents/opencode_freeway.rs`, `src-tauri/assets/opencode-plugins/alethe-freeway.js`, `src/lib/chat/freewayCombo.ts`, `src/lib/chat/chatStream.acp.ts`
+  - Contract: a combo in the `CONFIG` line can have `wait`, in seconds, from 5 to 600; without it each provider keeps its own limit. `state.json` gains `noTools`, `[{"ref","name"}]`: what a combo has and skips. `noTools` is also a `reason` in `spent` and `lastSwitch`.
+  - Mac port: the countdown uses the `wait` of the combo before the `silence` of the provider. The card has a line for each model skipped before the one that is trying.
 - `pending` · `shared` · feat(chat): chat with OpenCode, and show which model is answering
   - Files: `src-tauri/src/chat/mod.rs`, `src-tauri/src/agents/opencode_bridge.rs`, `src-tauri/assets/opencode-plugins/alethe-bridge.js`, `src-tauri/src/orchestrator_core/running_model.rs`, `src/stores/chatStore.acp.ts`, `src/lib/chat/chatStream.acp.ts`, `docs/adr/016-opencode-chat-over-acp.md`
   - Contract: `chat_start` accepts `agent: "opencode"` and runs `opencode acp` with `ALETHE_CHAT_GUARD=1`; the bridge plugin then turns every allowed action but reading into a question and adds the command `alethe-guard`, and the chat sends nothing until it sees that command (except with Full access), and stops the turn if the command goes away. With Accept edits it answers yes by itself only when every path, links followed, is inside the project and is not in `.git`, `.opencode`, an `opencode.json` or OpenCode's settings folder. A worker's OpenCode gets `ALETHE_MODEL_FILE`, where the bridge writes `{"id","name"}`; the job snapshot has it as `runningModel`.

@@ -196,9 +196,16 @@ describe('the model that is answering', () => {
     ['failing', { status: 503 }],
     ['silent', { type: 'provider.transport', message: 'Timed out waiting for response headers' }],
     ['offline', { type: 'provider.transport', message: 'Unable to connect' }],
+    ['noTools', { status: 400, message: 'This model does not support tools' }],
+    ['noTools', { status: 404, message: 'No endpoints found that support tool use' }],
   ])('tells a failure by %s from the others', (reason, error) => {
     const step = run(switchTo(start(), 'Hy4'), [failed(error)])
     expect(reply(step).blocks).toMatchObject([{ reason }])
+  })
+
+  it('takes a tool call written as an answer for a model without tools', () => {
+    const wrote = run(start(), [said('Let me look.\n<tool_call>{"name":"read"}</tool_call>')])
+    expect(reply(switchTo(wrote, 'Hy4')).blocks[1]).toMatchObject({ reason: 'noTools' })
   })
 })
 

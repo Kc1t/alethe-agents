@@ -9,6 +9,7 @@ export const FAILURE_TEXT: Record<ChatModelFailure, MessageKey> = {
   refused: 'chatMode.failure.refused',
   silent: 'chatMode.failure.silent',
   offline: 'chatMode.failure.offline',
+  noTools: 'chatMode.failure.noTools',
   failing: 'chatMode.failure.failing',
 }
 

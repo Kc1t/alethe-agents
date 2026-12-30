@@ -3,7 +3,7 @@ import { createElement, useEffect, useState } from 'react'
 
 import { firstLine } from '../../lib/chat/chatOrchestration'
 import { type ChatLive, modelLabel } from '../../lib/chat/chatStream'
-import { comboOf, modelsLeft, silenceLimit } from '../../lib/chat/freewayCombo'
+import { comboOf, modelsLeft, silenceLimit, withoutTools } from '../../lib/chat/freewayCombo'
 import { type MessageKey, useT } from '../../lib/i18n'
 import { pluginIcon } from '../../lib/plugins/icons'
 import type { ChatModelSwitchBlock } from '../../lib/types'
@@ -109,6 +109,7 @@ export function ModelTrail({ conversationId, switches, tried, model, phase, live
   const isWaiting = phase === 'running'
   const combo = isWaiting ? comboOf(picked ?? '', freeway) : undefined
   const left = combo && freeway ? modelsLeft(combo, freeway, [...tried, model]) : []
+  const skipped = combo && freeway ? withoutTools(combo, freeway, model) : []
   const comboName = switches.at(-1)?.combo ?? combo?.name
   const attempt = switches.length + 1
 
@@ -132,7 +133,7 @@ export function ModelTrail({ conversationId, switches, tried, model, phase, live
         error: failed.error,
       }
     }
-    const limit = (left.length > 0 && freeway && silenceLimit(freeway, model)) || 0
+    const limit = (left.length > 0 && freeway && silenceLimit(freeway, model, combo)) || 0
     return {
       label: t(PHASE_TEXT.running),
       clock: lost(elapsed),
@@ -166,6 +167,16 @@ export function ModelTrail({ conversationId, switches, tried, model, phase, live
           ) : null}
         </div>
         <div className={cardStyles.rows}>
+          {skipped
+            .filter((name) => !tried.includes(name))
+            .map((name) => (
+              <StepRow
+                key={`skipped-${name}`}
+                name={name}
+                phase="failed"
+                label={t(FAILURE_TEXT.noTools)}
+              />
+            ))}
           {switches.map(({ from, reason, error, waitedMs }, index) => (
             <StepRow
               key={index}

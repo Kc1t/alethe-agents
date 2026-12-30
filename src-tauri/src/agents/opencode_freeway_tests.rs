@@ -15,6 +15,7 @@ fn combo(id: &str, name: &str) -> FreewayCombo {
             "kilo/kilo-auto/free".into(),
         ],
         strict: true,
+        wait: Some(30),
     }
 }
 
@@ -128,6 +129,33 @@ fn a_combo_needs_a_plain_id_a_short_name_and_to_be_known_when_active() {
     refused(vec![combo("work", "Work")], Some("gone"));
     refused(vec![combo("work", "Work"); MAX_COMBOS + 1], None);
     assert!(!path.exists());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_wait_of_a_combo_is_kept_when_it_makes_sense() {
+    let dir = scratch("wait");
+    let path = dir.join(PLUGIN_FILE_NAME);
+    let with = |wait| FreewayConfig {
+        combos: vec![FreewayCombo {
+            wait,
+            ..combo("work", "Work")
+        }],
+        ..config(None)
+    };
+    for wait in [0, 4, 601] {
+        let expected = Err("freeway_invalid_combo".to_string());
+        assert_eq!(enable_at(&path, &with(Some(wait))), expected, "{wait}");
+    }
+    enable_at(&path, &with(Some(15))).unwrap();
+    let source = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(read_config(&source), with(Some(15)));
+
+    // The plugin goes by its own limits when there is no key at all.
+    enable_at(&path, &with(None)).unwrap();
+    let source = std::fs::read_to_string(&path).unwrap();
+    let config_line = source.lines().find(|line| line.starts_with(CONFIG_PREFIX));
+    assert!(!config_line.unwrap().contains("wait"));
     std::fs::remove_dir_all(dir).unwrap();
 }
 

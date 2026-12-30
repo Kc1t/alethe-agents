@@ -44,6 +44,17 @@ const FAILURE_BY_STATUS: Record<number, ChatModelFailure> = {
   429: 'quota',
 }
 
+/** How providers say that a model cannot call tools. The plugin of Freeway goes by the same. */
+const NO_TOOLS = [
+  /\b(tools?|functions?)([ _-](use|calls?|calling|choice))?['"`]?( is| are)? not (supported|enabled)/i,
+  /(not|n't) support ['"`]?(tools?|functions?)\b/i,
+  /no endpoints found that support tool/i,
+  /tool choice requires --enable/i,
+]
+/** A call that ended up in the text of the answer, which is how a model without tools tries. */
+const CALL_AS_TEXT =
+  /(^|\n)\s*(<\|tool_calls?_(section_)?begin\|>|<tool_call>|<function=|<function_calls>)/
+
 /** The names the chat already has icons and summaries for. */
 const TOOL_NAMES: Record<string, string> = {
   shell: 'Bash',
@@ -211,12 +222,16 @@ export function applyAcpModel(
     return { conv: updateOpenAssistant(named, (open) => ({ ...open, model: name })), live }
   }
   const settled = settleAcpDraft(named, live, now)
+  const said = lastOpenAssistant(settled.conv.messages)?.blocks.at(-1)
+  const wroteCall = said?.kind === 'text' && CALL_AS_TEXT.test(said.text)
   const left: ChatModelSwitchBlock = {
     kind: 'notice',
     notice: 'modelSwitched',
     from,
     to: name,
     combo,
+    // Such an answer is no error, so OpenCode does not tell why the model was left
+    ...(wroteCall && { reason: 'noTools' }),
     waitedMs: live.waitingSince ? now - live.waitingSince : undefined,
   }
   return {
@@ -233,8 +248,9 @@ function failureOf(error: Json | null): { reason: ChatModelFailure; error?: stri
   const message = (asString(error?.message) ?? '').trim()
   const lost = /timed? ?out/i.test(message) ? 'silent' : 'offline'
   const refused = FAILURE_BY_STATUS[number(error?.status)] ?? 'failing'
+  const reason = error?.type === 'provider.transport' ? lost : refused
   return {
-    reason: error?.type === 'provider.transport' ? lost : refused,
+    reason: NO_TOOLS.some((pattern) => pattern.test(message)) ? 'noTools' : reason,
     error: message.slice(0, ERROR_LIMIT) || undefined,
   }
 }

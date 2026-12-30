@@ -53,8 +53,28 @@ export function modelsLeft(combo: FreewayCombo, freeway: FreewayStatus, tried: s
     .filter((name) => !tried.includes(name))
 }
 
-/** How long OpenCode lets this model be silent before Freeway goes on with the next one. */
-export function silenceLimit({ state }: FreewayStatus, name: string): number | undefined {
+/** The names of the models a combo went past to get to `current`, as they cannot call tools. */
+export function withoutTools(
+  { order }: FreewayCombo,
+  freeway: FreewayStatus,
+  current: string,
+): string[] {
+  const { models = [], noTools = [], spent } = freeway.state ?? {}
+  const failed = models.filter(
+    ({ ref }) => spent?.[ref]?.reason === 'noTools' && isPaused(freeway, ref),
+  )
+  const skipped = new Map([...noTools, ...failed].map(({ ref, name }) => [ref, name]))
+  const at = order.findIndex((ref) => models.some((m) => m.ref === ref && m.name === current))
+  return order.slice(0, at < 0 ? undefined : at).flatMap((ref) => skipped.get(ref) ?? [])
+}
+
+/** How long, in ms, a model may take to start before Freeway goes on with the next one. */
+export function silenceLimit(
+  { state }: FreewayStatus,
+  name: string,
+  combo?: FreewayCombo,
+): number | undefined {
+  if (combo?.wait) return combo.wait * 1000
   const [provider] = state?.models.find((model) => model.name === name)?.ref.split('/') ?? []
   return provider ? state?.silence?.[provider] : undefined
 }

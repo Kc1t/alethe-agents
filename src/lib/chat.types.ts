@@ -51,7 +51,8 @@ export type ChatPlanStep = { text: string; status: 'pending' | 'inProgress' | 'c
 export type ChatPlanBlock = { kind: 'plan'; steps: ChatPlanStep[]; explanation?: string }
 export type ChatCompactedBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
 /** Why a model did not answer. */
-export type ChatModelFailure = 'quota' | 'gone' | 'refused' | 'silent' | 'offline' | 'failing'
+export type ChatModelFailure =
+  'quota' | 'gone' | 'refused' | 'silent' | 'offline' | 'noTools' | 'failing'
 /** The agent went on with another model in the middle of a turn. */
 export type ChatModelSwitchBlock = {
   kind: 'notice'

@@ -220,4 +220,38 @@ describe('the models a combo goes through', () => {
     expect(trail(container).rows[1]).toContain('Waiting')
     expect(container).toHaveTextContent('Subagent Docs: Limit reachedNext try in 8s')
   })
+
+  it('count down to the wait that the combo has of its own', () => {
+    const combos = freeway.combos.map((combo) => ({ ...combo, wait: 30 }))
+    useChatStore.setState({ openCodeFreeway: { ...freeway, combos } })
+    const card = trail(show({ model: DEEPSEEK }, { waitingSince: ago(20_000) }))
+    expect(card.rows[0]).toBe('DeepSeek V4.1Switches in 10sWaiting20s')
+  })
+
+  it('tell which ones were skipped on the way, because they cannot call tools', () => {
+    const talker = { ref: 'kilo/talker', name: 'Talker' }
+    const later = { ref: 'kilo/later', name: 'Later' }
+    const order = [talker.ref, ...freeway.combos[0].order, later.ref]
+    const spent = { 'opencode/deepseek': { until: Date.now() + 60_000, reason: 'noTools' } }
+    useChatStore.setState({
+      openCodeFreeway: {
+        ...freeway,
+        combos: [{ ...freeway.combos[0], order }],
+        state: { ...freeway.state!, noTools: [talker, later], spent },
+      },
+    })
+    const known = trail(show({}, { waitingSince: ago(6_000) }))
+    expect(known.rows.slice(0, 3)).toEqual([
+      'TTalkerCannot use tools',
+      'DeepSeek V4.1Cannot use tools',
+      'Hy4.1 FlashSwitches in 1m 54sWaiting6s',
+    ])
+    // One that failed in this reply is there once, with what it answered
+    const blocks = [left({ combo: 'Work', reason: 'noTools', error: 'No tools here' })]
+    const found = trail(show({ blocks }, { waitingSince: ago(6_000) }))
+    expect(found.rows.slice(0, 2)).toEqual([
+      'TTalkerCannot use tools',
+      'DeepSeek V4.1No tools hereCannot use tools',
+    ])
+  })
 })

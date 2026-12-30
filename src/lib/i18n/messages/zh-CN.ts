@@ -4442,6 +4442,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.failure.refused': '访问被拒绝',
   'chatMode.failure.silent': '没有响应',
   'chatMode.failure.offline': '无法连接',
+  'chatMode.failure.noTools': '不支持工具',
   'chatMode.failure.failing': '出错',
   'chatMode.trail.waiting': '等待中',
   'chatMode.trail.answered': '已回复',

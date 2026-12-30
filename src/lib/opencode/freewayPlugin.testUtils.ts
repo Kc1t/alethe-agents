@@ -54,7 +54,8 @@ export type FreewayModule = {
     failure: Pick<RetryEvent, 'error' | 'decision'> & { failures: number },
   ) => string | undefined
   failureCounter: () => (sessionID: string, model: string, now: number) => number
-  isDeadAnswer: (message: Message | undefined) => boolean
+  deadAnswer: (message: Message | undefined) => string | undefined
+  untilStart: (body: ReadableStream<Uint8Array>, waitMs: number) => ReadableStream<Uint8Array>
   pauseFor: (reason: string, error: RetryEvent['error']) => number
 }
 
@@ -87,7 +88,14 @@ export async function load(config: Record<string, unknown> = {}): Promise<Freewa
   return (await import(/* @vite-ignore */ url)) as FreewayModule
 }
 
-export type Combo = { id: string; name: string; order: string[]; strict: boolean }
+export type Combo = {
+  id: string
+  name: string
+  order: string[]
+  strict: boolean
+  /** Seconds a model may take to start. */
+  wait?: number
+}
 
 export const combo = (id: string, order: string[], strict = false): Combo => ({
   id,
@@ -104,6 +112,8 @@ export function createOpencode(
     sessionModel = DEEPSEEK,
     disabled = [] as string[],
     seeing = [] as string[],
+    /** Models that cannot call tools. */
+    talking = [] as string[],
     messages = [] as Message[],
     /** What the session `s1` was started by, and the model that one is on. */
     parentModel = undefined as string | undefined,
@@ -114,6 +124,7 @@ export function createOpencode(
   for (const ref of [...refs, PAID]) {
     const entry = { ...model(ref, ref === PAID ? 3 : 0), enabled: !disabled.includes(ref) }
     if (seeing.includes(ref)) entry.capabilities.input = ['text', 'image']
+    entry.capabilities.tools = !talking.includes(ref)
     const known = catalog.get(entry.providerID) ?? new Map<string, Model>()
     catalog.set(entry.providerID, known.set(entry.id, entry))
   }
@@ -122,11 +133,13 @@ export function createOpencode(
   let selected = ''
   const settings = new Map<string, Record<string, unknown>>()
   const hooks = new Map<string, (event: unknown) => Promise<void>>()
+  let applyProviders = () => {}
   let applyModels = () => {}
   const list = () => [...active].flatMap((id) => [...(catalog.get(id)?.values() ?? [])])
   const sessions = new Map([
     ['s1', { model: sessionModel, parentID: parentModel && 'parent' }],
     ['parent', { model: parentModel ?? '', parentID: undefined }],
+    ['s2', { model: sessionModel, parentID: undefined }],
   ])
   const selections: { data: unknown }[] = []
   let onSelection = () => {}
@@ -149,29 +162,43 @@ export function createOpencode(
       },
     },
     provider: {
-      reload: async () => {},
-      transform: async (edit: (editor: unknown) => void) =>
-        edit({
-          get: (id: string) => {
-            const models = catalog.get(id)
-            return models && { models }
-          },
-          add: ({ info, models }: { info: { id: string }; models: Model[] }) => {
-            catalog.set(info.id, new Map(models.map((entry) => [entry.id, entry])))
-            active.add(info.id)
-          },
-          update: (id: string, change: (provider: Record<string, unknown>) => void) => {
-            const provider: Record<string, unknown> = { settings: settings.get(id) }
-            change(provider)
-            settings.set(id, provider.settings as Record<string, unknown>)
-            if (provider.activation === 'enabled') active.add(id)
-          },
-          models: {
-            remove: (id: string, name: string) => catalog.get(id)?.delete(name),
-            set: (id: string, models: Model[]) =>
-              catalog.set(id, new Map(models.map((entry) => [entry.id, entry]))),
-          },
-        }),
+      list: async () => ({
+        data: [...catalog.keys()].map((id) => ({ id, settings: settings.get(id) })),
+      }),
+      reload: vi.fn(async () => {
+        applyProviders()
+        applyModels()
+      }),
+      transform: async (edit: (editor: unknown) => void) => {
+        const own = new Map(settings)
+        // Every time over what the person set, as OpenCode does
+        applyProviders = () => {
+          settings.clear()
+          for (const [id, value] of own) settings.set(id, value)
+          edit({
+            get: (id: string) => {
+              const models = catalog.get(id)
+              return models && { models }
+            },
+            add: ({ info, models }: { info: { id: string }; models: Model[] }) => {
+              catalog.set(info.id, new Map(models.map((entry) => [entry.id, entry])))
+              active.add(info.id)
+            },
+            update: (id: string, change: (provider: Record<string, unknown>) => void) => {
+              const provider: Record<string, unknown> = { settings: settings.get(id) }
+              change(provider)
+              settings.set(id, provider.settings as Record<string, unknown>)
+              if (provider.activation === 'enabled') active.add(id)
+            },
+            models: {
+              remove: (id: string, name: string) => catalog.get(id)?.delete(name),
+              set: (id: string, models: Model[]) =>
+                catalog.set(id, new Map(models.map((entry) => [entry.id, entry]))),
+            },
+          })
+        }
+        applyProviders()
+      },
     },
     model: {
       list: async () => ({ data: list() }),
@@ -226,7 +253,17 @@ export function createOpencode(
     return event.decision
   }
   /** Picks a model the way the person does, in the list of OpenCode. */
-  const pick = (ref: string) => switchModel({ sessionID: 's1', model: toRef(ref) })
+  const pick = (ref: string, sessionID = 's1') => switchModel({ sessionID, model: toRef(ref) })
+  /** Sends a request to the model a session is on, and gives what its plugins make of the answer. */
+  const request = async (response: Response, sessionID = 's1') => {
+    const session = { sessionID, kind: 'primary' }
+    const event = { ...session, model: toRef(sessions.get(sessionID)?.model ?? ''), response }
+    await hooks.get('experimental.model.resolve')?.(event)
+    const limits = settings.get(event.model.providerID)
+    await hooks.get('http.request')?.(event)
+    await hooks.get('http.response')?.(event)
+    return { limits, response: event.response }
+  }
   return {
     ctx,
     store,
@@ -234,7 +271,8 @@ export function createOpencode(
     pick,
     say: (prompt: { text: string; files?: { uri: string }[] }) =>
       hooks.get('prompt')?.({ sessionID: 's1', prompt }),
-    model: () => sessions.get('s1')?.model,
+    model: (sessionID = 's1') => sessions.get(sessionID)?.model,
+    request,
     settings,
     switchModel,
     synthetic,

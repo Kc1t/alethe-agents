@@ -4931,6 +4931,7 @@ export const en = {
   'chatMode.failure.refused': 'Access refused',
   'chatMode.failure.silent': 'Did not answer',
   'chatMode.failure.offline': 'No connection',
+  'chatMode.failure.noTools': 'Cannot use tools',
   'chatMode.failure.failing': 'Failed',
   'chatMode.trail.waiting': 'Waiting',
   'chatMode.trail.answered': 'Answered',

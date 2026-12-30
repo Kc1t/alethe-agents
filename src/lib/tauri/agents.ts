@@ -150,17 +150,19 @@ export async function discoverProviderModels(provider: string): Promise<Discover
 export type FreewayStatus = {
   /** The model picked in its panel, which goes before what the active combo has. */
   model: string | null
-  /** Named lists of models to go through in order. */
-  combos: { id: string; name: string; order: string[] }[]
+  /** Named lists of models to go through in order. `wait` is the seconds one may take to start. */
+  combos: { id: string; name: string; order: string[]; wait?: number }[]
   active: string | null
   state: {
     /** What a new session starts on. */
     effective: string | null
     models: { ref: string; name: string }[]
+    /** What a combo has and skips, because it cannot call tools. */
+    noTools?: { ref: string; name: string }[]
     /** The model each combo would start on now, or null when it has none to use. */
     combos?: Record<string, string | null>
-    /** The models that failed, until when each one is left alone. */
-    spent?: Record<string, { until: number }>
+    /** The models that failed, until when each one is left alone and why. */
+    spent?: Record<string, { until: number; reason?: string }>
     /** How long, in ms, a model of each provider may take to start before it counts as failed. */
     silence?: Record<string, number>
   } | null

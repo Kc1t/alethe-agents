@@ -38,6 +38,15 @@ Some failures come without an error, too late, or blame the wrong side. The file
   one is quicker than the wait. A limit the person wrote in `opencode.json` goes first, and every
   other provider keeps those of OpenCode: a FreeLLMAPI that tries several models can take longer and
   still answer. The state file has the limits, so the chat can count down to the change.
+- A limit of the combo's own, from five seconds to ten minutes. OpenCode has one limit for a whole
+  provider, so the file sets it again right before each request, in `experimental.model.resolve`: two
+  conversations on two combos each keep to their own, and a paid model gets back the one it had. Kilo
+  and OpenRouter open an answer at once and then only say that they are working on it, so the file
+  waits for the first real piece.
+- A model that cannot call tools, which leaves it nothing to do in OpenCode. A combo skips the ones
+  whose provider says so. One that turns the tools down is left out for a day, and one that writes its
+  call as text for ten minutes, because it may get it right next time. The state file has all of them,
+  so the panel and the chat can say why a model was skipped.
 - An empty answer, or a tool call written as text. OpenCode would end the task as done. The
   `experimental.idle` hook asks the next model to go on. Each dead answer pauses its model, so this
   ends when no model is left.
@@ -74,7 +83,7 @@ command reads a key back. NVIDIA is asked first whether the key works, with a re
   in the Freeway repository.
 - OpenCode 1 is refused, because its plugins have another format.
 - `experimental.idle` may change in OpenCode. Without it dead answers end the task again; the rest
-  keeps working.
+  keeps working. Without `experimental.model.resolve` a combo keeps to the limits of its providers.
 - A `model` in the person's `opencode.json` wins over Freeway. The panel says so.
 - Paid models are never replaced: the failure hook ignores every model that is not free.
 - Changing a combo rewrites the file, and OpenCode loads it again while it runs. A session on a combo

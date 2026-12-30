@@ -44,11 +44,25 @@ const TOO_LARGE_STATUS = 413
  * gateway whose own provider turned it down, such as Kilo when the key it pays for is used up.
  */
 const REFUSAL_CODES = ["free_rate_limited", "upstream_error"]
+/** How providers say that a model cannot call tools, which leaves it nothing to do in OpenCode. */
+const NO_TOOLS = [
+  /\b(tools?|functions?)([ _-](use|calls?|calling|choice))?['"`]?( is| are)? not (supported|enabled)/i,
+  /(not|n't) support ['"`]?(tools?|functions?)\b/i,
+  /no endpoints found that support tool/i,
+  // vLLM, which serves most open models, when it was started without tools.
+  /tool choice requires --enable/i,
+]
 const TRANSPORT_ERROR = "provider.transport"
-/** What OpenCode says when one of the `STALL` limits runs out. */
-const STALLED = /^timed out waiting/i
+/** What OpenCode says when one of the `STALL` limits runs out, and what `untilStart` says. */
+const STALLED = /timed out waiting/i
+const NEVER_STARTED = "Timed out waiting for the model to start"
 /** Used when the provider does not say how long to wait, and never for longer than a day. */
-const PAUSE_MS = { quota: 60 * 60 * 1000, gone: 6 * 60 * 60 * 1000, failing: 10 * 60 * 1000 }
+const PAUSE_MS = {
+  quota: 60 * 60 * 1000,
+  gone: 6 * 60 * 60 * 1000,
+  noTools: 24 * 60 * 60 * 1000,
+  failing: 10 * 60 * 1000,
+}
 const MAX_PAUSE_MS = 24 * 60 * 60 * 1000
 
 /** These neither keep nor train on what they receive, so private mode may start on them. */
@@ -56,7 +70,10 @@ const PRIVATE_ORDER = ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-
 /** Used for a combo without an order. The last one trains on what it receives. */
 const DEFAULT_ORDER = [...PRIVATE_ORDER, "kilo/kilo-auto/free", "freellmapi/auto"]
 
-/** `order` is what a combo tries, best first; a `strict` one uses nothing else. */
+/**
+ * `order` is what a combo tries, best first; a `strict` one uses nothing else. `wait` is how many
+ * seconds a model may take to start, in place of the limits above.
+ */
 const COMBOS = CONFIG.combos.length
   ? CONFIG.combos
   : [{ id: "recommended", name: "Recommended", order: [], strict: false }]
@@ -86,6 +103,10 @@ export function isFree(model, live) {
   return Boolean(rule) && costsNothing && rule(model.id, live)
 }
 
+/** A free model the person can pick. Without tools it can only talk, so no task ever starts on it. */
+const isOffered = (model, live) => model.enabled && isFree(model, live)
+const canWork = (model, live) => isOffered(model, live) && model.capabilities.tools
+
 /** Free models that can run a task now, best first. */
 export function rankFree(models, { chosen, order, strict, spent, live, now }) {
   const fallback = strict ? PRIVATE_ORDER : DEFAULT_ORDER
@@ -95,7 +116,7 @@ export function rankFree(models, { chosen, order, strict, spent, live, now }) {
     return index === -1 ? wanted.length : index
   }
   return models
-    .filter((model) => model.enabled && model.capabilities.tools && isFree(model, live))
+    .filter((model) => canWork(model, live))
     .filter((model) => !strict || position(model) < wanted.length)
     .filter((model) => !(spent?.[reference(model)]?.until > now))
     .sort((a, b) => position(a) - position(b))
@@ -125,13 +146,15 @@ export function pickNext(ranked, messages) {
 /** Why this failure should move the task to another model, or undefined to let OpenCode handle it. */
 export function switchReason({ error, failures, decision }) {
   const { status } = error
+  const body = error.response?.body ?? ""
+  if (NO_TOOLS.some((pattern) => pattern.test(error.message) || pattern.test(body))) return "noTools"
   if (GONE_STATUSES.includes(status)) return "gone"
   if (status === QUOTA_STATUS) {
     if (!decision.retry || decision.delay > MAX_QUOTA_WAIT_MS) return "quota"
   }
   const refused =
     status !== QUOTA_STATUS &&
-    (status === TOO_LARGE_STATUS || REFUSAL_CODES.some((code) => error.response?.body?.includes(code)))
+    (status === TOO_LARGE_STATUS || REFUSAL_CODES.some((code) => body.includes(code)))
   // OpenCode counts its tries over all models, so the last ones may get a single one.
   const isGivenUp = !decision.retry && (error.type === TRANSPORT_ERROR || status >= 500)
   const isStuck = error.type === TRANSPORT_ERROR && STALLED.test(error.message)
@@ -143,22 +166,72 @@ const TOOL_CALL_AS_TEXT =
   /(^|\n)\s*(<\|tool_calls?_(section_)?begin\|>|<tool_call>|<function=|<function_calls>)/
 const CODE_FENCE = "```"
 
-/** An answer that ends the task without doing it: nothing at all, or a tool call written as text. */
-export function isDeadAnswer(message) {
-  if (message?.type !== "assistant" || message.error) return false
-  if (message.finish === "content-filter") return false
-  if (message.content.some((part) => part.type === "tool")) return false
+/**
+ * Why an answer ended the task without doing it, or undefined when it is a real one. It can be
+ * nothing at all, or a tool call written as text.
+ */
+export function deadAnswer(message) {
+  if (message?.type !== "assistant" || message.error) return undefined
+  if (message.finish === "content-filter") return undefined
+  if (message.content.some((part) => part.type === "tool")) return undefined
   const written = message.content.filter((part) => part.type === "text").map((part) => part.text)
   const text = written.join("\n")
-  if (!text.trim()) return true
+  if (!text.trim()) return "failing"
   const call = TOOL_CALL_AS_TEXT.exec(text)
   // Inside a code block it is an example, not a call.
-  return Boolean(call) && text.slice(0, call.index).split(CODE_FENCE).length % 2 === 1
+  const isCall = call && text.slice(0, call.index).split(CODE_FENCE).length % 2 === 1
+  return isCall ? "noTools" : undefined
 }
 
 const RESUME_TEXT =
   "The last answer was empty or malformed, and another model took over. If the task is done, say " +
   "what was done. If not, continue it from where it stopped."
+
+/** Whether part of an event stream has more than the comments that only keep it open. */
+const hasEvent = (text) => text.split("\n").some((line) => line.trim() && !line.startsWith(":"))
+
+/**
+ * The same answer, given up on when nothing of it comes in time. Kilo and OpenRouter open it at
+ * once and then only say that they are working on it, which OpenCode does not take for silence.
+ */
+export function untilStart(body, waitMs) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let timer
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(NEVER_STARTED)), waitMs)
+  })
+  late.catch(() => {})
+  let heard = ""
+  let hasStarted = false
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        const next = reader.read()
+        const { done, value } = await (hasStarted ? next : Promise.race([next, late]))
+        if (done) {
+          clearTimeout(timer)
+          controller.close()
+          return
+        }
+        if (!hasStarted) {
+          heard += decoder.decode(value, { stream: true })
+          hasStarted = hasEvent(heard)
+          if (hasStarted) clearTimeout(timer)
+        }
+        controller.enqueue(value)
+      } catch (error) {
+        clearTimeout(timer)
+        controller.error(error)
+        reader.cancel(error).catch(() => {})
+      }
+    },
+    cancel(reason) {
+      clearTimeout(timer)
+      return reader.cancel(reason)
+    },
+  })
+}
 
 /** Counts the failures in a row of each model in each session; OpenCode's own count spans models. */
 export function failureCounter() {
@@ -289,8 +362,10 @@ export default {
       !ownsKilo &&
       (isKilo(CONFIG.model) || COMBOS.some((combo) => !combo.strict || combo.order.some(isKilo)))
 
-    /** How long a model of each provider may take to start. */
+    /** How long a model of each provider may take to start when its combo does not say. */
     const silence = {}
+    /** What the last request to each provider needed instead of what that provider has. */
+    const waits = {}
     /** What the person set in opencode.json goes before the limits of Freeway. */
     const withLimits = (id, limits, settings) => {
       silence[id] = settings?.headerTimeout ?? limits.headerTimeout
@@ -310,22 +385,28 @@ export default {
     const share = async () => {
       const { data } = await ctx.model.list()
       const { data: effective } = await ctx.model.default()
-      const free = data.filter(
-        (model) => model.enabled && model.capabilities.tools && isFree(model, live),
-      )
+      const named = (model) => ({ ref: reference(model), name: model.name })
+      const wanted = new Set(COMBOS.flatMap((combo) => combo.order))
       await publish({
         updatedAt: Date.now(),
         current: rankFree(data, options()).map(reference)[0] ?? null,
         // Differs from `current` when the person's own opencode.json names a model.
         effective: effective ? reference(effective) : null,
-        models: free.map((model) => ({ ref: reference(model), name: model.name })),
+        models: data.filter((model) => canWork(model, live)).map(named),
+        // What a combo has and skips, so that whoever put it there can see why.
+        noTools: data
+          .filter((model) => isOffered(model, live) && !canWork(model, live))
+          .filter((model) => wanted.has(reference(model)))
+          .map(named),
         // The model each combo would start on now.
         combos: Object.fromEntries(
           COMBOS.map((combo) => [combo.id, rankStart(data, options(combo)).map(reference)[0] ?? null]),
         ),
         spent,
         lastSwitch,
-        silence,
+        silence: Object.fromEntries(
+          Object.keys(FREE_RULES).map((id) => [id, silence[id] ?? STALL.headerTimeout]),
+        ),
       })
     }
 
@@ -361,6 +442,18 @@ export default {
         editor.update(KILO, (provider) => {
           provider.activation = "enabled"
           provider.settings = { ...withLimits(KILO, STALL, provider.settings), apiKey: "anonymous" }
+        })
+      }
+      // A provider of opencode.json comes after this, and takes what it does not set itself.
+      for (const [id, headerTimeout] of Object.entries(waits)) {
+        if (!headerTimeout) continue
+        editor.update(id, (provider) => {
+          const { chunkTimeout = STALL.chunkTimeout } = provider.settings ?? {}
+          provider.settings = {
+            ...provider.settings,
+            headerTimeout,
+            chunkTimeout: Math.max(chunkTimeout, headerTimeout),
+          }
         })
       }
       editor.add({ info: COMBO_PROVIDER, models: COMBOS.map(comboModel) })
@@ -468,6 +561,55 @@ export default {
       return Boolean(model) && isFree(model, live)
     }
 
+    /** When each request left and how long its model may take to start. */
+    const requests = new Map()
+    const requestKey = ({ sessionID, kind }) => `${sessionID} ${kind}`
+
+    /** What a free model gets without a limit from its combo. */
+    const usualWait = async (id) => {
+      // Asked before Freeway sets any limit here, so it is what the person set, if anything.
+      if (!(id in silence)) {
+        const { data: providers } = await ctx.provider.list()
+        silence[id] = providers.find((provider) => provider.id === id)?.settings?.headerTimeout
+      }
+      return silence[id] ?? STALL.headerTimeout
+    }
+
+    // OpenCode has one limit for a whole provider. This runs right before it reads that limit, so
+    // each request gets the one of its own combo, and a paid model the one it always had.
+    const setWait = async (event) => {
+      const { sessionID, model } = event
+      const id = model.providerID
+      let waitMs
+      if (await isFreeRef(reference(model))) {
+        const { wait } = (await comboOf(await ctx.session.get({ sessionID }))) ?? ACTIVE
+        const usual = await usualWait(id)
+        waitMs = wait ? wait * 1000 : usual
+      }
+      requests.set(requestKey(event), { waitMs })
+      const own = waitMs === silence[id] ? undefined : waitMs
+      if (waits[id] === own) return
+      waits[id] = own
+      await ctx.provider.reload()
+    }
+    // Experimental in OpenCode: without it every combo keeps to the limits of its providers.
+    await Promise.resolve(
+      ctx.session.hook("experimental.model.resolve", (event) => setWait(event).catch(report)),
+    ).catch(report)
+    await ctx.session.hook("http.request", (event) => {
+      const request = requests.get(requestKey(event))
+      if (request) request.sentAt = Date.now()
+    })
+    await ctx.session.hook("http.response", (event) => {
+      const { response } = event
+      const { waitMs, sentAt = Date.now() } = requests.get(requestKey(event)) ?? {}
+      requests.delete(requestKey(event))
+      const isStream = response.headers.get("content-type")?.includes("event-stream")
+      if (!waitMs || !response.ok || !response.body || !isStream) return
+      const left = Math.max(0, sentAt + waitMs - Date.now())
+      event.response = new Response(untilStart(response.body, left), response)
+    })
+
     // Without this, a spent quota leaves the task waiting for up to 15 minutes with nothing on screen.
     const countFailure = failureCounter()
     await ctx.session.hook("retry", async (event) => {
@@ -491,8 +633,10 @@ export default {
     // pauses its model, so this stops by itself when no model is left.
     const reviveDeadAnswer = async ({ sessionID }) => {
       const last = (await ctx.session.context({ sessionID })).at(-1)
-      if (!isDeadAnswer(last) || !(await isFreeRef(reference(last.model)))) return
-      if (!(await moveOn(sessionID, last.model, "failing", PAUSE_MS.failing))) return
+      const reason = deadAnswer(last)
+      if (!reason || !(await isFreeRef(reference(last.model)))) return
+      // One that wrote its call as text may get it right next time, so it is not left for a day.
+      if (!(await moveOn(sessionID, last.model, reason, PAUSE_MS.failing))) return
       await ctx.session.synthetic({ sessionID, text: RESUME_TEXT })
     }
     // Experimental in OpenCode: without it the rest of Freeway still works.

@@ -4985,6 +4985,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.failure.refused': 'Acesso recusado',
   'chatMode.failure.silent': 'Não respondeu',
   'chatMode.failure.offline': 'Sem conexão',
+  'chatMode.failure.noTools': 'Sem ferramentas',
   'chatMode.failure.failing': 'Falhou',
   'chatMode.trail.waiting': 'Esperando',
   'chatMode.trail.answered': 'Respondeu',

@@ -26,6 +26,8 @@ const MAX_ORDER: usize = 400;
 const MAX_MODEL_LEN: usize = 160;
 const MAX_COMBO_ID_LEN: usize = 40;
 const MAX_COMBO_NAME_LEN: usize = 60;
+/// In seconds. Less would cut off models that are only slow to start.
+const COMBO_WAIT: std::ops::RangeInclusive<u32> = 5..=600;
 
 /// Models to go through in order. OpenCode lists each combo as a model of its own.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -37,6 +39,10 @@ pub struct FreewayCombo {
     order: Vec<String>,
     /// Only `order` may be used, so nothing else ever receives the person's code.
     strict: bool,
+    /// The seconds a model may take to start before the next one gets the task. Without it, what
+    /// the plugin allows each provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    wait: Option<u32>,
 }
 
 /// The `CONFIG` line of the plugin file.
@@ -97,6 +103,7 @@ fn is_combo(combo: &FreewayCombo) -> bool {
         && !name.trim().is_empty()
         && name.chars().count() <= MAX_COMBO_NAME_LEN
         && !name.chars().any(char::is_control)
+        && combo.wait.is_none_or(|wait| COMBO_WAIT.contains(&wait))
 }
 
 fn validate(config: &FreewayConfig) -> Result<(), String> {

@@ -182,7 +182,7 @@ describe('Freeway inside OpenCode', () => {
     expect(state.current).toBe(HY4)
     expect(state.models.map((entry) => entry.ref)).toEqual([HY4, KILO_AUTO])
     // The chat counts down to the moment the next model gets its turn
-    expect(state.silence).toEqual({ opencode: 120_000, kilo: 120_000 })
+    expect(state.silence).toMatchObject({ opencode: 120_000, kilo: 120_000, openrouter: 120_000 })
   })
 
   it('never touches a paid model of the person', async () => {
@@ -307,21 +307,25 @@ describe('Freeway rules', () => {
     expect(freeway.switchReason({ error: { status: 503 }, failures: 1, decision })).toBe('failing')
   })
 
-  it.each<[string, Partial<Message>, boolean]>([
-    ['nothing at all', { content: [] }, true],
-    ['only thoughts', { content: [{ type: 'reasoning', text: 'hm' }] }, true],
-    ['a call as text', { content: [{ type: 'text', text: 'Ok.\n<tool_call>{"name":"x"}' }] }, true],
-    ['a real answer', { content: [{ type: 'text', text: 'It is 7.' }] }, false],
-    ['a tool', { content: [{ type: 'tool' }] }, false],
-    ['a refusal', { content: [], finish: 'content-filter' }, false],
-    ['an error', { content: [], error: {} }, false],
+  it.each<[string, Partial<Message>, string | undefined]>([
+    ['nothing at all', { content: [] }, 'failing'],
+    ['only thoughts', { content: [{ type: 'reasoning', text: 'hm' }] }, 'failing'],
+    [
+      'a call as text',
+      { content: [{ type: 'text', text: 'Ok.\n<tool_call>{"name":"x"}' }] },
+      'noTools',
+    ],
+    ['a real answer', { content: [{ type: 'text', text: 'It is 7.' }] }, undefined],
+    ['a tool', { content: [{ type: 'tool' }] }, undefined],
+    ['a refusal', { content: [], finish: 'content-filter' }, undefined],
+    ['an error', { content: [], error: {} }, undefined],
     [
       'an example in a code block',
       { content: [{ type: 'text', text: 'Like this:\n```\n<tool_call>{}\n```' }] },
-      false,
+      undefined,
     ],
   ])('judges an answer with %s', (_case, message, expected) => {
-    expect(freeway.isDeadAnswer({ type: 'assistant', finish: 'stop', ...message })).toBe(expected)
+    expect(freeway.deadAnswer({ type: 'assistant', finish: 'stop', ...message })).toBe(expected)
   })
 
   it('leaves a model that keeps asking for a short wait', () => {
