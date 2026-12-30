@@ -109,7 +109,7 @@ const MAX_PAUSE_MS = 24 * 60 * 60 * 1000
 
 /** These neither keep nor train on what they receive, so private mode may start on them. */
 const PRIVATE_ORDER = ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-free"]
-/** Used for a combo without an order. The last one trains on what it receives. */
+/** What follows the list of a combo, or stands in for a missing one. Kilo trains on what it gets. */
 const DEFAULT_ORDER = [...PRIVATE_ORDER, "kilo/kilo-auto/free", "freellmapi/auto"]
 
 /**
@@ -124,6 +124,17 @@ const comboByID = (id) => COMBOS.find((combo) => combo.id === id)
 const ACTIVE = comboByID(CONFIG.active) ?? COMBOS[0]
 
 const FREE_SUFFIX = /[:/-]free$/
+/**
+ * Requesty takes a model named without a provider to any that serves it, and some of those charge.
+ * These are the providers that serve each one for free.
+ */
+const REQUESTY = "requesty"
+const REQUESTY_FREE = {
+  "gemma-4-31b-it": "google",
+  "nemotron-3-ultra-550b-a55b": "nvidia",
+  "nemotron-3.5-lightning-30b-a3b": "nvidia",
+  "nemotron-3-nano-omni-30b-a3b-reasoning": "nvidia",
+}
 /** Under ten billion parameters, which is too little to run an agent. */
 const TINY = /-\dB$/i
 /** Price 0 is not enough: some catalogues list a paid router as 0. */
@@ -132,7 +143,7 @@ const FREE_RULES = {
   [KILO]: (id, live) => live?.kilo?.some((entry) => entry.id === id) ?? FREE_SUFFIX.test(id),
   [NVIDIA]: () => true,
   [FREELLMAPI]: () => true,
-  requesty: () => true,
+  [REQUESTY]: (id) => id in REQUESTY_FREE,
   "amd-tokenlab": (id) => !TINY.test(id),
   reflection: () => true,
   zai: () => true,
@@ -165,8 +176,9 @@ const canWork = (model, live) => isOffered(model, live) && model.capabilities.to
 
 /** Free models that can run a task now, best first. */
 export function rankFree(models, { chosen, order, strict, spent, live, now }) {
-  const fallback = strict ? PRIVATE_ORDER : DEFAULT_ORDER
-  const wanted = [chosen, ...(order?.length ? order : fallback)].filter(Boolean)
+  // Past its own list, a combo that may leave it goes on with the models that did well in tests.
+  const rest = strict ? (order?.length ? [] : PRIVATE_ORDER) : DEFAULT_ORDER
+  const wanted = [chosen, ...(order ?? []), ...rest].filter(Boolean)
   const position = (model) => {
     const index = wanted.indexOf(reference(model))
     return index === -1 ? wanted.length : index
@@ -553,6 +565,12 @@ export default {
       const models = editor.list()
       const [best] = rankStart(models, options())
       if (best) editor.default.set(best.providerID, best.id)
+      for (const { providerID, id } of models) {
+        if (providerID !== REQUESTY || !(id in REQUESTY_FREE)) continue
+        editor.update(REQUESTY, id, (model) => {
+          model.modelID = `${REQUESTY_FREE[id]}/${id}`
+        })
+      }
       for (const combo of COMBOS) {
         const usable = rankStart(models, options(combo))
         editor.update(FREEWAY, combo.id, (model) => {
@@ -702,10 +720,26 @@ export default {
       waits[id] = own
       await ctx.provider.reload()
     }
+    /**
+     * OpenCode names a conversation with a small model of the same provider, which is a paid one
+     * where the account has credit. The model of the conversation is free, and one the combo allows.
+     */
+    const nameForFree = async (event) => {
+      if (event.kind !== "title") return
+      const { data: agent } = await ctx.agent.get({ agentID: event.agent })
+      const session = await ctx.session.get({ sessionID: event.sessionID })
+      const model = session.model ?? (await ctx.model.default()).data
+      // A model that the person set for titles stays.
+      if (agent?.model || model?.providerID !== event.model.providerID) return
+      if (!(await isFreeRef(reference(model)))) return
+      event.model = { providerID: model.providerID, id: model.id }
+    }
     // Experimental in OpenCode: without it every combo keeps to the limits of its providers.
-    await Promise.resolve(
-      ctx.session.hook("experimental.model.resolve", (event) => setWait(event).catch(report)),
-    ).catch(report)
+    const beforeRequest = async (event) => {
+      await nameForFree(event).catch(report)
+      await setWait(event).catch(report)
+    }
+    await Promise.resolve(ctx.session.hook("experimental.model.resolve", beforeRequest)).catch(report)
     await ctx.session.hook("http.request", (event) => {
       const request = requests.get(requestKey(event))
       if (request) request.sentAt = Date.now()

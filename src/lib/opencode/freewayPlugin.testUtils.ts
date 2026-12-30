@@ -14,6 +14,8 @@ export const PAID = 'anthropic/claude'
 
 type Model = {
   id: string
+  /** The name that the provider gets, when it is not the id. */
+  modelID?: string
   providerID: string
   name: string
   enabled: boolean
@@ -121,6 +123,8 @@ export function createOpencode(
     messages = [] as Message[],
     /** What the session `s1` was started by, and the model that one is on. */
     parentModel = undefined as string | undefined,
+    /** The model the person set for titles in opencode.json. */
+    titleModel = undefined as string | undefined,
   } = {},
 ) {
   const store = new Map<string, unknown>()
@@ -167,6 +171,9 @@ export function createOpencode(
     storage: {
       get: async (key: string) => store.get(key),
       set: async (key: string, value: unknown) => void store.set(key, value),
+    },
+    agent: {
+      get: async () => ({ data: { model: titleModel && toRef(titleModel) } }),
     },
     integration: {
       transform: async (edit: (editor: unknown) => void) =>
@@ -313,9 +320,16 @@ export function createOpencode(
     await hooks.get('http.response')?.(event)
     return { limits, response: event.response }
   }
+  /** The model that names the session, when OpenCode picked `small` for that. */
+  const nameWith = async (small: string, sessionID = 's1') => {
+    const event = { sessionID, agent: 'title', kind: 'title', model: toRef(small) }
+    await hooks.get('experimental.model.resolve')?.(event)
+    return refOf(event.model)
+  }
   return {
     ctx,
     store,
+    nameWith,
     integrations,
     connect,
     fail,
@@ -329,6 +343,7 @@ export function createOpencode(
     synthetic,
     finish: () => hooks.get('experimental.idle')?.({ sessionID: 's1', background: [] }),
     selected: () => selected,
+    sentAs: (ref: string) => list().find((entry) => refOf(entry) === ref)?.modelID,
     refs: () => list().map(refOf),
   }
 }

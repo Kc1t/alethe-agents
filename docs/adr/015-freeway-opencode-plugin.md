@@ -22,7 +22,9 @@ agent. That provider answers nothing. A session on a combo moves to the first mo
 is not paused before it asks anything, and OpenCode always knows the real model, its limits and its
 price. The session remembers its combo until the person picks another model, and its subagents keep to
 the same list. A combo may name a model whose source has no key yet: OpenCode does not offer it, so
-the file never picks it, and it takes its place in the order once the key is there.
+the file never picks it, and it takes its place in the order once the key is there. Past its list, a
+combo that may leave it goes on with the models that did well in tests, and only then with the other
+free ones.
 
 That file adds the free models, sets the default one and handles failures through OpenCode's own
 hooks. Moving to another model happens inside the running session, so no worker has to be restarted.
@@ -79,6 +81,16 @@ A new key lifts the pauses of its source, because what stopped the old one says 
 key without credit pauses a model for an hour, like a spent quota, and not for six, like a refused
 key: some sources start a key at zero until the person moves credit to it.
 
+OpenCode names a conversation with a small model of the same provider. On OpenRouter that one is
+paid, so an account with credit would pay for the name of a free conversation. The file gives the
+name to the model of the conversation, in `experimental.model.resolve`, unless the person chose a
+model for titles or the conversation is on a paid one.
+
+Requesty takes a model named without its provider to any server that has it, and some of those
+charge. The file has the provider that serves each free model for nothing and sends the full name,
+so a request cannot land on a paid one. Every other model of Requesty counts as paid, whatever price
+its list gives.
+
 OpenCode turns on every provider that `opencode.json` names, with a key or not. Freeway counts one
 that needs a key only when it has one, there or in the store of OpenCode: without it the panel asks
 for the key, and no task starts on a request that can only be refused.
@@ -102,7 +114,8 @@ for the key, and no task starts on a request that can only be refused.
   in the Freeway repository.
 - OpenCode 1 is refused, because its plugins have another format.
 - `experimental.idle` may change in OpenCode. Without it dead answers end the task again; the rest
-  keeps working. Without `experimental.model.resolve` a combo keeps to the limits of its providers.
+  keeps working. Without `experimental.model.resolve` a combo keeps to the limits of its providers,
+  and the name of a conversation may go to a paid model again.
 - A `model` in the person's `opencode.json` wins over Freeway. The panel says so.
 - Paid models are never replaced: the failure hook ignores every model that is not free.
 - Changing a combo rewrites the file, and OpenCode loads it again while it runs. A session on a combo
