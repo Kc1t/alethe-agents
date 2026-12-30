@@ -119,7 +119,8 @@ import type { PluginContext, PluginModule } from '../../lib/plugins'
 const plugin: PluginModule = {
   activate(context: PluginContext) {
     context.registerView('git', GitTab)          // implements a declared view
-    context.registerCommand('git.reveal', run)   // implements a declared command
+    context.registerCommand('git.reveal', run)   // implements a declared command; when Alethe runs
+                                                 // it, `run` can get a string saying what for
     context.registerMessages('en', { title: 'My Panel' })
     context.contributes.theme({ /* … */ })       // themes and panes stay imperative
     context.ui.revealView('git')                 // opens its own tab, wherever it is placed

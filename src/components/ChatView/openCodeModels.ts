@@ -5,7 +5,7 @@ import { comboModel, isCombo, isPaused, pausedUntil } from '../../lib/chat/freew
 import type { TFunction } from '../../lib/i18n'
 import { pluginIcon } from '../../lib/plugins/icons'
 import type { ChatModelInfo, FreewayStatus } from '../../lib/tauri'
-import { ChatAgentIcon } from './ChatAgentIcon'
+import { ModelIcon } from '../icons/ModelIcon'
 import type { MenuOption, MenuSection } from './ComposerMenu'
 import { formatClock } from './format'
 
@@ -67,6 +67,25 @@ function withFew(sections: MenuSection[], current: string): MenuSection[] {
   }))
 }
 
+/** One group for each provider, with its models under it. */
+function byProvider(
+  models: ChatModelInfo[],
+  detail: string,
+  toLine: (model: ChatModelInfo) => MenuOption = toOption,
+): MenuSection[] {
+  const groups = new Map<string, MenuOption[]>()
+  for (const model of models) {
+    const provider = model.id.split('/')[0]
+    groups.set(provider, [...(groups.get(provider) ?? []), toLine(model)])
+  }
+  return [...groups].map(([provider, options]) => ({
+    heading: provider.replace(/-/g, ' '),
+    detail,
+    icon: createElement(ModelIcon, { name: provider, size: 13 }),
+    options,
+  }))
+}
+
 /** OpenCode mixes its own models, the combos, the free and the paid ones; the menu does not. */
 export function openCodeSections(
   t: TFunction,
@@ -74,24 +93,24 @@ export function openCodeSections(
   freeway: FreewayStatus | null,
   current: string,
 ): MenuSection[] {
+  /** The model picked in the panel. */
+  const picked = freeway?.model
   const models = (openCodeModels ?? []).filter(({ id }) => !isCombo(id))
-  if (current && !isCombo(current) && !models.some(({ id }) => id === current)) {
-    models.push({ id: current, name: modelLabel(current) })
+  // What is in use is there also while OpenCode does not list it
+  for (const id of [current, picked]) {
+    if (id && !isCombo(id) && !models.some((model) => model.id === id)) {
+      models.push({ id, name: modelLabel(id) })
+    }
   }
   const known = new Set(freeway?.state?.models.map(({ ref }) => ref))
-  const isFree = ({ id }: ChatModelInfo) => known.has(id) || FREE_ID.test(id)
+  const isFree = ({ id }: ChatModelInfo) => id === picked || known.has(id) || FREE_ID.test(id)
   const builtIn = models.filter(({ id }) => isBuiltIn(id))
   const others = models.filter(({ id }) => !isBuiltIn(id))
   const free = others.filter(isFree)
-  const openCode = {
-    heading: t('chatMode.agent.opencode'),
-    detail: t('chatMode.model.builtIn'),
-    icon: createElement(ChatAgentIcon, { agent: 'opencode', size: 13 }),
-  }
-  const official = {
-    heading: t('chatMode.model.official'),
-    options: others.filter((model) => !isFree(model)).map(toOption),
-  }
+  const official = byProvider(
+    others.filter((model) => !isFree(model)),
+    t('chatMode.model.official'),
+  )
   if (!freeway) {
     const start = {
       value: isCombo(current) ? current : '',
@@ -99,53 +118,37 @@ export function openCodeSections(
       description: t('chatMode.model.opencodeDefaultHint'),
     }
     const groups = [
-      official,
-      { ...openCode, options: builtIn.map(toOption) },
-      { heading: t('chatMode.model.free'), options: free.map(toOption) },
+      ...official,
+      ...byProvider(builtIn, t('chatMode.model.builtIn')),
+      ...byProvider(free, t('chatMode.model.free')),
     ]
-    return withContent([
-      { heading: t('chatMode.model.heading'), options: [start] },
-      ...withFew(groups, current),
-    ])
+    return [{ heading: t('chatMode.model.heading'), options: [start] }, ...withFew(groups, current)]
   }
 
-  const { model } = freeway
   const { start, others: combos } = freewayOptions(t, freeway, current)
   const order = freeway.combos.find(({ id }) => id === freeway.active)?.order ?? []
-  const rank = (id: string) => {
+  const rank = ({ id }: ChatModelInfo) => {
+    if (id === picked) return -1
     if (isPaused(freeway, id)) return order.length + 1
     return order.includes(id) ? order.indexOf(id) : order.length
   }
-  /** The panel's line stands for the model picked there, first in the group that one is in. */
-  const single = (group: ChatModelInfo[], hasStart: boolean) => [
-    ...(hasStart ? [start] : []),
-    ...group
-      .filter(({ id }) => id !== model)
-      .sort((a, b) => rank(a.id) - rank(b.id))
-      .map(toOption),
-  ]
-  const brand = {
-    heading: t('chatMode.model.freeway'),
-    icon: createElement(pluginIcon('road'), { size: 13 }),
-  }
+  const inOrder = (group: ChatModelInfo[], detail: string) =>
+    byProvider(
+      group.sort((a, b) => rank(a) - rank(b)),
+      detail,
+      // The panel's line stands for the model picked there
+      (model) => (model.id === picked ? start : toOption(model)),
+    )
   const groups = [
-    { ...openCode, options: single(builtIn, Boolean(model && isBuiltIn(model))) },
-    {
-      ...brand,
-      detail: t('chatMode.model.free'),
-      options: single(free, Boolean(model && !isBuiltIn(model))),
-    },
-    official,
+    ...inOrder(builtIn, t('chatMode.model.builtIn')),
+    ...inOrder(free, t('chatMode.model.freeway')),
+    ...official,
   ]
-  return withContent([
-    {
-      ...brand,
-      detail: t('chatMode.model.combos'),
-      options: model ? combos : [start, ...combos],
-    },
-    ...withFew(groups, current),
-  ])
+  const comboGroup = {
+    heading: t('chatMode.model.freeway'),
+    detail: t('chatMode.model.combos'),
+    icon: createElement(pluginIcon('road'), { size: 13 }),
+    options: picked ? combos : [start, ...combos],
+  }
+  return [...(comboGroup.options.length > 0 ? [comboGroup] : []), ...withFew(groups, current)]
 }
-
-const withContent = (sections: MenuSection[]) =>
-  sections.filter(({ options }) => options.length > 0)

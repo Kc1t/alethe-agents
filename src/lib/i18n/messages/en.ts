@@ -4921,7 +4921,7 @@ export const en = {
   'chatMode.approval.allowProject': 'Always allow in this project',
   'chatMode.wait.opening': 'Starting OpenCode',
   'chatMode.wait.model': 'Waiting for {model}',
-  'chatMode.wait.attempt': 'Waiting for {model}, try {attempt}',
+  'chatMode.wait.attempt': 'Try {attempt}',
   'chatMode.wait.again': 'Next try in {time}',
   'chatMode.wait.subagent': 'Subagent {title}',
   'chatMode.wait.slow':
@@ -4941,6 +4941,7 @@ export const en = {
   'chatMode.trail.attempts': '{count} tries',
   'chatMode.trail.switchesIn': 'Switches in {time}',
   'chatMode.trail.more': '+{count} in line',
+  'chatMode.trail.edit': 'Edit the combo',
   'chatMode.error.opencodeGuard':
     'Nothing was sent: OpenCode did not load the Alethe plugin that asks for your permission. Update OpenCode and restart Alethe, or use Full access.',
   'chatMode.tools.opencodeNote':

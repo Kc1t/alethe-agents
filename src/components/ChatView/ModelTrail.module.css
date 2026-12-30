@@ -1,23 +1,43 @@
-.wait {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.waitLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 7px;
-  color: var(--fg-muted);
-  font: 12px var(--font-sans);
-}
-
-.clock {
+/* Out of sight, but in its place: nothing moves when it shows. */
+.edit {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--fg-faint);
-  font: 10.5px var(--font-mono);
-  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.edit:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.edit:focus-visible,
+.wait:hover .edit,
+.trail:hover .edit {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .edit {
+    opacity: 1;
+  }
+}
+
+/* The button is taller than the line, which stays as high as without it. */
+.wait .edit {
+  margin: -3px 0 -3px -3px;
+}
+
+/* Over the column of the arrows, so the count lines up with the words of the rows. */
+.trail .edit {
+  margin: 0 -5px;
 }
 
 /* Lined up with the text next to the spinner. */

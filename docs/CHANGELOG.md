@@ -14,16 +14,16 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 - **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
   New session or in the AI menu of a new conversation. Its model menu opens with your Freeway combos
-  and three models that come with OpenCode; See more models has all of them, with a search and the
-  built-in, the free and the official ones apart. Each conversation keeps its own choice, and one that
-  picked nothing follows the Freeway panel. It asks before an edit or a command, with the change in
-  view, and follows the four permission modes; what your own OpenCode rules forbid stays forbidden,
-  also with Full access. Accept edits covers the files of the project, and still asks
-  for a link that leads out of it, for `.git` and for OpenCode's own settings, which could turn the
-  questions off. Answer its questions with a click, send images, add a message
-  while it works, stop it, change model, effort or mode without starting again, use its slash
-  commands, and move a session between chat and terminal. Going back to an earlier message is not
-  available, because OpenCode does not offer it. Needs OpenCode 2.
+  and three models that come with OpenCode; See more models has all of them, each under its
+  provider, with a search. Each conversation keeps its own choice, and one that picked nothing
+  follows the Freeway panel. It asks before an edit or a command, with the change in view, and
+  follows the four permission modes; what your own OpenCode rules forbid stays forbidden, also with
+  Full access. Accept edits covers the files of the project, and still asks for a link that leads
+  out of it, for `.git` and for OpenCode's own settings, which could turn the questions off. Answer
+  its questions with a click, send images, add a message while it works, stop it, change model,
+  effort or mode without starting again, use its slash commands, and move a session between chat and
+  terminal. Going back to an earlier message is not available, because OpenCode does not offer it.
+  Needs OpenCode 2.
 - **See which model is answering, and why it takes long.** A chat with OpenCode names the model on
   each reply, and the button next to the message box says which combo or model the conversation is
   on. While you wait it says which model is loading and for how long, and what holds it up: the
@@ -32,8 +32,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   orchestration opens, with a line for each model: the ones that failed, with the reason, the time
   they took and the error one click away, the ones it skipped because they cannot use tools, the one
   that is trying, with a countdown to the change, and the ones still in line. The reply keeps the
-  card with the ones that failed and the one that answered. On the orchestration board, an OpenCode
-  worker shows the model it is on right now instead of "CLI default".
+  card with the ones that failed and the one that answered. Point at it for a button that opens the
+  combo. On the orchestration board, an OpenCode worker shows the model it is on right now instead
+  of "CLI default".
 - **Free models in OpenCode with one click, through the new Freeway plugin.** Turn it on and
   OpenCode starts on a free model that needs no account and no key, also when Claude or Codex hands
   it a task. When a quota ends, a model disappears, cannot use tools, goes silent for two minutes
@@ -49,8 +50,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   a model to change its place, or move it with the arrow keys; changing the recommended combo makes
   a copy that is yours. OpenCode lists the combos next to its models, so they also work in the
   terminal, as `freeway/<name>`.
-  A window lists every free model with its context size, whether it sees images and what happens to
-  your code, and one click starts OpenCode on any of them.
+  A window lists every free model under its provider, with its context size, whether it sees images
+  and what happens to your code, and one click starts OpenCode on any of them.
   Sources that need a free key, such as NVIDIA, take it right there: paste it and click once.
   OpenCode keeps the key, Alethe does not.
   Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.

@@ -5,10 +5,10 @@ const FILES = import.meta.glob<string>('../../assets/model-makers/*.svg', {
   import: 'default',
 })
 
-/** Who made a model, by its name. */
+/** Who made a model, by its name. A provider has the mark of the maker it is called after. */
 const MAKERS: readonly (readonly [RegExp, string])[] = [
   [/deepseek/i, 'deepseek'],
-  [/nemotron/i, 'nvidia'],
+  [/nemotron|^nvidia$/i, 'nvidia'],
   [/qwen/i, 'qwen'],
   [/kimi/i, 'kimi'],
   [/glm/i, 'zai'],
@@ -18,12 +18,12 @@ const MAKERS: readonly (readonly [RegExp, string])[] = [
   [/\bstep\b/i, 'stepfun'],
   [/\bhy\d/i, 'hunyuan'],
   [/\bmuse\b/i, 'meta'],
-  [/big pickle/i, 'opencode'],
+  [/big pickle|^opencode$/i, 'opencode'],
   [/mimo/i, 'xiaomi'],
   [/solar/i, 'upstage'],
   [/intellect/i, 'prime-intellect'],
   [/\blfm/i, 'liquid'],
-  [/gemma/i, 'google'],
+  [/gemma|^google$/i, 'google'],
   [/kilo/i, 'kilo'],
   [/openrouter/i, 'openrouter'],
 ]

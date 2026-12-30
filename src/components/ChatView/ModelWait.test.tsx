@@ -1,11 +1,17 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type ChatLive, IDLE_LIVE } from '../../lib/chat/chatStream'
+import { commandContributions, type Disposable, runCommand } from '../../lib/plugins'
 import type { FreewayStatus } from '../../lib/tauri'
 import type { ChatAssistantMessage, ChatModelSwitchBlock } from '../../lib/types'
 import { useChatStore } from '../../stores/chatStore'
 import { AssistantMessage } from './AssistantMessage'
+
+vi.mock('../../lib/plugins', async (original) => ({
+  ...(await original<typeof import('../../lib/plugins')>()),
+  runCommand: vi.fn(),
+}))
 
 const DEEPSEEK = 'DeepSeek V4.1'
 const HY4 = 'Hy4.1 Flash'
@@ -47,8 +53,19 @@ function show(message: Partial<ChatAssistantMessage>, live: Partial<ChatLive> = 
 }
 
 /** What a screen reader is told, without the clock that changes every second. */
-const status = () => document.querySelector('[role=status]:not([aria-label])')?.textContent
+const said = (container: HTMLElement) =>
+  container.querySelector('[role=status]:not([aria-label])') as HTMLElement
 const ago = (ms: number) => Date.now() - ms
+
+/** The line of a wait as it reads, and what is under it. */
+function wait(container: HTMLElement) {
+  const line = said(container).parentElement
+  const parts = [...(line?.children ?? [])].filter((part) => part !== said(container))
+  return {
+    line: parts.flatMap((part) => part.textContent || []).join(' '),
+    why: line?.nextElementSibling?.textContent,
+  }
+}
 
 /** Each model of the card, as it reads. */
 function trail(container: HTMLElement) {
@@ -81,10 +98,11 @@ afterEach(() => {
 
 describe('while a model owes an answer', () => {
   it('says that OpenCode is starting, then which model it waits for and for how long', () => {
-    show({})
-    expect(status()).toBe('Starting OpenCode')
+    const opening = show({})
+    expect(wait(opening)).toEqual({ line: 'Starting OpenCode', why: undefined })
     const waiting = show({}, { waitingSince: ago(5_000) })
-    expect(waiting).toHaveTextContent('Waiting for Hy4.1 Flash5s')
+    expect(wait(waiting)).toEqual({ line: 'Waiting Hy4.1 Flash 5s', why: undefined })
+    expect(said(waiting)).toHaveTextContent('Waiting for Hy4.1 Flash')
   })
 
   it('gives the reason for a long silence only for a model of Freeway', () => {
@@ -98,18 +116,23 @@ describe('while a model owes an answer', () => {
   it('shows the error of the provider and counts down to the next try', () => {
     const retry = { attempt: 2, reason: 'quota', error: 'Rate limit exceeded' } as const
     const waitingSince = ago(9_000)
+    const why = 'Limit reached: Rate limit exceeded'
     const paused = show({}, { waitingSince, retry: { ...retry, at: Date.now() + 7_900 } })
-    expect(paused).toHaveTextContent('Hy4.1 Flash: Limit reachedNext try in 8sRate limit exceeded')
+    expect(wait(paused)).toEqual({ line: 'Waiting Hy4.1 Flash Next try in 8s', why })
+    expect(said(paused)).toHaveTextContent(`Waiting for Hy4.1 Flash: ${why}`)
     const again = show({}, { waitingSince, retry })
-    expect(again).toHaveTextContent(
-      'Waiting for Hy4.1 Flash, try 29sLimit reached: Rate limit exceeded',
-    )
+    expect(wait(again)).toEqual({ line: 'Waiting Hy4.1 Flash Try 2 · 9s', why })
   })
 
   it('tells the failure of a subagent from one of the conversation', () => {
-    const at = Date.now() + 7_500
-    show({}, { retry: { attempt: 2, reason: 'quota', at, subagent: 'Read the docs' } })
-    expect(status()).toBe('Subagent Read the docs: Limit reached')
+    const at = Date.now() + 7_900
+    const retry = { attempt: 2, reason: 'quota', at, subagent: 'Read the docs' } as const
+    const container = show({}, { retry })
+    expect(wait(container)).toEqual({
+      line: 'Subagent Read the docs Next try in 8s',
+      why: 'Limit reached',
+    })
+    expect(said(container)).toHaveTextContent('Subagent Read the docs: Limit reached')
   })
 })
 
@@ -121,7 +144,7 @@ describe('the models a combo goes through', () => {
 
   it('open once the first one is slow, with the next ones in line', () => {
     const quick = show({ model: DEEPSEEK }, { waitingSince: ago(3_000) })
-    expect(quick).toHaveTextContent('Waiting for DeepSeek V4.13s')
+    expect(wait(quick).line).toBe('Waiting DeepSeek V4.1 3s')
     expect(quick).not.toHaveTextContent('Alethe Freeway')
 
     const slow = show({ model: DEEPSEEK }, { waitingSince: ago(20_000) })
@@ -218,7 +241,7 @@ describe('the models a combo goes through', () => {
     const retry = { attempt: 2, reason: 'quota', at: Date.now() + 7_900, subagent: 'Docs' } as const
     const container = show({ blocks: [quota] }, { waitingSince: ago(1_000), retry })
     expect(trail(container).rows[1]).toContain('Waiting')
-    expect(container).toHaveTextContent('Subagent Docs: Limit reachedNext try in 8s')
+    expect(container).toHaveTextContent('Subagent DocsNext try in 8s')
   })
 
   it('count down to the wait that the combo has of its own', () => {
@@ -253,5 +276,54 @@ describe('the models a combo goes through', () => {
       'TTalkerCannot use tools',
       'DeepSeek V4.1No tools hereCannot use tools',
     ])
+  })
+})
+
+describe('the button that edits the combo', () => {
+  const answered = {
+    blocks: [left({ combo: 'Work' }), { kind: 'text', text: 'Done' } as const],
+    endedAt: 9,
+  }
+  const button = () => screen.queryByRole('button', { name: 'Edit the combo' })
+  let command: Disposable
+
+  beforeEach(() => {
+    useChatStore.setState({ openCodeFreeway: freeway })
+    command = commandContributions.add('alethe.freeway', {
+      id: 'freeway.editCombo',
+      label: 'Edit',
+      run: () => {},
+    })
+  })
+  afterEach(() => command.dispose())
+
+  it('opens the one of the chat, from the line and from the card', () => {
+    show({}, { waitingSince: ago(1_000) })
+    fireEvent.click(button()!)
+    expect(runCommand).toHaveBeenLastCalledWith('freeway.editCombo', 'work')
+    cleanup()
+
+    show({}, { waitingSince: ago(9_000) })
+    fireEvent.click(button()!)
+    expect(runCommand).toHaveBeenCalledTimes(2)
+    cleanup()
+
+    // A combo that was renamed or deleted since then
+    useChatStore.setState({ openCodeFreeway: { ...freeway, combos: [] } })
+    show(answered)
+    fireEvent.click(button()!)
+    expect(runCommand).toHaveBeenLastCalledWith('freeway.editCombo', undefined)
+  })
+
+  it('is not there without a combo or without the plugin', () => {
+    show({}, { waitingSince: ago(1_000) })
+    expect(button()).toBeVisible()
+    act(() => command.dispose())
+    expect(button()).toBeNull()
+    cleanup()
+
+    useChatStore.setState({ openCodeFreeway: null })
+    show({}, { waitingSince: ago(1_000) })
+    expect(button()).toBeNull()
   })
 })

@@ -4975,7 +4975,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.approval.allowProject': 'Sempre permitir neste projeto',
   'chatMode.wait.opening': 'Abrindo o OpenCode',
   'chatMode.wait.model': 'Esperando {model}',
-  'chatMode.wait.attempt': 'Esperando {model}, tentativa {attempt}',
+  'chatMode.wait.attempt': 'Tentativa {attempt}',
   'chatMode.wait.again': 'Nova tentativa em {time}',
   'chatMode.wait.subagent': 'Subagente {title}',
   'chatMode.wait.slow':
@@ -4995,6 +4995,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.trail.attempts': '{count} tentativas',
   'chatMode.trail.switchesIn': 'Troca em {time}',
   'chatMode.trail.more': '+{count} na fila',
+  'chatMode.trail.edit': 'Editar o combo',
   'chatMode.error.opencodeGuard':
     'Nada foi enviado: o OpenCode não carregou o plugin da Alethe que pede sua permissão. Atualize o OpenCode e reinicie a Alethe, ou use Acesso total.',
   'chatMode.tools.opencodeNote':

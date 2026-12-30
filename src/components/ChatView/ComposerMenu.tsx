@@ -102,12 +102,18 @@ export function Menu({
   )
 }
 
+const keyOf = ({ heading, detail = '' }: MenuSection) => `${heading} ${detail}`
+
 type PopupProps = Pick<ComposerMenu, 'sections' | 'value' | 'onSelect'> & { className: string }
 
 function Popup({ className, sections, value, onSelect }: PopupProps) {
   const t = useT()
   const [view, setView] = useState<'few' | 'all' | 'back'>('few')
   const [term, setTerm] = useState('')
+  /** The groups with their options in sight. The others show how many they have. */
+  const [unfolded, setUnfolded] = useState(() =>
+    sections.filter(({ options }) => options.some((option) => option.value === value)).map(keyOf),
+  )
   const showsAll = view === 'all'
   const hasMore = sections.some(({ few, options }) => few && few.length < options.length)
   const groups = sections
@@ -118,6 +124,11 @@ function Popup({ className, sections, value, onSelect }: PopupProps) {
       options: showsAll ? matchOptions(section.options, term) : (few ?? section.options),
     }))
     .filter(({ options }) => options.length > 0)
+  const folds = showsAll && !term && groups.length > 1
+  const toggle = (key: string) =>
+    setUnfolded((keys) =>
+      keys.includes(key) ? keys.filter((other) => other !== key) : [...keys, key],
+    )
 
   return (
     <div className={`${className} ${showsAll ? styles.all : ''}`}>
@@ -153,30 +164,55 @@ function Popup({ className, sections, value, onSelect }: PopupProps) {
         </p>
       ) : (
         <div className={styles.list} role="menu">
-          {groups.map(({ heading, detail, icon, options }, index) => (
-            <div key={`${heading} ${detail ?? ''}`}>
-              {index > 0 ? <hr className={styles.popRule} /> : null}
-              <div className={styles.popHead}>
+          {groups.map((group, index) => {
+            const { heading, detail, icon, options } = group
+            const key = keyOf(group)
+            const isOpen = !folds || unfolded.includes(key)
+            const head = (
+              <>
                 {icon}
-                {heading}
+                {heading} {folds ? <span className={styles.popCount}>{options.length}</span> : null}
                 {detail ? <span className={styles.popDetail}>{detail}</span> : null}
+              </>
+            )
+            return (
+              <div key={key} className={folds ? styles.folding : undefined}>
+                {index > 0 ? <hr className={styles.popRule} /> : null}
+                {folds ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-expanded={isOpen}
+                    className={`${styles.popHead} ${styles.popFold}`}
+                    onClick={() => toggle(key)}
+                  >
+                    <ChevronRight size={12} />
+                    {head}
+                  </button>
+                ) : (
+                  <div className={styles.popHead}>{head}</div>
+                )}
+                {isOpen
+                  ? options.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={option.value === value}
+                        className={styles.opt}
+                        onClick={() => onSelect(option.value)}
+                      >
+                        <span className={styles.optName}>{option.label}</span>
+                        <span className={styles.optDesc}>{option.description}</span>
+                        {option.value === value ? (
+                          <Check size={14} className={styles.optCheck} />
+                        ) : null}
+                      </button>
+                    ))
+                  : null}
               </div>
-              {options.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={option.value === value}
-                  className={styles.opt}
-                  onClick={() => onSelect(option.value)}
-                >
-                  <span className={styles.optName}>{option.label}</span>
-                  <span className={styles.optDesc}>{option.description}</span>
-                  {option.value === value ? <Check size={14} className={styles.optCheck} /> : null}
-                </button>
-              ))}
-            </div>
-          ))}
+            )
+          })}
           {hasMore && !showsAll ? (
             <button
               type="button"

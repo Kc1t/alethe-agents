@@ -62,6 +62,25 @@ describe('a menu with more than it opens with', () => {
     expect(more()).toHaveFocus()
   })
 
+  it('folds the groups of the full list, all but the one in use', () => {
+    const other: MenuSection = { heading: 'Other', options: [option('c/two')], few: [] }
+    render(<Menu label="Now" sections={[models, other]} value="a/two" onSelect={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }))
+    fireEvent.click(more()!)
+    expect(options()).toEqual(['A/ONE', 'A/TWO', 'B/ONE', 'B/TWO'])
+
+    const heading = (name: string) => screen.getByRole('menuitem', { name })
+    fireEvent.click(heading('Models 4'))
+    expect(options()).toEqual([])
+    fireEvent.click(heading('Other 1'))
+    expect(options()).toEqual(['C/TWO'])
+    expect(heading('Other 1')).toHaveAttribute('aria-expanded', 'true')
+
+    // A search looks into the folded ones too
+    fireEvent.change(search(), { target: { value: 'two' } })
+    expect(options()).toEqual(['A/TWO', 'B/TWO', 'C/TWO'])
+  })
+
   it('leaves out a group with none of the few, until everything is asked for', () => {
     open([combos, { ...models, few: [] }])
     expect(screen.queryByText('Models')).not.toBeInTheDocument()

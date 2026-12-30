@@ -17,6 +17,7 @@ import rowStyles from './ChatOrchestrationWorker.module.css'
 import { ChatSpinner } from './ChatSpinner'
 import threadStyles from './ChatThread.module.css'
 import { formatSeconds } from './chatThreadTools'
+import { EditCombo } from './EditCombo'
 import styles from './ModelTrail.module.css'
 
 const LINE_CHARS = 90
@@ -145,7 +146,7 @@ export function ModelTrail({ conversationId, switches, tried, model, phase, live
   }
 
   return (
-    <div className={threadStyles.steps}>
+    <div className={`${threadStyles.steps} ${styles.trail}`}>
       <div className={cardStyles.card}>
         <div className={cardStyles.head}>
           <span className={cardStyles.icon}>
@@ -159,6 +160,7 @@ export function ModelTrail({ conversationId, switches, tried, model, phase, live
                 ? t('chatMode.trail.attempt', { attempt, total: attempt + left.length })
                 : t('chatMode.trail.attempts', { count: attempt })}
             </span>
+            <EditCombo name={comboName} />
           </span>
           {isWaiting ? (
             <span className={styles.srOnly} role="status">

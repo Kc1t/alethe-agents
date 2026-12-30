@@ -4433,7 +4433,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.approval.allowProject': '在此项目中始终允许',
   'chatMode.wait.opening': '正在启动 OpenCode',
   'chatMode.wait.model': '正在等待 {model}',
-  'chatMode.wait.attempt': '正在等待 {model}，第 {attempt} 次尝试',
+  'chatMode.wait.attempt': '第 {attempt} 次尝试',
   'chatMode.wait.again': '{time} 后重试',
   'chatMode.wait.subagent': '子代理 {title}',
   'chatMode.wait.slow': '免费模型可能需要排队。如果它没有响应，Freeway 会换用其他模型。',
@@ -4452,6 +4452,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.trail.attempts': '尝试了 {count} 次',
   'chatMode.trail.switchesIn': '{time} 后切换',
   'chatMode.trail.more': '另有 {count} 个排队',
+  'chatMode.trail.edit': '编辑组合',
   'chatMode.error.opencodeGuard':
     '未发送任何内容：OpenCode 没有加载用于征求你许可的 Alethe 插件。请更新 OpenCode 并重启 Alethe，或使用完全访问模式。',
   'chatMode.tools.opencodeNote': '发送第一条消息后会显示命令。MCP 服务器在你的 OpenCode 配置中。',

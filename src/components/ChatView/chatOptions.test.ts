@@ -71,30 +71,31 @@ describe('the models of OpenCode', () => {
         options.map(({ value }) => value),
       ],
     )
-  const [COMBOS, FREE] = ['combos', 'free'].map(
-    (detail) => `chatMode.model.freeway chatMode.model.${detail}`,
-  )
-  const BUILT_IN = 'chatMode.agent.opencode chatMode.model.builtIn'
+  const COMBOS = 'chatMode.model.freeway chatMode.model.combos'
+  const BUILT_IN = 'opencode chatMode.model.builtIn'
 
   it('keeps its own models and the ones with a free id apart while Freeway is off', () => {
     const listed = [...(lists.openCodeModels ?? []), model('nvidia/z-ai/glm-5.3')]
     expect(groups({ openCodeModels: listed })).toEqual([
       ['chatMode.model.heading', ['']],
-      ['chatMode.model.official', ['openai/gpt-6', 'kilo/solar']],
+      ['openai chatMode.model.official', ['openai/gpt-6']],
+      ['kilo chatMode.model.official', ['kilo/solar']],
       [BUILT_IN, [HY4]],
-      ['chatMode.model.free', ['nvidia/z-ai/glm-5.3']],
+      ['nvidia chatMode.model.free', ['nvidia/z-ai/glm-5.3']],
     ])
   })
 
-  it('tells its own models from the combos and the free models of Freeway', () => {
+  it('has a group for the combos and one for each provider, free ones before paid ones', () => {
     // OpenCode lists the combos too, and the single ones follow the order of the active combo
-    const listed = [...(lists.openCodeModels ?? []), model('freeway/work'), model('kilo/a:free')]
-    listed.unshift(model('opencode/big-pickle'))
-    expect(groups({ openCodeFreeway: freeway, openCodeModels: listed })).toEqual([
+    const ids = ['opencode/big-pickle', 'openai/gpt-6', HY4, 'kilo/pro', 'open-router/a:free']
+    ids.push('kilo/a:free', 'kilo/solar', 'freeway/work')
+    expect(groups({ openCodeFreeway: freeway, openCodeModels: ids.map(model) })).toEqual([
       [COMBOS, ['', 'freeway/work']],
       [BUILT_IN, [HY4, 'opencode/big-pickle']],
-      [FREE, ['kilo/solar', 'kilo/a:free']],
-      ['chatMode.model.official', ['openai/gpt-6']],
+      ['kilo chatMode.model.freeway', ['kilo/solar', 'kilo/a:free']],
+      ['open router chatMode.model.freeway', ['open-router/a:free']],
+      ['openai chatMode.model.official', ['openai/gpt-6']],
+      ['kilo chatMode.model.official', ['kilo/pro']],
     ])
   })
 
@@ -123,6 +124,11 @@ describe('the models of OpenCode', () => {
     expect(lines({ model: 'kilo/solar' }, 'kilo/solar')[2].options[0].value).toBe('kilo/solar')
     // One of OpenCode stays with the others of OpenCode
     expect(lines({ model: HY4 })[1].options.map(({ value }) => value)).toEqual([''])
+    // OpenCode takes a moment to list the models of a key that was just saved
+    expect(lines({ model: 'nvidia/new' })[2]).toMatchObject({
+      heading: 'nvidia',
+      options: [{ value: '', label: 'New' }],
+    })
   })
 
   it('says on the button which combo the chat goes through, or the one model it is on', () => {
@@ -144,7 +150,7 @@ describe('the models of OpenCode', () => {
   })
 
   it('opens with every combo and only a few models, the one in use among them', () => {
-    const ids = ['openai/gpt-6', 'a/1:free', 'a/2:free', 'a/3:free', 'kilo/solar', HY4]
+    const ids = ['openai/gpt-6', 'kilo/1:free', 'kilo/2:free', 'kilo/3:free', 'kilo/solar', HY4]
     ids.push('opencode/big-pickle')
     const few = (current = '', changes: Partial<FreewayStatus> = {}) =>
       openCodeSections(t, ids.map(model), { ...freeway, ...changes }, current).map(
@@ -167,7 +173,7 @@ describe('the models of OpenCode', () => {
     const spent = { 'kilo/solar': { until }, [HY4]: { until } }
     expect(few('', { state: { ...freeway.state!, spent } }).slice(1, 3)).toEqual([
       [2, ['opencode/big-pickle', HY4]],
-      [4, ['a/1:free']],
+      [4, ['kilo/1:free']],
     ])
   })
 
@@ -195,7 +201,7 @@ describe('the models of OpenCode', () => {
   it('leaves out a group with nothing in it, and never the model in use', () => {
     expect(groups({ openCodeModels: null })).toEqual([['chatMode.model.heading', ['']]])
     expect(groups({ openCodeModels: null }, 'openai/gpt-6')[1]).toEqual([
-      'chatMode.model.official',
+      'openai chatMode.model.official',
       ['openai/gpt-6'],
     ])
   })
