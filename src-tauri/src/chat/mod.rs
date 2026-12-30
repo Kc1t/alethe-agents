@@ -11,6 +11,7 @@ use std::thread;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::agents::cli_resolver;
+use crate::agents::opencode_bridge::{CHAT_GUARD_ENV, CHAT_MCP_ENV};
 
 mod attachments;
 mod catalog;
@@ -219,7 +220,10 @@ pub fn chat_start(
         command.args(OPENCODE_ACP_ARGS);
         // OpenCode works in `PWD`, which still names Alethe's own folder.
         command.env("PWD", &cwd);
-        command.env(crate::agents::opencode_bridge::CHAT_GUARD_ENV, "1");
+        command.env(CHAT_GUARD_ENV, "1");
+        if let Some(config) = mcp_configs.first() {
+            command.env(CHAT_MCP_ENV, config);
+        }
     } else {
         command.args(claude_chat_args(
             model.as_deref(),

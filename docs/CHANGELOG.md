@@ -55,6 +55,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Sources that need a free key, such as NVIDIA, take it right there: paste it and click once.
   OpenCode keeps the key, Alethe does not.
   Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.
+- **OpenCode on both sides of an orchestration.** A chat with OpenCode can now split a task between
+  other agents, like the ones with Claude Code and Codex: turn Orchestrate on in New session, or
+  type `/orchestrate`. It asks before each hand-off, except with Full access. And the agent that
+  hands a task to OpenCode now knows what it runs on: the free model or combo in use, the model each
+  combo is on, and what is paused and for how long. A model that cannot use tools is refused, with
+  what to use instead, before a worker starts on it.
 - **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
   field, switch and window, which follow every theme and both visual styles. The page of a plugin
   shows the icon it chose.

@@ -70,6 +70,8 @@ use cli_exit::LastWords;
 mod config;
 mod control;
 mod feed;
+mod free_models;
+pub use free_models::*;
 mod messages;
 mod opencode;
 mod running_model;
@@ -347,6 +349,8 @@ pub struct Core {
     store: Arc<Mutex<Option<PathBuf>>>,
     /// Runs shells for planners. Set by the desktop app; the standalone binary has none.
     shell_host: Arc<Mutex<Option<Arc<dyn ShellHost>>>>,
+    /// Reports the free models of OpenCode. Set by the desktop app.
+    free_models: Arc<Mutex<Option<FreeModelsSource>>>,
     /// The person's sets, injected by the app. Empty until then, which means "use ours".
     rule_sets: Arc<Mutex<Vec<RuleSet>>>,
     /// Distinguishes "the app never spoke" from "the person removed them all".
@@ -373,6 +377,7 @@ impl Default for Core {
             snapshots: Arc::default(),
             store: Arc::new(Mutex::new(None)),
             shell_host: Arc::new(Mutex::new(None)),
+            free_models: Arc::new(Mutex::new(None)),
             rule_sets: Arc::new(Mutex::new(Vec::new())),
             rules_injected: Arc::new(AtomicBool::new(false)),
             codex_models: Arc::new(Mutex::new(None)),

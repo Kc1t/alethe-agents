@@ -110,6 +110,14 @@ pub(super) fn dispatch_delegate(
             "effort is not available for opencode workers: choose it with the model instead".into(),
         );
     }
+    if backend == Backend::OpenCode {
+        let refusal = model
+            .as_deref()
+            .and_then(|name| core.refused_free_model(name));
+        if let Some(refusal) = refusal {
+            return Err(refusal);
+        }
+    }
     // A read-only worker gives up on a write instead of asking, so it would never ask.
     if read_only && ask {
         return Err("readOnly and askForApproval cannot be combined".into());

@@ -98,12 +98,12 @@ export function NewTerminalModal() {
   )
   const plannerAgents = visibleAgents.filter((a) => PLANNER_AGENTS.includes(a.type))
   const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.some((agent) => agent === a.type))
-  /** OpenCode can chat, but it cannot hand work to workers. */
+  /** Every agent with a chat can hand work to workers there. In a terminal, OpenCode cannot. */
   const agentsFor = (chat: boolean, plans: boolean) =>
-    plans ? plannerAgents : chat ? chatAgents : visibleAgents
-  const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
+    chat ? chatAgents : plans ? plannerAgents : visibleAgents
   const canChat = !isPlannerContext && !only && chatAgents.length > 0
   const chatting = canChat && mode === 'chat'
+  const canOrchestrate = !isPlannerContext && agentsFor(chatting, true).length > 0
   const orchestrating = canOrchestrate && orchestrate
   // Minimal keeps the workers inside the session itself; a board puts the planner beside a canvas.
   const withBoard = orchestrating && style === 'board'
@@ -339,7 +339,7 @@ export function NewTerminalModal() {
   const toggleOrchestrate = () => {
     const next = !orchestrate
     setOrchestrate(next)
-    if (next) keepAllowedType(plannerAgents)
+    if (next) keepAllowedType(agentsFor(chatting, true))
   }
 
   const gridOptions: RowSelectOption[] = [

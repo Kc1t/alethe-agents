@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -21,6 +21,7 @@ async function* stream(events: Iterable<unknown> | AsyncIterable<unknown>) {
 
 function fakeOpenCode(events: Iterable<unknown> | AsyncIterable<unknown> = []) {
   const commands: string[] = []
+  const servers = new Map<string, unknown>()
   let evaluate: ((request: Permission) => void) | undefined
   const ctx = {
     permission: {
@@ -32,6 +33,7 @@ function fakeOpenCode(events: Iterable<unknown> | AsyncIterable<unknown> = []) {
       transform: async (change: (draft: { add: (command: { name: string }) => void }) => void) =>
         change({ add: ({ name }) => commands.push(name) }),
     },
+    mcp: { transform: async (change: (draft: typeof servers) => void) => change(servers) },
     event: { subscribe: vi.fn(() => stream(events)) },
     model: {
       list: async () => ({ data: [{ providerID: 'opencode', id: 'hy4', name: 'Hy4 Free' }] }),
@@ -42,7 +44,7 @@ function fakeOpenCode(events: Iterable<unknown> | AsyncIterable<unknown> = []) {
     evaluate?.(request)
     return request.effect
   }
-  return { ctx, commands, effectOf }
+  return { ctx, commands, servers, effectOf }
 }
 
 describe('the bridge plugin', () => {
@@ -55,11 +57,12 @@ describe('the bridge plugin', () => {
   })
 
   it('does nothing in an OpenCode that Alethe did not start', async () => {
-    const { ctx, commands } = fakeOpenCode()
+    const { ctx, commands, servers } = fakeOpenCode()
     await (await load()).default.setup(ctx)
     expect(ctx.permission.hook).not.toHaveBeenCalled()
     expect(ctx.event.subscribe).not.toHaveBeenCalled()
     expect(commands).toEqual([])
+    expect(servers.size).toBe(0)
   })
 
   it('makes a chat ask before anything but reading, and never loosens a rule', async () => {
@@ -73,6 +76,32 @@ describe('the bridge plugin', () => {
       expect(effectOf(action, 'allow')).toBe('allow')
     expect(effectOf('shell', 'deny')).toBe('deny')
     expect(effectOf('read', 'ask')).toBe('ask')
+  })
+
+  it('gives a chat the tools of Alethe, from the file that Claude Code takes too', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'alethe-bridge-'))
+    const file = join(folder, 'mcp.json')
+    const headers = { 'X-Alethe-Token': 'secret', 'X-Alethe-Planner': 'chat-c' }
+    const alethe = { type: 'http', url: 'http://127.0.0.1:9123/mcp', headers }
+    writeFileSync(file, JSON.stringify({ mcpServers: { alethe } }))
+    vi.stubEnv('ALETHE_MCP_CONFIG', file)
+    const { ctx, servers } = fakeOpenCode()
+    await (await load()).default.setup(ctx)
+    expect(servers.get('alethe')).toMatchObject({
+      type: 'remote',
+      url: alethe.url,
+      headers,
+      codemode: false,
+    })
+  })
+
+  it('still guards the chat when those tools cannot be added', async () => {
+    vi.stubEnv('ALETHE_CHAT_GUARD', '1')
+    vi.stubEnv('ALETHE_MCP_CONFIG', join(tmpdir(), 'alethe-no-such-file.json'))
+    const { ctx, commands, servers } = fakeOpenCode()
+    await (await load()).default.setup(ctx)
+    expect(commands).toEqual(['alethe-guard'])
+    expect(servers.size).toBe(0)
   })
 
   it('writes the model of the last step for Alethe to read', async () => {

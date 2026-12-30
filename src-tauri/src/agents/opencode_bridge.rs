@@ -11,6 +11,9 @@ const PLUGIN_SOURCE: &str = include_str!("../../assets/opencode-plugins/alethe-b
 /// Set on the OpenCode behind a chat: the bridge then makes it ask before anything but reading.
 pub(crate) const CHAT_GUARD_ENV: &str = "ALETHE_CHAT_GUARD";
 
+/// The MCP config of a chat that can hand work to other agents: the bridge adds its tools.
+pub(crate) const CHAT_MCP_ENV: &str = "ALETHE_MCP_CONFIG";
+
 /// The same bridge in the OpenCode 1.x plugin format (named export called with the plugin input),
 /// written instead when the installed `opencode` reports a 1.x version: 1.x calls every export as
 /// a function, so it can't load the 2.x default definition, and 2.x refuses this one.
@@ -145,6 +148,7 @@ mod tests {
         assert!(PLUGIN_SOURCE.contains("report(\"idle\")"));
         assert!(PLUGIN_SOURCE.contains("toolHook?.dispose?.()"));
         assert!(PLUGIN_SOURCE.contains(&format!("process.env.{CHAT_GUARD_ENV}")));
+        assert!(PLUGIN_SOURCE.contains(&format!("process.env.{CHAT_MCP_ENV}")));
         assert!(PLUGIN_SOURCE.contains(&format!(
             "process.env.{}",
             crate::orchestrator_core::MODEL_FILE_ENV

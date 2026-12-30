@@ -102,8 +102,16 @@ describe('new session dialog', () => {
     expect(createConversation).toHaveBeenCalledWith(expect.objectContaining({ agent: 'opencode' }))
   })
 
-  it('leaves OpenCode out of a chat that hands work to workers', () => {
+  it('lets OpenCode hand work to workers from a chat', () => {
     openDialog({}, { lastSessionMode: 'chat' })
+    fireEvent.click(agentField())
+    fireEvent.click(screen.getByRole('option', { name: /OpenCode/ }))
+    fireEvent.click(orchestrate())
+    expect(agentField()).toHaveTextContent('OpenCode')
+  })
+
+  it('leaves OpenCode out of a terminal that hands work to workers', () => {
+    openDialog({}, { lastSessionMode: 'terminal' })
     fireEvent.click(agentField())
     fireEvent.click(screen.getByRole('option', { name: /OpenCode/ }))
     fireEvent.click(orchestrate())

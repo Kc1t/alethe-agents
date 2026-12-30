@@ -168,14 +168,17 @@ pub(super) fn dispatch_tool(
                 .filter(|id| !id.is_empty());
             playbooks::listing(&loaded, id)
         }
-        "alethe_status" => Ok(planner_status(
-            core.snapshot(),
-            planner,
-            arguments
+        "alethe_status" => {
+            let all = arguments
                 .get("all")
                 .and_then(Value::as_bool)
-                .unwrap_or(false),
-        )),
+                .unwrap_or(false);
+            let mut status = planner_status(core.snapshot(), planner, all);
+            if let Some(models) = core.free_models() {
+                status["opencode"] = models.status;
+            }
+            Ok(status)
+        }
 
         "alethe_steer" => {
             let job_id = required_str(arguments, "jobId")?;

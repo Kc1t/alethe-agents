@@ -25,8 +25,13 @@ the same list. A combo may name a model whose source has no key yet: OpenCode do
 the file never picks it, and it takes its place in the order once the key is there.
 
 That file adds the free models, sets the default one and handles failures through OpenCode's own
-hooks. Moving to another model happens inside the running session, so no worker has to be restarted
-and the orchestrator needed no change.
+hooks. Moving to another model happens inside the running session, so no worker has to be restarted.
+
+The agents that hand work to OpenCode are told what it runs on. `agents/opencode_freeway_report.rs`
+reads the same file and the same state each time, and `alethe_status` has the combo in use, the model
+each combo is on and what is paused. `alethe_delegate` refuses a model that is known to have no tools
+before a worker starts on it. The instructions of a planner name the combos by their id only: a combo
+can come from someone else, and its name is free text.
 
 Some failures come without an error, too late, or blame the wrong side. The file handles them itself:
 

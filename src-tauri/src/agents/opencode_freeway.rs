@@ -14,6 +14,10 @@ use crate::agents::opencode_bridge::{
 };
 use crate::agents::provider_common::run_blocking;
 
+#[path = "opencode_freeway_report.rs"]
+mod report;
+pub(crate) use report::free_models;
+
 const PLUGIN_SOURCE: &str = include_str!("../../assets/opencode-plugins/alethe-freeway.js");
 const PLUGIN_FILE_NAME: &str = "alethe-freeway.js";
 const MANAGED_MARKER: &str = "// alethe-freeway: v";

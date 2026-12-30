@@ -10,6 +10,7 @@ import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { agentName } from './chatOptions'
 import { ChatQuestionCard } from './ChatQuestionCard'
+import { toolLabel } from './chatThreadTools'
 import chatViewStyles from './ChatView.module.css'
 
 type Props = {
@@ -116,7 +117,7 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
         <span>
           {t('chatMode.approval.asks', {
             agent: agentName(t, approval.agent),
-            tool: approval.tool,
+            tool: toolLabel(approval.tool),
           })}
         </span>
         <Waiting count={waiting} />

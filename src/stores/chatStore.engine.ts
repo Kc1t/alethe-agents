@@ -519,7 +519,7 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
         resumeSessionId: isClaude ? conv.sessionId : null,
         resumeAt: isClaude ? (conv.resumeAt ?? null) : null,
         effort: isClaude ? conv.effort || null : null,
-        mcpConfigs: isClaude ? await chatMcpConfigs(conv) : [],
+        mcpConfigs: await chatMcpConfigs(conv),
         plannerId: isCodex ? await codexPlanner(conv) : null,
         settingsPath: isClaude ? await chatHooksSettings(conv) : null,
       })

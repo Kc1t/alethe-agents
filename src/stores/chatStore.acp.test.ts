@@ -348,6 +348,16 @@ describe('a chat with OpenCode', () => {
     await endTurn(id)
   })
 
+  it('does not ask about the offer of a side chat, which is a question itself', async () => {
+    const id = openChat()
+    await store().send(id, 'plan it')
+    const toolCall = { toolCallId: 't', name: 'alethe_alethe_offer_chat', rawInput: {} }
+    agent.emit({ id: 8, method: 'session/request_permission', params: { toolCall } })
+    expect(store().approvals[id] ?? []).toEqual([])
+    expect(agent.sent.at(-1)).toMatchObject({ id: 8, result: { outcome: { optionId: 'once' } } })
+    await endTurn(id)
+  })
+
   it('stops the turn, and the questions still open with it', async () => {
     const id = openChat()
     await store().send(id, 'run it')

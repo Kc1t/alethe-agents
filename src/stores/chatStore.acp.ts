@@ -1,4 +1,5 @@
 /** Runs a chat on an agent that speaks the Agent Client Protocol: OpenCode, as `opencode acp`. */
+import { aletheAction } from '../lib/chat/chatOrchestration'
 import {
   acpModel,
   acpTool,
@@ -317,6 +318,8 @@ export function createAcpClient({
         diffs: tool.diffs,
       })
     }
+    // The offer only shows a card the person answers, so asking first would ask twice
+    if (aletheAction(tool.name) === 'offer_chat') return settle(true)
     const conv = conversation(id)
     if (!conv || !allows()) return settle(false)
     if (conv.permissionMode === 'bypassPermissions') return settle(true)

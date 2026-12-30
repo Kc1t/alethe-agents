@@ -41,6 +41,13 @@ The thread draws a combo like an orchestration, with one line per model. It take
 failed from the session, and the ones it skipped and the ones still in line from the combo and the
 state of Freeway.
 
+A chat can hand work to other agents, like the ones of Claude Code and Codex. With orchestration on,
+the chat gives OpenCode the path of the file that has the address and the token of Alethe's tools,
+the same one Claude Code takes, in `ALETHE_MCP_CONFIG`. The bridge plugin adds that server to the
+running process and to nothing else: `opencode.json` stays as it is, and an OpenCode outside the chat
+does not see it. The tools go through the guard like every other one, so the person is asked. Only the
+offer of a side chat is answered at once, because its card already is a question.
+
 ## Alternatives rejected
 
 - **Permissions through `OPENCODE_CONFIG_CONTENT`.** Tested: it turns a rule that denies in the
@@ -59,4 +66,7 @@ state of Freeway.
   ask, and its question stays until it is answered or the process ends.
 - The files are looked up before OpenCode edits them. A link created in between, or a hard link, is
   not noticed.
-- OpenCode chats are not planners: only Claude and Codex delegate to workers.
+- In a terminal OpenCode is not a planner. All its terminals share one process in the background,
+  which cannot tell from which of them a call came.
+- With orchestration on, every message carries the tools of Alethe, which a model with a small context
+  feels.
