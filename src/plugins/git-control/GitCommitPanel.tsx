@@ -1,4 +1,4 @@
-import { Check, RefreshCw, Sparkles } from 'lucide-react'
+import { Check, PenLine, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { DotmCircular2 } from '../../components/ui/DotmCircular2'
@@ -6,7 +6,11 @@ import { readableError } from '../../lib/errors'
 import { type MessageKey, useT } from '../../lib/i18n'
 import { gitSuggestCommitMessage } from '../../lib/tauri'
 import { useUiStore } from '../../stores/uiStore'
-import { suggestEngineLabel, useCommitSuggestSettings } from './commitSuggestSettings'
+import {
+  suggestEngine,
+  suggestEngineLabel,
+  useCommitSuggestSettings,
+} from './commitSuggestSettings'
 import styles from './GitCommitPanel.module.css'
 import { SuggestEngineMenu } from './SuggestEngineMenu'
 
@@ -43,7 +47,8 @@ export function GitCommitPanel({
 }: GitCommitPanelProps) {
   const t = useT()
   const pushToast = useUiStore((state) => state.pushToast)
-  const settings = useCommitSuggestSettings((state) => state.settings)
+  const agent = useCommitSuggestSettings((state) => state.agent)
+  const codexModel = useCommitSuggestSettings((state) => state.codexModel)
   const [message, setMessage] = useState('')
   const [suggesting, setSuggesting] = useState(false)
   const canCommit = Boolean(message.trim()) && totalCount > 0 && !busy
@@ -53,7 +58,7 @@ export function GitCommitPanel({
     if (suggesting || totalCount === 0) return
     setSuggesting(true)
     try {
-      setMessage((await gitSuggestCommitMessage(repoRoot, settings)).trim())
+      setMessage((await gitSuggestCommitMessage(repoRoot, await suggestEngine(agent))).trim())
     } catch (cause) {
       const code = readableError(cause)
       const key = Object.entries(SUGGEST_ERRORS).find(([prefix]) => code.includes(prefix))?.[1]
@@ -90,16 +95,14 @@ export function GitCommitPanel({
             className={styles.suggest}
             onClick={() => void suggest()}
             disabled={suggesting || totalCount === 0}
-            title={t('git.suggest.with', {
-              engine: suggestEngineLabel(t, settings.agent, settings.model),
-            })}
-            aria-label={t('git.suggest.action')}
+            title={t('git.suggest.with', { engine: suggestEngineLabel(t, agent, codexModel) })}
           >
             {suggesting ? (
-              <DotmCircular2 size={13} dotSize={2} cellPadding={1} speed={1.2} bloom />
+              <DotmCircular2 size={12} dotSize={2} cellPadding={1} speed={1.2} bloom />
             ) : (
-              <Sparkles size={14} />
+              <PenLine size={12} />
             )}
+            {t('git.suggest.button')}
           </button>
         </div>
       </div>

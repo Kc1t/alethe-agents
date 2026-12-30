@@ -16,7 +16,7 @@ const INSTRUCTIONS: &str = "Write a git commit message for the change below. Mat
 the recent commit subjects listed (language, conventional-commit prefix, casing). Reply with only \
 the message: an imperative subject line of at most 72 characters, then, only if the change needs \
 explaining, a blank line and a short body wrapped at 72 characters. No code fences, no quotes, no \
-commentary.";
+emoji or gitmoji codes, no commentary.";
 
 fn git_text(root: &Path, args: &[&str]) -> String {
     git_command(root, args)
@@ -52,12 +52,35 @@ pub(super) fn change_context(root: &Path) -> Option<String> {
     Some(context)
 }
 
+fn is_emoji(c: char) -> bool {
+    matches!(c as u32, 0x1F000..=0x1FAFF | 0x2600..=0x27BF | 0x2B00..=0x2BFF | 0xFE0F | 0x200D)
+}
+
+fn without_emoji(line: &str) -> String {
+    let kept: String = line.chars().filter(|c| !is_emoji(*c)).collect();
+    let mut words = kept.split(' ').filter(|word| !word.is_empty()).peekable();
+    while words
+        .peek()
+        .is_some_and(|word| word.len() > 2 && word.starts_with(':') && word.ends_with(':'))
+    {
+        words.next();
+    }
+    words.collect::<Vec<_>>().join(" ")
+}
+
 pub(super) fn clean_message(raw: &str) -> String {
-    raw.trim()
+    let trimmed = raw
+        .trim()
         .trim_start_matches("```")
         .trim_end_matches("```")
         .trim()
         .trim_matches('"')
+        .trim();
+    trimmed
+        .lines()
+        .map(without_emoji)
+        .collect::<Vec<_>>()
+        .join("\n")
         .trim()
         .to_string()
 }
@@ -222,6 +245,22 @@ mod tests {
     fn strips_fences_and_quotes_from_the_reply() {
         assert_eq!(clean_message("```\nfix: a\n```\n"), "fix: a");
         assert_eq!(clean_message("\"feat: b\""), "feat: b");
+    }
+
+    #[test]
+    fn drops_emoji_and_gitmoji_codes_from_the_reply() {
+        assert_eq!(
+            clean_message("\u{2728} feat: add login \u{1F680}\n\nWhy it \u{2705} helps"),
+            "feat: add login\n\nWhy it helps"
+        );
+        assert_eq!(
+            clean_message(":sparkles: feat: add login"),
+            "feat: add login"
+        );
+        assert_eq!(
+            clean_message("fix: keep the 10:30 time"),
+            "fix: keep the 10:30 time"
+        );
     }
 
     #[test]
