@@ -40,6 +40,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   never on a first install, and a checkbox on the page turns that off. Home and Preferences ▸ About
   open the same page, which replaces the What's new dialog.
 
+### Changed
+
+- **The working indicator follows the Motion setting.** Reduced, the default, now slows the ring
+  instead of leaving it at full speed, so most people will see a slower ring. Animated brings the
+  previous speed back. If your system asks for reduced motion, the ring stays static as before.
+
 ### Fixed
 
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in

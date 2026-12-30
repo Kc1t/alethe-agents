@@ -557,7 +557,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.visualStyleClean': '干净',
   'prefs.visualStyleCleanDesc': '平坦、紧凑的表面，带有有限边界和悬停状态。',
   'prefs.motion': '运动',
-  'prefs.motionDesc': '选择主页和加载的ASCII背景如何移动。',
+  'prefs.motionDesc': '控制主页和加载背景以及工作指示器的动效。“减少的”会放慢指示器，但不会停止。',
   'prefs.sidebarLayout': '项目列表',
   'prefs.sidebarLayoutDesc': '项目侧边栏如何列出终端和聊天。',
   'prefs.sidebarLayoutSessions': '会话',

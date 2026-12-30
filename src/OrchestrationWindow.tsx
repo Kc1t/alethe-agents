@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { useMotionPreferenceSync } from './app/useMotionPreferenceSync'
 import { InAppNotifications } from './components/InAppNotifications'
 import { OrchestratorPane } from './components/OrchestratorPane'
 import { useReadOnlyProjectsHydration } from './hooks/useReadOnlyProjectsHydration'
@@ -32,6 +33,8 @@ export function OrchestrationWindow({ terminalId }: { terminalId: string }) {
   useAgentCanvasMirror()
 
   useReadOnlyProjectsHydration()
+
+  useMotionPreferenceSync(hydrated)
 
   useEffect(() => {
     if (!hydrated) return

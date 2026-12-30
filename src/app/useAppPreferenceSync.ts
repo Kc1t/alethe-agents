@@ -11,10 +11,11 @@ import { applyGitControlDefaults, applyLegacyPluginMigrations } from '../lib/plu
 import { setWslIntegrationEnabled } from '../lib/tauri'
 import { setMaxConcurrentSpawns } from '../lib/terminals/spawnQueue'
 import { useProjectsStore } from '../stores/projectsStore'
+import { useMotionPreferenceSync } from './useMotionPreferenceSync'
 
-/** Applies the persisted preferences (theme, visual style, window icon, language, spawn limit,
- *  WSL integration, zoom) to the document, the window and the backend, and runs the legacy plugin
- *  migrations once the projects store has hydrated. */
+/** Applies the persisted preferences (theme, visual style, motion, window icon, language, spawn
+ *  limit, WSL integration, zoom) to the document, the window and the backend, and runs the legacy
+ *  plugin migrations once the projects store has hydrated. */
 export function useAppPreferenceSync(hydrated: boolean): void {
   const uiTheme = useProjectsStore((s) => s.preferences.uiTheme)
   const appliedTheme = useAppliedTheme(uiTheme)
@@ -24,6 +25,8 @@ export function useAppPreferenceSync(hydrated: boolean): void {
   const language = useProjectsStore((s) => s.preferences.language)
   const spawnConcurrency = useProjectsStore((s) => s.preferences.spawnConcurrency)
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
+
+  useMotionPreferenceSync(hydrated)
 
   useEffect(() => {
     // Before hydration the preferences are defaults; keep the boot theme applied.

@@ -1,3 +1,8 @@
 :root {
   --border-soft: color-mix(in srgb, var(--border) 60%, transparent);
+  --motion-pace: 1;
+}
+
+:root[data-motion='reduced'] {
+  --motion-pace: 0.2;
 }
