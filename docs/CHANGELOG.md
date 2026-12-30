@@ -13,9 +13,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 ### Added
 
 - **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
-  the AI menu of a new conversation. It asks before it edits a file or runs a command, with the
-  change in view, and follows the four permission modes; what your own OpenCode rules forbid stays
-  forbidden, also with Full access. Accept edits covers the files of the project, and still asks
+  New session or in the AI menu of a new conversation. Its model menu opens with your Freeway combos
+  and three models that come with OpenCode; See more models has all of them, with a search and the
+  built-in, the free and the official ones apart. Each conversation keeps its own choice, and one that
+  picked nothing follows the Freeway panel. It asks before an edit or a command, with the change in
+  view, and follows the four permission modes; what your own OpenCode rules forbid stays forbidden,
+  also with Full access. Accept edits covers the files of the project, and still asks
   for a link that leads out of it, for `.git` and for OpenCode's own settings, which could turn the
   questions off. Answer its questions with a click, send images, add a message
   while it works, stop it, change model, effort or mode without starting again, use its slash

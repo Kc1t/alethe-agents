@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { chatEditsInside, chatStart, chatStop } from '../lib/tauri'
+import { chatEditsInside, chatStart, chatStop, type FreewayStatus } from '../lib/tauri'
 import type { ChatAssistantMessage, ChatConversation } from '../lib/types'
 import { useChatStore } from './chatStore'
 import { ACP_GUARD_TIMEOUT_MS } from './chatStore.constants'
@@ -22,6 +22,7 @@ const MODELS = [
   { value: 'opencode/deepseek', name: 'opencode/DeepSeek' },
   { value: 'opencode/hy4', name: 'opencode/Hy4' },
 ]
+const COMBO = { value: 'freeway/work', name: 'freeway/Work' }
 const session = { model: 'opencode/deepseek', mode: 'build', effort: 'default' }
 const configOptions = () => [
   { id: 'model', currentValue: session.model, options: MODELS },
@@ -49,6 +50,10 @@ function answer({ id, method, params }: Sent) {
   if (method === 'session/new' || method === 'session/resume') {
     reply({ sessionId: 'ses_1', configOptions: configOptions() })
     queueMicrotask(() => showCommands(agent.guard))
+  }
+  if (method === 'session/set_config_option' && params?.value === 'freeway/deleted') {
+    queueMicrotask(() => agent.emit({ id, error: { message: 'model not found' } }))
+    return
   }
   if (method === 'session/set_config_option') {
     session[params?.configId as keyof typeof session] = params?.value as string
@@ -126,6 +131,7 @@ beforeEach(() => {
   agent.guard = true
   agent.silent = []
   Object.assign(session, { model: 'opencode/deepseek', mode: 'build', effort: 'default' })
+  useChatStore.setState({ openCodeFreeway: null })
 })
 
 describe('a chat with OpenCode', () => {
@@ -193,6 +199,83 @@ describe('a chat with OpenCode', () => {
     store().setModel(id, 'opencode/deepseek')
     await store().send(id, 'three')
     expect(sent('session/set_config_option')).toHaveLength(1)
+    await endTurn(id)
+  })
+
+  /** Sends a message to a session that Freeway moves from its combo to a real model. */
+  const sendOnCombo = async (id: string, prompt: string, model = 'opencode/hy4') => {
+    const sending = store().send(id, prompt)
+    await vi.waitFor(() => expect(session.model).toBe(COMBO.value))
+    expect(sent('session/prompt').at(-1)?.params?.prompt).not.toEqual([
+      { type: 'text', text: prompt },
+    ])
+    session.model = model
+    update({ sessionUpdate: 'config_option_update', configOptions: configOptions() })
+    await sending
+  }
+  const work = { id: 'work', name: 'Work', order: ['opencode/hy4'] }
+  const other = { id: 'other', name: 'Other', order: ['opencode/deepseek'] }
+  const freeway: FreewayStatus = {
+    model: null,
+    combos: [work, other],
+    active: 'work',
+    state: null,
+  }
+  const showPanel = (changes: Partial<FreewayStatus>) =>
+    useChatStore.setState({ openCodeFreeway: { ...freeway, ...changes } })
+
+  it('waits for Freeway to turn a combo into a model, which is not a change to tell', async () => {
+    const id = openChat('default', COMBO.value)
+    await sendOnCombo(id, 'one')
+    expect(sent('session/prompt')).toHaveLength(1)
+    expect(lastReply(id)).toMatchObject({ model: 'Hy4', blocks: [] })
+    await endTurn(id)
+  })
+
+  it('follows what the panel of Freeway is on while the person picked nothing', async () => {
+    showPanel({})
+    const id = openChat()
+    await sendOnCombo(id, 'one')
+    await endTurn(id)
+
+    showPanel({ model: 'opencode/deepseek' })
+    await store().send(id, 'two')
+    expect(session.model).toBe('opencode/deepseek')
+    await endTurn(id)
+
+    // One that failed is left alone until its pause is over
+    const spent = { 'opencode/deepseek': { until: Date.now() + 60_000 } }
+    const state = { effective: 'opencode/hy4', models: [], spent }
+    showPanel({ model: 'opencode/deepseek', state })
+    await store().send(id, 'three')
+    expect(session.model).toBe('opencode/hy4')
+    await endTurn(id)
+    expect(chatStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the combo again once the person changed what is in it', async () => {
+    showPanel({})
+    const id = openChat()
+    await sendOnCombo(id, 'one')
+    await endTurn(id)
+
+    showPanel({ combos: [work, { ...other, order: [] }] })
+    await store().send(id, 'two')
+    expect(session.model).toBe('opencode/hy4')
+    await endTurn(id)
+
+    showPanel({ combos: [{ ...work, order: ['opencode/deepseek'] }, other] })
+    await sendOnCombo(id, 'three', 'opencode/deepseek')
+    expect(lastReply(id)).toMatchObject({ model: 'DeepSeek', blocks: [] })
+    await endTurn(id)
+    expect(chatStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes on without a combo that was deleted', async () => {
+    const id = openChat('default', 'freeway/deleted')
+    await store().send(id, 'one')
+    expect(sent('session/prompt')).toHaveLength(1)
+    expect(lastReply(id)).toMatchObject({ model: 'DeepSeek' })
     await endTurn(id)
   })
 

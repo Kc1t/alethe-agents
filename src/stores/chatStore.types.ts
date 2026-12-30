@@ -1,9 +1,11 @@
 import type { ChatLive } from '../lib/chat/chatStream'
+import type { FreewayCombo } from '../lib/chat/freewayCombo'
 import {
   type ChatModelInfo,
   type ClaudeCatalog,
   type ClaudeCatalogCommand,
   type CodexModelOption,
+  type FreewayStatus,
 } from '../lib/tauri'
 import type {
   ChatAgent,
@@ -65,6 +67,8 @@ export type AcpLink = {
   options: Record<string, unknown>[]
   /** The last model the chat asked for; the agent may have moved on from it by itself. */
   model: string | null
+  /** The combo behind that model, as it was then: the person may change what is in it. */
+  combo: FreewayCombo | undefined
   firstModel: string
   firstMode: string
   effortSet: boolean
@@ -115,6 +119,8 @@ export type ChatState = {
   codexModels: CodexModelOption[] | null
   claudeModels: ChatModelInfo[] | null
   openCodeModels: ChatModelInfo[] | null
+  /** What Freeway offers OpenCode. Null while it is off. */
+  openCodeFreeway: FreewayStatus | null
   /** Effort levels of each model a chat has been on, by the id it was picked with. */
   openCodeEfforts: Record<string, string[]>
   openCodeCommands: Record<string, ClaudeCatalogCommand[]>
@@ -130,6 +136,7 @@ export type ChatState = {
   loadCodexModels: () => Promise<void>
   loadClaudeModels: () => Promise<void>
   loadOpenCodeModels: () => Promise<void>
+  loadOpenCodeFreeway: () => Promise<void>
   loadCatalog: (cwd: string, force?: boolean) => Promise<void>
   insertIntoComposer: (text: string) => void
   loadCodexSkills: () => Promise<void>

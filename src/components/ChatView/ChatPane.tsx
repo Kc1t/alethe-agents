@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 
 import { usePlannerJobs } from '../../hooks/usePlannerJobs'
 import { isShellInput } from '../../lib/chat/chatShell'
-import { conversationMarkdown, currentTodos, modelLabel } from '../../lib/chat/chatStream'
+import { conversationMarkdown, currentTodos } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import { saveFile } from '../../lib/platform/dialog'
 import { writeTextFile } from '../../lib/tauri'
@@ -26,7 +26,8 @@ import {
   effortLabel,
   effortLevels,
   effortOptions,
-  modelOptions,
+  modelName,
+  modelSections,
   modeOptions,
 } from './chatOptions'
 import { targetKey } from './chatPane.helpers'
@@ -169,12 +170,11 @@ export function ChatPane({
   ]
   const draftFolder = folderOptions.find((option) => option.key === targetKey(state.draftTarget))
 
-  const models = modelOptions(t, agent, state, currentModel)
-  const modelName =
-    // OpenCode may be on another model than the one picked, or on its own default
-    (agent === 'opencode' ? conv?.resolvedModel : undefined) ??
-    models.find((option) => option.value === currentModel)?.label ??
-    (modelLabel(currentModel) || agentName(t, agent))
+  const modelGroups = modelSections(t, agent, state, currentModel)
+  const models = modelGroups.flatMap((section) => section.options)
+  const modelGroup = modelGroups.find(({ options }) =>
+    options.some(({ value }) => value === currentModel),
+  )
 
   const pickModel = (model: string) => {
     if (conv) actions.setModel(pane, model)
@@ -378,9 +378,9 @@ export function ChatPane({
           : null
       }
       modelMenu={{
-        label: modelName,
-        icon: conv ? <ChatAgentIcon agent={agent} size={14} /> : undefined,
-        sections: [{ heading: t('chatMode.model.heading'), options: models }],
+        label: modelName(t, agent, state, currentModel, conv?.resolvedModel),
+        icon: conv ? <ChatAgentIcon agent={agent} size={14} /> : modelGroup?.icon,
+        sections: modelGroups,
         value: currentModel,
         onSelect: pickModel,
         onOpen: () => void loadModels(),

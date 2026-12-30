@@ -26,6 +26,7 @@ export function useChatPaneState(pane: ChatPaneKey, embedded: boolean) {
       claudeModels: s.claudeModels,
       codexModels: s.codexModels,
       openCodeModels: s.openCodeModels,
+      openCodeFreeway: s.openCodeFreeway,
       openCodeEfforts: s.openCodeEfforts,
       openCodeCommands: s.openCodeCommands,
       draftModel: s.draftModel,

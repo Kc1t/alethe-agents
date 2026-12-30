@@ -1,8 +1,10 @@
 import { modelLabel } from '../../lib/chat/chatStream'
+import { comboOf } from '../../lib/chat/freewayCombo'
 import type { MessageKey, useT } from '../../lib/i18n'
-import type { ChatModelInfo, ClaudeCatalog, CodexModelOption } from '../../lib/tauri'
+import type { ChatModelInfo, ClaudeCatalog, CodexModelOption, FreewayStatus } from '../../lib/tauri'
 import type { ChatAgent, ChatPermissionMode } from '../../lib/types'
-import type { MenuOption } from './ChatComposer'
+import type { MenuOption, MenuSection } from './ComposerMenu'
+import { openCodeSections } from './openCodeModels'
 
 type T = ReturnType<typeof useT>
 
@@ -20,23 +22,47 @@ export type ChatModelLists = {
   claudeModels: ChatModelInfo[] | null
   codexModels: CodexModelOption[] | null
   openCodeModels: ChatModelInfo[] | null
+  openCodeFreeway: FreewayStatus | null
 }
 
-function openCodeModelOptions(t: T, models: ChatModelInfo[] | null): MenuOption[] {
-  return [
-    {
-      value: '',
-      label: t('chatMode.model.opencodeDefault'),
-      description: t('chatMode.model.opencodeDefaultHint'),
-    },
-    ...(models ?? []).map(({ id, name }) => ({ value: id, label: name, description: id })),
-  ]
-}
-
-export function modelOptions(
+/** The model menu of a chat, in the groups it is shown in. */
+export function modelSections(
   t: T,
   agent: ChatAgent,
-  { claudeModels, codexModels, openCodeModels }: ChatModelLists,
+  lists: ChatModelLists,
+  current: string,
+): MenuSection[] {
+  if (agent === 'opencode') {
+    return openCodeSections(t, lists.openCodeModels, lists.openCodeFreeway, current)
+  }
+  const options = modelOptions(t, agent, lists, current)
+  return [{ heading: t('chatMode.model.heading'), options }]
+}
+
+/** What the model button says: the combo a chat goes through, or the one model it is on. */
+export function modelName(
+  t: T,
+  agent: ChatAgent,
+  lists: ChatModelLists,
+  current: string,
+  resolved?: string,
+): string {
+  if (agent === 'opencode') {
+    // OpenCode may be on another model than the one picked, or on its own default
+    const inUse = comboOf(current, lists.openCodeFreeway)?.name ?? resolved
+    if (inUse) return inUse
+  }
+  const options = modelSections(t, agent, lists, current).flatMap(({ options }) => options)
+  return (
+    options.find(({ value }) => value === current)?.label ??
+    (modelLabel(current) || agentName(t, agent))
+  )
+}
+
+function modelOptions(
+  t: T,
+  agent: 'claude' | 'codex',
+  { claudeModels, codexModels }: ChatModelLists,
   current: string,
 ): MenuOption[] {
   const options: MenuOption[] =
@@ -64,20 +90,18 @@ export function modelOptions(
               description: t('chatMode.model.haikuHint'),
             },
           ]
-      : agent === 'opencode'
-        ? openCodeModelOptions(t, openCodeModels)
-        : [
-            {
-              value: '',
-              label: t('chatMode.model.codexDefault'),
-              description: t('chatMode.model.codexDefaultHint'),
-            },
-            ...(codexModels ?? []).map((model) => ({
-              value: model.model,
-              label: model.name,
-              description: model.model,
-            })),
-          ]
+      : [
+          {
+            value: '',
+            label: t('chatMode.model.codexDefault'),
+            description: t('chatMode.model.codexDefaultHint'),
+          },
+          ...(codexModels ?? []).map((model) => ({
+            value: model.model,
+            label: model.name,
+            description: model.model,
+          })),
+        ]
   if (current && !options.some((option) => option.value === current)) {
     options.push({ value: current, label: modelLabel(current) || current, description: current })
   }

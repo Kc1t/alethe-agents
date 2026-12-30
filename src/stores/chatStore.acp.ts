@@ -10,6 +10,7 @@ import {
   titleFromPrompt,
 } from '../lib/chat/chatStream'
 import { closeTurnAt } from '../lib/chat/chatStream.turns'
+import { comboOf, isCombo, sessionModel } from '../lib/chat/freewayCombo'
 import { chatEditsInside, chatWrite } from '../lib/tauri'
 import type { ChatApproval, ChatConversation } from '../lib/types'
 import {
@@ -32,6 +33,8 @@ const PLAN_MODE = 'plan'
 const BUILD_MODE = 'build'
 const DEFAULT_EFFORT = 'default'
 const METHOD_NOT_FOUND = -32601
+const COMBO_TIMEOUT_MS = 2000
+const COMBO_POLL_MS = 50
 /** Updates that write in the thread, and so belong to a turn. */
 const TURN_UPDATES = new Set(['agent_message_chunk', 'agent_thought_chunk', 'tool_call'])
 
@@ -67,6 +70,7 @@ export function newAcpLink(): AcpLink {
     checking: new Set(),
     options: [],
     model: null,
+    combo: undefined,
     firstModel: '',
     firstMode: BUILD_MODE,
     effortSet: false,
@@ -138,6 +142,8 @@ export function createAcpClient({
       })),
       openCodeEfforts: { ...state.openCodeEfforts, [conv.model]: efforts },
     }))
+    // Freeway swaps it for a real model in a moment
+    if (isCombo(model.id)) return
     const switched = link.inTurn
     update(id, (current, live) => applyAcpModel(current, live, model.name, Date.now(), switched))
   }
@@ -171,14 +177,35 @@ export function createAcpClient({
   const isExposed = (id: string, link: AcpLink) =>
     !link.guarded && conversation(id)?.permissionMode !== 'bypassPermissions'
 
+  const setModel = async (id: string, link: AcpLink, model: string) => {
+    // One that has nothing to use is not on offer: the session stays on the model it has, and the
+    // next message asks again
+    const isSet = await setOption(id, 'model', model).then(
+      () => true,
+      (error) => {
+        if (!isCombo(model)) throw error
+        return false
+      },
+    )
+    link.model = isSet ? model : null
+    const deadline = Date.now() + COMBO_TIMEOUT_MS
+    // Commands such as /compact do not wait for Freeway to pick the real model
+    while (isCombo(currentValue(link, 'model')) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, COMBO_POLL_MS))
+    }
+  }
+
   const apply: AcpClient['apply'] = async (conv) => {
     const link = linkOf(conv.id)
     if (isExposed(conv.id, link)) await waitForGuard(link)
-    const model = conv.model || link.firstModel
-    if (model && model !== link.model) {
-      await setOption(conv.id, 'model', model)
-      link.model = model
-    }
+    await get().loadOpenCodeFreeway()
+    const { openCodeFreeway } = get()
+    const model = sessionModel(conv.model, openCodeFreeway) || link.firstModel
+    const combo = comboOf(conv.model, openCodeFreeway)
+    // A combo that changed is asked for again, or the session could stay on a model it no longer has
+    const isSame = model === link.model && JSON.stringify(combo) === JSON.stringify(link.combo)
+    link.combo = combo
+    if (model && !isSame) await setModel(conv.id, link, model)
     const working = link.firstMode === PLAN_MODE ? BUILD_MODE : link.firstMode
     const mode = conv.permissionMode === 'plan' ? PLAN_MODE : working
     if (mode !== currentValue(link, 'mode')) await setOption(conv.id, 'mode', mode)

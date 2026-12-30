@@ -21,7 +21,7 @@ import { wslTargetFor } from '../../../lib/platform/wsl'
 import { router9RoutingReady } from '../../../lib/router9'
 import { visibleGridId } from '../../../lib/sessions/quickSessions'
 import type { AgentType } from '../../../lib/types'
-import { useChatStore } from '../../../stores/chatStore'
+import { CHAT_AGENTS, useChatStore } from '../../../stores/chatStore'
 import { getProjectDefaultCwd, useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { startPermissionMode } from '../../ChatView/chatOptions'
@@ -38,7 +38,6 @@ import { SubmitError } from './SubmitError'
 import { submitOnCtrlEnter, useGuardedSubmit } from './useGuardedSubmit'
 
 const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
-const CHAT_AGENTS: AgentType[] = ['claude', 'codex']
 
 type SessionMode = 'chat' | 'terminal'
 
@@ -98,14 +97,17 @@ export function NewTerminalModal() {
     (agent) => isAgentEnabled(enabled, agent.type) && (!only || only.includes(agent.type)),
   )
   const plannerAgents = visibleAgents.filter((a) => PLANNER_AGENTS.includes(a.type))
-  const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.includes(a.type))
+  const chatAgents = visibleAgents.filter((a) => CHAT_AGENTS.some((agent) => agent === a.type))
+  /** OpenCode can chat, but it cannot hand work to workers. */
+  const agentsFor = (chat: boolean, plans: boolean) =>
+    plans ? plannerAgents : chat ? chatAgents : visibleAgents
   const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
   const canChat = !isPlannerContext && !only && chatAgents.length > 0
   const chatting = canChat && mode === 'chat'
   const orchestrating = canOrchestrate && orchestrate
   // Minimal keeps the workers inside the session itself; a board puts the planner beside a canvas.
   const withBoard = orchestrating && style === 'board'
-  const modeAgents = chatting ? chatAgents : orchestrating ? plannerAgents : visibleAgents
+  const modeAgents = agentsFor(chatting, orchestrating)
   const defaultType =
     visibleAgents.find((agent) => agent.type === 'claude')?.type ??
     visibleAgents[0]?.type ??
@@ -139,8 +141,7 @@ export function NewTerminalModal() {
     startMode === 'chat'
       ? useChatStore.getState().draftAgent
       : useProjectsStore.getState().preferences.lastTerminalCreation?.firstTab.type
-  const startAgents =
-    startMode === 'chat' ? chatAgents : startOrchestrate ? plannerAgents : visibleAgents
+  const startAgents = agentsFor(startMode === 'chat', startOrchestrate)
   const startType =
     startAgents.find((agent) => agent.type === startPreferred)?.type ??
     startAgents[0]?.type ??
@@ -259,7 +260,7 @@ export function NewTerminalModal() {
     // With workers on screen each worker opens as its own pane, so the canvas is left out.
     const addBoard = withBoard && !workersOnScreen
     if (chatting) {
-      const chatAgent = type === 'codex' ? 'codex' : 'claude'
+      const chatAgent = CHAT_AGENTS.find((agent) => agent === type) ?? 'claude'
       if (useChatStore.getState().draftAgent !== chatAgent) {
         useChatStore.getState().setDraftAgent(chatAgent)
       }
@@ -332,13 +333,13 @@ export function NewTerminalModal() {
 
   const chooseMode = (next: SessionMode) => {
     setMode(next)
-    keepAllowedType(next === 'chat' ? chatAgents : orchestrating ? plannerAgents : visibleAgents)
+    keepAllowedType(agentsFor(next === 'chat', orchestrating))
   }
 
   const toggleOrchestrate = () => {
     const next = !orchestrate
     setOrchestrate(next)
-    if (next && !chatting) keepAllowedType(plannerAgents)
+    if (next) keepAllowedType(plannerAgents)
   }
 
   const gridOptions: RowSelectOption[] = [

@@ -33,6 +33,10 @@ could remove the guard. What the core cannot tell also asks.
 The model comes from the session's own option updates in the chat. `opencode run` does not print it,
 so for workers the bridge writes it to a file of that run, and the orchestrator reads the file.
 
+With Freeway on, a chat that picked no model follows the panel: before each message the chat reads
+what the panel is on and asks OpenCode for it, again when what is in the combo changed. An OpenCode
+that is running loads the file of Freeway again by itself, so a new combo needs no new process.
+
 ## Alternatives rejected
 
 - **Permissions through `OPENCODE_CONFIG_CONTENT`.** Tested: it turns a rule that denies in the

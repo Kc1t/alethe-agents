@@ -10,11 +10,15 @@
 
 .popRule {
   border: 0;
-  border-top: 1px solid var(--border-soft);
+  border-top: 1px solid var(--border);
   margin: 6px 2px;
 }
 
+/* Stays in sight, so a long list never leaves its category unsaid. */
 .popHead {
+  position: sticky;
+  top: -6px;
+  background: var(--surface-modal);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -22,8 +26,15 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--fg-faint);
+  color: var(--fg-muted);
   padding: 8px 8px 6px;
+}
+
+.popDetail {
+  margin-left: auto;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .opt {
@@ -63,6 +74,70 @@
   grid-column: 2;
   align-self: center;
   color: var(--fg);
+}
+
+.more {
+  position: sticky;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface-modal);
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.more:hover {
+  color: var(--fg);
+}
+
+/* One height, so the search stays in its place while the list gets shorter. */
+.all {
+  display: flex;
+  flex-direction: column;
+  height: min(420px, 70cqh);
+}
+
+.all .list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.all .popHead {
+  top: 0;
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12.5px;
+}
+
+.none {
+  margin: 0;
+  padding: 12px 8px;
+  color: var(--fg-muted);
+  font-size: 12.5px;
 }
 
 @container chatpane (max-width: 440px) {

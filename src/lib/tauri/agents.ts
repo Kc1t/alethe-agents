@@ -146,6 +146,31 @@ export async function discoverProviderModels(provider: string): Promise<Discover
   return invoke<DiscoveredModel[]>('discover_provider_models', { provider })
 }
 
+/** What Freeway made OpenCode use, with the names OpenCode gives its models. */
+export type FreewayStatus = {
+  /** The model picked in its panel, which goes before what the active combo has. */
+  model: string | null
+  /** Named lists of models to go through in order. */
+  combos: { id: string; name: string; order: string[] }[]
+  active: string | null
+  state: {
+    /** What a new session starts on. */
+    effective: string | null
+    models: { ref: string; name: string }[]
+    /** The model each combo would start on now, or null when it has none to use. */
+    combos?: Record<string, string | null>
+    /** The models that failed, until when each one is left alone. */
+    spent?: Record<string, { until: number }>
+    /** How long, in ms, a model of each provider may take to start before it counts as failed. */
+    silence?: Record<string, number>
+  } | null
+}
+
+/** Null while Freeway is off. Cheap enough to ask before each message. */
+export async function openCodeFreewayInUse(): Promise<FreewayStatus | null> {
+  return invoke<FreewayStatus | null>('opencode_freeway_in_use')
+}
+
 export type OpenCodeBridgeStatus = {
   directory: string
   state: 'working' | 'idle'

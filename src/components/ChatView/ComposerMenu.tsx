@@ -1,13 +1,24 @@
-import { Check, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { useT } from '../../lib/i18n'
+import { IconButton } from '../ui/IconButton'
 import chatViewStyles from './ChatView.module.css'
 import { bar, barClass, type BarStage } from './composerBar'
 import styles from './ComposerMenu.module.css'
+import { matchOptions } from './slashCommands'
 
 export type MenuOption = { value: string; label: string; description: string }
 
-export type MenuSection = { heading: string; icon?: ReactNode; options: MenuOption[] }
+export type MenuSection = {
+  heading: string
+  icon?: ReactNode
+  /** Tells apart the groups under one heading. */
+  detail?: string
+  options: MenuOption[]
+  /** The ones the menu opens with. The others are one click away, next to a search. */
+  few?: MenuOption[]
+}
 
 export type ComposerMenu = {
   label: string
@@ -77,28 +88,87 @@ export function Menu({
         <ChevronDown size={11} className={`${styles.chev} ${bar.chev}`} />
       </button>
       {open ? (
-        <div
+        <Popup
           className={`${chatViewStyles.pop} ${align === 'right' ? chatViewStyles.popRight : ''} ${wide ? chatViewStyles.popWide : ''}`}
-          role="menu"
-        >
-          {sections.map((section, index) => (
-            <div key={section.heading}>
+          sections={sections}
+          value={value}
+          onSelect={(next) => {
+            onSelect(next)
+            setOpen(false)
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+type PopupProps = Pick<ComposerMenu, 'sections' | 'value' | 'onSelect'> & { className: string }
+
+function Popup({ className, sections, value, onSelect }: PopupProps) {
+  const t = useT()
+  const [view, setView] = useState<'few' | 'all' | 'back'>('few')
+  const [term, setTerm] = useState('')
+  const showsAll = view === 'all'
+  const hasMore = sections.some(({ few, options }) => few && few.length < options.length)
+  const groups = sections
+    // What is always there in full, such as the combos, has nothing more to show
+    .filter(({ few }) => few || !showsAll)
+    .map(({ few, ...section }) => ({
+      ...section,
+      options: showsAll ? matchOptions(section.options, term) : (few ?? section.options),
+    }))
+    .filter(({ options }) => options.length > 0)
+
+  return (
+    <div className={`${className} ${showsAll ? styles.all : ''}`}>
+      {showsAll ? (
+        <div className={styles.find}>
+          <IconButton
+            type="button"
+            size="sm"
+            aria-label={t('common.back')}
+            onClick={() => {
+              setView('back')
+              setTerm('')
+            }}
+          >
+            <ArrowLeft size={14} />
+          </IconButton>
+          <input
+            autoFocus
+            value={term}
+            placeholder={t('chatMode.model.search')}
+            aria-label={t('chatMode.model.search')}
+            onChange={(event) => setTerm(event.target.value)}
+            onKeyDown={(event) => {
+              const first = groups[0]?.options[0]
+              if (event.key === 'Enter' && term && first) onSelect(first.value)
+            }}
+          />
+        </div>
+      ) : null}
+      {groups.length === 0 ? (
+        <p className={styles.none} role="status">
+          {t('chatMode.model.noMatch')}
+        </p>
+      ) : (
+        <div className={styles.list} role="menu">
+          {groups.map(({ heading, detail, icon, options }, index) => (
+            <div key={`${heading} ${detail ?? ''}`}>
               {index > 0 ? <hr className={styles.popRule} /> : null}
               <div className={styles.popHead}>
-                {section.icon}
-                {section.heading}
+                {icon}
+                {heading}
+                {detail ? <span className={styles.popDetail}>{detail}</span> : null}
               </div>
-              {section.options.map((option) => (
+              {options.map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   role="menuitemradio"
                   aria-checked={option.value === value}
                   className={styles.opt}
-                  onClick={() => {
-                    onSelect(option.value)
-                    setOpen(false)
-                  }}
+                  onClick={() => onSelect(option.value)}
                 >
                   <span className={styles.optName}>{option.label}</span>
                   <span className={styles.optDesc}>{option.description}</span>
@@ -107,8 +177,21 @@ export function Menu({
               ))}
             </div>
           ))}
+          {hasMore && !showsAll ? (
+            <button
+              type="button"
+              role="menuitem"
+              // The button that was in focus went away with the list
+              autoFocus={view === 'back'}
+              className={styles.more}
+              onClick={() => setView('all')}
+            >
+              {t('chatMode.model.more')}
+              <ChevronRight size={14} />
+            </button>
+          ) : null}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

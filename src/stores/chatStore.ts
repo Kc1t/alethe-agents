@@ -8,6 +8,7 @@ import {
   chatListFiles,
   chatStop,
   discoverProviderModels,
+  openCodeFreewayInUse,
   orchestratorCodexModels,
 } from '../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../lib/types'
@@ -138,6 +139,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     codexModels: null,
     claudeModels: null,
     openCodeModels: null,
+    openCodeFreeway: null,
     openCodeEfforts: {},
     openCodeCommands: {},
     catalogs: {},
@@ -267,13 +269,25 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       return codexModelsLoading
     },
 
-    loadOpenCodeModels: () => {
+    loadOpenCodeFreeway: async () => {
+      try {
+        set({ openCodeFreeway: await openCodeFreewayInUse() })
+      } catch {
+        // What was known still stands
+      }
+    },
+
+    loadOpenCodeModels: async () => {
+      await get().loadOpenCodeFreeway()
+      const free = get().openCodeFreeway?.state?.models
+      const names = new Map(free?.map(({ ref, name }) => [ref, name]))
+      const nameOf = (id: string) => names.get(id) ?? modelLabel(id)
       // Once a session is open it reports its own list, with the names of the models
-      if (get().openCodeModels?.length) return Promise.resolve()
+      if (get().openCodeModels?.length) return
       openCodeModelsLoading ??= discoverProviderModels('opencode')
         .then((models) => {
           if (get().openCodeModels?.length) return
-          set({ openCodeModels: models.map(({ id }) => ({ id, name: modelLabel(id) })) })
+          set({ openCodeModels: models.map(({ id }) => ({ id, name: nameOf(id) })) })
         })
         .catch((error) => {
           console.warn('[chat] opencode models unavailable', error)
