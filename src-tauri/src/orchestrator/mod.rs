@@ -5,6 +5,7 @@
 
 mod board;
 mod command;
+mod provider_catalog;
 pub(crate) mod setup;
 pub(crate) mod shell_host;
 mod skill_playbooks;
@@ -23,6 +24,7 @@ use skill_policy::write_skill_policy;
 
 pub use board::*;
 pub use command::*;
+pub use provider_catalog::*;
 pub use skill_playbooks::*;
 
 const JOBS_EVENT: &str = "orchestrator://jobs";

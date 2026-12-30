@@ -274,6 +274,17 @@ export async function orchestratorPlaybooks(): Promise<SkillPlaybooks> {
   return invoke<SkillPlaybooks>('orchestrator_playbooks')
 }
 
+export type SkillProviderCatalog = {
+  text: string
+  path: string
+  version: number
+}
+
+/** The provider catalog of the installed skill, or null when no installed copy is usable. */
+export async function orchestratorProviderCatalog(): Promise<SkillProviderCatalog | null> {
+  return invoke<SkillProviderCatalog | null>('orchestrator_provider_catalog')
+}
+
 export async function orchestratorSavePlaybooks(text: string): Promise<SkillPlaybooks> {
   return invoke<SkillPlaybooks>('orchestrator_save_playbooks', { text })
 }

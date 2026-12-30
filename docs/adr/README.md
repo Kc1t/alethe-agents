@@ -17,6 +17,7 @@ expected.
 | [012](012-bounded-ai-memory-version-probes.md) | Bound ai-memory version probes before agent launch and detection | Accepted |
 | [013](013-agent-hook-boundaries.md) | Exact hook request boundaries, redacted logs and process-owned settings cleanup | Accepted |
 | [014](014-terminal-replay-scroll-ownership.md) | Restore pane scroll after replay and live output | Accepted |
+| [015](015-skill-provider-catalog.md) | The playbooks editor reads the provider catalog of the installed skill | Proposed |
 
 New record: copy the shape of an existing one (Context, Decision, Consequences), take the next free
 number, and cite it from the code it governs.

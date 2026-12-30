@@ -11,6 +11,7 @@ import {
 } from '../../../../lib/storageNamespace'
 import {
   orchestratorPlaybooks,
+  orchestratorProviderCatalog,
   orchestratorResetPlaybooks,
   orchestratorSavePlaybooks,
 } from '../../../../lib/tauri'
@@ -21,6 +22,7 @@ import { PlaybooksPage } from './PlaybooksPage'
 vi.mock('../../../../lib/tauri', async (original) => ({
   ...(await original<typeof import('../../../../lib/tauri')>()),
   orchestratorPlaybooks: vi.fn(),
+  orchestratorProviderCatalog: vi.fn(),
   orchestratorSavePlaybooks: vi.fn(),
   orchestratorResetPlaybooks: vi.fn(),
   getClaudeUsage: vi.fn(async () => {
@@ -40,6 +42,7 @@ beforeEach(() => {
   writeScopedStorage('playbooks.mode', 'advanced')
   useProjectsStore.setState({ ...structuredClone(EMPTY_PROJECTS_FILE), hydrated: true })
   vi.mocked(orchestratorPlaybooks).mockResolvedValue({ text: BUNDLED, path: PATH, custom: false })
+  vi.mocked(orchestratorProviderCatalog).mockResolvedValue(null)
   vi.mocked(orchestratorSavePlaybooks).mockImplementation(async (text) => ({
     text,
     path: PATH,
@@ -365,5 +368,62 @@ playbooks:
     expect(await screen.findByText('Provider · custom adapter')).toBeTruthy()
     expect(screen.queryByText('Prompt flag')).toBeNull()
     expect(screen.queryByText('Deny args')).toBeNull()
+  })
+
+  const INSTALLED_PLAYBOOKS = `version: 1
+providers: [acme]
+playbooks:
+  direct:
+    name: Direct
+    phases:
+      - { id: plan, role: planner, who: lead, tier: strong, then: done }
+`
+  const installed = (formatVersion: number) => ({
+    path: PATH,
+    version: 25,
+    text: JSON.stringify({
+      formatVersion,
+      providers: {
+        acme: {
+          label: 'Acme Cloud',
+          cli: 'acme',
+          adapter: 'built-in',
+          readOnly: true,
+          effort: false,
+          reader: false,
+          windows: [{ id: 'orbit', label: 'orbit', main: true }],
+        },
+      },
+    }),
+  })
+
+  it('says a provider comes from the installed skill when Alethe does not know it', async () => {
+    vi.mocked(orchestratorPlaybooks).mockResolvedValue({
+      text: INSTALLED_PLAYBOOKS,
+      path: PATH,
+      custom: true,
+    })
+    vi.mocked(orchestratorProviderCatalog).mockResolvedValue(installed(1))
+    render(<PlaybooksPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Acme Cloud \d+$/ }))
+    expect(await screen.findByText(/comes from the installed skill/)).toBeTruthy()
+  })
+
+  it.each([
+    ['is invalid', () => Promise.resolve(installed(2))],
+    ['cannot be read', () => Promise.reject(new Error('unknown command'))],
+  ])('falls back to the bundled catalog when the installed one %s', async (_, answer) => {
+    vi.mocked(orchestratorPlaybooks).mockResolvedValue({
+      text: INSTALLED_PLAYBOOKS.replace('[acme]', '[claude, acme]'),
+      path: PATH,
+      custom: true,
+    })
+    vi.mocked(orchestratorProviderCatalog).mockImplementation(answer)
+    render(<PlaybooksPage />)
+
+    await screen.findByRole('application', { name: 'Flow of the selected playbook' })
+    expect(screen.queryByRole('button', { name: /^Acme Cloud \d+$/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Claude \d+$/ })).toBeTruthy()
   })
 })

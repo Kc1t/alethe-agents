@@ -53,10 +53,12 @@ export const windowsOf = (s: PlaybooksState, provider: string): QuotaWindow[] =>
   s.catalog[provider]?.windows ?? []
 
 export const windowByToken = (s: PlaybooksState, provider: string, token: string) =>
-  windowsOf(s, provider).find((w) => w.token === token) ?? null
+  windowsOf(s, provider).find((w) => w.token === token || w.aliases?.includes(token)) ?? null
 
-export const longWindow = (s: PlaybooksState, provider: string) =>
-  windowsOf(s, provider).find((w) => w.long) ?? null
+export const longWindow = (s: PlaybooksState, provider: string) => {
+  const cycles = windowsOf(s, provider).filter((w) => w.cycle)
+  return cycles.find((w) => windowRead(s, provider, w.key)) ?? cycles[0] ?? null
+}
 
 export const usageOf = (s: PlaybooksState, provider: string, key: string) =>
   s.usage[provider]?.[key] ?? 0

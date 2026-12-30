@@ -1,6 +1,6 @@
 import { BUILT_IN_PROVIDERS, type ProviderDef, routingPreset } from './catalog'
 import { ordered, TOP_KEYS } from './exportKeys'
-import { inventory, isMap } from './state.helpers'
+import { inventory, isMap, listedProviders } from './state.helpers'
 import {
   type Patterns,
   type Playbook,
@@ -10,7 +10,7 @@ import {
   type Tiers,
   type Workflow,
 } from './state.types'
-import { activeOrder, presetUsage } from './state.usage'
+import { activeOrder, presetUsage, windowByToken, windowsOf } from './state.usage'
 import { emitPlaybooksYaml, parsePlaybooksYaml } from './yaml'
 
 export {
@@ -93,6 +93,10 @@ export {
   windowsOf,
 } from './state.usage'
 
+const SUGGESTED_USAGE_PERCENT = 80
+// Opus runs out first, so it is also worth suggesting well before the rest.
+const EARLY_OPUS_CONDITION = 'claude-opus-above:50'
+
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 function validate(data: unknown): Record<string, unknown> {
@@ -108,11 +112,16 @@ function validate(data: unknown): Record<string, unknown> {
   return data
 }
 
-function buildCatalog(data: Record<string, unknown>): Record<string, ProviderDef> {
-  const catalog: Record<string, ProviderDef> = { ...BUILT_IN_PROVIDERS }
+function buildCatalog(
+  data: Record<string, unknown>,
+  providers: Record<string, ProviderDef>,
+): Record<string, ProviderDef> {
+  const catalog: Record<string, ProviderDef> = {}
+  Object.entries(providers).forEach(([id, def]) => {
+    catalog[id] = id in BUILT_IN_PROVIDERS ? def : { ...def, fromSkill: true }
+  })
   const adapters = isMap(data.adapters) ? data.adapters : {}
-  const listed = Array.isArray(data.providers) ? data.providers : []
-  ;[...listed, ...Object.keys(adapters)].forEach((id) => {
+  ;[...listedProviders(data), ...Object.keys(adapters)].forEach((id) => {
     if (typeof id !== 'string' || catalog[id]) return
     const adapter = adapters[id]
     catalog[id] = {
@@ -129,12 +138,13 @@ function buildCatalog(data: Record<string, unknown>): Record<string, ProviderDef
       models: [],
       windows: [
         {
-          key: 'month',
+          key: 'credits',
           token: 'credits',
           label: 'credits',
+          labelKey: 'credits',
           main: true,
-          long: true,
-          cycle: 'creditCycle',
+          cycle: 'credit cycle',
+          cycleKey: 'creditCycle',
         },
       ],
     }
@@ -143,7 +153,9 @@ function buildCatalog(data: Record<string, unknown>): Record<string, ProviderDef
 }
 
 function buildPatterns(catalog: Record<string, ProviderDef>): Patterns {
+  // The longest id first, or `acme` would match a condition about `acme-pro`
   const ids = Object.keys(catalog)
+    .sort((a, b) => b.length - a.length)
     .map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('|')
   return {
@@ -234,9 +246,13 @@ export function syncAppRouting(s: PlaybooksState, routing: AppRouting) {
     }))
 }
 
-export function createPlaybooksState(text: string, today = new Date()): PlaybooksState {
+export function createPlaybooksState(
+  text: string,
+  today = new Date(),
+  providers = BUILT_IN_PROVIDERS,
+): PlaybooksState {
   const data = validate(parsePlaybooksYaml(text.replace(/^\r?\n/, '')))
-  const catalog = buildCatalog(data)
+  const catalog = buildCatalog(data, providers)
   const workflows = buildWorkflows(data)
   const profiles = clone(
     isMap(data.profiles)
@@ -299,15 +315,12 @@ export function conditionList(s: PlaybooksState): string[] {
     'spent-above:20',
     'price-above:5',
     'price-above:15',
-    ...(s.providers.includes('claude')
-      ? [
-          'claude-opus-above:50',
-          'claude-opus-above:80',
-          'claude-5h-above:80',
-          'claude-week-above:80',
-        ]
+    ...(s.providers.includes('claude') && windowByToken(s, 'claude', 'opus')
+      ? [EARLY_OPUS_CONDITION]
       : []),
-    ...(s.providers.includes('codex') ? ['codex-5h-above:80', 'codex-week-above:80'] : []),
+    ...activeOrder(s).flatMap((p) =>
+      windowsOf(s, p).map((w) => `${p}-${w.token}-above:${SUGGESTED_USAGE_PERCENT}`),
+    ),
     'deep',
     'standard',
     'light',

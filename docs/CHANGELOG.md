@@ -12,6 +12,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **The playbooks editor follows the providers of your installed skill.** A newer copy of the
+  alethe skill can add providers and quota windows to the visual editor without an app update. A
+  provider that Alethe does not know is marked as coming from the skill. Antigravity now shows its
+  5-hour, weekly and argon windows, Codex gains a monthly window, and conditions written with the
+  old names still work.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows

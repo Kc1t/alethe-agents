@@ -80,7 +80,7 @@ describe('OpenCode live usage', () => {
     expect(windowsOf(state, 'opencode').map((window) => window.token)).toEqual([
       '5h',
       'week',
-      'credits',
+      'month',
     ])
     expect(mainLoad(state, 'opencode')).toBe(68)
   })

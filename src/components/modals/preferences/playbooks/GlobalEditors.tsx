@@ -298,6 +298,7 @@ export function ProviderPanel({ id }: { id: string }) {
         title={def.label}
         mark={<ProviderMark id={id} size={16} />}
       />
+      {def.fromSkill ? <Hint>{t('playbooks.providerFromSkill')}</Hint> : null}
       <Facts
         rows={[
           [
