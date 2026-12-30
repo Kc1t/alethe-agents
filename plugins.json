@@ -137,6 +137,27 @@
         "url": "https://github.com/NiltonBraga/alethe-pure-red/releases/download/v1.0.0/alethe-pure-red-1.0.0.zip",
         "sha256": "42d49efe12598b498df7780cff444d58f704883b3dda71c47b1209f312a5db28"
       }
+    },
+    {
+      "id": "alethe.freeway",
+      "name": "Alethe Freeway",
+      "description": "Free AI models for OpenCode, turned on with one click.",
+      "author": "Alethe",
+      "repo": "Kc1t/alethe-freeway",
+      "downloadUrl": "https://github.com/Kc1t/alethe-freeway/releases/latest",
+      "version": "0.1.0",
+      "minApiVersion": 3,
+      "capabilities": [
+        "ui.sidebarTab",
+        "ui.modal",
+        "ui.command",
+        "invoke:opencode_freeway_*",
+        "invoke:open_in_browser"
+      ],
+      "package": {
+        "url": "https://github.com/Kc1t/alethe-freeway/releases/download/v0.1.0/alethe-freeway-0.1.0.zip",
+        "sha256": "aa5b700142f8c622cdeeb94b80aedbaa03f8aecf7ac25a2b60f5c1a4dfb6d064"
+      }
     }
   ],
   "builtIn": [
