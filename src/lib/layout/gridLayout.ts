@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 
 import type { GridCell, GridLayout } from '../types'
 
+export const GRID_RESIZING_ATTRIBUTE = 'data-grid-resizing'
+
 export function autoGridLayout(childIds: string[], cols = 2): GridLayout {
   const rows = Math.max(1, Math.ceil(childIds.length / cols))
   const cells: Record<string, GridCell> = {}

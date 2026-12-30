@@ -9,6 +9,7 @@ import {
   terminalFontsReady,
 } from './terminalFont'
 import { restoreViewport, viewportDistanceFromBottom } from './terminalViewport'
+import { isDividerDragging } from './xtermSession.resize.utils'
 import type { XtermSessionScope } from './xtermSession.types'
 
 export type XtermResize = {
@@ -29,22 +30,12 @@ export function createXtermResize(scope: XtermSessionScope): XtermResize {
   let forceNextResize = false
 
   let settlingSize: string | null = null
-  const isDividerDragging = () => {
-    for (
-      let group = container.closest('[data-group]');
-      group;
-      group = group.parentElement?.closest('[data-group]') ?? null
-    ) {
-      if (group.querySelector(':scope > [data-separator="active"]')) return true
-    }
-    return false
-  }
   const runResize = () => {
     state.resizeTimer = null
     const id = ptyIdRef.current
     if (!id) return
     // Reflowing the buffer on every pause of a divider drag is the costly part: fit on release.
-    if (isDividerDragging()) return scheduleResize()
+    if (isDividerDragging(container)) return scheduleResize()
     const rect = container.getBoundingClientRect()
     if (rect.width < 50 || rect.height < 30) return
     let proposed: ReturnType<FitAddon['proposeDimensions']>
@@ -81,7 +72,7 @@ export function createXtermResize(scope: XtermSessionScope): XtermResize {
       return
     }
     const size = `${terminal.cols}x${terminal.rows}`
-    if (settlingSize !== size || isDividerDragging()) {
+    if (settlingSize !== size || isDividerDragging(container)) {
       settlingSize = size
       scheduleResize(force)
       return
