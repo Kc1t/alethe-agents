@@ -12,8 +12,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../lib/i18n', () => ({ useT: () => (key: string) => key }))
-vi.mock('../../lib/plugins', () => ({
+vi.mock('../../lib/plugins', async () => ({
   PLUGIN_API_VERSION: 1,
+  pluginIcon: (await import('../../lib/plugins/icons')).pluginIcon,
   usePlugins: () => mocks.installed,
   refreshLocalPlugins: mocks.refresh,
   setPluginEnabled: vi.fn(),
@@ -60,6 +61,21 @@ describe('PluginDetailPane', () => {
     ] as PluginRuntimeEntry[]
     mocks.uninstall.mockResolvedValue(undefined)
     mocks.refresh.mockResolvedValue(undefined)
+  })
+
+  it('shows the icon the plugin declared, and a generic one without it', () => {
+    const { container, unmount } = renderPane()
+    expect(container.querySelector('.lucide-blocks')).toBeInTheDocument()
+    unmount()
+
+    const [entry] = mocks.installed
+    const view = { id: 'v', container: 'rightSidebar' as const, title: 'V', icon: 'road' }
+    mocks.installed = [
+      { ...entry, manifest: { ...entry.manifest, contributes: { views: [view] } } },
+    ]
+    const declared = renderPane().container
+    expect(declared.querySelector('.lucide-road')).toBeInTheDocument()
+    expect(declared.querySelector('.lucide-blocks')).not.toBeInTheDocument()
   })
 
   it('uninstalls a local plugin only after confirmation', async () => {

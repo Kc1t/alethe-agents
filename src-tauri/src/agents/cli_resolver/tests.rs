@@ -5,6 +5,8 @@ use super::models::is_valid_model_id;
 use super::path_env::dedupe_paths;
 #[cfg(windows)]
 use super::path_env::{expand_windows_env_vars, split_windows_path_expanded};
+#[cfg(unix)]
+use super::probe::list_models_output_in;
 #[cfg(not(windows))]
 use super::search_dirs::fnm_alias_bin_dirs;
 use super::terminal::{default_shell, is_powershell};
@@ -183,6 +185,31 @@ fn fnm_aliases_resolve_to_their_bin_dirs_with_the_default_first() {
     assert_eq!(dirs.len(), 3, "{dirs:?}");
     assert_eq!(dirs[0], root.join("aliases").join("default").join("bin"));
     assert!(fnm_alias_bin_dirs(&root.join("missing")).is_empty());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[cfg(unix)]
+#[test]
+fn models_are_asked_for_from_the_folder_of_the_project() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = std::env::temp_dir().join(format!("alethe-models-{}", std::process::id()));
+    let project = root.join("project");
+    std::fs::create_dir_all(&project).expect("create project");
+    let agent = root.join("agent");
+    std::fs::write(&agent, "#!/bin/sh\n[ \"$1\" = models ] && pwd -P\n").expect("write fake agent");
+    std::fs::set_permissions(&agent, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let asked_from = |folder| {
+        let output = list_models_output_in(&agent.to_string_lossy(), folder).expect("run");
+        PathBuf::from(String::from_utf8_lossy(&output.stdout).trim())
+    };
+
+    assert_eq!(
+        asked_from(Some(&project)),
+        project.canonicalize().expect("real path")
+    );
+    // A folder that is gone must not leave the menu without models.
+    assert_eq!(asked_from(Some(&root.join("gone"))), asked_from(None));
     let _ = std::fs::remove_dir_all(&root);
 }
 

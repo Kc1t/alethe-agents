@@ -5,6 +5,7 @@ import { useT } from '../../lib/i18n'
 import type { PaneProps } from '../../lib/plugins'
 import {
   PLUGIN_API_VERSION,
+  pluginIcon,
   refreshLocalPlugins,
   setPluginEnabled,
   usePlugins,
@@ -42,6 +43,8 @@ function PluginDetails({ pluginId }: { pluginId: string }) {
   const version = installed?.manifest.version ?? listing?.version ?? ''
   const description = installed?.manifest.description || listing?.description || ''
   const capabilities = installed?.manifest.capabilities ?? listing?.capabilities ?? []
+  const viewIcon = installed?.manifest.contributes?.views?.[0]?.icon
+  const Icon = viewIcon ? pluginIcon(viewIcon) : Blocks
   const outdated =
     installed !== undefined &&
     listing !== undefined &&
@@ -103,7 +106,7 @@ function PluginDetails({ pluginId }: { pluginId: string }) {
     <div className={styles.pane}>
       <header className={styles.header}>
         <div className={styles.icon}>
-          <Blocks size={22} />
+          <Icon size={22} />
         </div>
         <div className={styles.identity}>
           <div className={styles.titleLine}>

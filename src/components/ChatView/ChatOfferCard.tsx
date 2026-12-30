@@ -2,8 +2,8 @@ import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { useT } from '../../lib/i18n'
-import type { ChatAgent, ChatConversation, ChatToolBlock } from '../../lib/types'
-import { useChatStore } from '../../stores/chatStore'
+import type { ChatConversation, ChatToolBlock } from '../../lib/types'
+import { CHAT_AGENTS, useChatStore } from '../../stores/chatStore'
 import { conversationById } from '../../stores/chatStore.records'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { ChatAgentIcon } from './ChatAgentIcon'
@@ -53,7 +53,7 @@ function OfferCard({ tool, conv }: { tool: ChatToolBlock; conv: ChatConversation
   const reason = text(tool.input.reason)
   const role = text(tool.input.role)
   const requested = text(tool.input.agent)
-  const agent: ChatAgent = requested === 'claude' || requested === 'codex' ? requested : conv.agent
+  const agent = CHAT_AGENTS.find((entry) => entry === requested) ?? conv.agent
   const answer = conv.offers?.[tool.id]
   const opened = useChatStore((s) => conversationById(s.conversations, answer ?? null))
   if (!brief) return null

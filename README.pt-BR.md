@@ -175,8 +175,8 @@ vale só para terminais abertos depois que ele é ligado.
   qualquer coisa que ele não pediu.
 - **Catálogo de plugins**: plugins publicados por outras pessoas aparecem no Alethe com as permissões
   descritas, e os que têm pacote instalam e atualizam com um clique. O índice fixa cada pacote num
-  checksum SHA-256, então o que roda é exatamente o que foi revisado. Um plugin instalado chega
-  desligado e passa por uma tela de confiança antes de rodar.
+  checksum SHA-256, então o que roda é exatamente o que foi revisado. Instalar mostra o que o plugin
+  pede, e nada roda antes de você aceitar.
 
 Para publicar um plugin, veja a seção *Publishing a plugin* do [README em inglês](./README.md) e o
 [guia de plugins](docs/PLUGINS.md).
