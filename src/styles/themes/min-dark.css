@@ -33,6 +33,8 @@
   --border-accent: rgba(250, 250, 250, 0.28);
 
   --status-working: #fafafa;
+  /* This theme's working color is white; the boot wave stays green. */
+  --boot-light: #22c55e;
   --status-working-soft: rgba(250, 250, 250, 0.14);
   --status-waiting: #ff9800;
   --status-waiting-soft: rgba(255, 152, 0, 0.16);
