@@ -32,6 +32,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   moves to the next free model and goes on. With an image in the conversation it prefers a model that
   sees. A FreeLLMAPI you set up in OpenCode steps in when the others are used up. Private mode, on by default, uses only models that do not train on your code.
   Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.
+- **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
+  field, switch and window, which follow every theme and both visual styles. The page of a plugin
+  shows the icon it chose.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows

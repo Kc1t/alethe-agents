@@ -511,13 +511,20 @@ bundled into the host.
 ### Agents and shared components
 
 `context.agents.label(agent)` and `context.agents.accent(agent)` give an agent's display name and a
-CSS color that follows the active theme. `context.components` hands out two of the app's own
-components, so a plugin does not redraw them by hand:
+CSS color that follows the active theme. `context.components` hands out some of the app's own
+components, so a plugin does not redraw them by hand and follows both visual styles:
 
 | Component | Props |
 |---|---|
 | `AgentIcon` | `agent`, `size?` — the official mark, in the variant for the current theme |
+| `Button` | those of a native button, plus `variant?` (`primary`, `danger`, `danger-quiet`, `link`) and `size?` (`sm`) |
 | `Dropdown` | `value`, `options: { value, label }[]`, `onChange`, `ariaLabel`, `disabled?` — the themed dropdown used across Preferences |
+| `Input` | those of a native input |
+| `Modal` | `title`, `children`, `footer?`, `width?` — the frame of a modal from `contributes.modal`; the app closes it |
+| `Switch` | `checked`, `label`, `onChange`, `disabled?` |
+
+`Button`, `Input`, `Modal` and `Switch` came later than the other two, still in API 3: check that they
+exist when you support an older app.
 
 They render with the host's React, which a local plugin could not bundle anyway: a second copy of
 `react-dom` would not share the host's tree, so a menu drawn through a portal would never appear.

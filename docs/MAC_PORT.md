@@ -47,6 +47,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/agents/opencode_freeway.rs`, `src-tauri/assets/opencode-plugins/alethe-freeway.js`, `docs/adr/015-freeway-opencode-plugin.md`
   - Contract: `plugin/alethe-freeway.js` in OpenCode's settings folder (`OPENCODE_CONFIG_DIR`, else `opencode` in `XDG_CONFIG_HOME`, else `~/.config/opencode`; the bridge file goes there too) starts with `// alethe-freeway: v<n>` and has one `const CONFIG = {"model","order","strict","statePath"}` line; both apps must read and write it alike, because they share the file on a computer that has the two. A file without the marker is never touched. OpenCode writes the state to `statePath`.
   - Mac port: only useful once the Mac orchestrator runs OpenCode workers and loads plugins.
+- `pending` · `ui` · feat(plugins): share the button, input, modal and switch with plugins
+  - Files: `src/lib/plugins/presentationComponents.tsx`, `src/lib/plugins/icons.ts`, `src/components/PluginDetailPane/index.tsx`, `docs/PLUGINS.md`
+  - Contract: `context.components` gains `Button`, `Input`, `Modal` and `Switch`, still in plugin API 3, and the icon `road` exists. A plugin checks that a component is there before it draws with it.
 - `pending` · `ui` · feat(chat): drop the cost from chat replies and workers
   - Files: `src/components/ChatView/AssistantMessage.tsx`, `src/components/ChatView/ChatOrchestrationWorker.tsx`
   - Mac port: the footer of an assistant reply lists model, duration and tokens but no `$` amount, and a worker's stats in the chat show time and tokens only. Orchestrator panes still show cost.
