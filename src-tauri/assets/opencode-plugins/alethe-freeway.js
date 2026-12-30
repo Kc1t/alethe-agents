@@ -109,7 +109,7 @@ const MAX_PAUSE_MS = 24 * 60 * 60 * 1000
 
 /** These neither keep nor train on what they receive, so private mode may start on them. */
 const PRIVATE_ORDER = ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-free"]
-/** Used for a combo without an order. The last one trains on what it receives. */
+/** What follows the list of a combo, or stands in for a missing one. Kilo trains on what it gets. */
 const DEFAULT_ORDER = [...PRIVATE_ORDER, "kilo/kilo-auto/free", "freellmapi/auto"]
 
 /**
@@ -176,8 +176,9 @@ const canWork = (model, live) => isOffered(model, live) && model.capabilities.to
 
 /** Free models that can run a task now, best first. */
 export function rankFree(models, { chosen, order, strict, spent, live, now }) {
-  const fallback = strict ? PRIVATE_ORDER : DEFAULT_ORDER
-  const wanted = [chosen, ...(order?.length ? order : fallback)].filter(Boolean)
+  // Past its own list, a combo that may leave it goes on with the models that did well in tests.
+  const rest = strict ? (order?.length ? [] : PRIVATE_ORDER) : DEFAULT_ORDER
+  const wanted = [chosen, ...(order ?? []), ...rest].filter(Boolean)
   const position = (model) => {
     const index = wanted.indexOf(reference(model))
     return index === -1 ? wanted.length : index

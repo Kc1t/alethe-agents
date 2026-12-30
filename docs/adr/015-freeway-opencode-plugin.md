@@ -22,7 +22,9 @@ agent. That provider answers nothing. A session on a combo moves to the first mo
 is not paused before it asks anything, and OpenCode always knows the real model, its limits and its
 price. The session remembers its combo until the person picks another model, and its subagents keep to
 the same list. A combo may name a model whose source has no key yet: OpenCode does not offer it, so
-the file never picks it, and it takes its place in the order once the key is there.
+the file never picks it, and it takes its place in the order once the key is there. Past its list, a
+combo that may leave it goes on with the models that did well in tests, and only then with the other
+free ones.
 
 That file adds the free models, sets the default one and handles failures through OpenCode's own
 hooks. Moving to another model happens inside the running session, so no worker has to be restarted.

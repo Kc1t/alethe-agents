@@ -314,6 +314,15 @@ describe('Freeway rules', () => {
     expect(freeway.switchReason(failure)).toBe(expected)
   })
 
+  it('goes on past the list of a combo with the models that did well, unless it is strict', () => {
+    const [CRUX, GLM] = ['opencode/crux-alpha-free', 'openrouter/z-ai/glm-5.3:free']
+    const models = [CRUX, HY4, DEEPSEEK, GLM].map((ref) => model(ref))
+    const options = { chosen: null, order: [GLM], now: 0 }
+    const rank = (strict: boolean) => freeway.rankFree(models, { ...options, strict }).map(refOf)
+    expect(rank(false)).toEqual([GLM, DEEPSEEK, HY4, CRUX])
+    expect(rank(true)).toEqual([GLM])
+  })
+
   it('moves on when only the free tier refuses the size of a request', () => {
     const decision = { retry: false }
     const body = '{"error":{"code":"free_rate_limited"}}'

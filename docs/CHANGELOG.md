@@ -39,7 +39,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Free models in OpenCode with one click, through the new Freeway plugin.** Turn it on and
   OpenCode starts on a free model that needs no account and no key, also when Claude or Codex hands
   it a task. When a quota ends, a model disappears, cannot use tools, goes silent for two minutes
-  (one on NVIDIA) or answers nothing, the task moves to the next free model and goes on. With an
+  (one on NVIDIA) or answers nothing, the task moves to the next free model and goes on. Past the
+  end of a combo that may leave its list, the ones that did well in our tests come first. With an
   image in the conversation it prefers a model that sees. A FreeLLMAPI you set up in OpenCode steps
   in when the others are used up. Private mode, on by default, uses only models that do not train on
   your code. An account with credit is not charged for the name of a free conversation: OpenCode
