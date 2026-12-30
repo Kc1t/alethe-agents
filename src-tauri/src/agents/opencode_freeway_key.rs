@@ -161,10 +161,11 @@ mod tests {
     /// OpenCode does not know these, so only the plugin says which ones there are.
     #[test]
     fn every_source_that_the_plugin_adds_takes_a_key() {
-        let (_, added) = PLUGIN_SOURCE.split_once("\nconst ADDED = {\n").unwrap();
-        let (added, _) = added.split_once("\n}\n").unwrap();
-        let sources: Vec<_> = added
+        // By line, because Git on Windows may check the plugin file out with CRLF.
+        let sources: Vec<_> = PLUGIN_SOURCE
             .lines()
+            .skip_while(|line| *line != "const ADDED = {")
+            .take_while(|line| *line != "}")
             .filter_map(|line| line.strip_prefix("  ")?.strip_suffix(": {"))
             .filter(|name| !name.starts_with(' '))
             .collect();
