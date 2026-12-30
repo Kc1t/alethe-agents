@@ -64,6 +64,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
   field, switch and window, which follow every theme and both visual styles. The page of a plugin
   shows the icon it chose.
+- **Install a plugin in one step.** Install shows who made the plugin and what it asks for. Accept it
+  and Alethe downloads it and turns it on. The button is also in the list of the right sidebar. When
+  a package asks for more than the marketplace showed, it stays off until you accept the real list.
+  The warning no longer says that a plugin from the marketplace came from your own disk, and an
+  update says when the new version starts.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows

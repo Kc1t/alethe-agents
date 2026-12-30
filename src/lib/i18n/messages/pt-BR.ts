@@ -1235,6 +1235,8 @@ export const ptBR: Record<MessageKey, string> = {
   'market.results': '{count} à mostra',
   'market.by': 'por {author}',
   'market.install': 'Instalar',
+  'market.installLabel': 'Instalar {name}',
+  'market.installTitle': 'Instalar {name}?',
   'market.installing': 'Instalando…',
   'market.update': 'Atualizar para {version}',
   'market.installedMark': 'Instalado',
@@ -1255,11 +1257,13 @@ export const ptBR: Record<MessageKey, string> = {
   'market.notInstallable':
     'Esta entrada aponta para uma página em vez de publicar um pacote, então a Alethe não consegue instalar por você.',
   'market.fullPower':
-    'Um plugin roda com o mesmo poder do próprio Alethe. As capacidades são uma declaração, não uma jaula — instale o que você tem motivo para confiar.',
+    'Um plugin roda com o mesmo poder da própria Alethe. As capacidades são uma declaração, não uma jaula — instale o que você tem motivo para confiar.',
   'market.uninstallWarning': 'Desinstalar remove o plugin e os dados que ele guardou.',
   'market.installDone': '{name} instalado',
-  'market.installDoneBody':
-    'Ele fica desabilitado até você habilitar e aceitar o que ele pode fazer.',
+  'market.installDoneBody': 'Já está ligado.',
+  'market.installAsksMore': 'Está desligado, porque pede mais do que o marketplace mostrava.',
+  'market.updateDone': '{name} atualizado',
+  'market.updateDoneBody': 'Abra a Alethe de novo para usar a versão nova.',
   'market.installFailed': 'Não foi possível instalar esse plugin.',
   'prefs.pluginsCatalogInstalled': 'Instalado',
   'prefs.pluginsCatalogBy': 'Por {author}',
@@ -1285,7 +1289,7 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.pluginsUninstallError': 'Falha ao desinstalar plugin: {error}',
   'prefs.pluginsTrustTitle': 'Ativar {name}?',
   'prefs.pluginsTrustBody':
-    'Este plugin veio do seu próprio disco. Ninguém revisou ele, e ele roda com o mesmo acesso do próprio Alethe — trate como qualquer outro programa que você escolhe rodar.',
+    'Um plugin roda com o mesmo acesso da Alethe. Continue só se você confia em quem fez.',
   'prefs.pluginsTrustCapabilities': 'Ele está pedindo para:',
   'prefs.pluginsTrustConfirm': 'Ativar plugin',
   'prefs.pluginsInstallTitle': 'Instalar de uma pasta',

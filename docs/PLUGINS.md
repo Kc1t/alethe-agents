@@ -675,8 +675,15 @@ in the index pins the bytes to what the reviewer of the pull request saw, so the
 verifiable in a way a hand-dropped folder never was. The power granted is identical either way; only
 the evidence differs.
 
-What installing does *not* do is grant permission to run. The plugin lands disabled, exactly like an
-imported one, and turning it on still goes through the trust dialog listing its capabilities.
+Installing takes one step, and nothing runs without a yes. *Install* opens the trust dialog before
+the download, with the author and the capabilities of the listing; accepting it downloads the plugin
+and turns it on (`installFromCatalog` in `src/lib/plugins/catalogInstall.ts`). What the app enforces
+is the `plugin.json` inside the package, so when that one asks for anything the listing did not show,
+the plugin stays off and the dialog comes back with the real list. In Rust the plugin still lands
+disabled, exactly like an imported one: turning it on is always a separate command.
+
+An update asks nothing and keeps the plugin on or off, as it was. A plugin that is on keeps running
+the old version until the app opens again, or until the plugin is turned off and on.
 
 A listing is dropped, not shown, when its id is not a plain id, its name is empty, its
 `downloadUrl` is not `https`, its `minApiVersion` is above this build, or it carries a `package`
@@ -719,7 +726,7 @@ request against `main` adding one entry to `plugins.json`.
 | `repo` | no | `owner/name`, displayed only — never used to build a path. |
 | `version` | no | Shown next to the name. |
 | `minApiVersion` | no | Defaults to `1`. Older apps hide the entry instead of failing on it. To keep an older release for older apps, list it again under the same `id` after the newer one: each app offers the first entry it can run. |
-| `capabilities` | no | Copy them from `plugin.json` so the list can show what the plugin asks for. |
+| `capabilities` | no | Copy them from `plugin.json`, so the list can show what the plugin asks for. With one missing, installing asks twice. |
 | `package.url` | no | `https` link to a zip. Adding it makes the plugin installable from the app. |
 | `package.sha256` | with `package` | 64 hex characters over the exact zip bytes. |
 
@@ -728,9 +735,9 @@ appears is usually a malformed `id`, an empty `name`, a non-`https` link, or a `
 above the running build. `capabilities` here is a label for the user: the app enforces the ones in
 the installed `plugin.json`, not the ones claimed in the index.
 
-Review is a human reading the pull request. Listing is not an endorsement and not an audit — the
-plugin still arrives switched off and still goes through the trust dialog, which is why the
-catalogue can afford to be an open directory.
+Review is a human reading the pull request. Listing is not an endorsement and not an audit — a plugin
+runs only after the person accepts what it asks for in the trust dialog, which is why the catalogue
+can afford to be an open directory.
 
 An empty `plugins` array is a valid index and the correct thing to publish while nothing is ready:
 the app shows an empty catalogue instead of an error.
@@ -800,6 +807,8 @@ there once Jev 1.1 or newer, which reads the keychain, is installed.
 | `src-tauri/src/plugin_catalog.rs` | the catalogue index: fetch, cache and validation |
 | `src-tauri/src/plugin_package.rs` | download, checksum and safe unpacking of a package |
 | `src/components/modals/preferences/PluginCatalog.tsx` | the catalogue UI |
+| `src/lib/plugins/catalogInstall.ts` | installs what the person accepted and turns it on |
+| `src/components/modals/plugins/useCatalogInstall.tsx` | the question before installing, for every list that offers it |
 | `plugins.json` | the published index |
 | `src/plugins/` | bundled plugins |
 

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(plugins): install from the marketplace in one step
+  - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
+  - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.
 - `pending` · `contract` · feat(orchestrator): plan from an OpenCode chat, and show planners its models
   - Files: `src-tauri/src/orchestrator_core/free_models.rs`, `src-tauri/src/agents/opencode_freeway_report.rs`, `src-tauri/src/chat/mod.rs`, `src-tauri/assets/opencode-plugins/alethe-bridge.js`, `src/stores/chatStore.helpers.ts`
   - Contract: `alethe_status` gains `opencode` when OpenCode is installed: `{"freeway":"off"}`, or `{"freeway":"on","inUse","combos":[{"model","name","now","waitSeconds","models":[{"model","name","paused","backInMinutes","skipped"}],"moreModels"}],"whenItFails","lastSwitch":{"from","to","reason","minutesAgo"}}`, with `models` only for the combo in use and at most 12 of them. `alethe_delegate` refuses an OpenCode model that is known to have no tools, and a combo that does not exist. `alethe_offer_chat` takes `agent: "opencode"`. `chat_start` with `agent: "opencode"` hands the first of `mcpConfigs` to OpenCode as `ALETHE_MCP_CONFIG`; the bridge adds the server `alethe` of that file, so OpenCode calls its tools `alethe_alethe_<tool>`.

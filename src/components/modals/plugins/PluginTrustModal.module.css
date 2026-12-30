@@ -1,0 +1,28 @@
+.author {
+  margin: 0 0 14px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.label {
+  margin: 0;
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.caution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.caution svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--status-waiting);
+}
