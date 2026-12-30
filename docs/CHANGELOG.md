@@ -45,6 +45,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **The working indicator follows the Motion setting.** Reduced, the default, now slows the ring
   instead of leaving it at full speed, so most people will see a slower ring. Animated brings the
   previous speed back. If your system asks for reduced motion, the ring stays static as before.
+- **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
+  up in a green wave from the middle outwards, and some of them turn into agent logos. The old
+  drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app
+  is ready at once, the wave is skipped. With less motion turned on in the system, the squares stand
+  still.
 
 ### Fixed
 

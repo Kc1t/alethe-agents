@@ -2503,7 +2503,8 @@ export const en = {
   'git.suggest.codexDefault': 'Codex default model',
   'git.suggest.engine': 'Model for commit messages: {engine}',
   'git.suggest.settings': 'Write commit messages with',
-  'git.suggest.costNote': 'Always the cheapest model of each agent, on your own subscription. It runs only when you press Suggest.',
+  'git.suggest.costNote':
+    'Always the cheapest model of each agent, on your own subscription. It runs only when you press Suggest.',
   'git.suggest.noCodex': 'Codex was not found. Install it or switch to Claude.',
   'git.suggest.invalidModel': 'That model name is not valid.',
   'git.bar.repository': 'Current repository',
