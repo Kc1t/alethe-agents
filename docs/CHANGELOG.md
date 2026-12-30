@@ -52,6 +52,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **"No reading" instead of sample quota in the playbooks editor.** A provider whose quota Alethe
   cannot read now shows **no reading**, and never counts as low or as having quota to spare, instead
   of showing an example as if it were real. The example values remain in the simulated scenarios.
+- **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
+  up in a green wave from the middle outwards, and some of them turn into agent logos. The old
+  drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app
+  is ready at once, the wave is skipped. With less motion turned on in the system, the squares stand
+  still.
 
 ### Fixed
 

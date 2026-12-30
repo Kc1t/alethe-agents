@@ -2536,7 +2536,8 @@ export const ptBR: Record<MessageKey, string> = {
   'git.suggest.codexDefault': 'Modelo padrão do Codex',
   'git.suggest.engine': 'Modelo das mensagens de commit: {engine}',
   'git.suggest.settings': 'Escrever mensagens de commit com',
-  'git.suggest.costNote': 'Sempre o modelo mais barato de cada agente, na sua própria assinatura. Só roda quando você aperta Sugerir.',
+  'git.suggest.costNote':
+    'Sempre o modelo mais barato de cada agente, na sua própria assinatura. Só roda quando você aperta Sugerir.',
   'git.suggest.noCodex': 'O Codex não foi encontrado. Instale-o ou troque para o Claude.',
   'git.suggest.invalidModel': 'Esse nome de modelo não é válido.',
   'git.bar.repository': 'Repositório atual',
