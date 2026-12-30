@@ -1,4 +1,5 @@
 import { setWindowBackground } from '../tauri'
+import { DEFAULT_PREFERENCES, type Theme } from '../types'
 
 /**
  * Remembers the last applied theme and visual style so the startup screen,
@@ -29,6 +30,11 @@ export function applyBootAppearance(root: HTMLElement = document.documentElement
   } catch {
     /* Storage unavailable or corrupt: keep the defaults from index.html. */
   }
+}
+
+/** The theme on screen, for what renders before the saved preferences are known. */
+export function currentBootTheme(root: HTMLElement = document.documentElement): Theme {
+  return root.dataset.theme ?? DEFAULT_PREFERENCES.uiTheme
 }
 
 /**
