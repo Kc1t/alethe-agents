@@ -1203,7 +1203,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.pluginsCapabilitySpeech': 'Usar o microfone e o reconhecimento de voz',
   'prefs.pluginsCapabilityAgentVoice': 'Falar pela Fish Audio usando sua chave de API',
   'prefs.pluginsCapabilityJevDecide': 'Enviar comandos falados ao OpenRouter para roteamento',
-  'prefs.pluginsCapabilityFreeway': 'Ligar e desligar modelos grátis no OpenCode',
+  'prefs.pluginsCapabilityFreeway':
+    'Ligar e desligar modelos grátis no OpenCode e salvar chaves grátis nele',
   'prefs.pluginsCapabilityOpenBrowser': 'Abrir links no seu navegador',
   'prefs.pluginsCapabilitySpeechEvents': 'Acompanhar downloads de modelos de voz',
   'prefs.pluginsCatalogTitle': 'Explorar plugins',
@@ -2538,7 +2539,8 @@ export const ptBR: Record<MessageKey, string> = {
   'git.suggest.codexDefault': 'Modelo padrão do Codex',
   'git.suggest.engine': 'Modelo das mensagens de commit: {engine}',
   'git.suggest.settings': 'Escrever mensagens de commit com',
-  'git.suggest.costNote': 'Sempre o modelo mais barato de cada agente, na sua própria assinatura. Só roda quando você aperta Sugerir.',
+  'git.suggest.costNote':
+    'Sempre o modelo mais barato de cada agente, na sua própria assinatura. Só roda quando você aperta Sugerir.',
   'git.suggest.noCodex': 'O Codex não foi encontrado. Instale-o ou troque para o Claude.',
   'git.suggest.invalidModel': 'Esse nome de modelo não é válido.',
   'git.bar.repository': 'Repositório atual',

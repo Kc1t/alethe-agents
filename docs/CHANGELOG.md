@@ -31,6 +31,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   When a quota ends, a model disappears, goes silent for two minutes or answers nothing, the task
   moves to the next free model and goes on. With an image in the conversation it prefers a model that
   sees. A FreeLLMAPI you set up in OpenCode steps in when the others are used up. Private mode, on by default, uses only models that do not train on your code.
+  Sources that need a free key, such as NVIDIA, take it right there: paste it and click once. OpenCode
+  keeps the key, Alethe does not.
   Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.
 - **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
   field, switch and window, which follow every theme and both visual styles. The page of a plugin

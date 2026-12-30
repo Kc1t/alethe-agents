@@ -949,7 +949,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'prefs.pluginsCapabilitySpeech': '使用麦克风和语音识别',
   'prefs.pluginsCapabilityAgentVoice': '使用你的 API 密钥通过 Fish Audio 播报',
   'prefs.pluginsCapabilityJevDecide': '将语音命令发送到 OpenRouter 进行路由',
-  'prefs.pluginsCapabilityFreeway': '在 OpenCode 中开启和关闭免费模型',
+  'prefs.pluginsCapabilityFreeway': '在 OpenCode 中开启和关闭免费模型，并在其中保存免费密钥',
   'prefs.pluginsCapabilityOpenBrowser': '在浏览器中打开链接',
   'prefs.pluginsCapabilitySpeechEvents': '跟踪语音模型下载',
   'prefs.pluginsCatalogTitle': '浏览插件',

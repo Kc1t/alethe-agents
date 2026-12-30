@@ -1179,7 +1179,8 @@ export const en = {
   'prefs.pluginsCapabilitySpeech': 'Use the microphone and speech recognition',
   'prefs.pluginsCapabilityAgentVoice': 'Speak through Fish Audio with your API key',
   'prefs.pluginsCapabilityJevDecide': 'Send spoken commands to OpenRouter for routing',
-  'prefs.pluginsCapabilityFreeway': 'Turn free models on and off in OpenCode',
+  'prefs.pluginsCapabilityFreeway':
+    'Turn free models on and off in OpenCode, and save free keys there',
   'prefs.pluginsCapabilityOpenBrowser': 'Open links in your browser',
   'prefs.pluginsCapabilitySpeechEvents': 'Follow speech model downloads',
   'prefs.pluginsCatalogTitle': 'Browse plugins',
@@ -2504,7 +2505,8 @@ export const en = {
   'git.suggest.codexDefault': 'Codex default model',
   'git.suggest.engine': 'Model for commit messages: {engine}',
   'git.suggest.settings': 'Write commit messages with',
-  'git.suggest.costNote': 'Always the cheapest model of each agent, on your own subscription. It runs only when you press Suggest.',
+  'git.suggest.costNote':
+    'Always the cheapest model of each agent, on your own subscription. It runs only when you press Suggest.',
   'git.suggest.noCodex': 'Codex was not found. Install it or switch to Claude.',
   'git.suggest.invalidModel': 'That model name is not valid.',
   'git.bar.repository': 'Current repository',

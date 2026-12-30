@@ -36,11 +36,18 @@ Some failures come without an error, too late, or blame the wrong side. The file
 `freellmapi` is the one source without a price that counts as free: it is a router the person runs
 and set up. Private mode leaves it out, because nobody knows where it sends a request.
 
+A free key typed in the panel goes to OpenCode's own store (`agents/opencode_freeway_key.rs`):
+`opencode auth import` reads it from stdin, so it is never in a command line, a log or a file of
+Alethe. Only the sources of Freeway are accepted, each has one credential named after Alethe, and no
+command reads a key back. NVIDIA is asked first whether the key works, with a request of one token.
+
 ## Alternatives rejected
 
 - **Edit `opencode.json`.** It belongs to the person, may be JSONC, which Alethe does not rewrite,
   and undoing an edit is harder than deleting a file.
 - **Let the plugin send the source.** Any plugin with that permission could run code in OpenCode.
+- **Keep the keys in Alethe.** OpenCode would need them handed over at every start, also when it runs
+  without Alethe, and they would exist twice.
 - **`opencode plugin add`.** Needs the network and a shell, and changes `opencode.json`.
 - **Treat a long wait as a failure in the orchestrator.** It would only report the problem, and would
   not help someone using OpenCode without a planner.

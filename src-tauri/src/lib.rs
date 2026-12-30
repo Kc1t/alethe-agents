@@ -645,6 +645,7 @@ pub fn run() {
             agents::opencode_freeway::opencode_freeway_status,
             agents::opencode_freeway::opencode_freeway_enable,
             agents::opencode_freeway::opencode_freeway_disable,
+            agents::opencode_freeway_key::opencode_freeway_connect,
             process::scheduler::get_scheduler_tasks,
             process::scheduler::trigger_scheduler_tick,
             process::scheduler::cancel_task,
