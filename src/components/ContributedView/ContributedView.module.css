@@ -17,8 +17,10 @@
   }
 }
 
-:global([data-motion='reduced']) .loading {
-  animation: none;
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
+  }
 }
 
 .failed {
