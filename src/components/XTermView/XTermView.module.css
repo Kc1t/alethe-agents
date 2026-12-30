@@ -41,7 +41,8 @@
   overflow-y: scroll !important;
   overflow-x: hidden !important;
   scrollbar-gutter: stable;
-  background-color: transparent;
+  /* Beats xterm's inline color: WebKitGTK rebuilds the GPU tiles of a painted scroller on every resize. */
+  background-color: transparent !important;
 }
 
 .host :global(.xterm .xterm-viewport::-webkit-scrollbar) {
