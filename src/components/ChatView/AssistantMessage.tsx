@@ -228,7 +228,6 @@ export const AssistantMessage = memo(function AssistantMessage({
               message.tokens !== undefined
                 ? t('chatMode.tokens', { count: formatTokens(message.tokens) })
                 : null,
-              message.costUsd !== undefined ? `$${message.costUsd.toFixed(2)}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}

@@ -5,18 +5,16 @@ import { readSeenVersion, saveSeenVersion, shouldOpenWhatsNew } from '../lib/pla
 import { useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
 
-/** Opens the What's new page the first time a new version runs. */
+// The first run of each installed version adds the What's new tab without leaving the current view
 export function useWhatsNewAfterUpdate(hydrated: boolean): void {
   useEffect(() => {
     if (!hydrated) return
-    const { onboardingDone, whatsNewAfterUpdate } = useProjectsStore.getState().preferences
     const visit = {
       current: CURRENT_VERSION,
       seen: readSeenVersion(),
-      setUp: onboardingDone,
-      wanted: whatsNewAfterUpdate,
+      wanted: useProjectsStore.getState().preferences.whatsNewAfterUpdate,
     }
     saveSeenVersion(CURRENT_VERSION)
-    if (shouldOpenWhatsNew(visit)) useUiStore.getState().openWhatsNew()
+    if (shouldOpenWhatsNew(visit)) useUiStore.getState().showWhatsNewTab()
   }, [hydrated])
 }
