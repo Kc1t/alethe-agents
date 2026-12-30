@@ -14,6 +14,8 @@ export const PAID = 'anthropic/claude'
 
 type Model = {
   id: string
+  /** The name that the provider gets, when it is not the id. */
+  modelID?: string
   providerID: string
   name: string
   enabled: boolean
@@ -341,6 +343,7 @@ export function createOpencode(
     synthetic,
     finish: () => hooks.get('experimental.idle')?.({ sessionID: 's1', background: [] }),
     selected: () => selected,
+    sentAs: (ref: string) => list().find((entry) => refOf(entry) === ref)?.modelID,
     refs: () => list().map(refOf),
   }
 }

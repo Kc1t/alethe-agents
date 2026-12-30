@@ -157,3 +157,20 @@ it('offers no model of AMD that is too small for an agent', () => {
   expect(freeway.isFree(model('amd-tokenlab/MiniCPM-V-4.7-1B'))).toBe(false)
   expect(freeway.isFree(model('amd-tokenlab/MiniCPM5-2B'))).toBe(false)
 })
+
+describe('Requesty', () => {
+  const GEMMA = 'requesty/gemma-4-31b-it'
+
+  it('serves its free models from the provider that does not charge for them', async () => {
+    const opencode = createOpencode([DEEPSEEK, GEMMA, 'requesty/claude'])
+    const stop = await freeway.default.setup(opencode.ctx)
+    expect(opencode.sentAs(GEMMA)).toBe('google/gemma-4-31b-it')
+    expect(opencode.sentAs('requesty/claude')).toBeUndefined()
+    stop()
+  })
+
+  it('is not trusted when it lists another model at price 0', () => {
+    expect(freeway.isFree(model(GEMMA))).toBe(true)
+    expect(freeway.isFree(model('requesty/brand-new'))).toBe(false)
+  })
+})

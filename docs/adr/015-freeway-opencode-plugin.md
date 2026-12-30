@@ -84,6 +84,11 @@ paid, so an account with credit would pay for the name of a free conversation. T
 name to the model of the conversation, in `experimental.model.resolve`, unless the person chose a
 model for titles or the conversation is on a paid one.
 
+Requesty takes a model named without its provider to any server that has it, and some of those
+charge. The file has the provider that serves each free model for nothing and sends the full name,
+so a request cannot land on a paid one. Every other model of Requesty counts as paid, whatever price
+its list gives.
+
 OpenCode turns on every provider that `opencode.json` names, with a key or not. Freeway counts one
 that needs a key only when it has one, there or in the store of OpenCode: without it the panel asks
 for the key, and no task starts on a request that can only be refused.

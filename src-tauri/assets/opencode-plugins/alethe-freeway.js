@@ -124,6 +124,17 @@ const comboByID = (id) => COMBOS.find((combo) => combo.id === id)
 const ACTIVE = comboByID(CONFIG.active) ?? COMBOS[0]
 
 const FREE_SUFFIX = /[:/-]free$/
+/**
+ * Requesty takes a model named without a provider to any that serves it, and some of those charge.
+ * These are the providers that serve each one for free.
+ */
+const REQUESTY = "requesty"
+const REQUESTY_FREE = {
+  "gemma-4-31b-it": "google",
+  "nemotron-3-ultra-550b-a55b": "nvidia",
+  "nemotron-3.5-lightning-30b-a3b": "nvidia",
+  "nemotron-3-nano-omni-30b-a3b-reasoning": "nvidia",
+}
 /** Under ten billion parameters, which is too little to run an agent. */
 const TINY = /-\dB$/i
 /** Price 0 is not enough: some catalogues list a paid router as 0. */
@@ -132,7 +143,7 @@ const FREE_RULES = {
   [KILO]: (id, live) => live?.kilo?.some((entry) => entry.id === id) ?? FREE_SUFFIX.test(id),
   [NVIDIA]: () => true,
   [FREELLMAPI]: () => true,
-  requesty: () => true,
+  [REQUESTY]: (id) => id in REQUESTY_FREE,
   "amd-tokenlab": (id) => !TINY.test(id),
   reflection: () => true,
   zai: () => true,
@@ -553,6 +564,12 @@ export default {
       const models = editor.list()
       const [best] = rankStart(models, options())
       if (best) editor.default.set(best.providerID, best.id)
+      for (const { providerID, id } of models) {
+        if (providerID !== REQUESTY || !(id in REQUESTY_FREE)) continue
+        editor.update(REQUESTY, id, (model) => {
+          model.modelID = `${REQUESTY_FREE[id]}/${id}`
+        })
+      }
       for (const combo of COMBOS) {
         const usable = rankStart(models, options(combo))
         editor.update(FREEWAY, combo.id, (model) => {
