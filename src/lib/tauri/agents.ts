@@ -142,8 +142,12 @@ export async function uninstallAgent(folder: string, name: string, force = true)
 
 export type DiscoveredModel = { id: string; label: string }
 
-export async function discoverProviderModels(provider: string): Promise<DiscoveredModel[]> {
-  return invoke<DiscoveredModel[]>('discover_provider_models', { provider })
+/** `folder` is the project the models are for: OpenCode may have providers set up only there. */
+export async function discoverProviderModels(
+  provider: string,
+  folder?: string,
+): Promise<DiscoveredModel[]> {
+  return invoke<DiscoveredModel[]>('discover_provider_models', { provider, folder })
 }
 
 /** What Freeway made OpenCode use, with the names OpenCode gives its models. */

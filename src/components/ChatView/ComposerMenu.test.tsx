@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Menu, type MenuSection } from './ComposerMenu'
 
@@ -93,4 +93,70 @@ it('has no button for more when everything is there', () => {
   open([combos, { ...models, few: models.options }])
   expect(options()).toHaveLength(6)
   expect(more()).toBeNull()
+})
+
+describe('a menu that can be refreshed', () => {
+  const refreshButton = () => screen.getByLabelText('Refresh list')
+  const openWith = (onRefresh?: () => Promise<boolean>, sections = [combos, models]) => {
+    const menu = { label: 'Now', value: 'work', onSelect: vi.fn(), onRefresh }
+    const { rerender } = render(<Menu {...menu} sections={sections} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }))
+    return (next: MenuSection[]) => rerender(<Menu {...menu} sections={next} />)
+  }
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('has the button only when it is given a way to', () => {
+    openWith()
+    expect(screen.queryByLabelText('Refresh list')).toBeNull()
+  })
+
+  it('stays open, shows what came, and turns long enough to be seen', async () => {
+    const onRefresh = vi.fn(() => Promise.resolve(true))
+    const show = openWith(onRefresh)
+    fireEvent.click(refreshButton())
+    show([{ ...combos, options: [...combos.options, option('new')] }, models])
+    await wait(100)
+    expect(options()).toEqual(['WORK', 'HOME', 'NEW', 'A/ONE'])
+    expect(refreshButton()).toBeDisabled()
+
+    await wait(1000)
+    expect(refreshButton()).toBeEnabled()
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('says when there was no answer, until the next one', async () => {
+    const onRefresh = vi.fn(() => Promise.resolve(false))
+    openWith(onRefresh)
+    fireEvent.click(refreshButton())
+    await wait(1000)
+    expect(screen.getByRole('status')).toHaveTextContent('OpenCode did not answer.')
+    expect(options()).toHaveLength(3)
+
+    onRefresh.mockResolvedValueOnce(true)
+    fireEvent.click(refreshButton())
+    expect(screen.queryByRole('status')).toBeNull()
+    await wait(1000)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('has it next to the search too, also when nothing matches', async () => {
+    const onRefresh = vi.fn(() => Promise.resolve(true))
+    openWith(onRefresh)
+    fireEvent.click(more()!)
+    fireEvent.change(search(), { target: { value: 'nothing like it' } })
+    fireEvent.click(refreshButton())
+    await wait(1000)
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    expect(search()).toHaveValue('nothing like it')
+  })
+
+  it('has it when there is nothing more to see', () => {
+    openWith(() => Promise.resolve(true), [combos])
+    expect(more()).toBeNull()
+    expect(refreshButton()).toBeEnabled()
+  })
 })

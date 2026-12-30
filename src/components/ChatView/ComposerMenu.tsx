@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -7,6 +7,10 @@ import chatViewStyles from './ChatView.module.css'
 import { bar, barClass, type BarStage } from './composerBar'
 import styles from './ComposerMenu.module.css'
 import { matchOptions } from './slashCommands'
+
+/** A whole turn of the icon. OpenCode often answers too soon for anyone to see it move. */
+const TURN_MS = 900
+const oneTurn = () => new Promise((resolve) => setTimeout(resolve, TURN_MS))
 
 export type MenuOption = { value: string; label: string; description: string }
 
@@ -27,6 +31,8 @@ export type ComposerMenu = {
   value: string
   onSelect: (value: string) => void
   onOpen?: () => void
+  /** Brings the options up to date while the menu is open. Resolves to whether it could. */
+  onRefresh?: () => Promise<boolean>
 }
 
 type Props = ComposerMenu & {
@@ -44,6 +50,7 @@ export function Menu({
   value,
   onSelect,
   onOpen,
+  onRefresh,
   mono = false,
   align = 'left',
   wide = false,
@@ -96,6 +103,7 @@ export function Menu({
             onSelect(next)
             setOpen(false)
           }}
+          onRefresh={onRefresh}
         />
       ) : null}
     </div>
@@ -104,9 +112,11 @@ export function Menu({
 
 const keyOf = ({ heading, detail = '' }: MenuSection) => `${heading} ${detail}`
 
-type PopupProps = Pick<ComposerMenu, 'sections' | 'value' | 'onSelect'> & { className: string }
+type PopupProps = Pick<ComposerMenu, 'sections' | 'value' | 'onSelect' | 'onRefresh'> & {
+  className: string
+}
 
-function Popup({ className, sections, value, onSelect }: PopupProps) {
+function Popup({ className, sections, value, onSelect, onRefresh }: PopupProps) {
   const t = useT()
   const [view, setView] = useState<'few' | 'all' | 'back'>('few')
   const [term, setTerm] = useState('')
@@ -114,6 +124,7 @@ function Popup({ className, sections, value, onSelect }: PopupProps) {
   const [unfolded, setUnfolded] = useState(() =>
     sections.filter(({ options }) => options.some((option) => option.value === value)).map(keyOf),
   )
+  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'failed'>('idle')
   const showsAll = view === 'all'
   const hasMore = sections.some(({ few, options }) => few && few.length < options.length)
   const groups = sections
@@ -129,6 +140,32 @@ function Popup({ className, sections, value, onSelect }: PopupProps) {
     setUnfolded((keys) =>
       keys.includes(key) ? keys.filter((other) => other !== key) : [...keys, key],
     )
+
+  const refreshList = async (ask: () => Promise<boolean>) => {
+    setRefresh('busy')
+    const [isDone] = await Promise.all([ask(), oneTurn()])
+    setRefresh(isDone ? 'idle' : 'failed')
+  }
+  const refreshButton = onRefresh ? (
+    <>
+      <IconButton
+        type="button"
+        size="sm"
+        role={showsAll ? undefined : 'menuitem'}
+        disabled={refresh === 'busy'}
+        title={t('chatMode.model.refresh')}
+        aria-label={t('chatMode.model.refresh')}
+        onClick={() => void refreshList(onRefresh)}
+      >
+        <RefreshCw size={13} className={refresh === 'busy' ? styles.spinning : undefined} />
+      </IconButton>
+      {refresh === 'failed' ? (
+        <p className={styles.failed} role="status">
+          {t('chatMode.model.refreshFailed')}
+        </p>
+      ) : null}
+    </>
+  ) : null
 
   return (
     <div className={`${className} ${showsAll ? styles.all : ''}`}>
@@ -156,6 +193,7 @@ function Popup({ className, sections, value, onSelect }: PopupProps) {
               if (event.key === 'Enter' && term && first) onSelect(first.value)
             }}
           />
+          {refreshButton}
         </div>
       ) : null}
       {groups.length === 0 ? (
@@ -213,18 +251,23 @@ function Popup({ className, sections, value, onSelect }: PopupProps) {
               </div>
             )
           })}
-          {hasMore && !showsAll ? (
-            <button
-              type="button"
-              role="menuitem"
-              // The button that was in focus went away with the list
-              autoFocus={view === 'back'}
-              className={styles.more}
-              onClick={() => setView('all')}
-            >
-              {t('chatMode.model.more')}
-              <ChevronRight size={14} />
-            </button>
+          {(hasMore || refreshButton) && !showsAll ? (
+            <div className={styles.foot}>
+              {hasMore ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  // The button that was in focus went away with the list
+                  autoFocus={view === 'back'}
+                  className={styles.more}
+                  onClick={() => setView('all')}
+                >
+                  {t('chatMode.model.more')}
+                  <ChevronRight size={14} />
+                </button>
+              ) : null}
+              {refreshButton}
+            </div>
           ) : null}
         </div>
       )}

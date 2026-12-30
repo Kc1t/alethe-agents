@@ -5052,6 +5052,8 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.model.more': 'Ver mais modelos',
   'chatMode.model.search': 'Buscar modelo',
   'chatMode.model.noMatch': 'Nenhum modelo encontrado.',
+  'chatMode.model.refresh': 'Atualizar lista',
+  'chatMode.model.refreshFailed': 'O OpenCode não respondeu. Tente de novo.',
   'chatMode.limit.near': 'O {agent} está em {percent}% da janela de 5h.',
   'chatMode.limit.reached': 'O {agent} bateu o limite de uso.',
   'chatMode.handoff.pending':

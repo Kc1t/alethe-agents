@@ -4506,6 +4506,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.model.more': '查看更多模型',
   'chatMode.model.search': '搜索模型',
   'chatMode.model.noMatch': '未找到模型。',
+  'chatMode.model.refresh': '刷新列表',
+  'chatMode.model.refreshFailed': 'OpenCode 未响应，请重试。',
   'chatMode.limit.near': '{agent} 的 5 小时额度已用 {percent}%。',
   'chatMode.limit.reached': '{agent} 已达到使用上限。',
   'chatMode.handoff.pending': '继续一个 {agent} 对话。它会随你的第一条消息一起发送：',

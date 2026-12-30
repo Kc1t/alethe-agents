@@ -105,6 +105,12 @@ describe('the chat model lists', () => {
 
 describe('the models of OpenCode', () => {
   const HY4 = 'opencode/hy4-flash-free'
+  const DAHL = 'dahl/deepseek-ai/DeepSeek-V4-Flash-0731'
+  const listed = (...ids: string[]) =>
+    vi
+      .mocked(discoverProviderModels)
+      .mockResolvedValueOnce(ids.map((id) => ({ id, label: `${id} (OpenCode CLI)` })))
+  const refresh = (folder?: string) => useChatStore.getState().refreshOpenCodeModels(folder)
   const load = async () => {
     await useChatStore.getState().loadOpenCodeModels()
     return useChatStore.getState()
@@ -118,13 +124,61 @@ describe('the models of OpenCode', () => {
       state: { effective: HY4, models: [{ ref: HY4, name: 'Hy4.1 Flash' }] },
     }
     vi.mocked(discoverProviderModels).mockResolvedValue([{ id: HY4, label: HY4 }])
-    vi.mocked(openCodeFreewayInUse).mockResolvedValueOnce(freeway)
+    vi.mocked(openCodeFreewayInUse).mockResolvedValue(freeway)
     expect(await load()).toMatchObject({
       openCodeFreeway: freeway,
       openCodeModels: [{ id: HY4, name: 'Hy4.1 Flash' }],
     })
 
-    vi.mocked(openCodeFreewayInUse).mockResolvedValueOnce(null)
+    vi.mocked(openCodeFreewayInUse).mockResolvedValue(null)
     expect((await load()).openCodeFreeway).toBeNull()
+  })
+
+  it('brings the models of a new key, and takes out those of one that is gone', async () => {
+    useChatStore.setState({ openCodeModels: [{ id: HY4, name: 'Hy4.1 Flash' }] })
+    listed(HY4, DAHL)
+    expect(await refresh('/work/app')).toBe(true)
+    // A project may have providers of its own, so its folder is where to ask
+    expect(discoverProviderModels).toHaveBeenLastCalledWith('opencode', '/work/app')
+    expect(useChatStore.getState().openCodeModels).toEqual([
+      // The name that a session gave it: the list has only ids
+      { id: HY4, name: 'Hy4.1 Flash' },
+      { id: DAHL, name: 'DeepSeek-V4-Flash-0731' },
+    ])
+
+    listed(HY4)
+    await refresh()
+    expect(useChatStore.getState().openCodeModels).toHaveLength(1)
+  })
+
+  it('reads Freeway again after OpenCode, which may have started only now', async () => {
+    const freeway = (start: string | null) => ({
+      model: null,
+      combos: [{ id: 'mine', name: 'Mine', order: [HY4] }],
+      active: 'mine',
+      state: { effective: start, models: [], combos: { mine: start } },
+    })
+    vi.mocked(openCodeFreewayInUse)
+      .mockResolvedValueOnce(freeway(null))
+      .mockResolvedValueOnce(freeway(HY4))
+    listed(HY4)
+    await refresh()
+    expect(useChatStore.getState().openCodeFreeway?.state?.combos?.mine).toBe(HY4)
+  })
+
+  it('keeps the list and tells when OpenCode did not answer', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    useChatStore.setState({ openCodeModels: [{ id: HY4, name: 'Hy4.1 Flash' }] })
+    listed()
+    expect(await refresh()).toBe(false)
+    vi.mocked(discoverProviderModels).mockRejectedValueOnce(new Error('no answer'))
+    expect(await refresh()).toBe(false)
+    expect(useChatStore.getState().openCodeModels).toEqual([{ id: HY4, name: 'Hy4.1 Flash' }])
+  })
+
+  it('asks once for two that want it at the same time', async () => {
+    listed(HY4)
+    expect(await Promise.all([refresh(), refresh()])).toEqual([true, true])
+    expect(discoverProviderModels).toHaveBeenCalledTimes(1)
   })
 })

@@ -88,10 +88,11 @@ export function ChatPane({
   const usage = useUsagePercent(agent)
   const { loadCodexModels, loadClaudeModels, loadOpenCodeModels } = actions
   const { loadCatalog, loadCodexSkills, loadFiles } = actions
+  const refreshOpenCode = () => actions.refreshOpenCodeModels(conv?.cwd)
   const loadModels = {
     claude: loadClaudeModels,
     codex: loadCodexModels,
-    opencode: loadOpenCodeModels,
+    opencode: refreshOpenCode,
   }[agent]
   const workCwd =
     conv?.cwd ??
@@ -384,6 +385,7 @@ export function ChatPane({
         value: currentModel,
         onSelect: pickModel,
         onOpen: () => void loadModels(),
+        onRefresh: agent === 'opencode' ? refreshOpenCode : undefined,
       }}
       permissionMode={conv?.permissionMode ?? state.draftPermissionMode}
       modes={modes}

@@ -136,6 +136,8 @@ export type ChatState = {
   loadCodexModels: () => Promise<void>
   loadClaudeModels: () => Promise<void>
   loadOpenCodeModels: () => Promise<void>
+  /** Asks OpenCode again, from the folder of the chat. Resolves to whether it answered. */
+  refreshOpenCodeModels: (folder?: string) => Promise<boolean>
   loadOpenCodeFreeway: () => Promise<void>
   loadCatalog: (cwd: string, force?: boolean) => Promise<void>
   insertIntoComposer: (text: string) => void

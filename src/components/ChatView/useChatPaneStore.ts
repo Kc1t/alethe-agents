@@ -58,6 +58,7 @@ export function useChatPaneActions() {
       loadCodexModels: s.loadCodexModels,
       loadClaudeModels: s.loadClaudeModels,
       loadOpenCodeModels: s.loadOpenCodeModels,
+      refreshOpenCodeModels: s.refreshOpenCodeModels,
       focusPane: s.focusPane,
       insertIntoComposer: s.insertIntoComposer,
       split: s.split,

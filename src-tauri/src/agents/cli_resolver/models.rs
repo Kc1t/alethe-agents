@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use super::launcher::find_windows_cli_launcher;
-use super::probe::list_models_output;
+use super::probe::{list_models_output, list_models_output_in};
 
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone)]
 pub struct ModelOption {
@@ -27,7 +29,10 @@ pub(super) fn is_valid_model_id(id: &str) -> bool {
     true
 }
 
-pub(super) fn discover_provider_models_inner(provider: String) -> Result<Vec<ModelOption>, String> {
+pub(super) fn discover_provider_models_inner(
+    provider: String,
+    folder: Option<&Path>,
+) -> Result<Vec<ModelOption>, String> {
     let mut models = Vec::new();
     let provider_lower = provider.to_lowercase();
 
@@ -102,7 +107,7 @@ pub(super) fn discover_provider_models_inner(provider: String) -> Result<Vec<Mod
             }
         }
         "opencode" => {
-            if let Some(output) = list_models_output(&bin_path) {
+            if let Some(output) = list_models_output_in(&bin_path, folder) {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {
                     let trimmed = line.trim();

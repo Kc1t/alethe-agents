@@ -4998,6 +4998,8 @@ export const en = {
   'chatMode.model.more': 'See more models',
   'chatMode.model.search': 'Search models',
   'chatMode.model.noMatch': 'No model found.',
+  'chatMode.model.refresh': 'Refresh list',
+  'chatMode.model.refreshFailed': 'OpenCode did not answer. Try again.',
   'chatMode.limit.near': '{agent} is at {percent}% of its 5-hour window.',
   'chatMode.limit.reached': '{agent} hit its usage limit.',
   'chatMode.handoff.pending':

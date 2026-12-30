@@ -60,7 +60,7 @@ let flushSaves: () => Promise<void> = () => Promise.resolve()
 let loading: Promise<void> | null = null
 let codexModelsLoading: Promise<void> | null = null
 let claudeModelsLoading: Promise<void> | null = null
-let openCodeModelsLoading: Promise<void> | null = null
+let openCodeModelsLoading: Promise<boolean> | null = null
 let codexModelsAt = 0
 let claudeModelsAt = 0
 
@@ -278,19 +278,29 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     },
 
     loadOpenCodeModels: async () => {
+      if (get().openCodeModels?.length) await get().loadOpenCodeFreeway()
+      else await get().refreshOpenCodeModels()
+    },
+
+    refreshOpenCodeModels: async (folder) => {
       await get().loadOpenCodeFreeway()
-      const free = get().openCodeFreeway?.state?.models
-      const names = new Map(free?.map(({ ref, name }) => [ref, name]))
-      const nameOf = (id: string) => names.get(id) ?? modelLabel(id)
-      // Once a session is open it reports its own list, with the names of the models
-      if (get().openCodeModels?.length) return
-      openCodeModelsLoading ??= discoverProviderModels('opencode')
-        .then((models) => {
-          if (get().openCodeModels?.length) return
-          set({ openCodeModels: models.map(({ id }) => ({ id, name: nameOf(id) })) })
+      openCodeModelsLoading ??= discoverProviderModels('opencode', folder)
+        .then(async (models) => {
+          if (models.length === 0) return false
+          // OpenCode may have started only for this, and then Freeway has news
+          await get().loadOpenCodeFreeway()
+          const { openCodeModels, openCodeFreeway } = get()
+          // The list has only ids: the names come from a session that was open, or from Freeway
+          const names = new Map(openCodeModels?.map(({ id, name }) => [id, name]))
+          for (const { ref, name } of openCodeFreeway?.state?.models ?? []) names.set(ref, name)
+          set({
+            openCodeModels: models.map(({ id }) => ({ id, name: names.get(id) ?? modelLabel(id) })),
+          })
+          return true
         })
         .catch((error) => {
           console.warn('[chat] opencode models unavailable', error)
+          return false
         })
         .finally(() => {
           openCodeModelsLoading = null
