@@ -66,6 +66,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/agents/opencode_freeway_key.rs`, `docs/adr/015-freeway-opencode-plugin.md`
   - Contract: `opencode_freeway_connect(source, key)` takes `nvidia`, `openrouter`, `orcarouter` or `requesty` and hands OpenCode one credential through `opencode auth import` on stdin, with the id `cred_alethe_<source>`. An id that exists is ignored, so `opencode auth logout` runs first. Both apps must use the same id, or a computer that has the two ends up with two keys for one source.
   - Mac port: the key is never in a command line, a log or a file of the app.
+- `pending` · `backend` · feat(opencode): six more free sources for Freeway
+  - Files: `src-tauri/assets/opencode-plugins/alethe-freeway.js`, `src-tauri/src/agents/opencode_freeway_key.rs`, `docs/adr/015-freeway-opencode-plugin.md`
+  - Contract: `opencode_freeway_connect` also takes `amd-tokenlab`, `dahl`, `dl`, `freeinference`, `reflection` and `zai`. OpenCode does not know `dahl`, `dl` and `freeinference`: the plugin file adds them, with their addresses and models, and registers a place for their key. `state.json` is written again whenever the models of OpenCode change, so a new key shows up without another start, and that key lifts every pause of its source. An answer 402 pauses a model for an hour, like a spent quota.
+  - Mac port: the panel takes a source as connected once `state.json` lists a model of it.
 - `pending` · `backend` · feat(opencode): save combos of free models for Freeway
   - Files: `src-tauri/src/agents/opencode_freeway.rs`, `src-tauri/assets/opencode-plugins/alethe-freeway.js`, `docs/adr/015-freeway-opencode-plugin.md`
   - Contract: `opencode_freeway_enable(model, combos, active)` takes up to 50 combos, each with an id of `a-z0-9-` (40 characters), a name (60) and an order of `provider/model` (400); `strict` keeps to the order. OpenCode lists each one as `freeway/<id>`, and `state.json` says the model each would start on in `combos`. `opencode_freeway_in_use()` is what a chat reads before each message: null while Freeway is off, and it never starts OpenCode to learn its version.

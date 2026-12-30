@@ -52,8 +52,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   terminal, as `freeway/<name>`.
   A window lists every free model under its provider, with its context size, whether it sees images
   and what happens to your code, and one click starts OpenCode on any of them.
-  Sources that need a free key, such as NVIDIA, take it right there: paste it and click once.
-  OpenCode keeps the key, Alethe does not.
+  Providers that need a free key, such as NVIDIA, take it right there: paste it and click once.
+  OpenCode keeps the key, Alethe does not. That goes for AMD Token Lab, OpenRouter, Reflection and
+  Z.ai too, and for providers that OpenCode does not have on its own: Dahl, dl.new and FreeInference.
   Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.
 - **OpenCode on both sides of an orchestration.** A chat with OpenCode can now split a task between
   other agents, like the ones with Claude Code and Codex: turn Orchestrate on in New session, or

@@ -18,7 +18,8 @@ use crate::agents::provider_common::run_blocking;
 mod report;
 pub(crate) use report::free_models;
 
-const PLUGIN_SOURCE: &str = include_str!("../../assets/opencode-plugins/alethe-freeway.js");
+pub(super) const PLUGIN_SOURCE: &str =
+    include_str!("../../assets/opencode-plugins/alethe-freeway.js");
 const PLUGIN_FILE_NAME: &str = "alethe-freeway.js";
 const MANAGED_MARKER: &str = "// alethe-freeway: v";
 const CONFIG_PREFIX: &str = "const CONFIG = ";

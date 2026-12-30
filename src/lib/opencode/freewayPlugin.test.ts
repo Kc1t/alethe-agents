@@ -219,7 +219,7 @@ describe('Freeway inside OpenCode', () => {
 
     it('keeps away from models that train on the code when it gets no list', async () => {
       const { default: plugin, rankFree } = await load({ combos: [combo('work', [], true)] })
-      const opencode = createOpencode([PICKLE, KILO_AUTO, HY4], { ownsKilo: true })
+      const opencode = createOpencode([PICKLE, KILO_AUTO, HY4], { owns: ['kilo'] })
       const stop = await plugin.setup(opencode.ctx)
       expect(opencode.selected()).toBe(HY4)
       expect(await opencode.fail(HY4, 429)).toEqual({ retry: false })
@@ -267,6 +267,11 @@ describe('Freeway rules', () => {
       'a model that is gone',
       { error: { status: 404 }, failures: 1, decision: { retry: false } },
       'gone',
+    ],
+    [
+      'a key without credit',
+      { error: { status: 402 }, failures: 1, decision: { retry: false } },
+      'quota',
     ],
     [
       'a model that was retired',

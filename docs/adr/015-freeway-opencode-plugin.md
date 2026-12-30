@@ -69,6 +69,20 @@ A free key typed in the panel goes to OpenCode's own store (`agents/opencode_fre
 Alethe. Only the sources of Freeway are accepted, each has one credential named after Alethe, and no
 command reads a key back. NVIDIA is asked first whether the key works, with a request of one token.
 
+Some free sources are not in the catalogue of OpenCode. The file adds them as providers, with a place
+for a key, and OpenCode keeps each one off until that key is there. Their addresses and models are
+written in the file and not in the list that Freeway downloads: the key goes to that address, so a
+change in the list must not be able to send it somewhere else. If OpenCode comes to know one of them,
+or the person has it in `opencode.json`, theirs is used.
+
+A new key lifts the pauses of its source, because what stopped the old one says nothing about it. A
+key without credit pauses a model for an hour, like a spent quota, and not for six, like a refused
+key: some sources start a key at zero until the person moves credit to it.
+
+OpenCode turns on every provider that `opencode.json` names, with a key or not. Freeway counts one
+that needs a key only when it has one, there or in the store of OpenCode: without it the panel asks
+for the key, and no task starts on a request that can only be refused.
+
 ## Alternatives rejected
 
 - **Answer for the combos with a local proxy.** One more process to keep alive, and OpenCode would

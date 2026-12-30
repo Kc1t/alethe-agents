@@ -14,6 +14,46 @@ const LISTS = {
   [ZEN]: "https://opencode.ai/zen/v1/models",
   [KILO]: "https://api.kilo.ai/api/gateway/models",
 }
+/**
+ * Free sources that OpenCode does not know, which turn on with a key like the ones it does. They
+ * are written here, and not in the list that the panel downloads, because the key goes to these
+ * addresses.
+ */
+const ADDED = {
+  dahl: {
+    name: "Dahl",
+    baseURL: "https://inference.dahl.global/v1",
+    models: [
+      { id: "deepseek-ai/DeepSeek-V4-Flash-0731", name: "DeepSeek V4 Flash", context: 400_000, output: 16_384 },
+      { id: "zai-org/GLM-5.3-Flash", name: "GLM 5.3 Flash", context: 400_000, output: 16_384 },
+      { id: "MiniMaxAI/MiniMax-M2.7", name: "MiniMax M2.7", context: 180_000, output: 16_384 },
+    ],
+  },
+  dl: {
+    name: "dl.new",
+    baseURL: "https://api.dl.new/v1",
+    models: [
+      {
+        id: "deepseek/deepseek-v4.1-flash-1214",
+        name: "DeepSeek V4.1 Flash",
+        // It reads 1M, but every turn sends the whole conversation again and the week is short.
+        context: 262_144,
+        output: 65_536,
+        input: ["text", "image"],
+      },
+    ],
+  },
+  freeinference: {
+    name: "FreeInference",
+    baseURL: "https://freeinference.org/v1",
+    models: [
+      { id: "glm-5.3-flash", name: "GLM 5.3 Flash", context: 1_000_000, output: 131_072, input: ["text", "image"] },
+      { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", context: 1_000_000, output: 393_216 },
+      { id: "qwen4-35b-a3b", name: "Qwen4 35B A3B", context: 1_048_576, output: 32_768, input: ["text", "image"] },
+      { id: "qwen3.6-35b", name: "Qwen3.6 35B", context: 262_144, output: 8_192, input: ["text", "image"] },
+    ],
+  },
+}
 const LIST_TIMEOUT_MS = 4_000
 const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000
 
@@ -35,8 +75,10 @@ const MAX_FAILURES = 3
 /** Failures further apart than this are not in a row. */
 const FAILURE_WINDOW_MS = 2 * 60 * 1000
 const QUOTA_STATUS = 429
-/** The key was refused, the model is no longer free, or it is gone. */
-const GONE_STATUSES = [401, 402, 403, 404, 410]
+/** Out of credit, for now: some sources want a part of it moved to a new key first. */
+const NO_CREDIT_STATUS = 402
+/** The key was refused, or the model is gone. */
+const GONE_STATUSES = [401, 403, 404, 410]
 /** The request is over a size limit that only the free tier has, so waiting never helps. */
 const TOO_LARGE_STATUS = 413
 /**
@@ -82,6 +124,8 @@ const comboByID = (id) => COMBOS.find((combo) => combo.id === id)
 const ACTIVE = comboByID(CONFIG.active) ?? COMBOS[0]
 
 const FREE_SUFFIX = /[:/-]free$/
+/** Under ten billion parameters, which is too little to run an agent. */
+const TINY = /-\dB$/i
 /** Price 0 is not enough: some catalogues list a paid router as 0. */
 const FREE_RULES = {
   [ZEN]: () => true,
@@ -89,9 +133,21 @@ const FREE_RULES = {
   [NVIDIA]: () => true,
   [FREELLMAPI]: () => true,
   requesty: () => true,
+  "amd-tokenlab": (id) => !TINY.test(id),
+  reflection: () => true,
+  zai: () => true,
   openrouter: (id) => FREE_SUFFIX.test(id),
   orcarouter: (id) => FREE_SUFFIX.test(id),
+  ...Object.fromEntries(Object.keys(ADDED).map((id) => [id, () => true])),
 }
+
+/** The sources that need a key. FreeLLMAPI keeps its own, and the other two answer anyone. */
+const KEY_SOURCES = Object.keys(FREE_RULES).filter((id) => ![ZEN, KILO, FREELLMAPI].includes(id))
+
+/** Whether the key of a provider is in opencode.json, where it can also be a header. */
+const hasWrittenKey = ({ settings, headers }) =>
+  Boolean(settings?.apiKey) ||
+  Object.keys({ ...settings?.headers, ...headers }).some((name) => /auth|key/i.test(name))
 
 export const reference = (model) => `${model.providerID}/${model.id}`
 
@@ -149,6 +205,7 @@ export function switchReason({ error, failures, decision }) {
   const body = error.response?.body ?? ""
   if (NO_TOOLS.some((pattern) => pattern.test(error.message) || pattern.test(body))) return "noTools"
   if (GONE_STATUSES.includes(status)) return "gone"
+  if (status === NO_CREDIT_STATUS) return "quota"
   if (status === QUOTA_STATUS) {
     if (!decision.retry || decision.delay > MAX_QUOTA_WAIT_MS) return "quota"
   }
@@ -290,11 +347,11 @@ async function readLive(previous) {
   }
 }
 
-const kiloModel = (entry, known) => ({
+const freeModel = (providerID, entry, known) => ({
   ...known,
   id: entry.id,
   modelID: entry.id,
-  providerID: KILO,
+  providerID,
   type: "chat",
   name: entry.name,
   capabilities: known?.capabilities ?? { tools: true, input: entry.input ?? ["text"], output: ["text"] },
@@ -307,20 +364,8 @@ const kiloModel = (entry, known) => ({
 })
 
 /** A combo in the model list. Its limits are those of the model it starts on. */
-const comboModel = (combo) => ({
-  id: combo.id,
-  modelID: combo.id,
-  providerID: FREEWAY,
-  type: "chat",
-  name: combo.name,
-  capabilities: { tools: true, input: ["text"], output: ["text"] },
-  variants: [],
-  time: { released: 0 },
-  cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
-  status: "active",
-  enabled: true,
-  limit: { context: 128_000, output: 32_000 },
-})
+const comboModel = ({ id, name }) =>
+  freeModel(FREEWAY, { id, name, context: 128_000, output: 32_000 })
 
 /** Nothing ever answers here: a session leaves the combo for one of its models before it asks. */
 const COMBO_PROVIDER = {
@@ -331,12 +376,25 @@ const COMBO_PROVIDER = {
   settings: { baseURL: "http://127.0.0.1:9/freeway", apiKey: "none" },
 }
 
+/** A source of `ADDED`. OpenCode keeps it off until the person has a key for it. */
+const addedProvider = ([id, { name, baseURL, models }]) => ({
+  info: {
+    id,
+    name,
+    activation: "auto",
+    package: "@opencode/ai/providers/openai-compatible",
+    settings: { baseURL },
+  },
+  models: models.map((entry) => freeModel(id, entry)),
+})
+
 /** What Alethe's panel shows. Written whole and then renamed, so it is never read half done. */
 async function publish(state) {
   if (!CONFIG.statePath) return
   const { mkdir, rename, writeFile } = await import("node:fs/promises")
   const { dirname } = await import("node:path")
-  const partial = `${CONFIG.statePath}.${process.pid}.tmp`
+  // Every open project runs Freeway in the same process, and two of them may write at once.
+  const partial = `${CONFIG.statePath}.${crypto.randomUUID()}.tmp`
   await mkdir(dirname(CONFIG.statePath), { recursive: true })
   await writeFile(partial, JSON.stringify(state))
   await rename(partial, CONFIG.statePath)
@@ -348,8 +406,9 @@ export default {
   id: "alethe-freeway",
   async setup(ctx) {
     let live = await ctx.storage.get("live")
-    let spent = (await ctx.storage.get("spent")) ?? {}
-    let lastSwitch = (await ctx.storage.get("lastSwitch")) ?? null
+    /** Read each time: another OpenCode running next to this one may have found a spent model. */
+    const readSpent = async () => (await ctx.storage.get("spent")) ?? {}
+    let spent = await readSpent()
     // Someone who connected their own Kilo account keeps it as it is.
     const owns = async (id) =>
       Boolean(await ctx.integration.connection.active(id).catch(() => undefined))
@@ -373,23 +432,35 @@ export default {
     }
 
     /** Without a combo of its own a session follows the active one, after the model picked there. */
-    const options = (combo) => ({
+    const options = (combo, paused = spent) => ({
       chosen: combo ? undefined : CONFIG.model,
       order: (combo ?? ACTIVE).order,
       strict: (combo ?? ACTIVE).strict,
-      spent,
+      spent: paused,
       live,
       now: Date.now(),
     })
 
+    /** The models to pick from. A source named in opencode.json is on without a key, and only fails. */
+    const listModels = async () => {
+      const { data: providers } = await ctx.provider.list()
+      const open = providers.filter((it) => KEY_SOURCES.includes(it.id) && !hasWrittenKey(it))
+      const keys = await Promise.all(open.map(({ id }) => owns(id)))
+      const keyless = open.filter((_, index) => !keys[index]).map(({ id }) => id)
+      const { data: models } = await ctx.model.list()
+      return models.filter(({ providerID }) => !keyless.includes(providerID))
+    }
+
     const share = async () => {
-      const { data } = await ctx.model.list()
+      const paused = await readSpent()
+      const lastSwitch = (await ctx.storage.get("lastSwitch")) ?? null
+      const data = await listModels()
       const { data: effective } = await ctx.model.default()
       const named = (model) => ({ ref: reference(model), name: model.name })
       const wanted = new Set(COMBOS.flatMap((combo) => combo.order))
       await publish({
         updatedAt: Date.now(),
-        current: rankFree(data, options()).map(reference)[0] ?? null,
+        current: rankFree(data, options(undefined, paused)).map(reference)[0] ?? null,
         // Differs from `current` when the person's own opencode.json names a model.
         effective: effective ? reference(effective) : null,
         models: data.filter((model) => canWork(model, live)).map(named),
@@ -400,9 +471,12 @@ export default {
           .map(named),
         // The model each combo would start on now.
         combos: Object.fromEntries(
-          COMBOS.map((combo) => [combo.id, rankStart(data, options(combo)).map(reference)[0] ?? null]),
+          COMBOS.map((combo) => [
+            combo.id,
+            rankStart(data, options(combo, paused)).map(reference)[0] ?? null,
+          ]),
         ),
-        spent,
+        spent: paused,
         lastSwitch,
         silence: Object.fromEntries(
           Object.keys(FREE_RULES).map((id) => [id, silence[id] ?? STALL.headerTimeout]),
@@ -415,6 +489,17 @@ export default {
       await ctx.storage.set("live", live)
     }
     if (!live) await refresh()
+
+    // Without this OpenCode has no place for the key of a source that it does not know.
+    await ctx.integration.transform((editor) => {
+      for (const [id, { name }] of Object.entries(ADDED)) {
+        if (editor.get(id)) continue
+        editor.update(id, (integration) => {
+          integration.name = name
+        })
+        editor.method.update({ integrationID: id, method: { type: "key", label: "API key" } })
+      }
+    })
 
     await ctx.provider.transform((editor) => {
       const zen = editor.get(ZEN)
@@ -437,12 +522,17 @@ export default {
       if (kilo && usesKilo && live?.kilo?.length) {
         editor.models.set(
           KILO,
-          live.kilo.map((entry) => kiloModel(entry, kilo.models.get(entry.id))),
+          live.kilo.map((entry) => freeModel(KILO, entry, kilo.models.get(entry.id))),
         )
         editor.update(KILO, (provider) => {
           provider.activation = "enabled"
           provider.settings = { ...withLimits(KILO, STALL, provider.settings), apiKey: "anonymous" }
         })
+      }
+      // Before the limits below: setting one makes a provider that is not there, without models.
+      for (const source of Object.entries(ADDED)) {
+        // OpenCode may come to know it, and then it knows better.
+        if (!editor.get(source[0])) editor.add(addedProvider(source))
       }
       // A provider of opencode.json comes after this, and takes what it does not set itself.
       for (const [id, headerTimeout] of Object.entries(waits)) {
@@ -497,9 +587,10 @@ export default {
 
     /** Puts a session on the model of the combo that is best now, or best at reading its images. */
     const startCombo = async (sessionID, combo, prompt) => {
-      const { data: models } = await ctx.model.list()
+      const models = await listModels()
       const messages = await ctx.session.context({ sessionID })
-      const first = pickNext(rankStart(models, options(combo)), [...messages, prompt])
+      const ranked = rankStart(models, options(combo, await readSpent()))
+      const first = pickNext(ranked, [...messages, prompt])
       if (first) await useModel(sessionID, combo, first)
       return Boolean(first)
     }
@@ -527,27 +618,46 @@ export default {
     }
     startSelected().catch(report)
 
+    // A new key brings models in without a new setup, and the panel is waiting for them.
+    const shareNewModels = async () => {
+      const updates = { types: ["model.updated"], signal: stop.signal }
+      for await (const _update of ctx.event.subscribe(updates)) await share().catch(report)
+    }
+    shareNewModels().catch(report)
+
+    /** What stopped a source says nothing about its new key. */
+    const liftPauses = async (source) => {
+      const paused = Object.entries(await readSpent())
+      spent = Object.fromEntries(paused.filter(([ref]) => !ref.startsWith(`${source}/`)))
+      await ctx.storage.set("spent", spent)
+      await ctx.model.reload()
+    }
+    const tryNewKeys = async () => {
+      const keys = { types: ["credential.switched"], signal: stop.signal }
+      for await (const { data } of ctx.event.subscribe(keys)) {
+        if (data.credentialID) await liftPauses(data.integrationID).catch(report)
+      }
+    }
+    tryNewKeys().catch(report)
+
     /** Pauses a free model and gives the session the next one. Tells whether there was one. */
     const moveOn = async (sessionID, model, reason, pauseMs) => {
       const now = Date.now()
       const from = reference(model)
-      // Read again: another OpenCode running next to this one may have found a spent model.
-      spent = { ...(await ctx.storage.get("spent")), [from]: { until: now + pauseMs, reason } }
-      spent = Object.fromEntries(Object.entries(spent).filter(([, entry]) => entry.until > now))
+      const paused = { ...(await readSpent()), [from]: { until: now + pauseMs, reason } }
+      spent = Object.fromEntries(Object.entries(paused).filter(([, entry]) => entry.until > now))
       await ctx.storage.set("spent", spent)
 
       const session = await ctx.session.get({ sessionID })
       const combo = await comboOf(session)
-      const { data: models } = await ctx.model.list()
-      const ranked = rankFree(models, options(combo))
+      const ranked = rankFree(await listModels(), options(combo))
       const next = pickNext(ranked, await ctx.session.context({ sessionID }))
       // Titles run on a model of their own; losing one must not change the session's.
       const isSessionModel = !session.model || reference(session.model) === from
       const moved = Boolean(next) && isSessionModel
       if (moved) {
         await useModel(sessionID, combo, next)
-        lastSwitch = { from, to: reference(next), reason, at: now }
-        await ctx.storage.set("lastSwitch", lastSwitch)
+        await ctx.storage.set("lastSwitch", { from, to: reference(next), reason, at: now })
       }
       await ctx.model.reload()
       await share().catch(report)

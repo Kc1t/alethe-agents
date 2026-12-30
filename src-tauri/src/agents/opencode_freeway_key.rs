@@ -15,7 +15,18 @@ use crate::agents::cli_resolver::find_windows_cli_launcher;
 use crate::agents::provider_common::run_blocking;
 
 /// The sources of Freeway that need a key.
-const KEY_SOURCES: [&str; 4] = ["nvidia", "openrouter", "orcarouter", "requesty"];
+const KEY_SOURCES: [&str; 10] = [
+    "amd-tokenlab",
+    "dahl",
+    "dl",
+    "freeinference",
+    "nvidia",
+    "openrouter",
+    "orcarouter",
+    "reflection",
+    "requesty",
+    "zai",
+];
 const KEY_LEN: std::ops::RangeInclusive<usize> = 8..=400;
 const OPENCODE_TIMEOUT: Duration = Duration::from_secs(30);
 const EXIT_POLL: Duration = Duration::from_millis(50);
@@ -136,6 +147,7 @@ pub async fn opencode_freeway_connect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::agents::opencode_freeway::PLUGIN_SOURCE;
 
     #[test]
     fn a_key_becomes_the_active_credential_of_its_source() {
@@ -144,6 +156,22 @@ mod tests {
         assert_eq!(entries[0]["integrationID"], "nvidia");
         assert_eq!(entries[0]["active"], true);
         assert_eq!(entries[0]["value"]["key"], "nvapi-example-1");
+    }
+
+    /// OpenCode does not know these, so only the plugin says which ones there are.
+    #[test]
+    fn every_source_that_the_plugin_adds_takes_a_key() {
+        let (_, added) = PLUGIN_SOURCE.split_once("\nconst ADDED = {\n").unwrap();
+        let (added, _) = added.split_once("\n}\n").unwrap();
+        let sources: Vec<_> = added
+            .lines()
+            .filter_map(|line| line.strip_prefix("  ")?.strip_suffix(": {"))
+            .filter(|name| !name.starts_with(' '))
+            .collect();
+        assert!(sources.contains(&"dahl"), "{sources:?}");
+        for source in sources {
+            assert!(credential(source, "example-key-1").is_ok(), "{source}");
+        }
     }
 
     #[test]

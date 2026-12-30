@@ -29,6 +29,8 @@ export type Message = {
   files?: { mime: string }[]
 }
 type ModelRef = { providerID: string; id: string }
+type ProviderInfo = { id: string; activation: string }
+type OpencodeEvent = { type: string; data: unknown }
 type Decision = { retry: boolean; delay?: number }
 type RetryEvent = {
   sessionID: string
@@ -109,6 +111,8 @@ export function createOpencode(
   refs: string[],
   {
     owns = [] as string[],
+    /** Providers that are on because opencode.json names them, without a key. */
+    keyless = [] as string[],
     sessionModel = DEEPSEEK,
     disabled = [] as string[],
     seeing = [] as string[],
@@ -130,6 +134,13 @@ export function createOpencode(
   }
   catalog.set('kilo', new Map())
   const active = new Set([...catalog.keys()].filter((id) => id !== 'kilo'))
+  // OpenCode turns the others on once they have a key.
+  const isOpen = (id: string) => ['opencode', 'kilo', 'freellmapi', ...keyless].includes(id)
+  const keys = new Set([...owns, ...[...active].filter((id) => !isOpen(id))])
+  /** What the person can connect, and how. The ones above come with OpenCode. */
+  const integrations = new Map(
+    [...catalog.keys()].map((id) => [id, { name: id, methods: [] as unknown[] }]),
+  )
   let selected = ''
   const settings = new Map<string, Record<string, unknown>>()
   const hooks = new Map<string, (event: unknown) => Promise<void>>()
@@ -141,13 +152,14 @@ export function createOpencode(
     ['parent', { model: parentModel ?? '', parentID: undefined }],
     ['s2', { model: sessionModel, parentID: undefined }],
   ])
-  const selections: { data: unknown }[] = []
-  let onSelection = () => {}
+  const subscribers = new Set<(event: OpencodeEvent) => void>()
+  const emit = (type: string, data: unknown = {}) => {
+    for (const send of subscribers) send({ type, data })
+  }
   const switchModel = vi.fn(async (change: { sessionID: string; model: ModelRef }) => {
     const session = sessions.get(change.sessionID)
     if (session) session.model = refOf(change.model)
-    selections.push({ data: { sessionID: change.sessionID, model: change.model } })
-    onSelection()
+    emit('session.model.selected', { sessionID: change.sessionID, model: change.model })
   })
   const synthetic = vi.fn()
 
@@ -157,8 +169,21 @@ export function createOpencode(
       set: async (key: string, value: unknown) => void store.set(key, value),
     },
     integration: {
+      transform: async (edit: (editor: unknown) => void) =>
+        edit({
+          get: (id: string) => integrations.get(id),
+          update: (id: string, change: (integration: { name: string }) => void) => {
+            const integration = integrations.get(id) ?? { name: id, methods: [] }
+            change(integration)
+            integrations.set(id, integration)
+          },
+          method: {
+            update: ({ integrationID, method }: { integrationID: string; method: unknown }) =>
+              integrations.get(integrationID)?.methods.push(method),
+          },
+        }),
       connection: {
-        active: async (id: string) => (owns.includes(id) ? { id: 'mine' } : undefined),
+        active: async (id: string) => (keys.has(id) ? { id: 'mine' } : undefined),
       },
     },
     provider: {
@@ -168,23 +193,31 @@ export function createOpencode(
       reload: vi.fn(async () => {
         applyProviders()
         applyModels()
+        emit('model.updated')
       }),
       transform: async (edit: (editor: unknown) => void) => {
-        const own = new Map(settings)
-        // Every time over what the person set, as OpenCode does
+        const known = [...catalog]
+        const own = [...settings]
+        // Every time over what was there without the plugin, as OpenCode does
         applyProviders = () => {
+          catalog.clear()
           settings.clear()
+          for (const [id, models] of known) catalog.set(id, new Map(models))
           for (const [id, value] of own) settings.set(id, value)
           edit({
             get: (id: string) => {
               const models = catalog.get(id)
               return models && { models }
             },
-            add: ({ info, models }: { info: { id: string }; models: Model[] }) => {
+            add: ({ info, models }: { info: ProviderInfo; models: Model[] }) => {
               catalog.set(info.id, new Map(models.map((entry) => [entry.id, entry])))
-              active.add(info.id)
+              // "auto" waits for a key, as long as there is a place for one.
+              const isOn = info.activation === 'enabled' || !integrations.has(info.id)
+              if (isOn || keys.has(info.id)) active.add(info.id)
             },
             update: (id: string, change: (provider: Record<string, unknown>) => void) => {
+              // One that is not there comes to be, with no models
+              if (!catalog.has(id)) catalog.set(id, new Map())
               const provider: Record<string, unknown> = { settings: settings.get(id) }
               change(provider)
               settings.set(id, provider.settings as Record<string, unknown>)
@@ -203,7 +236,10 @@ export function createOpencode(
     model: {
       list: async () => ({ data: list() }),
       default: async () => ({ data: undefined }),
-      reload: async () => applyModels(),
+      reload: async () => {
+        applyModels()
+        emit('model.updated')
+      },
       transform: async (edit: (editor: unknown) => void) => {
         applyModels = () =>
           edit({
@@ -218,12 +254,18 @@ export function createOpencode(
       },
     },
     event: {
-      subscribe: async function* ({ signal }: { signal: AbortSignal }) {
-        signal.addEventListener('abort', () => onSelection())
+      subscribe: async function* ({ types, signal }: { types: string[]; signal: AbortSignal }) {
+        const queue: OpencodeEvent[] = []
+        let wake = () => {}
+        subscribers.add((event) => {
+          if (types.includes(event.type)) queue.push(event)
+          wake()
+        })
+        signal.addEventListener('abort', () => wake())
         while (!signal.aborted) {
-          const next = selections.shift()
+          const next = queue.shift()
           if (next) yield next
-          else await new Promise<void>((resolve) => (onSelection = resolve))
+          else await new Promise<void>((resolve) => (wake = resolve))
         }
       },
     },
@@ -252,6 +294,13 @@ export function createOpencode(
     await hooks.get('retry')?.(event)
     return event.decision
   }
+  /** Gives OpenCode a key while it runs, as the panel does. */
+  const connect = (id: string) => {
+    active.add(id)
+    keys.add(id)
+    emit('credential.switched', { integrationID: id, credentialID: 'mine' })
+    emit('model.updated')
+  }
   /** Picks a model the way the person does, in the list of OpenCode. */
   const pick = (ref: string, sessionID = 's1') => switchModel({ sessionID, model: toRef(ref) })
   /** Sends a request to the model a session is on, and gives what its plugins make of the answer. */
@@ -267,6 +316,8 @@ export function createOpencode(
   return {
     ctx,
     store,
+    integrations,
+    connect,
     fail,
     pick,
     say: (prompt: { text: string; files?: { uri: string }[] }) =>
