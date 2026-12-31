@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 import { useT } from '../../../../lib/i18n'
+import { CallableTools } from '../../../CallableTools'
 import { RoutingSection } from '../RoutingSection'
 import { AgentsSettings } from './AgentsSettings'
 import type { OrchestrationSectionId } from './orchestration.constants'
@@ -39,6 +40,8 @@ export function OrchestrationSectionBody({ id, onOpenPlaybooks }: Props): ReactE
       return <StrategySettings onOpenPlaybooks={onOpenPlaybooks} />
     case 'agents':
       return <AgentsSettings />
+    case 'tools':
+      return <CallableTools />
     case 'routing':
       return <RoutingWithProfiles />
     case 'shortcuts':

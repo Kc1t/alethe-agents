@@ -876,7 +876,7 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.categoryMultiagentDesc': 'Fila de tarefas, métricas, rastros de eventos e auditoria.',
   'prefs.categoryOrchestration': 'Orquestração',
   'prefs.categoryOrchestrationDesc':
-    'Estratégia, agentes, limites, roteamento e atalhos do trabalho delegado.',
+    'Estratégia, agentes, ferramentas, limites, roteamento e atalhos do trabalho delegado.',
   'prefs.categoryPlaybooks': 'Playbooks',
   'prefs.categoryPlaybooksDesc': 'Avançado: edite cada estratégia como um fluxo passo a passo.',
   'prefs.strategyDiagramOpenPlaybooks': 'Ver cada playbook como fluxograma',
@@ -925,6 +925,7 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.orchestrationPreviewRouting': 'Preset de roteamento',
   'prefs.orchestrationPreviewNoLimit': 'Sem limite',
   'prefs.orchestrationTab.agents': 'Agentes',
+  'prefs.orchestrationTab.tools': 'Ferramentas',
   'prefs.orchestrationAgents': 'Agentes',
   'prefs.orchestrationAgentsDesc':
     'Um tipo de agente para cada situação. O planner lê o “quando usar” para escolher, e o worker recebe as instruções. Qual IA e modelo rodam cada tarefa, o planner decide pelo contexto.',
@@ -2857,6 +2858,27 @@ export const ptBR: Record<MessageKey, string> = {
     'O processo morreu junto com o app. A thread continua em disco, então dá para retomar o trabalho.',
   'orchestrator.blockedTitle':
     'Ele parou para perguntar antes de agir, e segura a vaga sem fazer nada até você responder.',
+  /* ---- O que o planner pode chamar: o mapa do painel de orquestração e das Preferências ---- */
+  'callable.title': 'O que o planner pode chamar',
+  'callable.description':
+    'Deixe ligados só os agentes e modelos que o planner pode chamar. Vale para todos os planners, já na próxima chamada.',
+  'callable.refresh': 'Atualizar listas',
+  'callable.planner': 'Planner',
+  'callable.plannerAll': 'Vale para todos',
+  'callable.plannerAlone': 'Trabalha sozinho',
+  'callable.count': '{on} de {total} ligados',
+  'callable.off': 'Desligado',
+  'callable.loading': 'Carregando modelos…',
+  'callable.notInstalled': 'Não instalado',
+  'callable.defaultModel': 'Modelo padrão',
+  'callable.allow': 'Deixar o planner chamar {name}',
+  'callable.more': 'Ver mais modelos ({count})',
+  'callable.less': 'Ver menos',
+  'callable.someOff': 'Desligados: {count}',
+  'callable.everything': 'Tudo',
+  'callable.comboNote':
+    'Um combo ligado passa por todos os modelos dele, mesmo os que estão desligados aqui.',
+
   'orchestrator.plannersLabel': 'Planners',
   'orchestrator.runsLabel': 'execuções',
   'orchestrator.runCount': '{count} execuções',

@@ -1,0 +1,134 @@
+.card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  text-transform: uppercase;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name,
+.text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text small,
+.group small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.icon,
+.text,
+.provider {
+  transition: opacity var(--anim-fast) ease;
+}
+
+.card[data-on='false'] .icon,
+.card[data-on='false'] .text,
+.card[data-on='false'] .provider {
+  opacity: 0.45;
+}
+
+/* ---------- a provider: the whole line opens it ---------- */
+.group {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.provider {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group svg:last-child {
+  margin-left: auto;
+}
+
+.group svg:last-child,
+.more svg {
+  flex: none;
+  color: var(--fg-faint);
+  transition: transform var(--anim-fast) ease;
+}
+
+.group:hover svg:last-child {
+  color: var(--fg);
+}
+
+.group[aria-expanded='true'] svg:last-child,
+.more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.group:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- what is not a model ---------- */
+.more {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--fg);
+}
+
+.more small {
+  margin-left: auto;
+  color: var(--fg-faint);
+  font-size: 11px;
+}
+
+.install {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}

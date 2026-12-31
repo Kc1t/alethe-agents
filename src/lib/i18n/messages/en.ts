@@ -858,7 +858,7 @@ export const en = {
   'prefs.categoryMultiagentDesc': 'Task queue, metrics, event traces and the audit log.',
   'prefs.categoryOrchestration': 'Orchestration',
   'prefs.categoryOrchestrationDesc':
-    'Strategy, agents, limits, routing and shortcuts for delegated work.',
+    'Strategy, agents, tools, limits, routing and shortcuts for delegated work.',
   'prefs.categoryPlaybooks': 'Playbooks',
   'prefs.categoryPlaybooksDesc': 'Advanced: edit each strategy as a step-by-step flow.',
   'prefs.strategyDiagramOpenPlaybooks': 'See every playbook as a flow',
@@ -905,6 +905,7 @@ export const en = {
   'prefs.orchestrationPreviewRouting': 'Routing preset',
   'prefs.orchestrationPreviewNoLimit': 'No limit',
   'prefs.orchestrationTab.agents': 'Agents',
+  'prefs.orchestrationTab.tools': 'Tools',
   'prefs.orchestrationAgents': 'Agents',
   'prefs.orchestrationAgentsDesc':
     'A type of agent for each situation. The planner reads “when to use” to pick one, and the worker gets its instructions. Which AI and model run a task, the planner decides from the context.',
@@ -2821,6 +2822,27 @@ export const en = {
     'Its process died with the app. The thread is still on disk, so the work can be picked up again.',
   'orchestrator.blockedTitle':
     'It stopped to ask before acting, and it holds its slot doing nothing until you answer.',
+  /* ---- What planners can call: the map of the orchestration pane and of Preferences ---- */
+  'callable.title': 'What planners can call',
+  'callable.description':
+    'Leave on only the agents and models a planner can call. It applies to every planner, from its next call.',
+  'callable.refresh': 'Refresh lists',
+  'callable.planner': 'Planner',
+  'callable.plannerAll': 'Applies to all',
+  'callable.plannerAlone': 'Works alone',
+  'callable.count': '{on} of {total} on',
+  'callable.off': 'Off',
+  'callable.loading': 'Loading models…',
+  'callable.notInstalled': 'Not installed',
+  'callable.defaultModel': 'Default model',
+  'callable.allow': 'Let planners call {name}',
+  'callable.more': 'See more models ({count})',
+  'callable.less': 'See less',
+  'callable.someOff': '{count} off',
+  'callable.everything': 'Everything',
+  'callable.comboNote':
+    'A combo that is on goes through all of its models, even the ones that are off here.',
+
   'orchestrator.plannersLabel': 'Planners',
   'orchestrator.runsLabel': 'runs',
   'orchestrator.runCount': '{count} runs',

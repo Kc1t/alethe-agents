@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(orchestrator): map what planners can call, with a switch on each step
+  - Files: `src/components/CallableTools/index.tsx`, `src/lib/orchestrator/callableTools.ts`, `src/lib/orchestrator/callableLayout.ts`
+  - Mac port: the map is one view, on the board, in Preferences and in the agent settings of the sidebar. Every Freeway combo shows; the providers of OpenCode wait behind See more models. It lists the models of a CLI only once it shows, as asking takes seconds. A detached board does not have it, because only the main window saves settings.
 - `pending` · `contract` · feat(orchestrator): let the person turn off what planners can call
   - Files: `src-tauri/src/orchestrator_core/turned_off.rs`, `src-tauri/src/orchestrator_core/delegate.rs`, `src/lib/orchestrator/orchestrationSettings.ts`
   - Contract: `preferences.orchestration` gains `turnedOff`, a list of strings: an agent (`claude`) or, after the first colon, one of its models (`codex:gpt-5.5`). Claude's go by family (`claude:opus`), and one that ends in a slash is a whole provider of OpenCode (`opencode:nvidia/`). What is not in the list is on, new models included. `alethe_status` gains the same `turnedOff` when it is not empty, and leaves out the roles that cannot run. In the policy file of the skill, an agent that is off is one of `conserveProviders`.
