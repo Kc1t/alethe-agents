@@ -145,7 +145,7 @@
       "author": "Alethe",
       "repo": "Kc1t/alethe-freeway",
       "downloadUrl": "https://github.com/Kc1t/alethe-freeway/releases/latest",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "minApiVersion": 3,
       "capabilities": [
         "ui.sidebarTab",
@@ -155,8 +155,8 @@
         "invoke:open_in_browser"
       ],
       "package": {
-        "url": "https://github.com/Kc1t/alethe-freeway/releases/download/v0.1.0/alethe-freeway-0.1.0.zip",
-        "sha256": "aa5b700142f8c622cdeeb94b80aedbaa03f8aecf7ac25a2b60f5c1a4dfb6d064"
+        "url": "https://github.com/Kc1t/alethe-freeway/releases/download/v0.1.1/alethe-freeway-0.1.1.zip",
+        "sha256": "dfd10acf5b9a0107654341ef294982c0290a735a609f966d409779b90b792749"
       }
     }
   ],
