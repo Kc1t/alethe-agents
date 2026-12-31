@@ -34,6 +34,14 @@ export function OrchestrationPreview({ onOpenTab, onOpenPlaybook }: Props) {
 
   const facts: Fact[] = [
     {
+      label: t('callable.title'),
+      value:
+        settings.turnedOff.length === 0
+          ? t('callable.everything')
+          : t('callable.someOff', { count: settings.turnedOff.length }),
+      tab: 'tools',
+    },
+    {
       label: t('prefs.orchestrationConcurrency'),
       value: String(settings.maxConcurrent),
       tab: 'workers',

@@ -123,6 +123,12 @@ export type OrchestrationSettings = {
   plannerInstructions: string
   /** Read by a planner when its session starts. */
   start: OrchestrationStart
+  /**
+   * What planners may not call: a CLI (`claude`) or, after a colon, a model of it
+   * (`codex:gpt-5.5`). Claude's go by family (`claude:opus`), and one that ends in a slash is a
+   * whole provider of OpenCode (`opencode:nvidia/`). What is not here is on, new models included.
+   */
+  turnedOff: string[]
 }
 
 /** Task category the planner reports on a delegate call; drives routing rules. */

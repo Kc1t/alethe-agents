@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use serde_json::{json, Map, Value};
 
 use super::catalog::Catalog;
@@ -55,13 +53,11 @@ pub struct PhaseRun {
 }
 
 // Turns a delegate call that names a playbook phase into the plain arguments that phase resolves to.
+// `ctx` comes with what the core knows; what the call itself says is read here.
 pub fn delegation(
     loaded: &Loaded,
     arguments: &Map<String, Value>,
-    kind: Option<String>,
-    effort_class: Option<String>,
-    fitness: HashMap<String, Value>,
-    spent_usd: f64,
+    ctx: Context,
 ) -> Result<(Map<String, Value>, PhaseRun), String> {
     let playbook = name_argument(arguments, "playbook")?
         .ok_or("playbook must name a playbook from alethe_playbooks")?;
@@ -80,11 +76,7 @@ pub fn delegation(
         ));
     };
     let ctx = Context {
-        kind,
-        effort_class,
-        fitness,
         facts: facts_argument(arguments)?,
-        spent_usd,
         explicit: Explicit {
             agent: name_argument(arguments, "agent")?.map(ToOwned::to_owned),
             model: name_argument(arguments, "model")?.map(ToOwned::to_owned),
@@ -92,6 +84,7 @@ pub fn delegation(
             read_only: flag_argument(arguments, "readOnly")?,
             isolate: flag_argument(arguments, "isolate")?,
         },
+        ..ctx
     };
     let resolution = resolve_phase(catalog, playbook, phase, &ctx)?;
     if resolution.read_only
@@ -185,7 +178,7 @@ fn phase_summary(phase: &Phase) -> Map<String, Value> {
     entry
 }
 
-fn phase_detail(catalog: &Catalog, playbook: &str, phase: &Phase) -> Value {
+fn phase_detail(catalog: &Catalog, playbook: &str, phase: &Phase, ctx: &Context) -> Value {
     let mut entry = phase_summary(phase);
     for (key, value) in [
         ("provider", &phase.provider),
@@ -219,7 +212,7 @@ fn phase_detail(catalog: &Catalog, playbook: &str, phase: &Phase) -> Value {
         entry.insert("rules".into(), json!(rules));
     }
     if !phase.lead() {
-        let resolved = match resolve_phase(catalog, playbook, &phase.id, &Context::default()) {
+        let resolved = match resolve_phase(catalog, playbook, &phase.id, ctx) {
             Ok(resolution) => json!({
                 "agent": resolution.agent,
                 "model": resolution.model,
@@ -251,9 +244,13 @@ fn playbook_entry(id: &str, book: &Playbook, detail: bool) -> Map<String, Value>
     entry
 }
 
-pub fn listing(loaded: &Loaded, id: Option<&str>) -> Result<Value, String> {
+pub fn listing(loaded: &Loaded, id: Option<&str>, off: Vec<String>) -> Result<Value, String> {
     let catalog = loaded.catalog()?;
-    let settings = catalog.settings();
+    let ctx = Context {
+        off,
+        ..Context::default()
+    };
+    let settings = catalog.settings(&ctx.off);
     let Some(id) = id else {
         let playbooks: Vec<Value> = catalog
             .playbooks
@@ -289,7 +286,7 @@ pub fn listing(loaded: &Loaded, id: Option<&str>) -> Result<Value, String> {
     let phases = book
         .phases
         .iter()
-        .map(|phase| phase_detail(catalog, id, phase))
+        .map(|phase| phase_detail(catalog, id, phase, &ctx))
         .collect();
     entry.insert("phases".into(), Value::Array(phases));
     entry.insert("source".into(), loaded.source());

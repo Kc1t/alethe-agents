@@ -431,6 +431,20 @@ describe('OrchestrationPage', { timeout: 20_000 }, () => {
     expect(onOpenPlaybooks).toHaveBeenCalledWith('parallel-worktrees')
   })
 
+  it('counts on the Preview tab what planners may not call', () => {
+    render(<OrchestrationPage />)
+    openTab('Preview')
+    expect(screen.getByText('Everything')).toBeTruthy()
+
+    const { preferences, setPreferences } = useProjectsStore.getState()
+    act(() =>
+      setPreferences({
+        orchestration: { ...preferences.orchestration, turnedOff: ['codex', 'claude:haiku'] },
+      }),
+    )
+    expect(screen.getByText('2 off')).toBeTruthy()
+  })
+
   it('opens the tab that holds a searched setting', () => {
     const { rerender } = render(<OrchestrationPage settingTarget="orchestration-routing" />)
     expect(screen.getByRole('tab', { name: 'Routing' }).getAttribute('aria-selected')).toBe('true')

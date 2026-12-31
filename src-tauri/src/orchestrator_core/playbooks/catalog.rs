@@ -215,8 +215,8 @@ impl Catalog {
         })
     }
 
-    // The active profile merged as the skill's `playbook_settings` does it.
-    pub(super) fn settings(&self) -> Settings<'_> {
+    // The active profile merged as the skill's `playbook_settings` does it, without what is off.
+    pub(super) fn settings<'a>(&'a self, off: &'a [String]) -> Settings<'a> {
         let profile = self
             .profiles
             .iter()
@@ -229,7 +229,7 @@ impl Catalog {
             .flatten()
             .chain(self.providers.iter())
         {
-            if self.providers.contains(id) && !order.contains(id) {
+            if self.providers.contains(id) && !order.contains(id) && !off.contains(id) {
                 order.push(id.clone());
             }
         }
@@ -270,6 +270,7 @@ impl Catalog {
         };
         Settings {
             catalog: self,
+            off,
             critical: quota
                 .get("criticalThreshold")
                 .and_then(Value::as_f64)

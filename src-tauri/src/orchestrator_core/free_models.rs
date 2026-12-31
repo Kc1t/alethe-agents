@@ -20,19 +20,40 @@ pub struct FreeModels {
     pub without_tools: Vec<String>,
 }
 
+impl FreeModels {
+    /// Leaves out the combos that are off. The first one that is on stands in for a default that is
+    /// off: OpenCode would start on it without being told.
+    fn without(mut self, off: &TurnedOff) -> Self {
+        if off.models_of("opencode").next().is_none() {
+            return self;
+        }
+        let is_on = |model: &str| !off.has_model("opencode", model);
+        self.combos.retain(|combo| is_on(combo));
+        if let Some(listed) = self.status.get_mut("combos").and_then(Value::as_array_mut) {
+            listed.retain(|combo| combo["model"].as_str().is_none_or(is_on));
+        }
+        if !self.default_model.as_deref().is_some_and(is_on) {
+            self.default_model = self.combos.first().cloned();
+            self.status["inUse"] = json!(self.default_model);
+        }
+        self
+    }
+}
+
 impl Core {
     pub fn set_free_models(&self, source: FreeModelsSource) {
         *guard(&self.free_models) = Some(source);
     }
 
-    /// `None` without OpenCode or without anyone to report them. It reads files, so it is never
-    /// called under the core lock.
+    /// `None` without OpenCode, with it off or without anyone to report them. It reads files, so it
+    /// is never called under the core lock.
     pub(super) fn free_models(&self) -> Option<FreeModels> {
-        if !guard(&self.launchers).contains_key("opencode") {
+        let off = self.turned_off();
+        if off.has_agent("opencode") || !guard(&self.launchers).contains_key("opencode") {
             return None;
         }
         let source = guard(&self.free_models).clone()?;
-        Some(source())
+        Some(source().without(&off))
     }
 
     /// Why an OpenCode worker could do nothing on this model, when that is known beforehand.
@@ -46,13 +67,15 @@ impl Core {
         } else {
             return None;
         };
-        let instead = if models.combos.is_empty() {
-            "Freeway is off, and the person turns it on in its panel".to_string()
-        } else {
+        let instead = if !models.combos.is_empty() {
             format!(
                 "Leave model out, or pass one of these: {}",
                 models.combos.join(", ")
             )
+        } else if models.status["freeway"] == "on" {
+            "Name another opencode model".to_string()
+        } else {
+            "Freeway is off, and the person turns it on in its panel".to_string()
         };
         Some(format!("{model} {problem}. {instead}."))
     }

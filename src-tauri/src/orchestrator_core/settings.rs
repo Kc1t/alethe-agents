@@ -194,4 +194,7 @@ pub struct OrchestrationSettings {
     pub planner_instructions: String,
     #[serde(default)]
     pub start: StartMode,
+    /// The CLIs and models that planners may not call.
+    #[serde(default)]
+    pub turned_off: TurnedOff,
 }

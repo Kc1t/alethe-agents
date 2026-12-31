@@ -1,4 +1,4 @@
-import { Bot, Gauge, type LucideIcon, Route, Workflow, Zap } from 'lucide-react'
+import { Bot, Gauge, type LucideIcon, Route, Workflow, Wrench, Zap } from 'lucide-react'
 
 import type { MessageKey } from '../../../../lib/i18n/messages/en'
 import type { OrchestrationStrategy } from '../../../../lib/types'
@@ -17,7 +17,8 @@ export function isOrchestrationStrategy(value: string): value is OrchestrationSt
   return ORCHESTRATION_STRATEGIES.some((strategy) => strategy === value)
 }
 
-export type OrchestrationSectionId = 'strategy' | 'agents' | 'workers' | 'routing' | 'shortcuts'
+export type OrchestrationSectionId =
+  'strategy' | 'agents' | 'tools' | 'workers' | 'routing' | 'shortcuts'
 
 export type OrchestrationTabId = OrchestrationSectionId | 'preview'
 
@@ -48,6 +49,14 @@ export const ORCHESTRATION_SECTIONS: readonly OrchestrationSectionMeta[] = [
     title: 'prefs.orchestrationAgents',
     description: 'prefs.orchestrationAgentsDesc',
     icon: Bot,
+  },
+  {
+    id: 'tools',
+    settingId: 'orchestration-tools',
+    tab: 'prefs.orchestrationTab.tools',
+    title: 'callable.title',
+    description: 'callable.description',
+    icon: Wrench,
   },
   {
     id: 'workers',

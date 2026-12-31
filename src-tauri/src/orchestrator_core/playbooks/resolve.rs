@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use serde_json::Value;
 
 use super::catalog::Catalog;
-use super::settings::{apply_use, input_price, main_load, unsupported, Choice, Settings};
+use super::settings::{apply_use, input_price, main_load, Choice, Settings};
 use super::{cond_list, owned, some, PhaseUse, Playbook, Rule, EFFORT_CLASSES, OUTCOMES};
 
 #[derive(Clone, Debug, Default)]
@@ -22,6 +22,8 @@ pub struct Context {
     pub fitness: HashMap<String, Value>,
     pub facts: Vec<String>,
     pub spent_usd: f64,
+    /// The providers the person turned off for planners: no phase runs on one.
+    pub off: Vec<String>,
     pub explicit: Explicit,
 }
 
@@ -279,7 +281,7 @@ pub fn resolve_phase(
             "phase {phase_id} is the lead's own step: do it yourself"
         ));
     }
-    let settings = catalog.settings();
+    let settings = catalog.settings(&ctx.off);
     let explicit = &ctx.explicit;
     let mut why = Vec::new();
     let mut read_only = phase.read_only;
@@ -331,7 +333,7 @@ pub fn resolve_phase(
             why.push(format!(
                 "{next} runs it: the rule asks for {}, but {}",
                 picked.provider,
-                unsupported(&picked.provider)
+                settings.unsupported(&picked.provider)
             ));
             picked.provider = next;
             picked.model = None;

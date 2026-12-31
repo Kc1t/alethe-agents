@@ -66,6 +66,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   hands a task to OpenCode now knows what it runs on: the free model or combo in use, the model each
   combo is on, and what is paused and for how long. A model that cannot use tools is refused, with
   what to use instead, before a worker starts on it.
+- **Choose what planners can call.** The orchestration board has a new tab, Tools, with a map: the
+  planner, the agents it can hand work to and the models of each one, with a switch on every step.
+  Turn off an agent, one of its models, or everything a provider of OpenCode has. Your Freeway
+  combos are there too, each with the models it goes through. It applies to every planner from its
+  next call, also in a session that is already open: a call to something that is off starts nothing,
+  and the planner hears what it can use instead. Roles, routing rules and playbooks skip what is off.
+  An agent that is missing has the button that installs it. The same map is in Preferences, under
+  Orchestration.
 - **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
   field, switch and window, which follow every theme and both visual styles. The page of a plugin
   shows the icon it chose.
@@ -129,6 +137,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   takes the new one down with it.
 - **OpenCode with its settings in another folder.** Alethe now follows `OPENCODE_CONFIG_DIR` and
   `XDG_CONFIG_HOME`, so OpenCode finds the file that tells Alethe whether it is working.
+- **Antigravity's models by their names.** The settings of a project show the name Antigravity gives
+  each model, and only the ones it really has.
 
 ## [1.7.12] — 2026-12-27
 

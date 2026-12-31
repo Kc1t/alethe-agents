@@ -190,6 +190,26 @@ fn restarting_a_queued_worker_leaves_one_worker_waiting() {
     assert_eq!(inner.jobs[waiting[0].as_str()].status, STATUS_QUEUED);
 }
 
+// The board's Restart stops the old worker first, so it has to know that a new one can start.
+#[test]
+fn a_worker_whose_agent_was_turned_off_since_is_not_stopped_to_restart_it() {
+    let core = core_with_a_queued_worker();
+    core.apply_settings(
+        serde_json::from_value(json!({
+            "maxConcurrent": 1, "defaultTimeoutSeconds": 900, "turnedOff": ["claude"]
+        }))
+        .expect("settings"),
+    );
+
+    let refused = restart_job(&core, "job-02").unwrap_err();
+
+    assert!(
+        refused.contains("the person turned claude off"),
+        "{refused}"
+    );
+    assert_eq!(guard(&core.inner).jobs["job-02"].status, STATUS_QUEUED);
+}
+
 use super::{
     codex_models, disable_plugins, guard, thread_resume_params, thread_start_params, Backend, Core,
     OrchestrationSettings,
