@@ -129,6 +129,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   takes the new one down with it.
 - **OpenCode with its settings in another folder.** Alethe now follows `OPENCODE_CONFIG_DIR` and
   `XDG_CONFIG_HOME`, so OpenCode finds the file that tells Alethe whether it is working.
+- **Antigravity's models by their names.** The settings of a project show the name Antigravity gives
+  each model, and only the ones it really has.
 
 ## [1.7.12] — 2026-12-27
 

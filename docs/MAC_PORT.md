@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · fix(agents): show the models Antigravity really has
+  - Files: `src-tauri/src/agents/cli_resolver/models.rs`
+  - Mac port: `agy models` prints an id, a tab and a name on each line. When it answers nothing the list is empty, where four made-up models used to be.
 - `pending` · `ui` · feat(chat): install the agent a chat did not find
   - Files: `src/components/ChatView/ChatErrorBanner.tsx`, `src/components/ChatView/chatErrors.ts`, `src/stores/chatStore.acp.ts`
   - Mac port: next to `<agent>_not_found` goes the button that installs the agent, and next to `opencode_guard_missing` the one that updates OpenCode; the last message is sent again after either. A new OpenCode session is kept in the chat only once it is ready to take a prompt: OpenCode 2 moves the sessions of version 1 in the background, oldest first, so right after an update it does not find the newest.
