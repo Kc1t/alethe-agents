@@ -432,10 +432,10 @@ export function WorkspaceView() {
                   group={
                     surface.activeGroupId ? (groupsById.get(surface.activeGroupId) ?? null) : null
                   }
-                  onAddTerminal={(defaultCwd) =>
+                  onAddTerminal={() =>
                     activeProject
                       ? openModal('newTerminal', { projectId: activeProject.id })
-                      : openModal('newProject', defaultCwd ? { defaultCwd } : undefined)
+                      : openModal('newProject')
                   }
                 />
               ) : null

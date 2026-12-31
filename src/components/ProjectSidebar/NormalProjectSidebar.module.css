@@ -105,10 +105,6 @@
   color: var(--fg-muted);
 }
 
-.explorerEmpty {
-  padding: 6px 0 0;
-}
-
 .title {
   min-width: 0;
   overflow: hidden;
@@ -141,13 +137,6 @@
   padding: 4px 8px 10px;
   min-height: 0;
   scrollbar-gutter: stable;
-}
-
-.emptyWrap {
-  min-height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 14px;
 }
 
 .projectNode {

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(empty): previews in place of the boxed messages of the sidebar, workspace, home and new chat
+  - Files: `src/components/ui/EmptyPreview/`, `src/components/ProjectSidebar/SidebarEmpty.tsx`, `src/components/WorkspaceView/StartProject.tsx`, `src/components/WorkspaceView/GhostPanes.tsx`, `src/components/WorkspaceView/WorkspaceEmptyState.tsx`, `src/components/WorkspaceView/NoWorkspace.tsx`, `src/components/HomeView/NoRecentProjects.tsx`, `src/components/ChatView/ChatPaneDraft.tsx`
+  - Mac port: no command and no stored key. The faded drawings are decoration, hidden from screen readers. Without a project, the chosen folder goes through `projectOfFolder`, so a folder that already is a project opens that one.
 - `pending` · `ui` · feat(orchestrator): map what planners can call, with a switch on each step
   - Files: `src/components/CallableTools/index.tsx`, `src/lib/orchestrator/callableTools.ts`, `src/lib/orchestrator/callableLayout.ts`
   - Mac port: the map is one view, on the board, in Preferences and in the agent settings of the sidebar. Every Freeway combo shows; the providers of OpenCode wait behind See more models. It lists the models of a CLI only once it shows, as asking takes seconds. A detached board does not have it, because only the main window saves settings.

@@ -7,8 +7,6 @@ import { type TFunction, useT } from '../../lib/i18n'
 import type { Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { EmptyState } from '../EmptyState'
-import { openSample } from '../modals/onboarding/openStarter'
 import { ActivityGraph } from './ActivityGraph'
 import { HomeBackdrop } from './HomeBackdrop'
 import { HomeFooter } from './HomeFooter'
@@ -17,6 +15,7 @@ import { HomeKbd } from './HomeKbd'
 import { HomeNotificationList } from './HomeNotificationList'
 import styles from './HomeView.module.css'
 import { HomeWhatsNew } from './HomeWhatsNew'
+import { NoRecentProjects } from './NoRecentProjects'
 import { SetupWalkthrough } from './SetupWalkthrough'
 import { TimeAnalytics } from './TimeAnalytics'
 import { UsageStrip } from './UsageStrip'
@@ -156,19 +155,7 @@ export function HomeView() {
               ))}
             </div>
           ) : (
-            <EmptyState
-              icon={<FolderPlus size={22} />}
-              title={t('home.projectsEmptyTitle')}
-              description={t('home.projectsEmptyDesc')}
-              primaryAction={{
-                label: t('home.projectsEmptyAction'),
-                onClick: () => openModal('newProject'),
-              }}
-              secondaryAction={{
-                label: t('onboarding.starter.openSample'),
-                onClick: () => void openSample(),
-              }}
-            />
+            <NoRecentProjects />
           )}
         </section>
 
