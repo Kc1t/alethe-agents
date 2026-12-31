@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(ui): slow the working indicator with the Motion setting
+  - Files: `src/app/useMotionPreferenceSync.ts`, `src/app/useAppPreferenceSync.ts`, `src/OrchestrationWindow.tsx`, `src/styles/tokens.css`, `src/components/ui/DotmCircular2/DotmCircular2.module.css`, `src/lib/i18n/messages/`
+  - Mac port: with `motionPreference` `reduced` (the default) the agent working ring turns five times slower (one turn takes 2.5 s instead of 0.5 s) and never stops; `animated` keeps the previous speed. The system's reduce-motion setting still shows a static ring. `motionPreference` is already synced; no contract change.
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

@@ -625,7 +625,8 @@ export const en = {
   'prefs.visualStyleClean': 'Clean',
   'prefs.visualStyleCleanDesc': 'Flat, compact surfaces with restrained borders and hover states.',
   'prefs.motion': 'Motion',
-  'prefs.motionDesc': 'Choose how the Home and loading ASCII background moves.',
+  'prefs.motionDesc':
+    'Motion of the Home and loading background and the working indicator. Reduced slows the indicator, never stops it.',
   'prefs.sidebarLayout': 'Projects list',
   'prefs.sidebarLayoutDesc': 'How the projects sidebar lists terminals and chats.',
   'prefs.sidebarLayoutSessions': 'Sessions',

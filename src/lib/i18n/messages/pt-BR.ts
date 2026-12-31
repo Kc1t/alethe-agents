@@ -639,7 +639,8 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.visualStyleClean': 'Clean',
   'prefs.visualStyleCleanDesc': 'Superfícies planas e compactas, com bordas e hovers discretos.',
   'prefs.motion': 'Movimento',
-  'prefs.motionDesc': 'Escolha como o fundo ASCII da Home e do carregamento se movimenta.',
+  'prefs.motionDesc':
+    'Movimento do fundo da Home e do carregamento e do indicador de trabalho. Reduzido desacelera o indicador, sem parar.',
   'prefs.sidebarLayout': 'Lista de projetos',
   'prefs.sidebarLayoutDesc': 'Como a sidebar de projetos lista terminais e chats.',
   'prefs.sidebarLayoutSessions': 'Sessões',

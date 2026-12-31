@@ -21,8 +21,9 @@
 }
 
 .ring {
-  animation: circularChase calc(1.8s / var(--dot-speed)) steps(12, end) infinite;
-  animation-delay: calc(var(--ring-order) * -0.05s / var(--dot-speed));
+  animation: circularChase calc(1.8s / var(--dot-speed) / var(--motion-pace, 1)) steps(12, end)
+    infinite;
+  animation-delay: calc(var(--ring-order) * -0.05s / var(--dot-speed) / var(--motion-pace, 1));
 }
 
 /* Filters sit on each dot, not the slot: a filter on the slot is redrawn every step of the
