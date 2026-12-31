@@ -74,6 +74,9 @@ pub(super) fn user_bin_dirs() -> Vec<PathBuf> {
             }
         }
     }
+    if let Some(home) = env::var_os("HOME").map(PathBuf::from) {
+        dirs.push(home.join(".opencode").join("bin"));
+    }
     dirs
 }
 

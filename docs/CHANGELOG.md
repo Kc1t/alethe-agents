@@ -112,6 +112,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **OpenCode is found when installed with its official installer.** On Linux and macOS, Alethe now
+  looks in `~/.opencode/bin`, so OpenCode Go usage shows up even when the app is opened from the
+  desktop menu, which does not load your shell's PATH.
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.

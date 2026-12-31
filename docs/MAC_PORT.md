@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `backend` · `3b55e2cb` fix: find OpenCode in its installer folder
+  - Files: `src-tauri/src/agents/cli_resolver/search_dirs.rs`
+  - Mac port: when looking for the `opencode` CLI, also search `~/.opencode/bin`, where its official installer puts it; an app opened from Finder does not get the PATH set in the shell's rc file.
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.
