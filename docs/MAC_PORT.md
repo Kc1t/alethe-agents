@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view canvas only; the Mac app draws its own) · `ui` · fix(playbooks): draw the canvas once per frame while it moves
+  - Files: `src/components/modals/preferences/playbooks/useCanvasViewport.ts`, `src/components/modals/preferences/playbooks/NodeCanvas.tsx`, `src/components/modals/preferences/playbooks/FlowCanvas.tsx`
 - `skip` (Linux WebKitGTK only; the Mac app draws its own canvas) · `platform` · fix(playbooks): stop the zoom from freezing on Linux
   - Files: `src/components/modals/preferences/playbooks/Playbooks.module.css`
 - `pending` · `ui` · feat(orchestrator): map what planners can call, with a switch on each step

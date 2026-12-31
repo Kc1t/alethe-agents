@@ -1,13 +1,5 @@
 import { LayoutGrid, Maximize2, Minus, Plus } from 'lucide-react'
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import type { MessageKey } from '../../../../lib/i18n'
 import {
@@ -33,8 +25,6 @@ import {
   type Point2,
   type RoleNode,
   rounded,
-  type View,
-  zoomAt,
 } from '../../../../lib/playbooks/graph'
 import {
   COST_TOKEN,
@@ -48,6 +38,7 @@ import { ghostParts } from './ghostParts'
 import styles from './NodeCanvas.module.css'
 import { type Block, Palette } from './Palette'
 import playbooksStyles from './Playbooks.module.css'
+import { useCanvasViewport } from './useCanvasViewport'
 
 const PALETTE_WIDTH = 190
 
@@ -155,9 +146,7 @@ export function NodeCanvas({
   const doc = wf.doc as FlowDoc
   const gridId = `playbooks-grid-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const svgRef = useRef<SVGSVGElement>(null)
-  const [view, setView] = useState<View | null>(null)
-  const viewRef = useRef(view)
-  viewRef.current = view
+  const { view, show, panTo, zoomBy, toWorld, latestView } = useCanvasViewport(svgRef)
   const drag = useRef<Drag | null>(null)
   const [link, setLink] = useState<{ from: string; port: DocPort; x: number; y: number } | null>(
     null,
@@ -180,9 +169,9 @@ export function NodeCanvas({
         rect.height,
         reserved ? rect.height * 0.45 : 0,
       )
-      setView({ ...next, x: next.x + left })
+      show({ ...next, x: next.x + left })
     }
-  }, [reserved, paletteOpen, simple])
+  }, [reserved, paletteOpen, simple, show])
 
   useLayoutEffect(() => {
     fit()
@@ -192,37 +181,6 @@ export function NodeCanvas({
     observer.observe(svg)
     return () => observer.disconnect()
   }, [fit, wf.id])
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    const onWheel = (event: WheelEvent) => {
-      const current = viewRef.current
-      if (!current) return
-      event.preventDefault()
-      const rect = svg.getBoundingClientRect()
-      setView(
-        zoomAt(
-          current,
-          event.clientX - rect.left,
-          event.clientY - rect.top,
-          current.k * Math.exp(-event.deltaY * 0.0015),
-        ),
-      )
-    }
-    svg.addEventListener('wheel', onWheel, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheel)
-  }, [])
-
-  const toWorld = (clientX: number, clientY: number): [number, number] | null => {
-    const rect = svgRef.current?.getBoundingClientRect()
-    const current = viewRef.current
-    if (!rect || !current) return null
-    return [
-      (clientX - rect.left - current.x) / current.k,
-      (clientY - rect.top - current.y) / current.k,
-    ]
-  }
 
   const removeSelected = () => {
     if (!selectedId) return
@@ -298,12 +256,6 @@ export function NodeCanvas({
     onStructure()
   }
 
-  const zoomBy = (factor: number) => {
-    const rect = svgRef.current?.getBoundingClientRect()
-    if (!rect || !view) return
-    setView(zoomAt(view, rect.width / 2, rect.height / 2, view.k * factor))
-  }
-
   const byDoc = new Map(doc.nodes.map((n) => [n.id, n]))
   const right = Math.max(...doc.nodes.map((n) => n.x + nodeSize(n).w))
   let lanes = 0
@@ -374,16 +326,19 @@ export function NodeCanvas({
               sy: event.clientY,
               moved: false,
             }
-          } else if (view) {
-            drag.current = {
-              kind: 'pan',
-              sx: event.clientX,
-              sy: event.clientY,
-              vx: view.x,
-              vy: view.y,
-              moved: false,
+          } else {
+            const current = latestView()
+            if (current) {
+              drag.current = {
+                kind: 'pan',
+                sx: event.clientX,
+                sy: event.clientY,
+                vx: current.x,
+                vy: current.y,
+                moved: false,
+              }
+              setPanning(true)
             }
-            setPanning(true)
           }
         }}
         onPointerMove={(event) => {
@@ -398,12 +353,7 @@ export function NodeCanvas({
             current.moved = true
           if (!current.moved) return
           if (current.kind === 'pan') {
-            const { vx, vy, sx, sy } = current
-            setView((previous) =>
-              previous
-                ? { ...previous, x: vx + event.clientX - sx, y: vy + event.clientY - sy }
-                : previous,
-            )
+            panTo(current.vx + event.clientX - current.sx, current.vy + event.clientY - current.sy)
           } else {
             const point = toWorld(event.clientX, event.clientY)
             const node = byDoc.get(current.id)

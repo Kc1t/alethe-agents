@@ -140,7 +140,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Antigravity's models by their names.** The settings of a project show the name Antigravity gives
   each model, and only the ones it really has.
 - **Smooth zoom in the playbooks editor on Linux.** Zooming the diagram with the mouse wheel no longer
-  freezes for a third of a second at each step.
+  freezes for a third of a second at each step, and a fast turn of the wheel no longer loses steps.
+  Dragging the diagram takes less work too.
 
 ## [1.7.12] — 2026-12-27
 
