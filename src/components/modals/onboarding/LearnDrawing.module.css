@@ -1,0 +1,96 @@
+.picture {
+  height: 168px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  overflow: hidden;
+}
+.prompt {
+  width: min(300px, 100%);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  padding: 12px;
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+}
+.prompt > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.statuses {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+}
+.statuses > span {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.fan {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.fan code {
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 10px;
+  font: 13px var(--font-mono);
+}
+.fan > div {
+  display: grid;
+  gap: 9px;
+}
+.fan > div > span {
+  display: grid;
+  place-items: center;
+  background: var(--bg-elevated);
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+.connections {
+  width: 70px;
+  height: 120px;
+  fill: none;
+  stroke: var(--border-strong);
+}
+.send {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--fg);
+  color: var(--bg);
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  width: min(270px, 100%);
+  height: 136px;
+}
+.grid > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  padding: 9px;
+}
+.grid > div:first-child {
+  grid-row: 1 / 3;
+}

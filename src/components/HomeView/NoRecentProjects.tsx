@@ -1,21 +1,25 @@
-import { Folder, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { ReactElement } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { AgentIcon } from '../icons/AgentIcons'
 import { useOpenSample } from '../modals/onboarding/useOpenSample'
 import { Button } from '../ui/Button'
 import { EmptyPreview, GhostLine } from '../ui/EmptyPreview'
 import styles from './NoRecentProjects.module.css'
 
-const GHOST_CARDS = ['62%', '46%', '70%', '54%']
+const GHOST_CARDS = ['44%', '32%', '50%']
 
+const GHOST_AGENTS = ['claude', 'codex', 'opencode'] as const
 function GhostCards(): ReactElement {
+  const theme = useProjectsStore((s) => s.preferences.uiTheme)
   return (
     <div className={styles.cards}>
-      {GHOST_CARDS.map((width) => (
+      {GHOST_CARDS.map((width, index) => (
         <div key={width} className={styles.card}>
-          <Folder size={15} />
+          <AgentIcon type={GHOST_AGENTS[index]} theme={theme} size={20} />
           <div className={styles.lines}>
             <GhostLine width={width} />
             <GhostLine width="34%" />

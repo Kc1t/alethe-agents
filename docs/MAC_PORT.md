@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(home): centered continuation and report windows
+  - Files: `src/components/HomeView/`, `src/components/modals/diagnostics/ReportModal.tsx`, `src/lib/platform/report/reportUrl.ts`
+  - Mac port: 90 px seated sprite opening Learn Alethe lessons and news, bundled release highlights, four prioritized projects, lazy usage/time window and Bug/Idea report form. The opened news version is device-local; no projects.json or sync change.
+
 - `pending` · `ui` · feat(empty): previews in place of the boxed messages of the sidebar, workspace, home and new chat
   - Files: `src/components/ui/EmptyPreview/`, `src/components/ProjectSidebar/SidebarEmpty.tsx`, `src/components/WorkspaceView/StartProject.tsx`, `src/components/WorkspaceView/GhostPanes.tsx`, `src/components/WorkspaceView/WorkspaceEmptyState.tsx`, `src/components/WorkspaceView/NoWorkspace.tsx`, `src/components/HomeView/NoRecentProjects.tsx`, `src/components/ChatView/ChatPaneDraft.tsx`
   - Mac port: no command and no stored key. The faded drawings are decoration, hidden from screen readers. Without a project, the chosen folder goes through `projectOfFolder`, so a folder that already is a project opens that one.

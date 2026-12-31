@@ -1,0 +1,24 @@
+.character {
+  position: absolute;
+  z-index: 2;
+  right: 14px;
+  top: -76px;
+  width: 90px;
+  height: 90px;
+  pointer-events: none;
+}
+.character canvas {
+  display: block;
+  width: 90px;
+  height: 90px;
+  image-rendering: pixelated;
+}
+.hit {
+  position: absolute;
+  z-index: 3;
+  right: 30px;
+  top: -48px;
+  width: 66px;
+  height: 64px;
+  cursor: pointer;
+}

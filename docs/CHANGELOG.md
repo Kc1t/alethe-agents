@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+
+- Home now centers the greeting, seated Alethe character, quick launch and recent project continuation; usage and time open in a separate window.
+- Clicking Alethe opens lessons and bundled release highlights in Learn Alethe.
+- Report a bug opens a Bug/Idea form before continuing to the repository on GitHub.
+
 ### Added
 
 - **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in

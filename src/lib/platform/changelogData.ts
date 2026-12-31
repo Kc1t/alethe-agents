@@ -1,14 +1,22 @@
 import { version as appVersion } from '../../../package.json'
 import type { MessageKey } from '../i18n'
-import type { ReleasePage } from './releasePages/releasePage.types'
+import type { ReleaseAction, ReleasePage } from './releasePages/releasePage.types'
 import { V180_PAGE } from './releasePages/v180'
 import { compareVersions } from './releases'
+
+export type ReleaseHighlight = {
+  title: MessageKey
+  text?: MessageKey
+  action?: { label: MessageKey; action: ReleaseAction }
+}
 
 export type ChangelogRelease = {
   version: string
   date: string
   /** A few sentences, for the summary on Home. */
   noteKeys: MessageKey[]
+  /** The news page of the window Alethe opens on Home. Without them, it lists the notes. */
+  highlights?: ReleaseHighlight[]
   /** Pictures and buttons, for a version with news. Without it, the page lists the notes. */
   page?: ReleasePage
 }
@@ -26,6 +34,24 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       'whatsNew.v180.note4',
       'whatsNew.v180.note5',
       'whatsNew.v180.note6',
+    ],
+    highlights: [
+      {
+        title: 'home.news.split.title',
+        text: 'home.news.split.text',
+        action: { label: 'whatsNew.v180.split.try', action: 'orchestrate' },
+      },
+      {
+        title: 'home.news.team.title',
+        text: 'home.news.team.text',
+        action: { label: 'whatsNew.v180.split.try', action: 'orchestrate' },
+      },
+      {
+        title: 'home.news.git.title',
+        text: 'home.news.git.text',
+        action: { label: 'whatsNew.v180.git.open', action: 'sourceControl' },
+      },
+      { title: 'home.news.resume.title', text: 'home.news.resume.text' },
     ],
     page: V180_PAGE,
   },
