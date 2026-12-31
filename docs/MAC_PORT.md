@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(agents): install OpenCode 2, also over version 1
+  - Files: `src/lib/agents/agentInstall.ts`, `src/hooks/useAgentInstall.ts`, `src-tauri/src/agents/cli_resolver/mod.rs`, `src-tauri/src/agents/opencode_bridge.rs`
+  - Contract: the npm package is `@opencode/cli`; `opencode-ai` stayed on version 1. Both own the command `opencode`, so npm stops with `EEXIST` unless the old one is removed first. After every install the bridge file is written again, because OpenCode 2 refuses the format of version 1.
+  - Mac port: the Homebrew formula `opencode` is on version 2 as well.
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

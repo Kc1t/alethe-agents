@@ -104,6 +104,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **OpenCode installs as version 2.** Alethe used to install version 1, which Freeway and the chat do
+  not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
+  WinGet. npm removes the old package first, because both versions own the same command. In the setup,
+  an OpenCode that is behind now shows Update.
 - **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
   up in a green wave from the middle outwards, and some of them turn into agent logos. The old
   drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app

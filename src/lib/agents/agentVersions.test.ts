@@ -11,6 +11,10 @@ describe('npmPackageFor', () => {
     expect(npmPackageFor('claude')).toBe('@anthropic-ai/claude-code')
   })
 
+  it('compares OpenCode with version 2, not with the package that stayed on version 1', () => {
+    expect(npmPackageFor('opencode')).toBe('@opencode/cli')
+  })
+
   it('returns nothing for agents that ship no npm installer', () => {
     expect(npmPackageFor('antigravity')).toBeUndefined()
     expect(npmPackageFor('shell')).toBeUndefined()
