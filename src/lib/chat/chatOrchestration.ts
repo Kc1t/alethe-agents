@@ -1,6 +1,7 @@
 import type { ChatToolBlock } from '../types'
 
-export const ALETHE_TOOL = /^(?:mcp__alethe__|alethe\.)alethe_(\w+)$/
+/** Claude Code, Codex and OpenCode each put the name of the server before that of the tool. */
+export const ALETHE_TOOL = /^(?:mcp__alethe__|alethe[._])alethe_(\w+)$/
 
 export type DiagramStyle = 'clean' | 'sketch' | 'explain'
 

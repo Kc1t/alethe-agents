@@ -2,17 +2,14 @@ import { Download, ExternalLink, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { useT } from '../../../../lib/i18n'
-import { PLUGIN_API_VERSION, refreshLocalPlugins, usePlugins } from '../../../../lib/plugins'
+import { PLUGIN_API_VERSION, usePlugins } from '../../../../lib/plugins'
 import { mergePluginMarket, searchPluginMarket } from '../../../../lib/plugins/pluginMarket'
-import {
-  type CatalogPlugin,
-  pluginCatalogOpen,
-  pluginInstallFromCatalog,
-} from '../../../../lib/tauri'
+import { type CatalogPlugin, pluginCatalogOpen } from '../../../../lib/tauri'
 import { useUiStore } from '../../../../stores/uiStore'
 import { useCatalog } from '../../../PluginsSidebar/useCatalog'
 import { Button } from '../../../ui/Button'
 import { Switch } from '../../../ui/Switch'
+import { useCatalogInstall } from '../../plugins/useCatalogInstall'
 import { SettingsSection } from '../primitives'
 import styles from './PluginCatalogSection.module.css'
 
@@ -24,7 +21,7 @@ export function PluginCatalogSection() {
   const { entries, loading, stale, failed, reload } = useCatalog()
   const [query, setQuery] = useState('')
   const [installedOnly, setInstalledOnly] = useState(false)
-  const [installing, setInstalling] = useState<string | null>(null)
+  const { installing, install, dialog } = useCatalogInstall(true)
 
   const byId = useMemo(() => new Map(entries.map((entry) => [entry.id, entry])), [entries])
   const rows = useMemo(() => {
@@ -40,22 +37,6 @@ export function PluginCatalogSection() {
       await pluginCatalogOpen(PLUGIN_API_VERSION, plugin.downloadUrl)
     } catch (cause) {
       pushToast({ title: t('prefs.pluginsCatalogOpenError'), body: String(cause) })
-    }
-  }
-
-  const install = async (plugin: CatalogPlugin) => {
-    setInstalling(plugin.id)
-    try {
-      await pluginInstallFromCatalog(PLUGIN_API_VERSION, plugin.id)
-      await refreshLocalPlugins()
-      pushToast({
-        title: t('prefs.pluginsCatalogInstallDone', { name: plugin.name }),
-        body: t('prefs.pluginsCatalogInstallDoneBody'),
-      })
-    } catch (cause) {
-      pushToast({ title: t('prefs.pluginsCatalogInstallError'), body: String(cause) })
-    } finally {
-      setInstalling(null)
     }
   }
 
@@ -139,7 +120,7 @@ export function PluginCatalogSection() {
                       size="sm"
                       type="button"
                       disabled={installing !== null}
-                      onClick={() => void install(plugin)}
+                      onClick={() => install(plugin)}
                     >
                       <Download size={13} />
                       {busy
@@ -177,6 +158,7 @@ export function PluginCatalogSection() {
           )
         })}
       </div>
+      {dialog}
     </SettingsSection>
   )
 }

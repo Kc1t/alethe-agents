@@ -1,5 +1,6 @@
 /** Conversation, pane and draft actions of the chat store. */
 
+import { agentLabel } from '../lib/agents/agentProviders'
 import { handoffContext, titleFromPrompt } from '../lib/chat/chatStream'
 import { getLocale, translate } from '../lib/i18n'
 import { chatStop } from '../lib/tauri'
@@ -15,7 +16,7 @@ import {
 import type { ChatSliceCtx } from './chatStore.engine'
 import { newestOpus, newId, paneConversation, writePreference } from './chatStore.helpers'
 import { withoutKey } from './chatStore.records'
-import { detach, processes, starting } from './chatStore.runtime'
+import { acpLinks, cancelStart, detach, processes } from './chatStore.runtime'
 import type { ChatState } from './chatStore.types'
 
 type ConversationsSlice = Pick<
@@ -131,8 +132,7 @@ export function createConversationsSlice({
       }),
 
     remove: (id) => {
-      const pending = starting.get(id)
-      if (pending) pending.cancelled = true
+      cancelStart(id)
       if (processes.has(id)) {
         detach(id)
         void chatStop(id)
@@ -155,11 +155,10 @@ export function createConversationsSlice({
     setDraftAgent: (agent, model) => {
       writePreference(AGENT_KEY, agent)
       const fallback =
-        agent === 'claude'
-          ? (newestOpus(get().claudeModels) ?? DEFAULT_MODEL.claude)
-          : DEFAULT_MODEL.codex
+        (agent === 'claude' ? newestOpus(get().claudeModels) : undefined) ?? DEFAULT_MODEL[agent]
       set({ draftAgent: agent, draftModel: model ?? fallback, draftEffort: '' })
       if (agent === 'codex') void get().loadCodexModels()
+      else if (agent === 'opencode') void get().loadOpenCodeModels()
       else void get().loadClaudeModels()
     },
 
@@ -167,7 +166,6 @@ export function createConversationsSlice({
       const source = get().conversations.find((conv) => conv.id === id)
       if (!source) return
       const now = Date.now()
-      const agentLabel = source.agent === 'codex' ? 'Codex' : 'Claude Code'
       const conv: ChatConversation = {
         id: newId(),
         agent,
@@ -184,7 +182,7 @@ export function createConversationsSlice({
           fromId: source.id,
           fromAgent: source.agent,
           fromTitle: source.title,
-          context: handoffContext(source, agentLabel),
+          context: handoffContext(source, agentLabel(source.agent)),
         },
       }
       set((state) => ({
@@ -267,7 +265,18 @@ export function createConversationsSlice({
         set({ draftModel: model, draftEffort: '' })
         return
       }
-      const effortBefore = get().conversations.find((conv) => conv.id === id)?.effort
+      const current = get().conversations.find((conv) => conv.id === id)
+      if (current?.agent === 'opencode') {
+        // Asked for again even when it is the same: the agent may have left it by itself
+        const link = acpLinks.get(id)
+        if (link) link.model = null
+        update(id, (conv, live) => ({
+          conv: { ...conv, model, effort: undefined, resolvedModel: undefined },
+          live,
+        }))
+        return
+      }
+      const effortBefore = current?.effort
       update(id, (conv, live) => ({ conv: { ...conv, model, effort: undefined }, live }))
       if (effortBefore) return
       void claudeControl(id, { subtype: 'set_model', model }).then((applied) => {

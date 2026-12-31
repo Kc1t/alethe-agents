@@ -22,7 +22,7 @@ function commands(agent: ChatAgent, orchestrator: boolean) {
     agent,
     conv: null,
     live: IDLE_LIVE,
-    state: {},
+    state: { openCodeCommands: {} },
     actions: { send },
     catalog: undefined,
     workCwd: '',
@@ -37,7 +37,7 @@ function commands(agent: ChatAgent, orchestrator: boolean) {
 afterEach(() => useProjectsStore.setState(initial, true))
 
 describe('/orchestrate in a chat', () => {
-  it.each(['claude', 'codex'] as const)(
+  it.each(['claude', 'codex', 'opencode'] as const)(
     'sends the task to %s with the request to split it',
     (agent) => {
       const { send, list } = commands(agent, true)
