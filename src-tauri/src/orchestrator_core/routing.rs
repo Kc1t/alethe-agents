@@ -3,17 +3,18 @@
 use super::*;
 
 /// The role to run instead of `role` while its provider is running out (#268): the one it names,
-/// for the same orchestrator, when that one's provider has room and it does not make read-only work
-/// writable. One level only, and the note says why, for the worker card.
+/// for the same orchestrator, when that one is on, its provider has room and it does not make
+/// read-only work writable. One level only, and the note says why, for the worker card.
 fn fallback_of<'a>(
     fitness: &HashMap<String, Value>,
-    roles: &'a [Role],
+    inner: &'a Inner,
     role: &Role,
     orchestrator: Option<&str>,
-    threshold: f64,
 ) -> Option<(&'a Role, Value)> {
+    let threshold = inner.routing.critical_threshold;
     let name = role.fallback.as_deref()?;
-    let fallback = role_for(roles, name, orchestrator).filter(|other| other.name != role.name)?;
+    let fallback = role_for(&inner.roles, name, orchestrator)
+        .filter(|other| other.name != role.name && !inner.turned_off.stops(other))?;
     if role.read_only && !fallback.read_only {
         return None;
     }
@@ -112,10 +113,10 @@ fn is_opus_role(role: &Role) -> bool {
 }
 
 /// The rule that picks a role for a call that leaves the choice to Alethe: the first enabled rule
-/// whose kinds, efforts and gates all match, skipping rules whose role this planner cannot reach
-/// and — with allowOpusOnDeep off — rules that would land on Opus. The matched call runs exactly
-/// as if it had named the role itself. Returns the rewritten arguments and the routing note for
-/// the worker card.
+/// whose kinds, efforts and gates all match, skipping rules whose role this planner cannot reach or
+/// runs on something that is off and — with allowOpusOnDeep off — rules that would land on Opus.
+/// The matched call runs exactly as if it had named the role itself. Returns the rewritten arguments
+/// and the routing note for the worker card.
 pub(super) fn resolve_routing_rule(
     core: &Core,
     arguments: &Map<String, Value>,
@@ -161,6 +162,9 @@ pub(super) fn resolve_routing_rule(
             continue;
         };
         if !inner.routing.allow_opus_on_deep && is_opus_role(role) {
+            continue;
+        }
+        if inner.turned_off.stops(role) {
             continue;
         }
         let mut resolved = arguments.clone();
@@ -216,13 +220,7 @@ pub(super) fn resolve_role(
             }
         ));
     };
-    let (role, note) = match fallback_of(
-        &guard(&core.fitness),
-        &inner.roles,
-        asked,
-        orchestrator,
-        inner.routing.critical_threshold,
-    ) {
+    let (role, note) = match fallback_of(&guard(&core.fitness), &inner, asked, orchestrator) {
         Some((fallback, note)) => (fallback, Some(note)),
         None => (asked, None),
     };
@@ -253,7 +251,7 @@ pub(super) fn resolve_playbook(
         return Ok(None);
     }
     let (kind, effort_class) = delegate_kind_and_effort(arguments)?;
-    let (loaded, spent) = {
+    let (loaded, off, spent_usd) = {
         let inner = guard(&core.inner);
         let spent: f64 = inner
             .jobs
@@ -261,8 +259,16 @@ pub(super) fn resolve_playbook(
             .filter(|job| visible_to(planner, job.planner_id.as_deref()))
             .filter_map(|job| job.cost_usd)
             .sum();
-        (inner.playbooks.clone(), spent)
+        (inner.playbooks.clone(), inner.turned_off.agents(), spent)
     };
     let fitness = guard(&core.fitness).clone();
-    playbooks::delegation(&loaded, arguments, kind, effort_class, fitness, spent).map(Some)
+    let ctx = playbooks::Context {
+        kind,
+        effort_class,
+        fitness,
+        spent_usd,
+        off,
+        ..playbooks::Context::default()
+    };
+    playbooks::delegation(&loaded, arguments, ctx).map(Some)
 }

@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(orchestrator): let the person turn off what planners can call
+  - Files: `src-tauri/src/orchestrator_core/turned_off.rs`, `src-tauri/src/orchestrator_core/delegate.rs`, `src/lib/orchestrator/orchestrationSettings.ts`
+  - Contract: `preferences.orchestration` gains `turnedOff`, a list of strings: an agent (`claude`) or, after the first colon, one of its models (`codex:gpt-5.5`). Claude's go by family (`claude:opus`), and one that ends in a slash is a whole provider of OpenCode (`opencode:nvidia/`). What is not in the list is on, new models included. `alethe_status` gains the same `turnedOff` when it is not empty, and leaves out the roles that cannot run. In the policy file of the skill, an agent that is off is one of `conserveProviders`.
+  - Mac port: a call without a model is refused while the agent has some model off, as its default may be one of them; OpenCode with Freeway starts on the first combo that is on instead. A restart checks the switches before it stops the worker. Workers already running are left alone.
 - `pending` · `backend` · fix(agents): show the models Antigravity really has
   - Files: `src-tauri/src/agents/cli_resolver/models.rs`
   - Mac port: `agy models` prints an id, a tab and a name on each line. When it answers nothing the list is empty, where four made-up models used to be.

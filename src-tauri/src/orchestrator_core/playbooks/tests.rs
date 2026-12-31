@@ -63,7 +63,7 @@ fn the_active_profile_merges_like_the_skill() {
     let mut document = document();
     document["profile"] = json!("savings");
     let catalog = catalog_of(document);
-    let settings = catalog.settings();
+    let settings = catalog.settings(&[]);
     assert_eq!(settings.order, vec!["codex", "claude"]);
     assert_eq!(settings.critical, 60.0);
     let claude = &settings.tiers["standard"]["claude"];
@@ -302,10 +302,7 @@ fn a_phase_skips_unsupported_providers_in_catalog_order_and_keeps_isolation() {
             &arguments(json!({
                 "tasks": ["build"], "playbook": "scout", "phase": "build", "facts": facts
             })),
-            None,
-            None,
-            HashMap::new(),
-            0.0,
+            Context::default(),
         )
         .expect("resolved");
         assert_eq!(resolved["agent"], "codex");
@@ -342,6 +339,38 @@ fn unknown_conditions_count_as_false_and_say_so() {
         build.assumed,
         vec!["unknown condition moon-full counts as false"]
     );
+}
+
+#[test]
+fn no_phase_runs_on_a_provider_that_is_off() {
+    let catalog = catalog_of(document());
+    let without = |ids: &[&str]| Context {
+        off: ids.iter().map(ToString::to_string).collect(),
+        facts: vec!["checks-failed".into()],
+        ..Context::default()
+    };
+    assert_eq!(
+        resolve(&catalog, "build", without(&["claude"])).agent,
+        "codex"
+    );
+
+    // A rule of the phase asks for the one that is off.
+    let build = resolve(&catalog, "build", without(&["codex"]));
+    assert_eq!(build.agent, "claude");
+    let why = "claude runs it: the rule asks for codex, but the person turned it off for planners";
+    assert!(build.why.iter().any(|line| line == why), "{:?}", build.why);
+
+    let read = resolve_phase(&catalog, "scout", "read", &without(&["codex"])).unwrap_err();
+    assert!(read.starts_with("phase read runs read-only"), "{read}");
+    assert!(
+        read.ends_with("; the person turned codex off for planners"),
+        "{read}"
+    );
+
+    let loaded = Loaded::from_document(&document(), 7);
+    let shown = listing(&loaded, Some("scout"), vec!["claude".into()]).expect("listing");
+    assert_eq!(shown["providers"], json!(["codex"]));
+    assert_eq!(shown["phases"][2]["resolved"]["agent"], json!("codex"));
 }
 
 #[test]

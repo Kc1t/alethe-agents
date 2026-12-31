@@ -61,6 +61,9 @@ use routing::*;
 mod headroom;
 use headroom::*;
 
+mod turned_off;
+pub use turned_off::*;
+
 mod rpc;
 use rpc::*;
 
@@ -276,6 +279,8 @@ struct Inner {
     planner_instructions: String,
     /// What a planner does before it starts workers on its own.
     start: StartMode,
+    /// What the person does not let planners call.
+    turned_off: TurnedOff,
     playbooks: playbooks::Loaded,
     job_counter: u64,
     run_counter: u64,

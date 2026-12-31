@@ -42,6 +42,14 @@ pub(super) fn skill_policy_path() -> Result<PathBuf, String> {
 
 const SKILL_PROVIDERS: [&str; 4] = ["codex", "claude", "agy", "kimi"];
 
+/// The skill knows Antigravity by its command, and has no OpenCode.
+fn skill_provider(agent: &str) -> &str {
+    match agent {
+        "antigravity" => "agy",
+        other => other,
+    }
+}
+
 // The skill's `policy set` writes this file too, so keys the app does not show must survive.
 pub(super) fn skill_policy_value(settings: &OrchestrationSettings, saved: &Value) -> Value {
     let mut provider_order: Vec<&str> = Vec::new();
@@ -63,12 +71,16 @@ pub(super) fn skill_policy_value(settings: &OrchestrationSettings, saved: &Value
         provider_order.retain(|provider| *provider != preferred);
         provider_order.insert(0, preferred);
     }
-    let conserve = settings
-        .skill
-        .conserve_provider
-        .as_ref()
-        .map(|provider| vec![provider.as_str()])
-        .unwrap_or_default();
+    // An agent that is off for planners goes along: the skill keeps new work away from these.
+    let conserved = settings.skill.conserve_provider.as_deref();
+    let off = settings.turned_off.agents();
+    let conserve: Vec<&str> = SKILL_PROVIDERS
+        .into_iter()
+        .filter(|provider| {
+            conserved == Some(provider)
+                || off.iter().any(|agent| skill_provider(agent) == *provider)
+        })
+        .collect();
     let max_workers = saved
         .get("maxWorkers")
         .and_then(Value::as_u64)
