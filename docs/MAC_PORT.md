@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view rendering only) · `ui` · fix(ui): draw the working indicator as one masked element
+  - Files: `src/components/ui/DotmCircular2/index.tsx`, `src/components/ui/DotmCircular2/ringMask.ts`
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

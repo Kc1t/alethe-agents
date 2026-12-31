@@ -112,6 +112,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **Working agents no longer slow the app down on Linux.** The animated ring that marks a working
+  agent made the web view redraw most of the window up to 60 times a second. It now moves in 8 steps
+  a second and redraws only itself. It looks nearly the same, without the slight pulse of each dot.
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.

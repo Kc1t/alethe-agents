@@ -20,69 +20,36 @@
   opacity: var(--dot-opacity-base);
 }
 
+/* One animated element: past ten dirty rects, WebKitGTK repaints the whole area between them. */
 .ring {
-  animation: circularChase calc(1.8s / var(--dot-speed)) steps(12, end) infinite;
-  animation-delay: calc(var(--ring-order) * -0.05s / var(--dot-speed));
+  display: block;
+  background: var(--ring-fill);
+  -webkit-mask: var(--ring-mask) 0 0 / var(--ring-strip) var(--ring-frame) no-repeat;
+  mask: var(--ring-mask) 0 0 / var(--ring-strip) var(--ring-frame) no-repeat;
+  animation: ringFrames calc(0.6s / var(--ring-speed)) steps(4, end) infinite;
 }
 
-/* Filters sit on each dot, not the slot: a filter on the slot is redrawn every step of the
-   dots' animation, while a dot's own filter is drawn once and the compositor animates it. */
-.bloom .dot {
-  filter: drop-shadow(0 0 2px var(--dot-color));
-}
-
-.muted .dot {
+.muted .ring {
   filter: saturate(0.45);
 }
 
-@keyframes circularChase {
-  0%,
-  8.333% {
-    opacity: var(--dot-opacity-peak);
-    transform: scale(1.12);
+@keyframes ringFrames {
+  to {
+    -webkit-mask-position: calc(var(--ring-frame) * -4) 0;
+    mask-position: calc(var(--ring-frame) * -4) 0;
   }
-  16.666%,
-  25% {
-    opacity: var(--dot-opacity-mid);
-    transform: scale(1);
-  }
-  25.001%,
-  33.333% {
-    opacity: var(--dot-opacity-base);
-  }
-  33.334%,
-  41.666% {
-    opacity: var(--dot-opacity-peak);
-    transform: scale(1.12);
-  }
-  50%,
-  58.333% {
-    opacity: var(--dot-opacity-mid);
-    transform: scale(1);
-  }
-  58.334%,
-  66.666% {
-    opacity: var(--dot-opacity-base);
-  }
-  66.667%,
-  75% {
-    opacity: var(--dot-opacity-peak);
-    transform: scale(1.12);
-  }
-  83.333%,
-  91.666% {
-    opacity: var(--dot-opacity-mid);
-    transform: scale(1);
-  }
-  91.667%,
-  100% {
-    opacity: var(--dot-opacity-base);
-  }
+}
+
+.still {
+  animation: none;
+  -webkit-mask-position: calc(var(--ring-frame) * -4) 0;
+  mask-position: calc(var(--ring-frame) * -4) 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ring {
     animation: none;
-    opacity: var(--dot-opacity-mid);
+    -webkit-mask-position: calc(var(--ring-frame) * -4) 0;
+    mask-position: calc(var(--ring-frame) * -4) 0;
   }
 }

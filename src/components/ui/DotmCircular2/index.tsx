@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import styles from './DotmCircular2.module.css'
+import { RING_STRIP_FRAMES, ringMask } from './ringMask'
 
 export type DotMatrixColorPreset =
   | 'solid-theme'
@@ -31,21 +32,6 @@ export type DotmCircular2Props = {
   minSize?: number
 }
 
-const RING_ORDER = new Map([
-  [1, 0],
-  [2, 1],
-  [3, 2],
-  [9, 3],
-  [14, 4],
-  [19, 5],
-  [23, 6],
-  [22, 7],
-  [21, 8],
-  [15, 9],
-  [10, 10],
-  [5, 11],
-])
-
 const PRESET_FILL: Record<DotMatrixColorPreset, string> = {
   'solid-theme': 'var(--status-working)',
   'solid-mint': 'var(--status-working)',
@@ -56,6 +42,10 @@ const PRESET_FILL: Record<DotMatrixColorPreset, string> = {
   'grad-fire': 'linear-gradient(135deg, var(--status-offline), var(--status-busy))',
   'grad-prism':
     'linear-gradient(135deg, var(--agent-codex), var(--agent-claude), var(--status-working))',
+}
+
+function alignToSharedClock(ring: HTMLSpanElement | null) {
+  for (const animation of ring?.getAnimations?.() ?? []) animation.startTime = 0
 }
 
 export function DotmCircular2({
@@ -78,53 +68,47 @@ export function DotmCircular2({
 }: DotmCircular2Props) {
   const fill = colorPreset === 'solid-theme' ? color : PRESET_FILL[colorPreset]
   const slotSize = boxSize ?? size
+  const mask = ringMask({
+    size,
+    dotSize,
+    cellPadding,
+    bloom,
+    opacityBase,
+    opacityMid,
+    opacityPeak,
+  })
+  const overflow = size - mask.frameSize + mask.inset
   const style = {
     width: slotSize,
     height: slotSize,
     minWidth: minSize,
     minHeight: minSize,
-    '--dot-size': `${dotSize}px`,
-    '--dot-speed': Math.max(0.1, speed),
-    '--dot-color': color,
-    '--dot-fill': fill,
-    '--dot-opacity-base': opacityBase,
-    '--dot-opacity-mid': opacityMid,
-    '--dot-opacity-peak': opacityPeak,
   } as CSSProperties
 
   return (
     <span
-      className={`${styles.slot} ${bloom ? styles.bloom : ''} ${muted ? styles.muted : ''} ${className ?? ''}`}
+      className={`${styles.slot} ${muted ? styles.muted : ''} ${className ?? ''}`}
       style={style}
       role="status"
       aria-label={ariaLabel}
     >
       <span
-        className={styles.matrix}
+        ref={alignToSharedClock}
+        className={`${styles.ring} ${animated ? '' : styles.still}`}
         aria-hidden="true"
-        style={{ width: size, height: size, gap: cellPadding }}
-      >
-        {Array.from({ length: 25 }, (_, index) => {
-          const row = Math.floor(index / 5)
-          const col = index % 5
-          const outsideMask = (row === 0 || row === 4) && (col === 0 || col === 4)
-          if (outsideMask) return <span key={index} />
-          const order = RING_ORDER.get(index)
-          return (
-            <span
-              key={index}
-              className={`${styles.dot} ${animated && order !== undefined ? styles.ring : ''}`}
-              style={
-                {
-                  '--ring-order': order ?? 0,
-                  opacity:
-                    order === undefined ? (index === 12 ? opacityMid : opacityBase) : undefined,
-                } as CSSProperties
-              }
-            />
-          )
-        })}
-      </span>
+        style={
+          {
+            width: mask.frameSize,
+            height: mask.frameSize,
+            margin: `${-mask.inset}px ${overflow}px ${overflow}px ${-mask.inset}px`,
+            '--ring-fill': fill,
+            '--ring-speed': Math.max(0.1, speed),
+            '--ring-mask': mask.image,
+            '--ring-frame': `${mask.frameSize}px`,
+            '--ring-strip': `${mask.frameSize * RING_STRIP_FRAMES}px`,
+          } as CSSProperties
+        }
+      />
     </span>
   )
 }
