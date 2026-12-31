@@ -15,6 +15,7 @@ import { ApprovalCard } from './ApprovalCard'
 import { attachmentsFromFiles, formatBytes, MAX_PASTE_BYTES, mergeAttachments } from './attachments'
 import { ChatAgentIcon } from './ChatAgentIcon'
 import { ChatComposer, type ChatFolderOption } from './ChatComposer'
+import { ChatErrorBanner } from './ChatErrorBanner'
 import { chatErrorText } from './chatErrors'
 import { ChatFind } from './ChatFind'
 import { ChatMediaContext } from './chatLightbox'
@@ -447,9 +448,7 @@ export function ChatPane({
   ) : null
 
   const errorBanner = state.error ? (
-    <div className={styles.banner} role="alert">
-      {chatErrorText(t, state.error, agent)}
-    </div>
+    <ChatErrorBanner error={state.error} agent={agent} onInstalled={retryLast} />
   ) : null
 
   const limitBanner = showLimitBanner ? (

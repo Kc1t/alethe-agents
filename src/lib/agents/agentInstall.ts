@@ -24,6 +24,8 @@ export type InstallMethod = {
   verifyCommand?: string
   /** Inverts the check: the run succeeded when the CLI is gone, not when it is found. */
   verifyAbsent?: boolean
+  /** Package the agent used to ship in, which owns the same command and has to go with it. */
+  formerPackage?: string
 }
 
 export const NODE_DOWNLOAD_URL = 'https://nodejs.org/en/download'
@@ -95,7 +97,21 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   opencode: {
     docsUrl: 'https://opencode.ai/docs/',
     methods: [
-      { id: 'npm', command: 'npm install -g opencode-ai', requires: 'npm' },
+      // OpenCode 1 is another package with the same `opencode` command, and npm refuses to install
+      // one over the other (EEXIST). Removing one that is not there is not an error, and `;` runs
+      // in PowerShell 5.1 as well, which has no `&&`.
+      {
+        id: 'npm',
+        command: 'npm uninstall -g opencode-ai; npm install -g @opencode/cli',
+        requires: 'npm',
+        formerPackage: 'opencode-ai',
+      },
+      {
+        id: 'winget',
+        command:
+          'winget install --accept-source-agreements --accept-package-agreements Anomaly.OpenCode',
+        requires: 'winget',
+      },
       { id: 'scoop', command: 'scoop install opencode', requires: 'scoop' },
       { id: 'choco', command: 'choco install -y opencode', requires: 'choco' },
     ],
@@ -214,7 +230,8 @@ export function uninstallMethodsFor(
     if (!template) return []
     const target = method.command.trim().split(/\s+/).pop()
     if (!target) return []
-    return [{ ...method, command: template(target), verifyAbsent: true }]
+    const targets = [target, method.formerPackage].filter(Boolean).join(' ')
+    return [{ ...method, command: template(targets), verifyAbsent: true }]
   })
 }
 
@@ -248,6 +265,11 @@ const ANSI_PATTERN =
 /** Installer output is raw PTY bytes; strip the escape sequences before rendering it as text. */
 export function stripInstallLogAnsi(log: string): string {
   return log.replace(ANSI_PATTERN, '')
+}
+
+/** Windows does not let npm replace a program that is running. A bare EPERM may be about rights. */
+export function saysAgentInUse(cleanLog: string): boolean {
+  return /\bcode EBUSY\b|\bcode EPERM\s+npm \S+ syscall (rename|unlink|rmdir)\b/i.test(cleanLog)
 }
 
 const SHELL_SYNTAX = /[|&;<>$`(){}'"\n\\]/

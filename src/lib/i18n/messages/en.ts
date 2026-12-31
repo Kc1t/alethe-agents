@@ -385,6 +385,8 @@ export const en = {
   'agentInstall.installTitle': 'Install {agent}',
   'agentInstall.chooseMethod': 'Choose how to install {agent} on this machine.',
   'agentInstall.chooseMethodWsl': 'Choose how to install {agent} inside {distro}.',
+  'agentInstall.updateTitle': 'Update {agent}',
+  'agentInstall.chooseUpdateMethod': 'Choose how to update {agent} on this machine.',
   'agentInstall.probing': 'Checking what is available on this machine…',
   'agentInstall.noMethod': 'No automatic installer for this agent on this machine.',
   'agentInstall.noMethodWsl':
@@ -394,6 +396,7 @@ export const en = {
   'agentInstall.uninstallFailed': 'Uninstall did not complete',
   'agentInstall.updateFailed': 'Update did not complete',
   'agentInstall.updateFailedBody': '{agent} may still be on the previous version. Try again.',
+  'agentInstall.inUse': '{agent} is in use. Close the terminals where it is open and try again.',
   'agentInstall.updateFailedShadowed':
     '{agent} was reinstalled, but {path} is still the version on PATH.',
   'agentInstall.uninstallTitle': 'Uninstall {agent}',
@@ -4948,7 +4951,7 @@ export const en = {
   'chatMode.trail.more': '+{count} in line',
   'chatMode.trail.edit': 'Edit the combo',
   'chatMode.error.opencodeGuard':
-    'Nothing was sent: OpenCode did not load the Alethe plugin that asks for your permission. Update OpenCode and restart Alethe, or use Full access.',
+    'Nothing was sent: OpenCode did not load the Alethe plugin that asks for your permission. Update OpenCode, or use Full access.',
   'chatMode.tools.opencodeNote':
     'The commands show up after the first message. MCP servers live in your OpenCode config.',
   'chatMode.mcp.opencodeNote':
@@ -5225,8 +5228,7 @@ export const en = {
   'chatMode.inTerminal':
     'This conversation continued in a terminal. Close it there before continuing here, or both would write to the same session.',
   'chatMode.continueHere': 'Continue here',
-  'chatMode.error.notInstalled':
-    '{agent} was not found. Install the CLI and sign in, then try again.',
+  'chatMode.error.notInstalled': '{agent} was not found on this machine.',
 } as const
 
 export type MessageKey = keyof typeof en

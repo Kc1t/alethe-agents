@@ -36,6 +36,17 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): install the agent a chat did not find
+  - Files: `src/components/ChatView/ChatErrorBanner.tsx`, `src/components/ChatView/chatErrors.ts`, `src/stores/chatStore.acp.ts`
+  - Mac port: next to `<agent>_not_found` goes the button that installs the agent, and next to `opencode_guard_missing` the one that updates OpenCode; the last message is sent again after either. A new OpenCode session is kept in the chat only once it is ready to take a prompt: OpenCode 2 moves the sessions of version 1 in the background, oldest first, so right after an update it does not find the newest.
+- `pending` · `ui` · feat(plugins): let a plugin ask for an agent to be installed
+  - Files: `src/lib/plugins/presentationComponents.tsx`, `src/components/AgentInstall/AgentInstallModal.tsx`, `docs/PLUGINS.md`
+  - Contract: `context.components` gains `AgentInstallButton` (`agent`, `isUpdate?`, `onInstalled?`, `onOpenChange?`), still in plugin API 3. A plugin only names the agent; the texts and the commands are the app's.
+  - Mac port: the same window installs and updates, with its own title, sentence and button for each. When an update leaves the old version first on `PATH`, the window says which copy it is.
+- `pending` · `ui` · fix(agents): install OpenCode 2, also over version 1
+  - Files: `src/lib/agents/agentInstall.ts`, `src/hooks/useAgentInstall.ts`, `src-tauri/src/agents/cli_resolver/mod.rs`, `src-tauri/src/agents/opencode_bridge.rs`
+  - Contract: the npm package is `@opencode/cli`; `opencode-ai` stayed on version 1. Both own the command `opencode`, so npm stops with `EEXIST` unless the old one is removed first. After every install the bridge file is written again, because OpenCode 2 refuses the format of version 1.
+  - Mac port: the Homebrew formula `opencode` is on version 2 as well.
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

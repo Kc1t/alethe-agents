@@ -346,8 +346,20 @@ export type PluginModalProps = {
   width?: number
 }
 
+/** The app owns the words, the window and the command. A plugin only says which agent. */
+export type PluginAgentInstallButtonProps = {
+  agent: string
+  /** The agent is there already, in a version that is too old. */
+  isUpdate?: boolean
+  /** The agent is in. Read again whatever was waiting for it. */
+  onInstalled?: () => void
+  /** Keep the button on screen while the window is open: the installer stops with it. */
+  onOpenChange?: (open: boolean) => void
+}
+
 export type PluginComponents = {
   AgentIcon: ComponentType<{ agent: string; size?: number }>
+  AgentInstallButton: ComponentType<PluginAgentInstallButtonProps>
   Button: ComponentType<ButtonProps>
   Dropdown: ComponentType<PluginDropdownProps>
   Input: ComponentType<InputHTMLAttributes<HTMLInputElement>>

@@ -109,8 +109,12 @@ pub fn ensure_installed() {
         eprintln!("[opencode_bridge] could not resolve the home directory");
         return;
     };
+    ensure_installed_in(&dir, installed_opencode_version().as_deref());
+}
+
+fn ensure_installed_in(dir: &Path, version: Option<&str>) {
     let path = dir.join(PLUGIN_FILE_NAME);
-    let source = plugin_source_for(installed_opencode_version().as_deref());
+    let source = plugin_source_for(version);
     let needs_write = match std::fs::read_to_string(&path) {
         Ok(existing) => existing != source,
         Err(_) => true,
@@ -190,6 +194,21 @@ mod tests {
             LEGACY_PLUGIN_SOURCE.contains("\"X-Alethe-Token\": process.env.ALETHE_BRIDGE_TOKEN")
         );
         assert!(!LEGACY_PLUGIN_SOURCE.contains("export default"));
+    }
+
+    #[test]
+    fn an_update_to_2x_replaces_the_legacy_file() {
+        let dir =
+            std::env::temp_dir().join(format!("alethe-opencode-bridge-{}", nanoid::nanoid!(8)));
+        let written = || std::fs::read_to_string(dir.join(PLUGIN_FILE_NAME)).expect("plugin file");
+
+        ensure_installed_in(&dir, Some("1.19.6"));
+        assert_eq!(written(), LEGACY_PLUGIN_SOURCE);
+
+        ensure_installed_in(&dir, Some("2.7.0"));
+        assert_eq!(written(), PLUGIN_SOURCE);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
