@@ -139,7 +139,7 @@ export const OrchestrationStep = memo(function OrchestrationStep({
           key: job.id,
           job,
           agent: job.agent,
-          model: job.model ?? requestedModel,
+          model: job.runningModel ?? job.model ?? requestedModel,
           effort: job.effort ?? requestedEffort,
           spec: job.spec,
           phase: phaseOf(job),

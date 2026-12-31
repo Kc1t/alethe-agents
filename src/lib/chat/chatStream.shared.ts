@@ -3,6 +3,7 @@ import type {
   ChatBlock,
   ChatConversation,
   ChatMessage,
+  ChatModelFailure,
   ChatPermissionMode,
   ChatTaskStatus,
   ChatToolBlock,
@@ -16,7 +17,18 @@ export type ChatLive = {
   turnId?: string | null
   turnTokens?: number
   thinking?: string
-  retry?: { attempt: number; max?: number } | null
+  /** Since when the model in use owes an answer. */
+  waitingSince?: number | null
+  /** The last try failed. `at` is when the next one starts, and is gone once that one runs. */
+  retry?: {
+    attempt: number
+    max?: number
+    at?: number
+    reason?: ChatModelFailure
+    error?: string
+    /** The title of the subagent that failed, when it was not the conversation itself. */
+    subagent?: string
+  } | null
   interrupting?: boolean
   toolJson?: { id: string; json: string } | null
 }

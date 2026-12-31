@@ -6,7 +6,11 @@ import type { ChatAgent } from '../../../lib/types'
 import styles from './GoalPicture.module.css'
 import { ThemedAgentIcon } from './ThemedAgentIcon'
 
-const NAMES: Record<ChatAgent, string> = { claude: 'Claude Code', codex: 'Codex' }
+const NAMES: Record<ChatAgent, string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  opencode: 'OpenCode',
+}
 
 type Pair = { lead: ChatAgent; helper: ChatAgent }
 

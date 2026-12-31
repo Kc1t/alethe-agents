@@ -68,7 +68,7 @@ type PluginRecord = {
 
 const records = new Map<string, PluginRecord>()
 const viewImplementations = new Map<string, ComponentType<SidebarTabProps>>()
-const commandImplementations = new Map<string, () => void | Promise<void>>()
+const commandImplementations = new Map<string, (argument?: string) => void | Promise<void>>()
 const listeners = new Set<() => void>()
 let snapshot: readonly PluginRuntimeEntry[] = []
 let initialized = false
@@ -377,11 +377,11 @@ export async function activateForView(viewId: string): Promise<void> {
   if (pluginId) await ensureActivated(pluginId)
 }
 
-export async function runCommand(commandId: string): Promise<void> {
+export async function runCommand(commandId: string, argument?: string): Promise<void> {
   const pluginId = commandContributions.ownerOf(commandId)
   if (!pluginId) return
   await ensureActivated(pluginId)
-  await commandImplementations.get(commandId)?.()
+  await commandImplementations.get(commandId)?.(argument)
 }
 
 function upsert(
