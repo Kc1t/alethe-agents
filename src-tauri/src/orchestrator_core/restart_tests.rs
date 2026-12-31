@@ -44,6 +44,7 @@ pub(super) fn finished_job(
         turn_request_id: None,
         role: None,
         model: None,
+        running_model: None,
         effort: None,
         rules_name: None,
         playbook: None,

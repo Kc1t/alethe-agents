@@ -1,0 +1,114 @@
+/* Out of sight, but in its place: nothing moves when it shows. */
+.edit {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.edit:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.edit:focus-visible,
+.wait:hover .edit,
+.trail:hover .edit {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .edit {
+    opacity: 1;
+  }
+}
+
+/* The button is taller than the line, which stays as high as without it. */
+.wait .edit {
+  margin: -3px 0 -3px -3px;
+}
+
+/* Over the column of the arrows, so the count lines up with the words of the rows. */
+.trail .edit {
+  margin: 0 -5px;
+}
+
+/* Lined up with the text next to the spinner. */
+.why {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--fg-faint);
+  font: 11.5px/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+/* A row with nothing to open. */
+.still {
+  cursor: default;
+}
+
+.still:hover {
+  background: none;
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 40px;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only gets what the name leaves. */
+.note {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font: 11px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keeps the words of every row in one column. */
+.noChevron {
+  width: 12px;
+}
+
+.error {
+  margin: 0;
+  color: var(--fg-muted);
+  font: 11.5px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Lined up with the names. */
+.more {
+  padding: 6px 6px 6px 50px;
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (max-width: 460px) {
+  .note {
+    display: none;
+  }
+}

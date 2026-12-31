@@ -282,12 +282,17 @@ export function chatPaneCommands({
   const localNames = new Set(
     localCommands.flatMap((command) => [command.name, ...(command.aliases ?? [])]),
   )
-  const agentCommands: SlashCommand[] =
-    catalog && typeof catalog === 'object'
-      ? agentSlashCommands(catalog.commands, localNames, runInTerminal, (description) =>
-          t('chatMode.slash.inTerminal', { description }),
-        )
-      : []
+  const listed =
+    agent === 'opencode'
+      ? state.openCodeCommands[workCwd]
+      : typeof catalog === 'object'
+        ? catalog.commands
+        : undefined
+  const agentCommands: SlashCommand[] = listed
+    ? agentSlashCommands(listed, localNames, runInTerminal, (description) =>
+        t('chatMode.slash.inTerminal', { description }),
+      )
+    : []
   const codexCommands: SlashCommand[] =
     agent === 'codex'
       ? (state.codexSkills ?? []).map((skill) => ({
