@@ -31,7 +31,7 @@ describe('WhatsNewView', () => {
 
   it('lists the notes of a version without a page of its own', () => {
     render(<WhatsNewView />)
-    fireEvent.click(screen.getByRole('button', { name: 'Version' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Version' }))
     fireEvent.click(screen.getByRole('option', { name: 'Version 1.7.11' }))
     const changes = screen.getByRole('heading', { level: 2, name: 'What changed' })
     const notes = CHANGELOG_RELEASES.find((release) => release.version === '1.7.11')?.noteKeys

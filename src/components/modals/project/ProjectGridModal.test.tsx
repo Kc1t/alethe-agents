@@ -77,7 +77,7 @@ describe('project grid controls', () => {
     const { projectId, terminalId } = setup()
     useUiStore.getState().openModal_('projectGrid', { projectId, terminalId, action: 'move' })
     render(<ProjectGridModal />)
-    fireEvent.click(screen.getByRole('button', { name: 'Destination grid' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Destination grid' }))
     fireEvent.click(screen.getByRole('option', { name: 'Default' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(useProjectsStore.getState().projects[0].terminals[0].gridId).toBeUndefined()

@@ -25,7 +25,7 @@ describe('Dropdown', () => {
       </Modal>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Choice' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Choice' }))
     fireEvent.pointerDown(screen.getByRole('option', { name: 'Second' }))
     fireEvent.click(screen.getByRole('option', { name: 'Second' }))
 
@@ -46,7 +46,7 @@ describe('Dropdown', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Choice' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Choice' }))
 
     const selected = screen.getByRole('option', { name: 'Second' })
     expect(selected).toHaveAttribute('aria-selected', 'true')
@@ -65,7 +65,7 @@ describe('Dropdown', () => {
       />,
     )
 
-    const trigger = screen.getByRole('button', { name: 'Project' })
+    const trigger = screen.getByRole('combobox', { name: 'Project' })
     expect(trigger).toHaveTextContent('Select a project')
     expect(trigger).toHaveAttribute('data-placeholder')
   })
@@ -84,7 +84,7 @@ describe('Dropdown', () => {
       </Modal>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Choice' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Choice' }))
     fireEvent.keyDown(document, { key: 'Escape' })
 
     expect(screen.queryByRole('listbox', { name: 'Choice' })).not.toBeInTheDocument()
@@ -112,7 +112,7 @@ describe('Dropdown', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Model' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Model' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Search models' }), {
       target: { value: 'custom-model' },
     })
@@ -138,7 +138,7 @@ describe('Dropdown', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Project' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Project' }))
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search projects' }), {
       key: 'Enter',
     })
@@ -162,7 +162,7 @@ describe('Dropdown', () => {
       />,
     )
 
-    const trigger = screen.getByRole('button', { name: 'Choice' })
+    const trigger = screen.getByRole('combobox', { name: 'Choice' })
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     fireEvent.keyDown(trigger, { key: 'Enter' })
@@ -187,7 +187,7 @@ describe('Dropdown', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Model' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Model' }))
     const search = screen.getByRole('textbox', { name: 'Search models' })
     fireEvent.keyDown(search, { key: 'ArrowDown' })
     fireEvent.keyDown(search, { key: 'Enter' })

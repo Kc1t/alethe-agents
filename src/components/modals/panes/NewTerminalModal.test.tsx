@@ -43,7 +43,7 @@ function openDialog(
 
 const orchestrate = () => screen.getByRole('switch', { name: new RegExp(en['term.orchestrate']) })
 const agentField = () =>
-  screen.getByRole('button', {
+  screen.getByRole('combobox', {
     name: new RegExp(`${en['term.agentLabel']}|${en['term.plannerLabel']}`),
   })
 const createMore = () => screen.getByRole('button', { name: en['term.createMore'] })

@@ -62,7 +62,7 @@ describe('VoiceConversationView', () => {
       />,
     )
     expect(screen.getByText('voice.conv.phase.idle')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'voice.conv.target' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'voice.conv.target' })).toBeTruthy()
     expect(screen.getByText('All done.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'voice.conv.mute' })).toBeTruthy()
     expect(screen.getByText('Hold Ctrl+Shift+Space and speak')).toBeTruthy()
@@ -412,7 +412,7 @@ describe('VoiceConversationView', () => {
       )
       return onAction
     }
-    const trigger = () => screen.getByRole('button', { name: 'voice.conv.target' })
+    const trigger = () => screen.getByRole('combobox', { name: 'voice.conv.target' })
 
     it('is a picker even with a single session, showing the one voice talks to', () => {
       renderPicker()

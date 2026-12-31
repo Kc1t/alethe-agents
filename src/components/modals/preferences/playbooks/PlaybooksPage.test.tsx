@@ -200,7 +200,7 @@ describe('PlaybooksPage', { timeout: 20_000 }, () => {
     const build = container.querySelector('[data-node="phase:build"]') as Element
     fireEvent.pointerDown(build, { clientX: 10, clientY: 10, pointerId: 1 })
     fireEvent.pointerUp(build, { clientX: 10, clientY: 10, pointerId: 1 })
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Model' }))[0])
+    fireEvent.click((await screen.findAllByRole('combobox', { name: 'Model' }))[0])
     fireEvent.change(screen.getByRole('textbox', { name: 'Model' }), {
       target: { value: '4o mini' },
     })
