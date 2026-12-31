@@ -12,6 +12,7 @@ import { peekSession, savedConversationIdFor } from '../../lib/sessions/sessionR
 import { setPtyVisible } from '../../lib/tauri'
 import { isShellAgentType } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
+import { mirrorTerminalBackground } from './terminalBackground'
 import { keepTerminalTextareaClean } from './terminalComposition'
 import { resolveTerminalFontFamily, TERMINAL_FONT_SIZE } from './terminalFont'
 import { guardHorizontalScroll } from './terminalHorizontalScroll'
@@ -180,6 +181,7 @@ export function useXtermSession(params: UseXtermSessionParams): void {
     terminal.loadAddon(new Unicode11Addon())
     terminal.unicode.activeVersion = '11'
     terminal.open(container)
+    const releaseBackground = mirrorTerminalBackground(container)
     const webglRenderer = createTerminalWebglRenderer(terminal)
     webglRenderer.setActive(isPanelOnScreenRef.current)
     webglRendererRef.current = webglRenderer
@@ -281,6 +283,7 @@ export function useXtermSession(params: UseXtermSessionParams): void {
       container.removeEventListener('click', focusTerminal)
       releasePasteCapture()
       releaseTextareaClean()
+      releaseBackground()
       container.removeEventListener('focusin', rememberTerminalFocus)
       container.removeEventListener('focusout', forgetTerminalFocus)
       document.removeEventListener('pointerdown', rememberPointerFocusIntent, true)

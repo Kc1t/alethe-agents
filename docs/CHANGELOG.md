@@ -115,6 +115,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
+- **Resizing sidebars and terminals is smooth.** On Linux with GPU rendering, dragging a divider next
+  to a terminal could freeze the window and take several GB of memory. A sidebar also stopped
+  following the mouse after a pause in the drag, and opened again at its smallest width instead of
+  the one you chose. Dragging the edges of a grid no longer refits every terminal along the way:
+  they adjust once, when you let go.
 - **Stop a chat while it starts and write again at once.** The end of the start you stopped no longer
   takes the new one down with it.
 - **OpenCode with its settings in another folder.** Alethe now follows `OPENCODE_CONFIG_DIR` and
