@@ -1,4 +1,5 @@
 .editor {
+  isolation: isolate;
   display: grid;
   grid-template-columns: 208px minmax(0, 1fr);
   grid-template-rows: 36px minmax(0, 1fr);

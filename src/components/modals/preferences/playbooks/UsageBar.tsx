@@ -165,7 +165,9 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
           >
             <ProviderMark id={id} size={13} />
             {known ? (
-              `${load}%${age?.old ? ` · ${age.text}` : ''}`
+              <span>
+                {load}%{age?.old ? <span className={styles.age}> · {age.text}</span> : null}
+              </span>
             ) : (
               <span className={styles.noReading}>{t('playbooks.noReading')}</span>
             )}

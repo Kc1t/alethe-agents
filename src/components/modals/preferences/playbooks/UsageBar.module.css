@@ -16,7 +16,15 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   font: 11px var(--font-mono);
+  white-space: nowrap;
   cursor: pointer;
+}
+
+/* The toolbar has no room for ages here; the title and the popover still say them. */
+@container playbooks-toolbar (max-width: 1100px) {
+  .age {
+    display: none;
+  }
 }
 
 .usagePill[data-tone='warn'] {
