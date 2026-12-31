@@ -10,6 +10,7 @@ import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { agentName } from './chatOptions'
 import { ChatQuestionCard } from './ChatQuestionCard'
+import { toolLabel } from './chatThreadTools'
 import chatViewStyles from './ChatView.module.css'
 
 type Props = {
@@ -106,7 +107,9 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
   if (approval.tool === 'ExitPlanMode') {
     return <PlanForm approval={approval} waiting={waiting} onAnswer={onAnswer} />
   }
-  const diffs = approval.agent === 'claude' ? inputDiffs(approval.tool, approval.input) : undefined
+  const diffs =
+    approval.diffs ??
+    (approval.agent === 'claude' ? inputDiffs(approval.tool, approval.input) : undefined)
   return (
     <div className={styles.approval} role="alertdialog" aria-label={t('chatMode.approval.title')}>
       <div className={styles.approvalHead}>
@@ -114,7 +117,7 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
         <span>
           {t('chatMode.approval.asks', {
             agent: agentName(t, approval.agent),
-            tool: approval.tool,
+            tool: toolLabel(approval.tool),
           })}
         </span>
         <Waiting count={waiting} />
@@ -134,13 +137,15 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
         </button>
         <DenyNote onDeny={(message) => onAnswer({ decision: 'deny', message })} />
         <span className={chatViewStyles.spacer} />
-        {approval.agent === 'codex' || approval.suggestions?.length ? (
+        {approval.agent !== 'claude' || approval.suggestions?.length ? (
           <button
             type="button"
             className={styles.approvalSession}
             onClick={() => onAnswer({ decision: 'allowSession' })}
           >
-            {t('chatMode.approval.allowSession')}
+            {approval.agent === 'opencode'
+              ? t('chatMode.approval.allowProject')
+              : t('chatMode.approval.allowSession')}
           </button>
         ) : null}
         <button

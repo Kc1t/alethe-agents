@@ -36,10 +36,11 @@ export function AgentJobRow({ job, theme, onOpenBoard }: AgentJobRowProps) {
   const live = LIVE_STATUSES.has(job.status)
   const liveSeconds = useLiveSeconds(TIMELESS_STATUSES.has(job.status) ? null : job.seconds, live)
   const elapsed = formatElapsed(liveSeconds)
-  const model = job.native ? t('agentsPanel.subagent') : job.model
+  const answering = job.runningModel ?? job.model
+  const model = job.native ? t('agentsPanel.subagent') : answering
   const details = job.native
     ? []
-    : [job.model, job.effort, job.role].filter((value): value is string => Boolean(value))
+    : [answering, job.effort, job.role].filter((value): value is string => Boolean(value))
   const cost = job.costUsd !== null ? fmtUsd(job.costUsd) : null
   const ask = job.native ? null : job.pendingApproval
   const canStop = live && !job.native

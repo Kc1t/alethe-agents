@@ -30,7 +30,7 @@ type WorkerRowProps = {
   onToggle: () => void
 }
 
-function PhaseMark({ phase }: { phase: DiagramPhase }) {
+export function PhaseMark({ phase }: { phase: DiagramPhase }) {
   if (phase === 'running') return <ChatSpinner size={12} />
   if (phase === 'done') return <DotmCheck size={12} color="var(--status-active)" />
   return <span className={`${styles.dot} ${styles[phase]}`} />

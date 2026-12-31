@@ -232,6 +232,26 @@ pub struct Hub {
 impl Hub {
     pub(super) fn record(&self, job_id: &str, cwd: &str, backend: Backend, message: &Value) {
         let now = now_ms();
+        let recorder = match backend {
+            Backend::Codex => record_codex,
+            Backend::Claude => record_claude,
+            Backend::OpenCode => record_opencode,
+            Backend::Antigravity => record_antigravity,
+        };
+        self.change(job_id, |activity| recorder(activity, message, cwd, now));
+    }
+
+    /// Something Alethe itself found out about the worker, not a message from it.
+    pub fn note(&self, job_id: &str, text: &str) {
+        let now = now_ms();
+        self.change(job_id, |activity| {
+            activity.push("status", Kind::Status, now, |item| {
+                item.text = text.to_string();
+            });
+        });
+    }
+
+    fn change(&self, job_id: &str, change: impl FnOnce(&mut Activity)) {
         let mut locked = guard(&self.state);
         let state = &mut *locked;
         if !state.jobs.contains_key(job_id) {
@@ -248,13 +268,7 @@ impl Hub {
         };
         state.clock += 1;
         activity.touched = state.clock;
-        let recorder = match backend {
-            Backend::Codex => record_codex,
-            Backend::Claude => record_claude,
-            Backend::OpenCode => record_opencode,
-            Backend::Antigravity => record_antigravity,
-        };
-        recorder(activity, message, cwd, now);
+        change(activity);
         if activity.dirty && !state.pending.iter().any(|pending| pending == job_id) {
             state.pending.push(job_id.to_string());
             self.wake.notify_one();
