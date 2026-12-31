@@ -439,10 +439,13 @@ button.step[aria-expanded] {
   background: none;
   color: var(--fg-muted);
   font: 12px var(--font-sans);
+}
+
+button.thinkingLine {
   cursor: pointer;
 }
 
-.thinkingLine:hover {
+button.thinkingLine:hover {
   color: var(--fg);
 }
 

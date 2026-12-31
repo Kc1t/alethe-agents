@@ -12,6 +12,7 @@ import {
   searchPluginMarket,
 } from '../../lib/plugins/pluginMarket'
 import { useUiStore } from '../../stores/uiStore'
+import { useCatalogInstall } from '../modals/plugins/useCatalogInstall'
 import { Button } from '../ui/Button'
 import { Switch } from '../ui/Switch'
 import styles from './PluginsSidebar.module.css'
@@ -81,12 +82,17 @@ function FilterMenu({
 
 function PluginRow({
   row,
+  installing,
   onOpen,
   onToggle,
+  onInstall,
 }: {
   row: PluginMarketRow
+  installing: boolean
   onOpen: () => void
   onToggle: (() => void) | null
+  /** Null when Alethe cannot install it, or it is already here. */
+  onInstall: (() => void) | null
 }) {
   const t = useT()
   return (
@@ -116,6 +122,17 @@ function PluginRow({
           onChange={onToggle}
         />
       ) : null}
+      {onInstall ? (
+        <Button
+          size="sm"
+          type="button"
+          disabled={installing}
+          aria-label={installing ? undefined : t('market.installLabel', { name: row.name })}
+          onClick={onInstall}
+        >
+          {t(installing ? 'market.installing' : 'market.install')}
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -125,10 +142,15 @@ export function PluginsSidebar() {
   const openModal = useUiStore((state) => state.openModal_)
   const installed = usePlugins()
   const { entries, loading, stale, failed, reload } = useCatalog()
+  const { installing, install, dialog } = useCatalogInstall()
   const [query, setQuery] = useState('')
   const [page, setPage] = useState<Page>('installed')
   const [filter, setFilter] = useState<InstalledFilter>('installed')
   const allRows = useMemo(() => mergePluginMarket(installed, entries), [installed, entries])
+  const installable = useMemo(
+    () => new Set(entries.filter((entry) => entry.package).map((entry) => entry.id)),
+    [entries],
+  )
   const installedCount = allRows.filter((row) => row.installed).length
   const status: PluginMarketStatus = page === 'explore' ? 'available' : filter
   const rows = useMemo(
@@ -215,8 +237,10 @@ export function PluginsSidebar() {
             <PluginRow
               key={row.id}
               row={row}
+              installing={installing === row.id}
               onOpen={() => openMarketplace(row.id)}
               onToggle={row.installed ? () => void setPluginEnabled(row.id, !row.enabled) : null}
+              onInstall={!row.installed && installable.has(row.id) ? () => install(row) : null}
             />
           ))
         )}
@@ -235,6 +259,7 @@ export function PluginsSidebar() {
           </div>
         ) : null}
       </div>
+      {dialog}
     </aside>
   )
 }

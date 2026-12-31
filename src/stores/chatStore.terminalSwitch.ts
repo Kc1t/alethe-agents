@@ -1,5 +1,5 @@
 import type { Terminal } from '../lib/types'
-import { type ChatSessionImport, useChatStore } from './chatStore'
+import { CHAT_AGENTS, type ChatSessionImport, useChatStore } from './chatStore'
 import { useProjectsStore } from './projectsStore'
 
 export function terminalChatSession(
@@ -8,9 +8,10 @@ export function terminalChatSession(
 ): ChatSessionImport | null {
   if (terminal.kind && terminal.kind !== 'terminal') return null
   const tab = terminal.tabs.find((item) => item.id === terminal.activeTabId) ?? terminal.tabs[0]
-  if (!tab?.sessionId || (tab.type !== 'claude' && tab.type !== 'codex')) return null
+  const agent = CHAT_AGENTS.find((item) => item === tab?.type)
+  if (!tab?.sessionId || !agent) return null
   return {
-    agent: tab.type === 'codex' ? 'codex' : 'claude',
+    agent,
     cwd: tab.cwd || terminal.cwd,
     projectId,
     sessionId: tab.sessionId,

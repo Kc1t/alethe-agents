@@ -8,6 +8,7 @@ use super::codex::{install_tag, INSTANCE_ENV, PLANNER_ENV};
 use super::hook_payload;
 use super::hook_settings::hook_log_line;
 use super::permissions::{emit_released, pending_permissions};
+use crate::agents::opencode_bridge::{CHAT_GUARD_ENV, CHAT_MCP_ENV};
 
 const HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 9123;
@@ -97,9 +98,11 @@ pub(super) fn accept_hook_request(
 }
 
 pub fn start_listener(app: AppHandle) {
-    // Terminals inherit these; a planner id from the terminal that launched Alethe must not reach workers.
+    // Terminals inherit these; what the terminal or chat that launched Alethe had must not reach workers.
     std::env::set_var(INSTANCE_ENV, install_tag());
-    std::env::remove_var(PLANNER_ENV);
+    for name in [PLANNER_ENV, CHAT_GUARD_ENV, CHAT_MCP_ENV] {
+        std::env::remove_var(name);
+    }
     std::thread::spawn(move || {
         let mut last_error: Option<String> = None;
         let mut bound: Option<(tiny_http::Server, u16)> = None;

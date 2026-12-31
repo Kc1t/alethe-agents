@@ -12,6 +12,7 @@ import {
   codexCommandText,
   codexTurnsToMessages,
   IDLE_LIVE,
+  settleAcpDraft,
   titleFromPrompt,
 } from '../lib/chat/chatStream'
 import { getLocale, translate } from '../lib/i18n'
@@ -26,6 +27,7 @@ import {
 } from '../lib/tauri'
 import type { ChatApproval, ChatAttachment, ChatConversation } from '../lib/types'
 import { loadClaudeUsage } from '../lib/usage/claudeUsageCache'
+import { type AcpClient, createAcpClient } from './chatStore.acp'
 import {
   approvalDetail,
   claudeQuestions,
@@ -45,10 +47,10 @@ import {
   newCodexLink,
 } from './chatStore.helpers'
 import { createQueue } from './chatStore.queue'
-import { codexLinks, detach, listeners, processes, starting } from './chatStore.runtime'
+import { codexLinks, detach, listeners, processes, runStart } from './chatStore.runtime'
 import { createShellRunner } from './chatStore.shell'
 import { isStreamDelta, type StreamQueue } from './chatStore.streamQueue'
-import type { ChatPaneKey, ChatState } from './chatStore.types'
+import type { ChatPaneKey, ChatStarting, ChatState } from './chatStore.types'
 import { useUiStore } from './uiStore'
 
 /** Store closure mutators the chat engine and the action slices run on. */
@@ -82,6 +84,7 @@ export type ChatEngine = {
   onCodexMessage: (id: string, message: Record<string, unknown>) => void
   ensureProcess: (conv: ChatConversation) => Promise<void>
   deliver: ChatDeliver
+  acp: AcpClient
 }
 
 /** Everything an action slice reaches through the store closure. */
@@ -89,7 +92,6 @@ export type ChatSliceCtx = ChatEngineCtx & ChatEngine & { scheduleSave: () => vo
 
 export function createChatEngine({ set, get, update, updateStream }: ChatEngineCtx): ChatEngine {
   const runShell = createShellRunner({ get, update })
-  const deliver = createDeliver(get)
   const deliverTurn = async (
     conversationId: string,
     prompt: string,
@@ -244,6 +246,23 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     }
   }
 
+  const failTurn = (id: string, reason: string) =>
+    update(id, (conv, live) =>
+      applyProcessExit(conv, { ...live, stderr: reason }, null, Date.now()),
+    )
+
+  const acp = createAcpClient({
+    set,
+    get,
+    update,
+    updateStream,
+    addApproval,
+    dropApproval,
+    failTurn,
+    deliverTurn,
+  })
+  const deliver = createDeliver(get, acp)
+
   const { flushQueue, sendQueuedNow, onSteerEvent, hasSteering } = createQueue({
     set,
     get,
@@ -252,11 +271,6 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     deliver,
     claudeControl,
   })
-
-  const failTurn = (id: string, reason: string) =>
-    update(id, (conv, live) =>
-      applyProcessExit(conv, { ...live, stderr: reason }, null, Date.now()),
-    )
 
   const setPaneError = (pane: ChatPaneKey, error: string | null) =>
     set((state) => ({ errors: { ...state.errors, [pane]: error } }))
@@ -382,32 +396,57 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     apply(id, (current, live) => applyCodexEvent(current, live, message, Date.now()))
   }
 
-  const ensureProcess = async (conv: ChatConversation) => {
+  /** Whether the process the chat has can take the next turn. */
+  const isReady = async (conv: ChatConversation) => {
     const running = processes.get(conv.id)
-    if (
-      running &&
+    if (!running) return false
+    // OpenCode takes a new model, effort or mode without starting again
+    if (conv.agent === 'opencode') {
+      await acp.apply(conv)
+      return true
+    }
+    return (
       running.model === conv.model &&
       running.permissionMode === conv.permissionMode &&
       (conv.agent === 'codex' || running.effort === (conv.effort ?? ''))
     )
-      return
-    const token = { cancelled: false }
-    starting.set(conv.id, token)
-    if (running) {
+  }
+
+  const ensureProcess = async (conv: ChatConversation) => {
+    if (processes.has(conv.id) && (await isReady(conv))) return
+    await runStart(conv.id, async (start) => {
+      // A start that came before this one may have left the process ready
+      if (!(await isReady(conv))) await startProcess(conv, start)
+    })
+  }
+
+  const startProcess = async (conv: ChatConversation, token: ChatStarting) => {
+    if (processes.has(conv.id)) {
       detach(conv.id)
       await chatStop(conv.id)
     }
     const isCodex = conv.agent === 'codex'
+    const isAcp = conv.agent === 'opencode'
+    const isClaude = conv.agent === 'claude'
     if (isCodex) codexLinks.set(conv.id, newCodexLink())
+    if (isAcp) acp.begin(conv.id)
     let pid: number | null = null
     let earlyExit: ChatExit | null = null
     const onExit = ({ code }: ChatExit) => {
       detach(conv.id)
-      update(conv.id, (current, live) => applyProcessExit(current, live, code, Date.now()))
+      update(conv.id, (current, live) => {
+        const now = Date.now()
+        const last = isAcp ? settleAcpDraft(current, live, now) : { conv: current, live }
+        return applyProcessExit(last.conv, last.live, code, now)
+      })
     }
     const unlistenEvent = await listenChatEvents(conv.id, (event) => {
       if (isCodex) {
         onCodexMessage(conv.id, event)
+        return
+      }
+      if (isAcp) {
+        acp.onMessage(conv.id, event)
         return
       }
       if (event.type === 'control_request') {
@@ -475,14 +514,14 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
         id: conv.id,
         agent: conv.agent,
         cwd: conv.cwd,
-        model: conv.model || null,
+        model: isAcp ? null : conv.model || null,
         permissionMode: conv.permissionMode,
-        resumeSessionId: isCodex ? null : conv.sessionId,
-        resumeAt: isCodex ? null : (conv.resumeAt ?? null),
-        effort: isCodex ? null : conv.effort || null,
-        mcpConfigs: isCodex ? [] : await chatMcpConfigs(conv),
+        resumeSessionId: isClaude ? conv.sessionId : null,
+        resumeAt: isClaude ? (conv.resumeAt ?? null) : null,
+        effort: isClaude ? conv.effort || null : null,
+        mcpConfigs: await chatMcpConfigs(conv),
         plannerId: isCodex ? await codexPlanner(conv) : null,
-        settingsPath: isCodex ? null : await chatHooksSettings(conv),
+        settingsPath: isClaude ? await chatHooksSettings(conv) : null,
       })
       const exited = earlyExit as ChatExit | null
       if (exited && (exited.pid === undefined || exited.pid === pid)) {
@@ -506,12 +545,14 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
           params: codexThreadParams(conv),
         })
       }
+      if (isAcp) {
+        await acp.open(conv)
+        if (token.cancelled) throw new Error(CANCELLED)
+      }
     } catch (error) {
       detach(conv.id)
-      if (token.cancelled) void chatStop(conv.id)
-      throw error
-    } finally {
-      if (starting.get(conv.id) === token) starting.delete(conv.id)
+      if (token.cancelled || isAcp) await chatStop(conv.id).catch(() => undefined)
+      throw token.cancelled ? new Error(CANCELLED) : error
     }
     processes.set(conv.id, {
       model: conv.model,
@@ -537,5 +578,6 @@ export function createChatEngine({ set, get, update, updateStream }: ChatEngineC
     onCodexMessage,
     ensureProcess,
     deliver,
+    acp,
   }
 }

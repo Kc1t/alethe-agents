@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
@@ -88,8 +88,19 @@ pub(crate) fn output_with_timeout(
 }
 
 pub(super) fn list_models_output(bin_path: &str) -> Option<ProcessOutput> {
+    list_models_output_in(bin_path, None)
+}
+
+/// Asks from `folder`, while it is there: a project may configure providers of its own.
+pub(super) fn list_models_output_in(
+    bin_path: &str,
+    folder: Option<&Path>,
+) -> Option<ProcessOutput> {
     let mut command = crate::process::child_env::command(bin_path);
     command.arg("models");
+    if let Some(folder) = folder.filter(|folder| folder.is_dir()) {
+        command.current_dir(folder);
+    }
     output_with_timeout(command, MODELS_PROBE_TIMEOUT)
 }
 
