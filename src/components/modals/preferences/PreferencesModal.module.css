@@ -260,7 +260,6 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  max-width: 960px;
   margin: 0;
   padding-inline: 24px;
 }
