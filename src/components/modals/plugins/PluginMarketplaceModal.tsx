@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowLeft, Download, RefreshCw, Search, ShieldAlert, X } from 'lucide-react'
+import { ArrowLeft, Download, RefreshCw, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type MessageKey, useT } from '../../../lib/i18n'
@@ -25,14 +25,13 @@ import {
   type CatalogSnapshot,
   pluginCatalog,
   pluginCatalogOpen,
-  pluginInstallFromCatalog,
   pluginUninstall,
 } from '../../../lib/tauri'
 import { useUiStore } from '../../../stores/uiStore'
-import { Modal } from '../../ui/Modal'
-import { CapabilityList } from '../preferences/pluginCapabilities'
 import { CAPABILITY_KEYS } from '../preferences/pluginCapabilityKeys'
 import styles from './PluginMarketplaceModal.module.css'
+import { PluginTrustModal, type TrustQuestion } from './PluginTrustModal'
+import { useCatalogInstall } from './useCatalogInstall'
 
 const ROW_HEIGHT = 68
 const SORTS: BrowseSort[] = ['updated', 'name']
@@ -61,8 +60,10 @@ export function PluginMarketplaceModal() {
   const [filter, setFilter] = useState<BrowseFilter>(EMPTY_FILTER)
   const [sort, setSort] = useState<BrowseSort>('updated')
   const [selected, setSelected] = useState<string | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [trustTarget, setTrustTarget] = useState<BrowseRow | null>(null)
+  const [changing, setChanging] = useState<string | null>(null)
+  const [trustQuestion, setTrustQuestion] = useState<TrustQuestion | null>(null)
+  const { installing, install, dialog: installDialog } = useCatalogInstall(true)
+  const isBusy = (id: string) => changing === id || installing === id
   const [scrollTop, setScrollTop] = useState(0)
   const [viewport, setViewport] = useState(560)
   const listRef = useRef<HTMLDivElement>(null)
@@ -140,24 +141,8 @@ export function PluginMarketplaceModal() {
   const window = listWindow(visible.length, scrollTop, viewport, ROW_HEIGHT)
   const mounted = visible.slice(window.start, window.end)
 
-  const install = async (row: BrowseRow) => {
-    setBusy(row.id)
-    try {
-      await pluginInstallFromCatalog(PLUGIN_API_VERSION, row.id)
-      await refreshLocalPlugins()
-      pushToast({
-        title: t('market.installDone', { name: row.name }),
-        body: t('market.installDoneBody'),
-      })
-    } catch (cause) {
-      pushToast({ title: t('market.installFailed'), body: String(cause) })
-    } finally {
-      setBusy(null)
-    }
-  }
-
   const remove = async (row: BrowseRow) => {
-    setBusy(row.id)
+    setChanging(row.id)
     try {
       await pluginUninstall(row.id)
       await refreshLocalPlugins()
@@ -165,18 +150,18 @@ export function PluginMarketplaceModal() {
     } catch (cause) {
       pushToast({ title: t('market.installFailed'), body: String(cause) })
     } finally {
-      setBusy(null)
+      setChanging(null)
     }
   }
 
-  const applyEnabled = async (row: BrowseRow, next: boolean) => {
-    setBusy(row.id)
+  const applyEnabled = async (id: string, next: boolean) => {
+    setChanging(id)
     try {
-      await setPluginEnabled(row.id, next)
+      await setPluginEnabled(id, next)
     } catch (cause) {
       pushToast({ title: t('market.installFailed'), body: String(cause) })
     } finally {
-      setBusy(null)
+      setChanging(null)
     }
   }
 
@@ -185,10 +170,10 @@ export function PluginMarketplaceModal() {
     // Enabling is where consent is given, and the marketplace must not be the cheap way around the
     // question Preferences asks. Same rule, one implementation.
     if (row.origin && requiresTrustConfirmation(row.origin, next)) {
-      setTrustTarget(row)
+      setTrustQuestion({ ...row, step: 'enable' })
       return
     }
-    void applyEnabled(row, next)
+    void applyEnabled(row.id, next)
   }
 
   const toggleCapability = (capability: string) =>
@@ -219,13 +204,15 @@ export function PluginMarketplaceModal() {
         <button
           type="button"
           className={styles.primary}
-          disabled={busy === row.id}
+          disabled={isBusy(row.id)}
           onClick={(event) => {
             event.stopPropagation()
-            void install(row)
+            install(row)
           }}
         >
-          {busy === row.id ? t('market.installing') : t('market.update', { version: row.updateTo })}
+          {installing === row.id
+            ? t('market.installing')
+            : t('market.update', { version: row.updateTo })}
         </button>
       )
     }
@@ -236,14 +223,14 @@ export function PluginMarketplaceModal() {
       <button
         type="button"
         className={styles.primary}
-        disabled={busy === row.id}
+        disabled={isBusy(row.id)}
         onClick={(event) => {
           event.stopPropagation()
-          void install(row)
+          install(row)
         }}
       >
         <Download size={12} />
-        {busy === row.id ? t('market.installing') : t('market.install')}
+        {t(installing === row.id ? 'market.installing' : 'market.install')}
       </button>
     )
   }
@@ -437,7 +424,7 @@ export function PluginMarketplaceModal() {
                       <button
                         type="button"
                         className={styles.secondary}
-                        disabled={busy === detail.id}
+                        disabled={isBusy(detail.id)}
                         onClick={() => toggle(detail)}
                       >
                         {t(detail.enabled ? 'market.disable' : 'market.enable')}
@@ -446,7 +433,7 @@ export function PluginMarketplaceModal() {
                         <button
                           type="button"
                           className={styles.danger}
-                          disabled={busy === detail.id}
+                          disabled={isBusy(detail.id)}
                           onClick={() => void remove(detail)}
                           title={t('market.uninstallWarning')}
                         >
@@ -526,40 +513,13 @@ export function PluginMarketplaceModal() {
               </section>
             )}
           </div>
-          <Modal
-            open={trustTarget !== null}
-            onClose={() => setTrustTarget(null)}
+          {installDialog}
+          <PluginTrustModal
+            question={trustQuestion}
             nested
-            width={480}
-            title={t('prefs.pluginsTrustTitle', { name: trustTarget?.name ?? '' })}
-            footer={
-              <>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  onClick={() => setTrustTarget(null)}
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  type="button"
-                  className={styles.primary}
-                  onClick={() => {
-                    if (trustTarget) void applyEnabled(trustTarget, true)
-                    setTrustTarget(null)
-                  }}
-                >
-                  {t('prefs.pluginsTrustConfirm')}
-                </button>
-              </>
-            }
-          >
-            <p className={styles.caution}>
-              <ShieldAlert size={14} /> {t('prefs.pluginsTrustBody')}
-            </p>
-            <p className={styles.railLabel}>{t('prefs.pluginsTrustCapabilities')}</p>
-            <CapabilityList capabilities={trustTarget?.capabilities ?? []} />
-          </Modal>
+            onConfirm={({ id }) => void applyEnabled(id, true)}
+            onClose={() => setTrustQuestion(null)}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

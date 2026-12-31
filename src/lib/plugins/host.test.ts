@@ -65,6 +65,10 @@ describe('declared contributions', () => {
 
     expect(entryFor('test.plugin')?.active).toBe(true)
     expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler).toHaveBeenLastCalledWith(undefined)
+
+    await runCommand('test.cmd', 'one')
+    expect(handler).toHaveBeenLastCalledWith('one')
   })
 
   it('coalesces concurrent activation into a single load', async () => {

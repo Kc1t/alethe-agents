@@ -2,24 +2,34 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { en } from '../../../lib/i18n/messages/en'
-import type { Project, Terminal } from '../../../lib/types'
+import type { Preferences, Project, Terminal } from '../../../lib/types'
+import { useChatStore } from '../../../stores/chatStore'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
 import { NewTerminalModal } from './NewTerminalModal'
 
 const projectsInitial = useProjectsStore.getState()
 const uiInitial = useUiStore.getState()
+const chatInitial = useChatStore.getState()
 
 const createAgentTerminal = vi.fn(async () => ({ id: 'planner' }) as Terminal)
 const createOrchestratorPane = vi.fn(() => ({ id: 'board' }) as Terminal)
 const groupPanes = vi.fn()
 
-function openDialog(modalContext: Record<string, unknown> = {}) {
+function openDialog(
+  modalContext: Record<string, unknown> = {},
+  preferences: Partial<Preferences> = {},
+) {
   useProjectsStore.setState({
     projects: [
       { id: 'project', name: 'Project', defaultCwd: '/repo', terminals: [] } as unknown as Project,
     ],
-    preferences: { ...projectsInitial.preferences, language: 'en', lastOrchestration: 'off' },
+    preferences: {
+      ...projectsInitial.preferences,
+      language: 'en',
+      lastOrchestration: 'off',
+      ...preferences,
+    },
     createAgentTerminal,
     createOrchestratorPane,
     groupPanes,
@@ -32,6 +42,10 @@ function openDialog(modalContext: Record<string, unknown> = {}) {
 }
 
 const orchestrate = () => screen.getByRole('switch', { name: new RegExp(en['term.orchestrate']) })
+const agentField = () =>
+  screen.getByRole('button', {
+    name: new RegExp(`${en['term.agentLabel']}|${en['term.plannerLabel']}`),
+  })
 const createMore = () => screen.getByRole('button', { name: en['term.createMore'] })
 const confirm = (label: string) =>
   fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }))
@@ -41,6 +55,7 @@ afterEach(() => {
   cleanup()
   useProjectsStore.setState(projectsInitial, true)
   useUiStore.setState(uiInitial, true)
+  useChatStore.setState(chatInitial, true)
 })
 
 describe('new session dialog', () => {
@@ -71,6 +86,39 @@ describe('new session dialog', () => {
     expect(preferences.enabledFeatures.orchestrator).toBe(true)
     expect(preferences.lastOrchestration).toBe('minimal')
     expect(createOrchestratorPane).not.toHaveBeenCalled()
+  })
+
+  it('opens a chat with OpenCode', async () => {
+    const createConversation = vi.fn(() => 'conversation')
+    const createChatPane = vi.fn(() => ({ id: 'chat' }) as Terminal)
+    useChatStore.setState({ createConversation })
+    useProjectsStore.setState({ createChatPane })
+    openDialog({}, { lastSessionMode: 'chat' })
+    fireEvent.click(agentField())
+    fireEvent.click(screen.getByRole('option', { name: /OpenCode/ }))
+    confirm(en['term.openChat'])
+
+    await waitFor(() => expect(createChatPane).toHaveBeenCalledTimes(1))
+    expect(createConversation).toHaveBeenCalledWith(expect.objectContaining({ agent: 'opencode' }))
+  })
+
+  it('lets OpenCode hand work to workers from a chat', () => {
+    openDialog({}, { lastSessionMode: 'chat' })
+    fireEvent.click(agentField())
+    fireEvent.click(screen.getByRole('option', { name: /OpenCode/ }))
+    fireEvent.click(orchestrate())
+    expect(agentField()).toHaveTextContent('OpenCode')
+  })
+
+  it('leaves OpenCode out of a terminal that hands work to workers', () => {
+    openDialog({}, { lastSessionMode: 'terminal' })
+    fireEvent.click(agentField())
+    fireEvent.click(screen.getByRole('option', { name: /OpenCode/ }))
+    fireEvent.click(orchestrate())
+
+    expect(agentField()).toHaveTextContent('Claude Code')
+    fireEvent.click(agentField())
+    expect(screen.queryByRole('option', { name: /OpenCode/ })).toBeNull()
   })
 
   it('keeps every choice after the first of several sessions', async () => {

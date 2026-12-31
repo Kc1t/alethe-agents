@@ -177,7 +177,7 @@ only to terminals opened after it is switched on.
 - **Plugin catalogue**: plugins published by other people are listed inside Alethe with their
   permissions spelled out, and a listing that ships a package installs — and updates — in one click.
   The index pins every package to a SHA-256 checksum, so what runs is what the listing was reviewed
-  against. An installed plugin arrives switched off and goes through a trust dialog before it runs.
+  against. Installing shows what the plugin asks for, and nothing runs before you accept it.
 
 **Publishing a plugin**
 
@@ -194,8 +194,8 @@ the tabs, commands and capabilities; the code implements them.
    inside Alethe — `package.url` and `package.sha256`. Re-hash whenever the zip changes.
 4. Once merged, the listing reaches everyone within six hours, or immediately on *Refresh*.
 
-Listing is a human reading your pull request, not an audit: the plugin still arrives disabled and
-still goes through the trust dialog. `docs/examples/notes-plugin/` is a working plugin in plain
+Listing is a human reading your pull request, not an audit: people still see what the plugin asks
+for, and accept it, before it runs. `docs/examples/notes-plugin/` is a working plugin in plain
 JavaScript with no build step; the [plugin guide](docs/PLUGINS.md) has the full contract.
 
 For a plugin with a real toolchain, [Jev](https://github.com/Kc1t/alethe-jev) is the reference

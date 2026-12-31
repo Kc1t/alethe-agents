@@ -25,5 +25,7 @@ export const CAPABILITY_KEYS: Record<string, MessageKey> = {
   'invoke:speech_*': 'prefs.pluginsCapabilitySpeech',
   'invoke:agent_voice_*': 'prefs.pluginsCapabilityAgentVoice',
   'invoke:jev_decide': 'prefs.pluginsCapabilityJevDecide',
+  'invoke:opencode_freeway_*': 'prefs.pluginsCapabilityFreeway',
+  'invoke:open_in_browser': 'prefs.pluginsCapabilityOpenBrowser',
   'listen:speech*': 'prefs.pluginsCapabilitySpeechEvents',
 }

@@ -1,5 +1,12 @@
 import type { ChatLive } from '../lib/chat/chatStream'
-import { type ChatModelInfo, type ClaudeCatalog, type CodexModelOption } from '../lib/tauri'
+import type { FreewayCombo } from '../lib/chat/freewayCombo'
+import {
+  type ChatModelInfo,
+  type ClaudeCatalog,
+  type ClaudeCatalogCommand,
+  type CodexModelOption,
+  type FreewayStatus,
+} from '../lib/tauri'
 import type {
   ChatAgent,
   ChatApproval,
@@ -41,6 +48,43 @@ export type CodexLink = {
   waiting: Map<number, { resolve: () => void; reject: (error: Error) => void }>
 }
 
+type AcpWaiter = {
+  resolve: (result: Record<string, unknown>) => void
+  reject: (error: Error) => void
+}
+
+/** The connection of a chat to an agent on the Agent Client Protocol. */
+export type AcpLink = {
+  sessionId: string | null
+  nextRequest: number
+  waiting: Map<number, AcpWaiter>
+  /** Whether the agent shows that Alethe guards its permissions, and who waits for that. */
+  guarded: boolean
+  guardWaiters: Set<{ resolve: () => void; reject: (error: Error) => void }>
+  /** Permission requests whose files are being looked up on disk. */
+  checking: Set<string | number>
+  /** The options the session reports: model, mode and, for some models, effort. */
+  options: Record<string, unknown>[]
+  /** The last model the chat asked for; the agent may have moved on from it by itself. */
+  model: string | null
+  /** The combo behind that model, as it was then: the person may change what is in it. */
+  combo: FreewayCombo | undefined
+  firstModel: string
+  firstMode: string
+  effortSet: boolean
+  replaying: boolean
+  inTurn: boolean
+  /** Sent as the next message when the running turn ends. */
+  followUp: string | null
+}
+
+/** A process on its way to being ready. */
+export type ChatStarting = {
+  cancelled: boolean
+  /** Resolves when the start is over, whichever way it went. */
+  settled: Promise<void>
+}
+
 export type ChatPaneKey = number | string
 
 export type ChatOffer = {
@@ -74,6 +118,12 @@ export type ChatState = {
   wide: boolean
   codexModels: CodexModelOption[] | null
   claudeModels: ChatModelInfo[] | null
+  openCodeModels: ChatModelInfo[] | null
+  /** What Freeway offers OpenCode. Null while it is off. */
+  openCodeFreeway: FreewayStatus | null
+  /** Effort levels of each model a chat has been on, by the id it was picked with. */
+  openCodeEfforts: Record<string, string[]>
+  openCodeCommands: Record<string, ClaudeCatalogCommand[]>
   catalogs: Record<string, ClaudeCatalog | 'loading' | 'failed'>
   composerInsert: { pane: ChatPaneKey; text: string; nonce: number } | null
   codexSkills: CodexSkill[] | null
@@ -85,6 +135,10 @@ export type ChatState = {
   load: () => Promise<void>
   loadCodexModels: () => Promise<void>
   loadClaudeModels: () => Promise<void>
+  loadOpenCodeModels: () => Promise<void>
+  /** Asks OpenCode again, from the folder of the chat. Resolves to whether it answered. */
+  refreshOpenCodeModels: (folder?: string) => Promise<boolean>
+  loadOpenCodeFreeway: () => Promise<void>
   loadCatalog: (cwd: string, force?: boolean) => Promise<void>
   insertIntoComposer: (text: string) => void
   loadCodexSkills: () => Promise<void>

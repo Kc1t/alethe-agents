@@ -1,6 +1,7 @@
 /** Hands a prompt and its attachments to a running agent, as a new turn or inside the current one. */
 import { chatReadImage, chatSend, chatWrite } from '../lib/tauri'
 import type { ChatAttachment, ChatConversation } from '../lib/types'
+import type { AcpClient } from './chatStore.acp'
 import { API_IMAGE_LIMIT } from './chatStore.constants'
 import { codexApprovalPolicy, mentionedSkills } from './chatStore.helpers'
 import { codexLinks } from './chatStore.runtime'
@@ -11,6 +12,8 @@ export type DeliverOptions = {
   uuid?: string
   /** Codex turn that takes the message, instead of a new turn. */
   steerTurnId?: string
+  /** OpenCode hands the message to whatever turn is running. */
+  steer?: boolean
 }
 
 export type ChatDeliver = (
@@ -20,7 +23,10 @@ export type ChatDeliver = (
   options?: DeliverOptions,
 ) => Promise<void>
 
-export function createDeliver(get: () => ChatState): ChatDeliver {
+export function createDeliver(
+  get: () => ChatState,
+  acp: Pick<AcpClient, 'prompt' | 'steer'>,
+): ChatDeliver {
   return async (conv, prompt, attachments, options = {}) => {
     const images: { attachment: ChatAttachment; data?: { mime: string; data: string } }[] = []
     const listed: ChatAttachment[] = []
@@ -44,6 +50,16 @@ export function createDeliver(get: () => ChatState): ChatDeliver {
       paths.length > 0
         ? `${prompt}\n\nAttached files (read them from disk):\n${paths.map((path) => `- ${path}`).join('\n')}`
         : prompt
+    if (conv.agent === 'opencode') {
+      const content = [
+        { type: 'text', text },
+        ...images.flatMap(({ data }) =>
+          data ? [{ type: 'image', mimeType: data.mime, data: data.data }] : [],
+        ),
+      ]
+      await (options.steer ? acp.steer(conv, content) : acp.prompt(conv, content))
+      return
+    }
     if (conv.agent !== 'codex') {
       const content = [
         { type: 'text', text },

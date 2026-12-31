@@ -49,6 +49,7 @@ function useFocusedChat() {
         loadCatalog: s.loadCatalog,
         insertIntoComposer: s.insertIntoComposer,
         codexSkills: s.codexSkills,
+        openCodeCommands: s.openCodeCommands[cwd],
         loadCodexSkills: s.loadCodexSkills,
       }
     }),
@@ -77,7 +78,7 @@ export function ChatToolsPanel() {
 
   useEffect(() => {
     if (agent === 'claude') void loadCatalog(cwd)
-    else void loadCodexSkills()
+    else if (agent === 'codex') void loadCodexSkills()
   }, [agent, cwd, loadCatalog, loadCodexSkills])
 
   const catalog = typeof chat.catalog === 'object' ? chat.catalog : null
@@ -86,10 +87,12 @@ export function ChatToolsPanel() {
   const entries =
     agent === 'codex'
       ? (chat.codexSkills ?? [])
-      : (catalog?.commands ?? []).map((command) => ({
-          name: command.name,
-          description: command.description,
-        }))
+      : ((agent === 'opencode' ? chat.openCodeCommands : catalog?.commands) ?? []).map(
+          (command) => ({
+            name: command.name,
+            description: command.description,
+          }),
+        )
   const commands = entries.filter(
     (command) =>
       !needle ||
@@ -185,10 +188,12 @@ export function ChatToolsPanel() {
       </header>
 
       <div className={styles.body}>
-        {agent === 'codex' ? (
+        {agent !== 'claude' ? (
           <>
             {renderCommands()}
-            <p className={styles.note}>{t('chatMode.tools.codexNote')}</p>
+            <p className={styles.note}>
+              {agent === 'codex' ? t('chatMode.tools.codexNote') : t('chatMode.tools.opencodeNote')}
+            </p>
           </>
         ) : chat.catalog === 'failed' ? (
           <p className={styles.note}>{t('chatMode.tools.failed')}</p>

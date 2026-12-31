@@ -13,7 +13,7 @@ pub(super) fn offer_chat_tool() -> Value {
                 "role": { "type": "string", "description": "What kind of agent the new chat is, in one or two lowercase words in the person's language (frontend, database, tests). Shown as: start a <role> agent in another chat." },
                 "reason": { "type": "string", "description": "One sentence the person reads on why a separate chat is better." },
                 "brief": { "type": "string", "description": "The new chat's first message: self-contained, with the goal, the decisions made so far, the files involved and what is still open. The new chat sees nothing else." },
-                "agent": { "type": "string", "enum": ["claude", "codex"], "description": "The agent for the new chat. Defaults to this chat's agent." }
+                "agent": { "type": "string", "enum": ["claude", "codex", "opencode"], "description": "The agent for the new chat. Defaults to this chat's agent." }
             },
             "required": ["title", "brief"]
         }
@@ -182,7 +182,7 @@ pub fn tools() -> Value {
         },
         {
             "name": "alethe_status",
-            "description": "Your workers and shells without blocking: status, elapsed time, the last plan steps and token usage, with long texts trimmed. Lists the ones still active plus your most recent settled ones; omitted, omittedPlanners and omittedShells say how many were left out. Use alethe_check for what a worker reported.",
+            "description": "Your workers and shells without blocking: status, elapsed time, the last plan steps and token usage, with long texts trimmed. Lists the ones still active plus your most recent settled ones; omitted, omittedPlanners and omittedShells say how many were left out. opencode, when it is there, tells what OpenCode works on: the free model or combo in use, the one each combo is on now and what is paused. Use alethe_check for what a worker reported.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

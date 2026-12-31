@@ -14,6 +14,8 @@ export type ChatApproval = {
   input: Record<string, unknown>
   suggestions?: unknown[]
   questions?: ChatQuestion[]
+  /** What the action would change, when the agent says so in the request. */
+  diffs?: ChatFileDiff[]
   at?: number
 }
 export type ChatQuestion = {
@@ -24,7 +26,7 @@ export type ChatQuestion = {
   multiSelect: boolean
   allowOther: boolean
 }
-export type ChatAgent = 'claude' | 'codex'
+export type ChatAgent = 'claude' | 'codex' | 'opencode'
 
 export type ChatTextBlock = { kind: 'text'; text: string }
 export type ChatThinkingBlock = { kind: 'thinking'; text: string; durationMs?: number }
@@ -47,7 +49,25 @@ export type ChatToolBlock = {
 }
 export type ChatPlanStep = { text: string; status: 'pending' | 'inProgress' | 'completed' }
 export type ChatPlanBlock = { kind: 'plan'; steps: ChatPlanStep[]; explanation?: string }
-export type ChatNoticeBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
+export type ChatCompactedBlock = { kind: 'notice'; notice: 'compacted'; tokens?: number }
+/** Why a model did not answer. */
+export type ChatModelFailure =
+  'quota' | 'gone' | 'refused' | 'silent' | 'offline' | 'noTools' | 'failing'
+/** The agent went on with another model in the middle of a turn. */
+export type ChatModelSwitchBlock = {
+  kind: 'notice'
+  notice: 'modelSwitched'
+  from: string
+  to: string
+  /** The name of the combo of Freeway that went on with `to`. */
+  combo?: string
+  reason?: ChatModelFailure
+  /** What the provider answered. */
+  error?: string
+  /** How long the turn waited for `from`. */
+  waitedMs?: number
+}
+export type ChatNoticeBlock = ChatCompactedBlock | ChatModelSwitchBlock
 export type ChatBlock =
   ChatTextBlock | ChatThinkingBlock | ChatToolBlock | ChatPlanBlock | ChatNoticeBlock
 
