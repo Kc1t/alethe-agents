@@ -114,6 +114,11 @@ export type OrchestratorJob = {
   role: string | null
   /** The model the planner delegated this worker on; null when it runs on the CLI's default. */
   model: string | null
+  /**
+   * The model answering right now, by name. Only OpenCode workers report it: a free model that runs
+   * out of quota is replaced in the middle of the task.
+   */
+  runningModel?: string | null
   /** Codex reasoning effort the planner asked for; null keeps the CLI's own setting. */
   effort: string | null
   /** Started in a read-only sandbox: it can read and run commands but not write. */

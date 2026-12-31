@@ -10,6 +10,7 @@ const KNOWN: [RegExp, MessageKey][] = [
   [/^folder_not_found$/, 'chatMode.error.folderMissing'],
   [/^mcp config not found/, 'chatMode.error.mcpConfig'],
   [/^invalid session id$/, 'chatMode.error.session'],
+  [/^opencode_guard_missing$/, 'chatMode.error.opencodeGuard'],
   [/^codex did not (return|open) (a|the) thread$/, 'chatMode.error.codexThread'],
 ]
 

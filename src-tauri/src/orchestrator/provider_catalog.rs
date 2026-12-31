@@ -1,4 +1,4 @@
-//! The provider catalog of the installed `alethe` skill, read as data for the playbooks editor (ADR-015).
+//! The provider catalog of the installed `alethe` skill, read as data for the playbooks editor (ADR-017).
 
 use std::fs;
 use std::io::Read;

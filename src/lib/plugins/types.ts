@@ -1,5 +1,7 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react'
 
+import type { ButtonProps } from '../../components/ui/Button'
+import type { SwitchProps } from '../../components/ui/Switch'
 import type { AgentProviderContribution } from '../agents/agentProviders'
 import type { Locale } from '../i18n'
 import type { PluginManifest } from '../tauri'
@@ -335,9 +337,22 @@ export type PluginDropdownProps = {
   disabled?: boolean
 }
 
+/** The frame of a modal this plugin contributed. The app closes it. */
+export type PluginModalProps = {
+  title: string
+  children: ReactNode
+  footer?: ReactNode
+  /** In pixels, up to the width of the window. */
+  width?: number
+}
+
 export type PluginComponents = {
   AgentIcon: ComponentType<{ agent: string; size?: number }>
+  Button: ComponentType<ButtonProps>
   Dropdown: ComponentType<PluginDropdownProps>
+  Input: ComponentType<InputHTMLAttributes<HTMLInputElement>>
+  Modal: ComponentType<PluginModalProps>
+  Switch: ComponentType<SwitchProps>
 }
 
 export type PluginToast = {
@@ -411,8 +426,14 @@ export type PluginContext = {
   readonly contributes: PluginContributions
   /** Supplies the component for a view this plugin's manifest declares. */
   registerView: (viewId: string, component: ComponentType<SidebarTabProps>) => Disposable
-  /** Supplies the handler for a command this plugin's manifest declares. */
-  registerCommand: (commandId: string, run: () => void | Promise<void>) => Disposable
+  /**
+   * Supplies the handler for a command this plugin's manifest declares. `argument` is there only
+   * when a part of the app that knows the command runs it, and says what it is about.
+   */
+  registerCommand: (
+    commandId: string,
+    run: (argument?: string) => void | Promise<void>,
+  ) => Disposable
   /**
    * Navigation, limited to what this plugin itself contributed. A plugin may open its own
    * view and its own modal; it may not move anything else in the app.

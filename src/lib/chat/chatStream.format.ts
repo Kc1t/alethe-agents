@@ -93,7 +93,11 @@ const MODEL_FAMILY = /claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d+))?/i
 export function modelLabel(model: string | undefined | null): string {
   if (!model) return ''
   const match = MODEL_FAMILY.exec(model)
-  if (!match) return model.charAt(0).toUpperCase() + model.slice(1)
+  if (!match) {
+    // "opencode/hy4-flash-free": the provider says nothing about the model
+    const name = model.slice(model.lastIndexOf('/') + 1)
+    return name.charAt(0).toUpperCase() + name.slice(1)
+  }
   const family = match[1].charAt(0).toUpperCase() + match[1].slice(1).toLowerCase()
   const minor = match[3] && match[3].length <= 2 ? `.${match[3]}` : ''
   return `${family} ${match[2]}${minor}`

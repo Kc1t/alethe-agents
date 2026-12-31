@@ -83,6 +83,7 @@ impl Core {
         }
         if backend == Backend::OpenCode {
             lead_own_group(&mut command);
+            command.env(MODEL_FILE_ENV, running_model::model_file(job_id, run));
         }
         // A worker that inherited the planner's id would get the planner tools too.
         command.env_remove(PLANNER_ENV);
@@ -201,6 +202,9 @@ impl Core {
             let _ = send_rpc(&stdin, &opening);
         }
 
+        if backend == Backend::OpenCode {
+            self.follow_model(job_id, run, running_model::model_file(job_id, run));
+        }
         self.arm_watchdog(job_id);
 
         if let Some(stdout) = stdout {
