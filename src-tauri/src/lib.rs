@@ -117,12 +117,9 @@ pub fn run() {
         std::process::exit(exit.code);
     }
 
-    // Work around known Wayland/DMABUF WebKitGTK rendering bugs ("Error 71") on Linux:
-    // https://v2.tauri.app/develop/debug/linux-graphics/
-    #[cfg(target_os = "linux")]
-    std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-
     process::child_env::prepare_process_environment();
+    #[cfg(target_os = "linux")]
+    system::webview_rendering::configure();
     system::logging::install_panic_hook();
 
     // Built once and handed to `build()` below: `generate_context!` embeds the
@@ -249,6 +246,8 @@ pub fn run() {
                 browser::webview_media::prepare_main_window(&window);
             }
             system::logging::set_logs_dir(app.handle());
+            #[cfg(target_os = "linux")]
+            system::webview_rendering::record_mode();
             if let Ok(dir) = system::paths::profile_data_dir(app.handle()) {
                 process::tree::set_roots_file_dir(dir);
             }

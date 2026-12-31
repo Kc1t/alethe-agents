@@ -15,6 +15,8 @@ pub fn with_desktop_plugins(builder: Builder<Wry>) -> Builder<Wry> {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
         crate::agents::cli_launch::handle_second_instance(app, argv, cwd);
     }));
+    #[cfg(target_os = "linux")]
+    let builder = builder.plugin(super::webview_rendering::plugin());
     builder.plugin(
         tauri_plugin_window_state::Builder::new()
             .with_state_flags(remembered_state())

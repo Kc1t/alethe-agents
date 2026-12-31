@@ -26,8 +26,11 @@ vi.mock('@xterm/addon-webgl', () => ({
   },
 }))
 
-const platform = vi.hoisted(() => ({ linux: false }))
-vi.mock('../../lib/platform/platform', () => ({ isLinux: () => platform.linux }))
+const platform = vi.hoisted(() => ({ linux: false, dmabuf: false }))
+vi.mock('../../lib/platform/platform', () => ({
+  isLinux: () => platform.linux,
+  hasDmabufRenderer: () => platform.dmabuf,
+}))
 
 import {
   activeWebglTerminalCount,
@@ -62,6 +65,7 @@ describe('terminal WebGL renderer', () => {
     renderers.splice(0).forEach((renderer) => renderer.dispose())
     addons.length = 0
     platform.linux = false
+    platform.dmabuf = false
     vi.useRealTimers()
   })
 
@@ -72,6 +76,16 @@ describe('terminal WebGL renderer', () => {
 
     expect(terminal.loadAddon).not.toHaveBeenCalled()
     expect(activeWebglTerminalCount()).toBe(0)
+  })
+
+  it('uses WebGL on Linux when the DMABUF renderer is on', () => {
+    platform.linux = true
+    platform.dmabuf = true
+    const terminal = terminalLoading()
+    track(createTerminalWebglRenderer(terminal)).setActive(true)
+
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(1)
+    expect(activeWebglTerminalCount()).toBe(1)
   })
 
   it('never queues or schedules timers for a Linux terminal', () => {

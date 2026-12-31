@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { isLinux, isWindows, normalizeCwd } from './platform'
+import { hasDmabufRenderer, isLinux, isWindows, normalizeCwd } from './platform'
 
 function setUserAgent(ua: string) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
@@ -31,6 +31,18 @@ describe('isLinux', () => {
   it('is false on Windows', () => {
     setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
     expect(isLinux()).toBe(false)
+  })
+})
+
+describe('hasDmabufRenderer', () => {
+  afterEach(() => {
+    delete window.__ALETHE_DMABUF__
+  })
+
+  it('is off unless the backend turned it on', () => {
+    expect(hasDmabufRenderer()).toBe(false)
+    window.__ALETHE_DMABUF__ = true
+    expect(hasDmabufRenderer()).toBe(true)
   })
 })
 

@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Linux WebKitGTK only) · `ui` · feat(terminal): draw Linux terminals with WebGL when DMABUF is on
+  - Files: `src/components/XTermView/terminalWebgl.ts`, `src-tauri/src/system/webview_rendering.rs`
+- `skip` (Linux WebKitGTK only) · `platform` · feat(linux): turn on the DMABUF renderer on Intel GPUs
+  - Files: `src-tauri/src/system/webview_rendering.rs`
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

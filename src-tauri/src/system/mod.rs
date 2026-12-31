@@ -19,4 +19,6 @@ pub(crate) mod single_instance_probe;
 pub(crate) mod stats;
 pub(crate) mod telemetry;
 pub(crate) mod validation;
+#[cfg(target_os = "linux")]
+pub(crate) mod webview_rendering;
 pub(crate) mod wsl;
