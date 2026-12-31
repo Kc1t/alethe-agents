@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (Linux WebKitGTK only; the Mac app draws its own canvas) · `platform` · fix(playbooks): stop the zoom from freezing on Linux
+  - Files: `src/components/modals/preferences/playbooks/Playbooks.module.css`
 - `pending` · `ui` · feat(orchestrator): map what planners can call, with a switch on each step
   - Files: `src/components/CallableTools/index.tsx`, `src/lib/orchestrator/callableTools.ts`, `src/lib/orchestrator/callableLayout.ts`
   - Mac port: the map is one view, on the board, in Preferences and in the agent settings of the sidebar. Every Freeway combo shows; the providers of OpenCode wait behind See more models. It lists the models of a CLI only once it shows, as asking takes seconds. A detached board does not have it, because only the main window saves settings.
