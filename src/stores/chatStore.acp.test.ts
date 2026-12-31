@@ -19,10 +19,10 @@ const agent = vi.hoisted(() => ({
 }))
 
 const MODELS = [
-  { value: 'opencode/deepseek', name: 'opencode/DeepSeek' },
-  { value: 'opencode/hy4', name: 'opencode/Hy4' },
+  { value: 'opencode/deepseek', name: 'OpenCode Zen / DeepSeek' },
+  { value: 'opencode/hy4', name: 'OpenCode Zen / Hy4' },
 ]
-const COMBO = { value: 'freeway/work', name: 'freeway/Work' }
+const COMBO = { value: 'freeway/work', name: 'Alethe Freeway / Work' }
 const session = { model: 'opencode/deepseek', mode: 'build', effort: 'default' }
 const configOptions = () => [
   { id: 'model', currentValue: session.model, options: MODELS },

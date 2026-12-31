@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ChatAssistantMessage, ChatConversation } from '../types'
 import {
+  acpModel,
   acpTool,
   applyAcpModel,
   applyAcpUpdate,
@@ -147,6 +148,15 @@ describe('a turn of OpenCode', () => {
 })
 
 describe('the model that is answering', () => {
+  it.each(['opencode/Big Pickle', 'OpenCode Zen / Big Pickle', 'Big Pickle'])(
+    'goes by its own name when OpenCode calls it %s',
+    (name) => {
+      const id = 'opencode/big-pickle'
+      const model = { id: 'model', currentValue: id, options: [{ value: id, name }] }
+      expect(acpModel([model])).toEqual({ id, name: 'Big Pickle' })
+    },
+  )
+
   it('is named on the reply without a notice when the chat chose it', () => {
     const step = start()
     const chosen = applyAcpModel(step.conv, step.live, { name: 'Hy4', switched: false }, 5)

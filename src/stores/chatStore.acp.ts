@@ -2,6 +2,7 @@
 import { aletheAction } from '../lib/chat/chatOrchestration'
 import {
   acpModel,
+  acpModelName,
   acpTool,
   applyAcpModel,
   applyAcpUpdate,
@@ -139,7 +140,7 @@ export function createAcpClient({
     set((state) => ({
       openCodeModels: records(list?.options).map((option) => ({
         id: text(option.value),
-        name: text(option.name).slice(text(option.name).indexOf('/') + 1),
+        name: acpModelName(text(option.name)),
       })),
       openCodeEfforts: { ...state.openCodeEfforts, [conv.model]: efforts },
     }))
