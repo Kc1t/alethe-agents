@@ -112,6 +112,10 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Fixed
 
+- **ai-memory profiles.** Switching to another profile, or deleting the active one, now stops the
+  ai-memory server Alethe started, so the next profile cannot read or write the previous profile's
+  memory. If the deletion cannot finish, the server starts again for the profile that stayed active
+  ([#306](https://github.com/Kc1t/alethe-agents/issues/306)).
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
