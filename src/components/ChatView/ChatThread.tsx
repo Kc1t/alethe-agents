@@ -50,6 +50,8 @@ function canRewind(conv: ChatConversation, index: number, busy: boolean): boolea
   const message = conv.messages[index]
   if (busy || message?.role !== 'user' || message.shell) return false
   if (conv.agent === 'codex') return Boolean(message.turnId)
+  // The protocol of OpenCode cannot take a session back to an earlier message
+  if (conv.agent === 'opencode') return false
   // Shell runs never reached the agent, so the turn before them is what it resumes from
   const previous = agentMessageBefore(conv.messages, index)
   if (!previous) return true

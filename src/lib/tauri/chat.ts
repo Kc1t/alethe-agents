@@ -77,6 +77,11 @@ export async function chatListFiles(cwd: string): Promise<string[]> {
   return invoke<string[]>('chat_list_files', { cwd })
 }
 
+/** Whether every path is really in `cwd`, links followed, and none is configuration that runs code. */
+export async function chatEditsInside(cwd: string, paths: string[]): Promise<boolean> {
+  return invoke<boolean>('chat_edits_inside', { cwd, paths })
+}
+
 export async function chatClaudeCatalog(cwd: string): Promise<ClaudeCatalog> {
   return invoke<ClaudeCatalog>('chat_claude_catalog', { cwd })
 }

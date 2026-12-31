@@ -143,6 +143,10 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
             workers.join(", ")
         )
     };
+    let free_models = core
+        .free_models()
+        .map(|models| free_models_note(&models))
+        .unwrap_or_default();
     let shells = core.has_shell_host();
     let reach = if shells {
         "Alethe can run work for you in two ways."
@@ -205,8 +209,8 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
     let when = consent(core, planner).section;
     format!(
         "{PLANNER_OPENING}\nThis session is a planner: besides your own tools, {reach}\n\
-         {when}{PLANNER_WORKERS}{available}{shells_section}{rules}{side_chats}{PLANNER_PLAYBOOKS}\
-         {PLANNER_WORKING}{own}"
+         {when}{PLANNER_WORKERS}{available}{free_models}{shells_section}{rules}{side_chats}\
+         {PLANNER_PLAYBOOKS}{PLANNER_WORKING}{own}"
     )
 }
 

@@ -1,4 +1,4 @@
-# ADR-015: The playbooks editor reads the provider catalog of the installed skill
+# ADR-017: The playbooks editor reads the provider catalog of the installed skill
 
 Status: proposed
 

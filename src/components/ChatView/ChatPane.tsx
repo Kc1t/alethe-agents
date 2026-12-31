@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 
 import { usePlannerJobs } from '../../hooks/usePlannerJobs'
 import { isShellInput } from '../../lib/chat/chatShell'
-import { conversationMarkdown, currentTodos, modelLabel } from '../../lib/chat/chatStream'
+import { conversationMarkdown, currentTodos } from '../../lib/chat/chatStream'
 import { useT } from '../../lib/i18n'
 import { saveFile } from '../../lib/platform/dialog'
 import { writeTextFile } from '../../lib/tauri'
@@ -26,7 +26,8 @@ import {
   effortLabel,
   effortLevels,
   effortOptions,
-  modelOptions,
+  modelName,
+  modelSections,
   modeOptions,
 } from './chatOptions'
 import { targetKey } from './chatPane.helpers'
@@ -85,7 +86,14 @@ export function ChatPane({
   const otherAgent: ChatAgent = agent === 'claude' ? 'codex' : 'claude'
   const currentModel = conv?.model ?? state.draftModel
   const usage = useUsagePercent(agent)
-  const { loadCodexModels, loadClaudeModels, loadCatalog, loadCodexSkills, loadFiles } = actions
+  const { loadCodexModels, loadClaudeModels, loadOpenCodeModels } = actions
+  const { loadCatalog, loadCodexSkills, loadFiles } = actions
+  const refreshOpenCode = () => actions.refreshOpenCodeModels(conv?.cwd)
+  const loadModels = {
+    claude: loadClaudeModels,
+    codex: loadCodexModels,
+    opencode: refreshOpenCode,
+  }[agent]
   const workCwd =
     conv?.cwd ??
     (state.draftTarget && !('scratch' in state.draftTarget) ? state.draftTarget.cwd : '')
@@ -106,13 +114,17 @@ export function ChatPane({
 
   useEffect(() => {
     if (agent === 'claude') void loadCatalog(workCwd)
-    else void loadCodexSkills()
+    else if (agent === 'codex') void loadCodexSkills()
   }, [agent, workCwd, loadCatalog, loadCodexSkills])
 
   useEffect(() => {
     void loadClaudeModels()
     void loadCodexModels()
   }, [loadClaudeModels, loadCodexModels])
+
+  useEffect(() => {
+    if (agent === 'opencode') void loadOpenCodeModels()
+  }, [agent, loadOpenCodeModels])
 
   const { attachments, setAttachments, dropping, attachFromDialog } = useChatPaneAttachments(
     conv,
@@ -159,10 +171,11 @@ export function ChatPane({
   ]
   const draftFolder = folderOptions.find((option) => option.key === targetKey(state.draftTarget))
 
-  const models = modelOptions(t, agent, state.claudeModels, state.codexModels, currentModel)
-  const modelName =
-    models.find((option) => option.value === currentModel)?.label ??
-    (modelLabel(currentModel) || agentName(t, agent))
+  const modelGroups = modelSections(t, agent, state, currentModel)
+  const models = modelGroups.flatMap((section) => section.options)
+  const modelGroup = modelGroups.find(({ options }) =>
+    options.some(({ value }) => value === currentModel),
+  )
 
   const pickModel = (model: string) => {
     if (conv) actions.setModel(pane, model)
@@ -262,6 +275,7 @@ export function ChatPane({
     currentModel,
     catalog && typeof catalog === 'object' ? catalog : null,
     state.codexModels,
+    state.openCodeEfforts,
   )
   const modes = modeOptions(t, agent)
   const effortChoices = effortOptions(t, levels)
@@ -339,9 +353,9 @@ export function ChatPane({
       context={conv?.context ?? null}
       onCompact={
         conv && conv.sessionId
-          ? conv.agent === 'claude'
-            ? () => void actions.send(pane, '/compact')
-            : compactCodex
+          ? conv.agent === 'codex'
+            ? compactCodex
+            : () => void actions.send(pane, '/compact')
           : null
       }
       onUnqueue={(queuedId) => {
@@ -365,12 +379,13 @@ export function ChatPane({
           : null
       }
       modelMenu={{
-        label: modelName,
-        icon: conv ? <ChatAgentIcon agent={agent} size={14} /> : undefined,
-        sections: [{ heading: t('chatMode.model.heading'), options: models }],
+        label: modelName(t, agent, state, currentModel, conv?.resolvedModel),
+        icon: conv ? <ChatAgentIcon agent={agent} size={14} /> : modelGroup?.icon,
+        sections: modelGroups,
         value: currentModel,
         onSelect: pickModel,
-        onOpen: () => void (agent === 'claude' ? loadClaudeModels() : loadCodexModels()),
+        onOpen: () => void loadModels(),
+        onRefresh: agent === 'opencode' ? refreshOpenCode : undefined,
       }}
       permissionMode={conv?.permissionMode ?? state.draftPermissionMode}
       modes={modes}
