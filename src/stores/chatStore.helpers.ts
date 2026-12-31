@@ -24,6 +24,18 @@ export function newestOpus(models: ChatModelInfo[] | null): string | undefined {
 
 export { chatPlannerId }
 
+/** The config with the tools of Alethe, which its plugin in OpenCode reads. */
+async function openCodeMcpConfigs(conv: ChatConversation): Promise<string[]> {
+  const { preferences, projects } = useProjectsStore.getState()
+  if (!preferences.enabledFeatures.orchestrator) return []
+  const plannerId = chatPlannerId(conv.id)
+  const wasChosen = orchestrationWasChosen(projects, plannerId)
+  return orchestratorMcpConfigPath(plannerId, conv.title, 'opencode', conv.cwd, wasChosen).then(
+    (path) => [path],
+    () => [],
+  )
+}
+
 export async function codexPlanner(conv: ChatConversation): Promise<string | null> {
   if (!useProjectsStore.getState().preferences.enabledFeatures.orchestrator) return null
   const plannerId = chatPlannerId(conv.id)
@@ -47,7 +59,10 @@ export async function chatHooksSettings(conv: ChatConversation): Promise<string 
   return agentHooksSettingsPath(chatPlannerId(conv.id), true, undefined, false).catch(() => null)
 }
 
+/** The MCP servers a chat starts with. Codex reads its own from the folder instead. */
 export async function chatMcpConfigs(conv: ChatConversation): Promise<string[]> {
+  if (conv.agent === 'opencode') return openCodeMcpConfigs(conv)
+  if (conv.agent === 'codex') return []
   const plannerId = chatPlannerId(conv.id)
   const project = useProjectsStore.getState().projects.find((item) => item.id === conv.projectId)
   const extras = await claudeLaunchExtras({

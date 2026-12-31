@@ -43,6 +43,7 @@ export function ChatMcpCard({ agent, cwd, conversationId, onClose }: ChatMcpCard
 
   const renderBody = () => {
     if (agent === 'codex') return <p className={styles.note}>{t('chatMode.mcp.codexNote')}</p>
+    if (agent === 'opencode') return <p className={styles.note}>{t('chatMode.mcp.opencodeNote')}</p>
     if (catalog === 'failed' && !live.servers)
       return <p className={styles.note}>{t('chatMode.tools.failed')}</p>
     if (!loaded && !live.servers)

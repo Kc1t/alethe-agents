@@ -87,11 +87,13 @@ export function createQueue({
     if (!processes.has(id) || !joinsRunningTurn(item.text)) return
     const steerTurnId = conv.agent === 'codex' ? live.turnId : undefined
     if (conv.agent === 'codex' && !steerTurnId) return
+    const steer = conv.agent === 'opencode'
     const uuid = crypto.randomUUID()
     set((state) => ({ steering: { ...state.steering, [queuedId]: uuid } }))
     try {
-      await deliver(conv, item.text, item.attachments, steerTurnId ? { steerTurnId } : { uuid })
-      if (steerTurnId) land(id, queuedId)
+      const how = steer ? { steer } : steerTurnId ? { steerTurnId } : { uuid }
+      await deliver(conv, item.text, item.attachments, how)
+      if (steer || steerTurnId) land(id, queuedId)
       else freeTurn(id)
     } catch (error) {
       console.warn('[chat] message not taken by the running turn', error)

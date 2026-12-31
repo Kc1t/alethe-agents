@@ -32,6 +32,8 @@
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 80px);
+  /* Focus lands here when what had it goes away, and a ring around the window helps nobody. */
+  outline: none;
 }
 
 .content[data-state='open'] {

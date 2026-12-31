@@ -24,7 +24,8 @@ export function welcomeText(message: string): string {
   return ['', '', ...logo, '', '', '', ...lines, '', ''].join('\n')
 }
 
-export function isChatAgent(id: AgentType): id is ChatAgent {
+/** The agents a new user can start in the chat with. */
+export function isChatAgent(id: AgentType): id is Exclude<ChatAgent, 'opencode'> {
   return id === 'claude' || id === 'codex'
 }
 

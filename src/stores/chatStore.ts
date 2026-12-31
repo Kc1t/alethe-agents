@@ -1,16 +1,24 @@
 import { create } from 'zustand'
 
-import type { ChatLive } from '../lib/chat/chatStream'
+import { type ChatLive, modelLabel } from '../lib/chat/chatStream'
 import { scanSkills } from '../lib/skills/skillsScan'
 import {
   chatClaudeCatalog,
   chatClaudeModels,
   chatListFiles,
   chatStop,
+  discoverProviderModels,
+  openCodeFreewayInUse,
   orchestratorCodexModels,
 } from '../lib/tauri'
 import type { ChatAgent, ChatConversation } from '../lib/types'
-import { AGENT_KEY, DEFAULT_MODEL, MODEL_LIST_MAX_AGE_MS, WIDE_KEY } from './chatStore.constants'
+import {
+  AGENT_KEY,
+  CHAT_AGENTS,
+  DEFAULT_MODEL,
+  MODEL_LIST_MAX_AGE_MS,
+  WIDE_KEY,
+} from './chatStore.constants'
 import { createConversationsSlice } from './chatStore.conversationsSlice'
 import { type ChatSliceCtx, createChatEngine } from './chatStore.engine'
 import { liveOf, newestOpus, readPreference } from './chatStore.helpers'
@@ -23,7 +31,7 @@ import {
 } from './chatStore.persistence'
 import { withConversation } from './chatStore.records'
 import { withFileIndexEntry } from './chatStore.retention'
-import { detach, processes } from './chatStore.runtime'
+import { acpLinks, detach, processes } from './chatStore.runtime'
 import { createSaveSchedule, type SaveUrgency } from './chatStore.saveSchedule'
 import { type ConversationChange, createStreamQueue } from './chatStore.streamQueue'
 import { createTurnsSlice } from './chatStore.turnsSlice'
@@ -31,7 +39,7 @@ import type { ChatSessionImport, ChatState } from './chatStore.types'
 import { useProjectsStore } from './projectsStore'
 import { useUiStore } from './uiStore'
 
-export { DEFAULT_MODEL, PERMISSION_CYCLE } from './chatStore.constants'
+export { CHAT_AGENTS, DEFAULT_MODEL, PERMISSION_CYCLE } from './chatStore.constants'
 export { chatPlannerId, mentionedSkills, paneConversation } from './chatStore.helpers'
 export type {
   ApprovalAnswer,
@@ -52,12 +60,14 @@ let flushSaves: () => Promise<void> = () => Promise.resolve()
 let loading: Promise<void> | null = null
 let codexModelsLoading: Promise<void> | null = null
 let claudeModelsLoading: Promise<void> | null = null
+let openCodeModelsLoading: Promise<boolean> | null = null
 let codexModelsAt = 0
 let claudeModelsAt = 0
 
 const fresh = (loadedAt: number) => Date.now() - loadedAt < MODEL_LIST_MAX_AGE_MS
 
-const savedAgent: ChatAgent = readPreference(AGENT_KEY) === 'codex' ? 'codex' : 'claude'
+const savedAgent: ChatAgent =
+  CHAT_AGENTS.find((agent) => agent === readPreference(AGENT_KEY)) ?? 'claude'
 
 export const useChatStore = create<ChatState>((set, get, api) => {
   const diskMessages = messagesLoader<ChatState>(set)
@@ -83,6 +93,7 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       return void diskMessages.show(id).then(() => !messagesOnDisk(id) && update(id, change))
     let finished = false
     let midTurn = false
+    let over = false
     set((state) => {
       const conv = state.conversations.find((item) => item.id === id)
       if (!conv) return state
@@ -90,15 +101,17 @@ export const useChatStore = create<ChatState>((set, get, api) => {
       const next = change(conv, before)
       finished = before.busy && !next.live.busy
       midTurn = before.busy && next.live.busy
+      over = finished || (conv.agent === 'opencode' && !next.live.busy)
       return {
         conversations: withConversation(state.conversations, next.conv),
         live: { ...state.live, [id]: next.live },
       }
     })
     scheduleSave(midTurn ? 'midTurn' : 'soon')
+    // OpenCode withdraws what it no longer asks, and a subagent may go on asking after the turn
+    if (over && !acpLinks.has(id) && get().approvals[id]?.length)
+      set((state) => ({ approvals: { ...state.approvals, [id]: [] } }))
     if (finished) {
-      if (get().approvals[id]?.length)
-        set((state) => ({ approvals: { ...state.approvals, [id]: [] } }))
       notifyTurnDone(id)
       window.setTimeout(() => flushQueue(id), 0)
     }
@@ -125,6 +138,10 @@ export const useChatStore = create<ChatState>((set, get, api) => {
     wide: readPreference(WIDE_KEY) === '1',
     codexModels: null,
     claudeModels: null,
+    openCodeModels: null,
+    openCodeFreeway: null,
+    openCodeEfforts: {},
+    openCodeCommands: {},
     catalogs: {},
     composerInsert: null,
     codexSkills: null,
@@ -250,6 +267,45 @@ export const useChatStore = create<ChatState>((set, get, api) => {
           codexModelsLoading = null
         })
       return codexModelsLoading
+    },
+
+    loadOpenCodeFreeway: async () => {
+      try {
+        set({ openCodeFreeway: await openCodeFreewayInUse() })
+      } catch {
+        // What was known still stands
+      }
+    },
+
+    loadOpenCodeModels: async () => {
+      if (get().openCodeModels?.length) await get().loadOpenCodeFreeway()
+      else await get().refreshOpenCodeModels()
+    },
+
+    refreshOpenCodeModels: async (folder) => {
+      await get().loadOpenCodeFreeway()
+      openCodeModelsLoading ??= discoverProviderModels('opencode', folder)
+        .then(async (models) => {
+          if (models.length === 0) return false
+          // OpenCode may have started only for this, and then Freeway has news
+          await get().loadOpenCodeFreeway()
+          const { openCodeModels, openCodeFreeway } = get()
+          // The list has only ids: the names come from a session that was open, or from Freeway
+          const names = new Map(openCodeModels?.map(({ id, name }) => [id, name]))
+          for (const { ref, name } of openCodeFreeway?.state?.models ?? []) names.set(ref, name)
+          set({
+            openCodeModels: models.map(({ id }) => ({ id, name: names.get(id) ?? modelLabel(id) })),
+          })
+          return true
+        })
+        .catch((error) => {
+          console.warn('[chat] opencode models unavailable', error)
+          return false
+        })
+        .finally(() => {
+          openCodeModelsLoading = null
+        })
+      return openCodeModelsLoading
     },
 
     ...createConversationsSlice(sliceCtx),

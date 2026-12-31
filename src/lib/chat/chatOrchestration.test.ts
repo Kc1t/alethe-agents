@@ -7,9 +7,10 @@ const tool = (id: string, name: string, isError = false): ChatToolBlock =>
   ({ kind: 'tool', id, name, input: {}, startedAt: 0, endedAt: 1, isError }) as ChatToolBlock
 
 describe('chat orchestration', () => {
-  it('reads the action from Claude and Codex tool names', () => {
+  it('reads the action from the tool names of each agent', () => {
     expect(aletheAction('mcp__alethe__alethe_delegate')).toBe('delegate')
     expect(aletheAction('alethe.alethe_check')).toBe('check')
+    expect(aletheAction('alethe_alethe_status')).toBe('status')
     expect(aletheAction('Bash')).toBeNull()
   })
 

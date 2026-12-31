@@ -1,0 +1,15 @@
+.mono {
+  flex: none;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: var(--fg-muted);
+  font: 600 9px/1 var(--font-sans);
+}
