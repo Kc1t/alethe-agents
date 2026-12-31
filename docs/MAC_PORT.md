@@ -36,6 +36,10 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(plugins): let a plugin ask for an agent to be installed
+  - Files: `src/lib/plugins/presentationComponents.tsx`, `src/components/AgentInstall/AgentInstallModal.tsx`, `docs/PLUGINS.md`
+  - Contract: `context.components` gains `AgentInstallButton` (`agent`, `isUpdate?`, `onInstalled?`, `onOpenChange?`), still in plugin API 3. A plugin only names the agent; the texts and the commands are the app's.
+  - Mac port: the same window installs and updates, with its own title, sentence and button for each. When an update leaves the old version first on `PATH`, the window says which copy it is.
 - `pending` · `ui` · fix(agents): install OpenCode 2, also over version 1
   - Files: `src/lib/agents/agentInstall.ts`, `src/hooks/useAgentInstall.ts`, `src-tauri/src/agents/cli_resolver/mod.rs`, `src-tauri/src/agents/opencode_bridge.rs`
   - Contract: the npm package is `@opencode/cli`; `opencode-ai` stayed on version 1. Both own the command `opencode`, so npm stops with `EEXIST` unless the old one is removed first. After every install the bridge file is written again, because OpenCode 2 refuses the format of version 1.

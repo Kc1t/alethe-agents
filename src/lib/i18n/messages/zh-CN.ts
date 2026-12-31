@@ -340,6 +340,8 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'agentInstall.installTitle': '安装 {agent}',
   'agentInstall.chooseMethod': '选择如何在此机器上安装{agent}。',
   'agentInstall.chooseMethodWsl': '选择如何在 {distro} 中安装{agent}。',
+  'agentInstall.updateTitle': '更新 {agent}',
+  'agentInstall.chooseUpdateMethod': '选择如何在此机器上更新{agent}。',
   'agentInstall.probing': '正在检查这台机器上可用的内容…',
   'agentInstall.noMethod': '这台机器上没有此代理的自动安装程序。',
   'agentInstall.noMethodWsl': '此代理的安装程序都无法在 {distro} 中运行。请在该发行版中手动安装。',
@@ -348,6 +350,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'agentInstall.uninstallFailed': '卸载未完成',
   'agentInstall.updateFailed': '更新未完成',
   'agentInstall.updateFailedBody': '{agent} 可能仍然在之前的版本上。请再试一次。',
+  'agentInstall.inUse': '{agent} 正在使用中。请关闭打开它的终端，然后重试。',
   'agentInstall.updateFailedShadowed': '{agent} 已重新安装，但 {path} 仍然是 PATH 上的版本。',
   'agentInstall.uninstallTitle': '卸载 {agent}',
   'agentInstall.uninstallConfirm':

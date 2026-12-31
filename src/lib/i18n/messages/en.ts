@@ -385,6 +385,8 @@ export const en = {
   'agentInstall.installTitle': 'Install {agent}',
   'agentInstall.chooseMethod': 'Choose how to install {agent} on this machine.',
   'agentInstall.chooseMethodWsl': 'Choose how to install {agent} inside {distro}.',
+  'agentInstall.updateTitle': 'Update {agent}',
+  'agentInstall.chooseUpdateMethod': 'Choose how to update {agent} on this machine.',
   'agentInstall.probing': 'Checking what is available on this machine…',
   'agentInstall.noMethod': 'No automatic installer for this agent on this machine.',
   'agentInstall.noMethodWsl':
@@ -394,6 +396,7 @@ export const en = {
   'agentInstall.uninstallFailed': 'Uninstall did not complete',
   'agentInstall.updateFailed': 'Update did not complete',
   'agentInstall.updateFailedBody': '{agent} may still be on the previous version. Try again.',
+  'agentInstall.inUse': '{agent} is in use. Close the terminals where it is open and try again.',
   'agentInstall.updateFailedShadowed':
     '{agent} was reinstalled, but {path} is still the version on PATH.',
   'agentInstall.uninstallTitle': 'Uninstall {agent}',

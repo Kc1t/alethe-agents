@@ -395,6 +395,8 @@ export const ptBR: Record<MessageKey, string> = {
   'agentInstall.installTitle': 'Instalar o {agent}',
   'agentInstall.chooseMethod': 'Escolha como instalar o {agent} nesta máquina.',
   'agentInstall.chooseMethodWsl': 'Escolha como instalar o {agent} dentro do {distro}.',
+  'agentInstall.updateTitle': 'Atualizar o {agent}',
+  'agentInstall.chooseUpdateMethod': 'Escolha como atualizar o {agent} nesta máquina.',
   'agentInstall.probing': 'Verificando o que está disponível nesta máquina…',
   'agentInstall.noMethod': 'Não há instalador automático para este agente nesta máquina.',
   'agentInstall.noMethodWsl':
@@ -404,6 +406,8 @@ export const ptBR: Record<MessageKey, string> = {
   'agentInstall.uninstallFailed': 'A desinstalação não foi concluída',
   'agentInstall.updateFailed': 'A atualização não foi concluída',
   'agentInstall.updateFailedBody': '{agent} pode ainda estar na versão anterior. Tente novamente.',
+  'agentInstall.inUse':
+    'O {agent} está em uso. Feche os terminais em que ele está aberto e tente de novo.',
   'agentInstall.updateFailedShadowed':
     '{agent} foi reinstalado, mas {path} continua sendo a versão no PATH.',
   'agentInstall.uninstallTitle': 'Desinstalar o {agent}',
