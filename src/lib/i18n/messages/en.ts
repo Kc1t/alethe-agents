@@ -4951,7 +4951,7 @@ export const en = {
   'chatMode.trail.more': '+{count} in line',
   'chatMode.trail.edit': 'Edit the combo',
   'chatMode.error.opencodeGuard':
-    'Nothing was sent: OpenCode did not load the Alethe plugin that asks for your permission. Update OpenCode and restart Alethe, or use Full access.',
+    'Nothing was sent: OpenCode did not load the Alethe plugin that asks for your permission. Update OpenCode, or use Full access.',
   'chatMode.tools.opencodeNote':
     'The commands show up after the first message. MCP servers live in your OpenCode config.',
   'chatMode.mcp.opencodeNote':
@@ -5228,8 +5228,7 @@ export const en = {
   'chatMode.inTerminal':
     'This conversation continued in a terminal. Close it there before continuing here, or both would write to the same session.',
   'chatMode.continueHere': 'Continue here',
-  'chatMode.error.notInstalled':
-    '{agent} was not found. Install the CLI and sign in, then try again.',
+  'chatMode.error.notInstalled': '{agent} was not found on this machine.',
 } as const
 
 export type MessageKey = keyof typeof en

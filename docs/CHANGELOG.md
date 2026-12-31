@@ -69,6 +69,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
   field, switch and window, which follow every theme and both visual styles. The page of a plugin
   shows the icon it chose.
+- **Get OpenCode without leaving Alethe.** When OpenCode is missing, or is still version 1, the notice
+  in the Freeway panel has a button that installs or updates it in Alethe's own window: see the
+  command, click once, and the notice goes away. A chat has the same button when it does not find its
+  agent, and sends your message again as soon as the agent is there. Nothing needs a restart. On a
+  Windows without Node.js it goes through WinGet. When an update fails because the agent is open in a
+  terminal, the window says so.
 - **Install a plugin in one step.** Install shows who made the plugin and what it asks for. Accept it
   and Alethe downloads it and turns it on. The button is also in the list of the right sidebar. When
   a package asks for more than the marketplace showed, it stays off until you accept the real list.

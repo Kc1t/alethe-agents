@@ -1,5 +1,6 @@
 import type { MessageKey, TFunction } from '../../lib/i18n'
 import type { ChatAgent } from '../../lib/types'
+import { ACP_GUARD_MISSING } from '../../stores/chatStore.constants'
 import { agentName } from './chatOptions'
 
 const KNOWN: [RegExp, MessageKey][] = [
@@ -13,6 +14,14 @@ const KNOWN: [RegExp, MessageKey][] = [
   [/^opencode_guard_missing$/, 'chatMode.error.opencodeGuard'],
   [/^codex did not (return|open) (a|the) thread$/, 'chatMode.error.codexThread'],
 ]
+
+/** What the agent itself needs before the chat can go on, or null when that would not help. */
+export function agentNeeds(raw: string, agent: ChatAgent): 'install' | 'update' | null {
+  const trimmed = raw.trim()
+  if (trimmed === `${agent}_not_found`) return 'install'
+  // OpenCode 1 starts a chat, but takes no plugin of version 2
+  return trimmed === ACP_GUARD_MISSING ? 'update' : null
+}
 
 export function chatErrorText(t: TFunction, raw: string, agent: ChatAgent): string {
   const trimmed = raw.trim()

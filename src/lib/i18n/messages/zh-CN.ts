@@ -4461,7 +4461,7 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.trail.more': '另有 {count} 个排队',
   'chatMode.trail.edit': '编辑组合',
   'chatMode.error.opencodeGuard':
-    '未发送任何内容：OpenCode 没有加载用于征求你许可的 Alethe 插件。请更新 OpenCode 并重启 Alethe，或使用完全访问模式。',
+    '未发送任何内容：OpenCode 没有加载用于征求你许可的 Alethe 插件。请更新 OpenCode，或使用完全访问模式。',
   'chatMode.tools.opencodeNote': '发送第一条消息后会显示命令。MCP 服务器在你的 OpenCode 配置中。',
   'chatMode.mcp.opencodeNote': 'OpenCode 从自己的配置中读取 MCP 服务器，不会向聊天报告其状态。',
   'chatMode.model.codexDefault': '默认',
@@ -4667,5 +4667,5 @@ export const zhCN: Partial<Record<MessageKey, string>> = {
   'chatMode.inTerminal':
     '此对话已在终端中继续。请先在终端关闭它再在这里继续，否则两边会写入同一会话。',
   'chatMode.continueHere': '在这里继续',
-  'chatMode.error.notInstalled': '未找到 {agent}。请安装 CLI 并登录后重试。',
+  'chatMode.error.notInstalled': '在此机器上未找到 {agent}。',
 }

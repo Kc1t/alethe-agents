@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(chat): install the agent a chat did not find
+  - Files: `src/components/ChatView/ChatErrorBanner.tsx`, `src/components/ChatView/chatErrors.ts`, `src/stores/chatStore.acp.ts`
+  - Mac port: next to `<agent>_not_found` goes the button that installs the agent, and next to `opencode_guard_missing` the one that updates OpenCode; the last message is sent again after either. A new OpenCode session is kept in the chat only once it is ready to take a prompt: OpenCode 2 moves the sessions of version 1 in the background, oldest first, so right after an update it does not find the newest.
 - `pending` · `ui` · feat(plugins): let a plugin ask for an agent to be installed
   - Files: `src/lib/plugins/presentationComponents.tsx`, `src/components/AgentInstall/AgentInstallModal.tsx`, `docs/PLUGINS.md`
   - Contract: `context.components` gains `AgentInstallButton` (`agent`, `isUpdate?`, `onInstalled?`, `onOpenChange?`), still in plugin API 3. A plugin only names the agent; the texts and the commands are the app's.

@@ -5005,7 +5005,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.trail.more': '+{count} na fila',
   'chatMode.trail.edit': 'Editar o combo',
   'chatMode.error.opencodeGuard':
-    'Nada foi enviado: o OpenCode não carregou o plugin da Alethe que pede sua permissão. Atualize o OpenCode e reinicie a Alethe, ou use Acesso total.',
+    'Nada foi enviado: o OpenCode não carregou o plugin da Alethe que pede sua permissão. Atualize o OpenCode ou use Acesso total.',
   'chatMode.tools.opencodeNote':
     'Os comandos aparecem depois da primeira mensagem. Os servidores MCP ficam na configuração do seu OpenCode.',
   'chatMode.mcp.opencodeNote':
@@ -5284,8 +5284,7 @@ export const ptBR: Record<MessageKey, string> = {
   'chatMode.inTerminal':
     'Esta conversa foi pro terminal. Feche lá antes de continuar aqui, senão os dois escrevem na mesma sessão.',
   'chatMode.continueHere': 'Continuar aqui',
-  'chatMode.error.notInstalled':
-    'O {agent} não foi encontrado. Instale o CLI, faça login e tente de novo.',
+  'chatMode.error.notInstalled': 'O {agent} não foi encontrado nesta máquina.',
   'plugins.crashedTitle': '{name} foi desativado',
   'plugins.crashedBody':
     'Ele falhou ao desenhar a própria tela, então a Alethe o desativou para o resto continuar funcionando. Você pode ativar de novo em Plugins. Erro: {reason}',

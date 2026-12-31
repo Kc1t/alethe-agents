@@ -260,12 +260,14 @@ export function createAcpClient({
     const sessionId = conv.sessionId ?? text(result.sessionId)
     if (!sessionId) throw new Error('invalid session id')
     link.sessionId = sessionId
-    update(id, (current, live) => ({ conv: { ...current, sessionId }, live }))
     onOptions(id, link, result.configOptions)
     link.firstModel = currentValue(link, 'model')
     link.model = link.firstModel
     link.firstMode = currentValue(link, 'mode') || BUILD_MODE
     await apply(conv)
+    // Not before: one that did not get this far is empty, and the OpenCode of the next try, which
+    // may be a newer version, can fail to find it
+    update(id, (current, live) => ({ conv: { ...current, sessionId }, live }))
   }
 
   const onCommands = (id: string, link: AcpLink, raw: unknown) => {
