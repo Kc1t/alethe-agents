@@ -130,6 +130,8 @@ export function DotmCircular2({
 }
 
 const CHECK_DOTS = new Set([9, 13, 16, 17, 10])
+const WAITING_DOTS = new Set([1, 2, 3, 6, 7, 8, 12, 22])
+const IDLE_DOTS = new Set([11, 12, 13])
 
 export function DotmCheck({
   size = 14,
@@ -138,7 +140,8 @@ export function DotmCheck({
   ariaLabel = 'Completed',
   className,
   cellPadding = 1,
-}: Pick<
+  mark = 'check',
+}: { mark?: 'check' | 'waiting' | 'idle' } & Pick<
   DotmCircular2Props,
   'size' | 'dotSize' | 'color' | 'ariaLabel' | 'className' | 'cellPadding'
 >) {
@@ -164,7 +167,9 @@ export function DotmCheck({
         style={{ width: size, height: size, gap: cellPadding }}
       >
         {Array.from({ length: 25 }, (_, index) =>
-          CHECK_DOTS.has(index) ? (
+          (mark === 'waiting' ? WAITING_DOTS : mark === 'idle' ? IDLE_DOTS : CHECK_DOTS).has(
+            index,
+          ) ? (
             <span key={index} className={styles.dot} />
           ) : (
             <span key={index} />

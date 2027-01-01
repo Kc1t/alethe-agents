@@ -80,50 +80,45 @@
 }
 
 .starts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }
 
 .start {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 7px;
+  max-width: 220px;
+  height: 30px;
+  padding: 0 11px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  background: none;
   color: var(--fg-muted);
-  font: 12.5px var(--font-sans);
-  text-align: left;
+  font: 12px var(--font-sans);
   cursor: pointer;
-  min-width: 0;
 }
 
 .start:hover {
-  border-color: var(--border-strong);
+  background: var(--panel-hover);
   color: var(--fg);
 }
 
 .startOn {
   border-color: var(--border-strong);
+  background: var(--panel);
   color: var(--fg);
 }
 
 .start > svg {
-  color: var(--fg-faint);
   flex: none;
+  color: var(--fg-faint);
 }
 
 .start > span {
   min-width: 0;
-}
-
-.startHint {
-  display: block;
-  font: 10.5px var(--font-mono);
-  color: var(--fg-faint);
-  margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -137,10 +132,6 @@
 
   .emptyBox h2 {
     font-size: 21px;
-  }
-
-  .starts {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

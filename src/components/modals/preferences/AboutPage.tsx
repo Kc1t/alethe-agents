@@ -32,6 +32,7 @@ import {
   olderReleases,
   releasePageUrl,
 } from '../../../lib/platform/releases'
+import { REPOSITORY_URL as REPO_URL } from '../../../lib/platform/report/reportUrl'
 import {
   checkForUpdate,
   installPendingUpdate,
@@ -46,8 +47,6 @@ import { Button } from '../../ui/Button'
 import about from './AboutPage.module.css'
 import styles from './PreferencesModal.module.css'
 import { SettingsSection } from './primitives'
-
-const REPO_URL = 'https://github.com/Kc1t/alethe-agents'
 
 const CREATOR_LINKS: { label: string; url: string; Icon: LucideIcon }[] = [
   { label: 'GitHub', url: 'https://github.com/Kc1t', Icon: Github },
@@ -473,11 +472,10 @@ function ContributeSection() {
       description={t('prefs.aboutContributeDesc')}
     >
       <div className={about.linkRow}>
-        <LinkButton
-          Icon={Bug}
-          label={t('prefs.aboutReportBug')}
-          url={`${REPO_URL}/issues/new?template=bug_report.yml`}
-        />
+        <Button size="sm" onClick={() => useUiStore.getState().openModal_('report')}>
+          <Bug size={13} aria-hidden="true" />
+          {t('prefs.aboutReportBug')}
+        </Button>
         <LinkButton
           Icon={Lightbulb}
           label={t('prefs.aboutRequestFeature')}

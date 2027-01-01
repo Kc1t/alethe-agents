@@ -40,6 +40,13 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src/components/modals/preferences/playbooks/useCanvasViewport.ts`, `src/components/modals/preferences/playbooks/NodeCanvas.tsx`, `src/components/modals/preferences/playbooks/FlowCanvas.tsx`
 - `skip` (Linux WebKitGTK only; the Mac app draws its own canvas) · `platform` · fix(playbooks): stop the zoom from freezing on Linux
   - Files: `src/components/modals/preferences/playbooks/Playbooks.module.css`
+- `pending` · `ui` · feat(home): centered continuation and report windows
+  - Files: `src/components/HomeView/`, `src/components/modals/diagnostics/ReportModal.tsx`, `src/lib/platform/report/reportUrl.ts`
+  - Mac port: 90 px seated sprite opening Learn Alethe lessons and news, bundled release highlights, four prioritized projects, lazy usage/time window and Bug/Idea report form. The opened news version is device-local; no projects.json or sync change.
+
+- `pending` · `ui` · feat(empty): previews in place of the boxed messages of the sidebar, workspace, home and new chat
+  - Files: `src/components/ui/EmptyPreview/`, `src/components/ProjectSidebar/SidebarEmpty.tsx`, `src/components/WorkspaceView/StartProject.tsx`, `src/components/WorkspaceView/GhostPanes.tsx`, `src/components/WorkspaceView/WorkspaceEmptyState.tsx`, `src/components/WorkspaceView/NoWorkspace.tsx`, `src/components/HomeView/NoRecentProjects.tsx`, `src/components/ChatView/ChatPaneDraft.tsx`
+  - Mac port: no command and no stored key. The faded drawings are decoration, hidden from screen readers. Without a project, the chosen folder goes through `projectOfFolder`, so a folder that already is a project opens that one.
 - `pending` · `ui` · feat(orchestrator): map what planners can call, with a switch on each step
   - Files: `src/components/CallableTools/index.tsx`, `src/lib/orchestrator/callableTools.ts`, `src/lib/orchestrator/callableLayout.ts`
   - Mac port: the map is one view, on the board, in Preferences and in the agent settings of the sidebar. Every Freeway combo shows; the providers of OpenCode wait behind See more models. It lists the models of a CLI only once it shows, as asking takes seconds. A detached board does not have it, because only the main window saves settings.

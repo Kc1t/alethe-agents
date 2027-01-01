@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+
+- Home now centers the greeting, seated Alethe character, quick launch and recent project continuation; usage and time open in a separate window.
+- Clicking Alethe opens lessons and bundled release highlights in Learn Alethe.
+- Report a bug opens a Bug/Idea form before continuing to the repository on GitHub.
+
 ### Added
 
 - **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
@@ -122,6 +128,16 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
   WinGet. npm removes the old package first, because both versions own the same command. In the setup,
   an OpenCode that is behind now shows Update.
+- **An empty sidebar shows what will live there.** Without projects, the sidebar draws a faded
+  project with its terminals, a button to create the first one and a link to the sample, instead of
+  a boxed message. The files tab does the same, and says when the project only lacks a terminal.
+- **The other empty screens follow the same idea.** Without a project, the workspace draws faded
+  terminals and asks only which agent starts and for the folder, which opens right away. A folder
+  that already is a project opens that project instead of a second one. The Graphify option left this
+  screen and stays in the settings of the project. A project or group with nothing open says so and
+  puts the next step in a button. The recent projects of the home screen show faded cards.
+- **A cleaner new chat.** The projects to work in are now small buttons under the message box, and
+  they hide when there is no project to choose.
 - **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
   up in a green wave from the middle outwards, and some of them turn into agent logos. The old
   drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app

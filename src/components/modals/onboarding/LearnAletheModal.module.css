@@ -1,0 +1,86 @@
+.learn {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 22px;
+}
+.tabs {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  border: 0;
+}
+.tabs button {
+  border: 0;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 0 12px;
+  height: 38px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.lesson {
+  display: flex;
+  flex-direction: column;
+  min-height: 330px;
+  min-width: 0;
+}
+.lesson h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 16px 0 4px;
+}
+.lesson h3 {
+  font-weight: 500;
+  font-size: 14px;
+  margin: 0;
+}
+.lesson p {
+  font-size: 14px;
+  color: var(--fg-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+.lesson footer {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.lesson footer > span {
+  color: var(--fg-faint);
+  font-size: 13px;
+}
+.news article {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.news article > div {
+  flex: 1;
+}
+.news p {
+  font-size: 13px;
+  color: var(--fg-faint);
+}
+.news button {
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .learn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+  }
+  .tabs button {
+    flex-shrink: 0;
+  }
+  .news article {
+    flex-wrap: wrap;
+  }
+}
