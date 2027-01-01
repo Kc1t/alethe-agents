@@ -9,6 +9,7 @@ import {
 } from '../../../../lib/playbooks/labels'
 import {
   expiresOf,
+  hasReading,
   longWindow,
   lowProviders,
   mainLoad,
@@ -20,6 +21,7 @@ import {
   usageKey,
   usageOf,
   usagePresetIds,
+  windowRead,
   windowsOf,
 } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
@@ -33,15 +35,20 @@ const withCurrent = (list: number[], value: number | null) =>
 function Range({
   label,
   value,
+  read,
   hot,
   onCommit,
 }: {
   label: string
   value: number
+  read: boolean
   hot: number
   onCommit: (value: number) => void
 }) {
   const [draft, setDraft] = useState(value)
+  const commit = () => {
+    if (draft !== value) onCommit(draft)
+  }
   return (
     <div className={styles.usageLine}>
       <span>{label}</span>
@@ -53,11 +60,11 @@ function Range({
         value={draft}
         aria-label={label}
         onChange={(event) => setDraft(Number(event.target.value))}
-        onPointerUp={() => onCommit(draft)}
-        onKeyUp={() => onCommit(draft)}
+        onPointerUp={commit}
+        onKeyUp={commit}
       />
       <span className={draft >= hot ? `${styles.usageValue} ${styles.hot}` : styles.usageValue}>
-        {draft}%
+        {read || draft !== value ? `${draft}%` : '—'}
       </span>
     </div>
   )
@@ -97,19 +104,23 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
     <div ref={rootRef} className={styles.usage}>
       {s.providers.map((id) => {
         const load = mainLoad(s, id)
+        const known = hasReading(s, id)
         const reader = s.catalog[id]?.reader
         const detail = windowsOf(s, id)
-          .filter((w) => w.main)
+          .filter((w) => w.main && windowRead(s, id, w.key))
           .map((w) => `${windowLabel(t, w)} ${usageOf(s, id, w.key)}%`)
           .join(', ')
-        const title = reader
-          ? t('playbooks.usagePillTitle', { provider: providerLabel(s, id), detail })
-          : t('playbooks.usageSimulatedTitle', { provider: providerLabel(s, id), detail })
+        const provider = providerLabel(s, id)
+        const title = !known
+          ? t('playbooks.noReadingTitle', { provider })
+          : reader
+            ? t('playbooks.usagePillTitle', { provider, detail })
+            : t('playbooks.usageSimulatedTitle', { provider, detail })
         return (
           <button
             key={id}
             type="button"
-            className={reader ? styles.usagePill : `${styles.usagePill} ${styles.unread}`}
+            className={reader && known ? styles.usagePill : `${styles.usagePill} ${styles.unread}`}
             data-tone={tone(load)}
             title={title}
             aria-label={title}
@@ -117,7 +128,11 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
             onClick={() => setOpen(open === id ? null : id)}
           >
             <ProviderMark id={id} size={13} />
-            {load}%
+            {known ? (
+              `${load}%`
+            ) : (
+              <span className={styles.noReading}>{t('playbooks.noReading')}</span>
+            )}
             {spareOf(s, id) ? (
               <span className={styles.dot} data-tone="on" />
             ) : low.includes(id) ? (
@@ -191,17 +206,22 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
               </span>
             ) : null}
           </div>
-          {!def.reader ? <p className={styles.unreadNote}>{t('playbooks.unreadNote')}</p> : null}
+          {!hasReading(s, current) ? (
+            <p className={styles.unreadNote}>{t('playbooks.noReadingNote')}</p>
+          ) : !def.reader ? (
+            <p className={styles.unreadNote}>{t('playbooks.unreadNote')}</p>
+          ) : null}
           {windowsOf(s, current).map((w) => (
             <Range
               key={`${current}:${w.key}:${usageOf(s, current, w.key)}`}
               label={windowLabel(t, w)}
               value={usageOf(s, current, w.key)}
+              read={windowRead(s, current, w.key)}
               hot={q.criticalThreshold}
               onCommit={(value) => set(w.key, value)}
             />
           ))}
-          {longWindow(s, current) ? (
+          {longWindow(s, current) && hasReading(s, current) ? (
             <>
               <div className={styles.usageMeta}>
                 <span>{t('playbooks.resets')}</span>

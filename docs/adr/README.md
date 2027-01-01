@@ -19,6 +19,7 @@ expected.
 | [014](014-terminal-replay-scroll-ownership.md) | Restore pane scroll after replay and live output | Accepted |
 | [015](015-freeway-opencode-plugin.md) | The core owns the OpenCode code that Freeway turns on | Proposed |
 | [016](016-opencode-chat-over-acp.md) | The OpenCode chat speaks ACP and asks through a guard of its own | Proposed |
+| [017](017-skill-provider-catalog.md) | The playbooks editor reads the provider catalog of the installed skill | Proposed |
 
 New record: copy the shape of an existing one (Context, Decision, Consequences), take the next free
 number, and cite it from the code it governs.

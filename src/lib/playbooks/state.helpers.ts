@@ -6,9 +6,15 @@ export const isMap = (value: unknown): value is Record<string, unknown> =>
 export const condList = (cond: Cond | undefined | null): string[] =>
   cond === undefined || cond === null ? [] : Array.isArray(cond) ? cond : [cond]
 
+const DEFAULT_PROVIDERS = ['claude', 'codex']
+
+export const listedProviders = (data: Record<string, unknown>): unknown[] =>
+  Array.isArray(data.providers) ? data.providers : DEFAULT_PROVIDERS
+
 export function inventory(s: PlaybooksState): string[] {
-  const listed = Array.isArray(s.data.providers) ? s.data.providers : ['claude', 'codex']
-  return listed.filter((id): id is string => typeof id === 'string' && Boolean(s.catalog[id]))
+  return listedProviders(s.data).filter(
+    (id): id is string => typeof id === 'string' && Boolean(s.catalog[id]),
+  )
 }
 
 export const providerLabel = (s: PlaybooksState, id: string) => s.catalog[id]?.label ?? id

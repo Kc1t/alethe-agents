@@ -3,9 +3,11 @@ import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 import { useT } from '../../../../lib/i18n'
 import { notifyPlaybooksChanged } from '../../../../lib/playbooks/changes'
 import { attachDocs } from '../../../../lib/playbooks/flowView'
+import { parseProviderCatalog } from '../../../../lib/playbooks/providerCatalog'
 import { createPlaybooksState, type PlaybooksState } from '../../../../lib/playbooks/state'
 import {
   orchestratorPlaybooks,
+  orchestratorProviderCatalog,
   orchestratorResetPlaybooks,
   type SkillPlaybooks,
 } from '../../../../lib/tauri'
@@ -17,6 +19,12 @@ type Loaded = { file: SkillPlaybooks; state: PlaybooksState; generation: number 
 type Failure = { message: string; text: string | null }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+// Undefined keeps the bundled catalog: an unusable installed copy must not block the editor.
+const installedProviders = () =>
+  orchestratorProviderCatalog()
+    .then((file) => (file ? (parseProviderCatalog(file.text) ?? undefined) : undefined))
+    .catch(() => undefined)
 
 function workflowFor(state: PlaybooksState, playbook: string | null): string | undefined {
   if (!playbook) return undefined
@@ -46,11 +54,11 @@ export function PlaybooksPage({
 
   useEffect(() => {
     let live = true
-    orchestratorPlaybooks()
-      .then((file) => {
+    Promise.all([orchestratorPlaybooks(), installedProviders()])
+      .then(([file, providers]) => {
         if (!live) return
         try {
-          const state = createPlaybooksState(file.text)
+          const state = createPlaybooksState(file.text, new Date(), providers)
           attachDocs(state)
           state.wf = workflowFor(state, focus.current) ?? state.wf
           focus.current = null

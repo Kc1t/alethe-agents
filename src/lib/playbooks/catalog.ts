@@ -1,27 +1,24 @@
 import { ROUTING_PRESET_IDS, ROUTING_PRESETS } from '../orchestrator/routingPresets'
 import type { AgentType } from '../types'
+import { readProviderCatalog } from './providerCatalog'
+import providersFile from './providers.json'
 
 export type WindowLabel =
-  | 'fiveHours'
-  | 'week'
-  | 'opusWeek'
-  | 'gemini'
-  | 'claude'
-  | 'gpt'
-  | 'month'
-  | 'credits'
-  | 'premium'
-  | 'day'
+  'fiveHours' | 'week' | 'opusWeek' | 'month' | 'credits' | 'premium' | 'day'
 
-export type CycleLabel = 'week' | 'creditCycle' | 'premiumCycle'
+export type CycleLabel = 'week' | 'month' | 'creditCycle' | 'premiumCycle'
 
 export type QuotaWindow = {
   key: string
   token: string
-  label: WindowLabel
+  // Shown when the window or cycle has no translation key
+  label: string
+  labelKey?: WindowLabel
   main?: boolean
-  long?: boolean
-  cycle?: CycleLabel
+  // A window with a cycle holds quota that is lost when it ends
+  cycle?: string
+  cycleKey?: CycleLabel
+  aliases?: string[]
   short?: string
 }
 
@@ -36,122 +33,17 @@ export type ProviderDef = {
   dialect?: 'anthropic' | 'openai'
   models: string[]
   windows: QuotaWindow[]
+  // Listed by the installed skill and unknown to this version of Alethe
+  fromSkill?: boolean
 }
 
-const FIVE_HOURS: QuotaWindow = { key: 'short', token: '5h', label: 'fiveHours', main: true }
-const WEEK: QuotaWindow = {
-  key: 'week',
-  token: 'week',
-  label: 'week',
-  main: true,
-  long: true,
-  cycle: 'week',
-}
-const CREDITS: QuotaWindow = {
-  key: 'month',
-  token: 'credits',
-  label: 'credits',
-  main: true,
-  long: true,
-  cycle: 'creditCycle',
+function bundledProviders(): Record<string, ProviderDef> {
+  const providers = readProviderCatalog(providersFile)
+  if (!providers) throw new Error('the bundled providers.json is not a valid provider catalog')
+  return providers
 }
 
-export const BUILT_IN_PROVIDERS: Record<string, ProviderDef> = {
-  claude: {
-    label: 'Claude',
-    agent: 'claude',
-    cli: 'claude',
-    adapter: 'built-in',
-    readOnly: true,
-    effort: true,
-    reader: true,
-    dialect: 'anthropic',
-    models: ['haiku', 'sonnet', 'opus'],
-    windows: [FIVE_HOURS, WEEK, { key: 'opus', token: 'opus', label: 'opusWeek', short: 'Opus' }],
-  },
-  codex: {
-    label: 'Codex',
-    agent: 'codex',
-    cli: 'codex',
-    adapter: 'built-in',
-    readOnly: true,
-    effort: true,
-    reader: true,
-    dialect: 'openai',
-    models: [],
-    windows: [FIVE_HOURS, WEEK],
-  },
-  agy: {
-    label: 'Antigravity',
-    agent: 'antigravity',
-    cli: 'agy',
-    adapter: 'built-in',
-    readOnly: true,
-    effort: true,
-    reader: true,
-    models: [],
-    windows: [
-      { key: 'gemini', token: 'gemini', label: 'gemini', main: true },
-      { key: 'claude', token: 'claude', label: 'claude', main: true },
-      { key: 'gpt', token: 'gpt', label: 'gpt' },
-    ],
-  },
-  kimi: {
-    label: 'Kimi',
-    agent: 'kimi',
-    cli: 'kimi',
-    adapter: 'built-in',
-    readOnly: true,
-    effort: false,
-    reader: true,
-    models: [],
-    windows: [FIVE_HOURS, WEEK, { key: 'month', token: 'month', label: 'month' }],
-  },
-  opencode: {
-    label: 'OpenCode',
-    agent: 'opencode',
-    cli: 'opencode',
-    adapter: 'built-in',
-    readOnly: true,
-    effort: true,
-    reader: false,
-    models: [],
-    windows: [CREDITS],
-  },
-  kiro: {
-    label: 'Kiro',
-    agent: 'kiro',
-    cli: 'kiro-cli',
-    adapter: 'custom',
-    readOnly: false,
-    effort: true,
-    reader: false,
-    models: [],
-    windows: [CREDITS],
-  },
-  copilot: {
-    label: 'Copilot',
-    agent: 'copilot',
-    cli: 'copilot',
-    adapter: 'built-in',
-    readOnly: true,
-    effort: true,
-    reader: false,
-    models: [],
-    windows: [{ ...CREDITS, token: 'premium', label: 'premium', cycle: 'premiumCycle' }],
-  },
-  gemini: {
-    label: 'Gemini CLI',
-    agent: 'gemini',
-    cli: 'gemini',
-    adapter: 'custom',
-    readOnly: false,
-    effort: false,
-    reader: false,
-    models: [],
-    windows: [{ key: 'day', token: 'day', label: 'day', main: true }],
-  },
-}
+export const BUILT_IN_PROVIDERS: Record<string, ProviderDef> = bundledProviders()
 
 export type RouteDef = { label: string; dialects: Array<'anthropic' | 'openai'> }
 
@@ -200,12 +92,12 @@ export type Usage = Record<string, ProviderUsage>
 
 export const PLENTY: Usage = {
   claude: { short: 22, week: 38, opus: 12, reset: 96, expires: null },
-  codex: { short: 14, week: 26, reset: 120, expires: null },
-  agy: { gemini: 18, claude: 30, gpt: 6, reset: null, expires: null },
+  codex: { short: 14, week: 26, month: 22, reset: 120, expires: null },
+  agy: { short: 18, week: 30, argon: 6, reset: null, expires: null },
   kimi: { short: 10, week: 21, month: 15, reset: 110, expires: null },
-  opencode: { month: 20, reset: null, expires: null },
-  kiro: { month: 34, reset: 400, expires: null },
-  copilot: { month: 12, reset: 300, expires: null },
+  opencode: { short: 8, week: 16, month: 20, reset: null, expires: null },
+  kiro: { credits: 34, reset: 400, expires: null },
+  copilot: { premium: 12, reset: 300, expires: null },
   gemini: { day: 8, reset: null, expires: null },
 }
 
@@ -228,7 +120,7 @@ export const SIMULATED_USAGE: Record<Exclude<UsagePresetId, 'now'>, Usage | 'all
   'all-out': 'all',
   'codex-ending': { codex: { short: 10, week: 30, reset: 144, expires: 2 } },
   'claude-reset': { claude: { short: 18, week: 41, opus: 20, reset: 12 } },
-  'kiro-reset': { kiro: { month: 38, reset: 20 } },
+  'kiro-reset': { kiro: { credits: 38, reset: 20 } },
 }
 
 export const RESET_HOURS = [6, 12, 20, 24, 48, 72, 96, 120, 144, 168, 300, 400, 720]

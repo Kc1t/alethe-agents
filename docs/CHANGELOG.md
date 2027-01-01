@@ -18,6 +18,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Added
 
+- **The playbooks editor follows the providers of your installed skill.** A newer copy of the
+  alethe skill can add providers and quota windows to the visual editor without an app update. A
+  provider that Alethe does not know is marked as coming from the skill. Antigravity now shows its
+  5-hour, weekly and argon windows, Codex gains a monthly window, and conditions written with the
+  old names still work.
 - **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
   New session or in the AI menu of a new conversation. Its model menu opens with your Freeway combos
   and three models that come with OpenCode; See more models has all of them, each under its
@@ -124,6 +129,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **OpenCode Go quota in the playbooks editor.** The editor reads the OpenCode Go 5-hour, weekly and
+  monthly limits when its usage reading is on, instead of always showing a sample 20%.
+- **"No reading" instead of sample quota in the playbooks editor.** A provider whose quota Alethe
+  cannot read now shows **no reading**, and never counts as low or as having quota to spare, instead
+  of showing an example as if it were real. The example values remain in the simulated scenarios.
 - **OpenCode installs as version 2.** Alethe used to install version 1, which Freeway and the chat do
   not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
   WinGet. npm removes the old package first, because both versions own the same command. In the setup,

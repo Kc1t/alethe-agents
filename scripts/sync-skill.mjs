@@ -23,6 +23,8 @@ const SKILLS_DIR = path.join(ROOT, 'src-tauri', 'assets', 'skills')
 const VENDORED = path.join(SKILLS_DIR, SKILL)
 const SOURCES = path.join(SKILLS_DIR, 'sources.json')
 const SKILLS_RS = path.join(ROOT, 'src-tauri', 'src', 'plugins', 'skills', 'bundled.rs')
+const PROVIDER_CATALOG = path.join(VENDORED, 'assets', 'providers.json')
+const PROVIDER_CATALOG_COPY = path.join(ROOT, 'src', 'lib', 'playbooks', 'providers.json')
 const FILES_BEGIN = '// skill:sync files begin'
 const FILES_END = '// skill:sync files end'
 const IGNORED = /(^|\/)(__pycache__|\.DS_Store)(\/|$)|\.pyc$/
@@ -134,6 +136,7 @@ try {
   for (const legacy of LEGACY_SKILLS)
     rmSync(path.join(SKILLS_DIR, legacy), { recursive: true, force: true })
   writeFileSync(SKILLS_RS, rust)
+  if (existsSync(PROVIDER_CATALOG)) copyFileSync(PROVIDER_CATALOG, PROVIDER_CATALOG_COPY)
 
   const sources = existsSync(SOURCES) ? JSON.parse(readFileSync(SOURCES, 'utf8')) : {}
   for (const legacy of LEGACY_SKILLS) delete sources[legacy]

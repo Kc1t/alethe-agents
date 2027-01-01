@@ -1,0 +1,99 @@
+{
+  "formatVersion": 1,
+  "providers": {
+    "claude": {
+      "label": "Claude",
+      "cli": "claude",
+      "adapter": "built-in",
+      "readOnly": true,
+      "effort": true,
+      "reader": true,
+      "dialect": "anthropic",
+      "windows": [
+        { "id": "5h", "label": "5h", "main": true },
+        { "id": "week", "label": "week", "main": true, "cycle": "week" },
+        { "id": "opus", "label": "opus wk" }
+      ]
+    },
+    "codex": {
+      "label": "Codex",
+      "cli": "codex",
+      "adapter": "built-in",
+      "readOnly": true,
+      "effort": true,
+      "reader": true,
+      "dialect": "openai",
+      "windows": [
+        { "id": "5h", "label": "5h", "main": true },
+        { "id": "week", "label": "week", "main": true, "cycle": "week" },
+        { "id": "month", "label": "month", "main": true, "cycle": "month" }
+      ]
+    },
+    "agy": {
+      "label": "Antigravity",
+      "cli": "agy",
+      "adapter": "built-in",
+      "readOnly": true,
+      "effort": true,
+      "reader": true,
+      "windows": [
+        { "id": "5h", "label": "5h", "main": true, "aliases": ["gemini"] },
+        { "id": "week", "label": "week", "main": true, "cycle": "week" },
+        { "id": "argon", "label": "argon" }
+      ]
+    },
+    "kimi": {
+      "label": "Kimi",
+      "cli": "kimi",
+      "adapter": "built-in",
+      "readOnly": true,
+      "effort": false,
+      "reader": false,
+      "windows": [
+        { "id": "5h", "label": "5h", "main": true },
+        { "id": "week", "label": "week", "main": true, "cycle": "week" },
+        { "id": "month", "label": "month" }
+      ]
+    },
+    "opencode": {
+      "label": "OpenCode",
+      "cli": "opencode",
+      "adapter": "built-in",
+      "readOnly": true,
+      "effort": true,
+      "reader": true,
+      "windows": [
+        { "id": "5h", "label": "5h", "main": true },
+        { "id": "week", "label": "week", "main": true, "cycle": "week" },
+        { "id": "month", "label": "month", "main": true, "cycle": "month", "aliases": ["credits"] }
+      ]
+    },
+    "kiro": {
+      "label": "Kiro",
+      "cli": "kiro-cli",
+      "adapter": "custom",
+      "readOnly": false,
+      "effort": true,
+      "reader": false,
+      "windows": [{ "id": "credits", "label": "credits", "main": true, "cycle": "credit cycle" }]
+    },
+    "copilot": {
+      "label": "Copilot",
+      "cli": "copilot",
+      "adapter": "built-in",
+      "readOnly": true,
+      "effort": true,
+      "reader": false,
+      "windows": [{ "id": "premium", "label": "premium", "main": true, "cycle": "premium cycle" }]
+    },
+    "gemini": {
+      "label": "Gemini CLI",
+      "cli": "gemini",
+      "adapter": "custom",
+      "readOnly": false,
+      "effort": false,
+      "reader": false,
+      "windows": [{ "id": "day", "label": "day", "main": true }]
+    }
+  }
+}

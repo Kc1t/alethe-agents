@@ -40,6 +40,7 @@ import { playbooksProblems } from '../../../../lib/playbooks/validate'
 import { writeScopedStorage } from '../../../../lib/storageNamespace'
 import { getClaudeUsage, type SkillPlaybooks } from '../../../../lib/tauri'
 import { getCachedCodexUsage } from '../../../../lib/usage/codexUsageCache'
+import { getCachedOpenCodeUsage } from '../../../../lib/usage/opencodeUsageCache'
 import { useProjectsStore } from '../../../../stores/projectsStore'
 import { PlaybooksContext, type PlaybooksGuard } from './context'
 import { EditorScenarioBar } from './EditorScenarioBar'
@@ -82,6 +83,7 @@ export function PlaybooksEditor({
   const appliedTheme = useAppliedTheme(uiTheme)
   const claudeAccess = useProjectsStore((state) => state.preferences.usageAccess.claude)
   const codexAccess = useProjectsStore((state) => state.preferences.usageAccess.codex)
+  const opencodeAccess = useProjectsStore((state) => state.preferences.usageAccess.opencode)
   const orchestration = useProjectsStore((state) => state.preferences.orchestration)
   const [s] = useState(initial)
   const synced = useRef<typeof orchestration | null>(null)
@@ -116,6 +118,7 @@ export function PlaybooksEditor({
     void readLiveUsage({
       claude: claudeAccess ? getClaudeUsage : undefined,
       codex: codexAccess ? getCachedCodexUsage : undefined,
+      opencode: opencodeAccess ? getCachedOpenCodeUsage : undefined,
     }).then((usage) => {
       if (!live) return
       applyLiveUsage(s, usage)
@@ -124,7 +127,7 @@ export function PlaybooksEditor({
     return () => {
       live = false
     }
-  }, [s, claudeAccess, codexAccess])
+  }, [s, claudeAccess, codexAccess, opencodeAccess])
 
   useEffect(() => {
     if (!copied) return

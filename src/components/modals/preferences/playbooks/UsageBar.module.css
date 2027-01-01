@@ -34,8 +34,17 @@
 }
 
 .unread {
+  gap: 4px;
+  padding: 2px 5px;
   border-style: dashed;
   border-color: var(--border-strong);
+}
+
+.noReading {
+  color: var(--text-tertiary);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  white-space: nowrap;
 }
 
 .routePill {
