@@ -1,7 +1,4 @@
 .toolbar {
-  container: playbooks-toolbar / inline-size;
-  /* The container is a stacking context: keep the usage popover above the canvas panels. */
-  z-index: 20;
   grid-column: 1 / -1;
   display: flex;
   align-items: center;

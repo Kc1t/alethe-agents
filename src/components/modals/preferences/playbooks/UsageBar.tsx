@@ -135,7 +135,6 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
         const load = mainLoad(s, id)
         const known = hasMainReading(s, id)
         const reader = isRead(id)
-        const age = known ? ageOf(id) : null
         const detail = windowsOf(s, id)
           .filter((w) => w.main && windowRead(s, id, w.key))
           .map((w) => `${windowLabel(t, w)} ${usageOf(s, id, w.key)}%`)
@@ -143,20 +142,14 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
         const provider = providerLabel(s, id)
         const title = !known
           ? t('playbooks.noReadingTitle', { provider })
-          : age
-            ? t('playbooks.skillPillTitle', { provider, detail, age: age.text })
-            : reader
-              ? t('playbooks.usagePillTitle', { provider, detail })
-              : t('playbooks.usageSimulatedTitle', { provider, detail })
+          : reader
+            ? t('playbooks.usagePillTitle', { provider, detail })
+            : t('playbooks.usageSimulatedTitle', { provider, detail })
         return (
           <button
             key={id}
             type="button"
-            className={
-              reader && known && !age?.old
-                ? styles.usagePill
-                : `${styles.usagePill} ${styles.unread}`
-            }
+            className={reader && known ? styles.usagePill : `${styles.usagePill} ${styles.unread}`}
             data-tone={tone(load)}
             title={title}
             aria-label={title}
@@ -165,9 +158,7 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
           >
             <ProviderMark id={id} size={13} />
             {known ? (
-              <span>
-                {load}%{age?.old ? <span className={styles.age}> · {age.text}</span> : null}
-              </span>
+              `${load}%`
             ) : (
               <span className={styles.noReading}>{t('playbooks.noReading')}</span>
             )}
@@ -250,7 +241,9 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
             <p className={styles.unreadNote}>{t('playbooks.unreadNote')}</p>
           ) : null}
           {age ? (
-            <p className={styles.origin}>{t('playbooks.skillRead', { age: age.text })}</p>
+            <p className={age.old ? styles.unreadNote : styles.origin}>
+              {t(age.old ? 'playbooks.skillReadOld' : 'playbooks.skillRead', { age: age.text })}
+            </p>
           ) : null}
           {windowsOf(s, current).map((w) => (
             <Range

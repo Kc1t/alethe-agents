@@ -121,26 +121,48 @@ describe('UsageBar', { timeout: 20_000 }, () => {
     expect(screen.queryByText('no reading')).toBeNull()
   })
 
-  it('shows a reading the skill saved, with how old it is', async () => {
+  it('says how old a saved reading is once its pill is clicked', async () => {
     saveReading('opencode', 5)
     render(<PlaybooksPage />)
 
-    const pill = await screen.findByRole('button', {
-      name: 'OpenCode: week 4%. Read 5 min ago by the alethe skill',
-    })
-    expect(pill.textContent).toBe('4%')
-    expect(pill.className).not.toContain('unread')
+    const pill = await screen.findByRole('button', { name: 'OpenCode: week 4%' })
+    expect(screen.queryByText(/by the alethe skill/)).toBeNull()
     fireEvent.click(pill)
     expect(screen.getByText('Read 5 min ago by the alethe skill')).toBeTruthy()
   })
 
-  it('marks an old reading and shows its age in the pill', async () => {
-    saveReading('opencode', 125)
+  it.each([
+    [29, null],
+    [31, 'Old reading: taken 31 min ago by the alethe skill'],
+    [125, 'Old reading: taken 2 h ago by the alethe skill'],
+    [24 * 60 + 5, 'Old reading: taken 1 d ago by the alethe skill'],
+  ])('warns about a reading of %i minutes only after a click', async (minutes, warning) => {
+    saveReading('opencode', minutes)
     render(<PlaybooksPage />)
 
-    const pill = await screen.findByRole('button', { name: /^OpenCode: week 4%. Read 2 h ago/ })
-    expect(pill.textContent).toBe('4% · 2 h')
-    expect(pill.className).toContain('unread')
+    const pill = await screen.findByRole('button', { name: 'OpenCode: week 4%' })
+    expect(pill.textContent).toBe('4%')
+    expect(pill.getAttribute('title')).toBe('OpenCode: week 4%')
+    expect(pill.className).not.toContain('unread')
+    expect(screen.queryByText(/Old reading/)).toBeNull()
+
+    fireEvent.click(pill)
+    expect(screen.queryByText(/Old reading/)?.textContent ?? null).toBe(warning)
+    fireEvent.click(pill)
+    expect(screen.queryByText(/Old reading/)).toBeNull()
+  })
+
+  it('turns into an old reading while the panel is open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    saveReading('opencode', 29)
+    render(<PlaybooksPage />)
+    const pill = await screen.findByRole('button', { name: 'OpenCode: week 4%' })
+    fireEvent.click(pill)
+    expect(screen.getByText('Read 29 min ago by the alethe skill')).toBeTruthy()
+
+    act(() => void vi.advanceTimersByTime(3 * MINUTE))
+    expect(screen.getByText(/^Old reading: taken 3\d min ago/)).toBeTruthy()
+    expect(pill.textContent).toBe('4%')
   })
 
   it('drops the origin once a scenario or a slider replaces the saved values', async () => {
@@ -152,13 +174,12 @@ describe('UsageBar', { timeout: 20_000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'plenty' }))
     expect(screen.queryByText(/by the alethe skill/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'now' }))
-    expect(screen.getByText('Read 2 h ago by the alethe skill')).toBeTruthy()
+    expect(screen.getByText('Old reading: taken 2 h ago by the alethe skill')).toBeTruthy()
 
     const week = screen.getByRole('slider', { name: 'week' })
     fireEvent.change(week, { target: { value: '45' } })
     fireEvent.pointerUp(week)
     expect(pill.textContent).toBe('45%')
-    expect(pill.getAttribute('title')).not.toContain('alethe skill')
     expect(screen.queryByText(/by the alethe skill/)).toBeNull()
   })
 
@@ -167,7 +188,8 @@ describe('UsageBar', { timeout: 20_000 }, () => {
     render(<PlaybooksPage />)
 
     const pill = await screen.findByRole('button', { name: /^Claude: 5h 41%/ })
-    expect(pill.getAttribute('title')).not.toContain('alethe skill')
+    fireEvent.click(pill)
+    expect(screen.queryByText(/by the alethe skill/)).toBeNull()
   })
 
   it('says the usage reading is off and ignores the saved reading', async () => {
