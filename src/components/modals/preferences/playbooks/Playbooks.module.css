@@ -48,6 +48,11 @@
   touch-action: none;
 }
 
+/* WebKitGTK looks SVG text fonts up again at every zoom scale; geometric text keeps one size. */
+.canvas text {
+  text-rendering: geometricPrecision;
+}
+
 .panning {
   cursor: grabbing;
 }

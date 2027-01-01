@@ -1,12 +1,13 @@
 import { Maximize2, Minus, Plus } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { fitView, type FlowGraph, type View, zoomAt } from '../../../../lib/playbooks/graph'
+import { fitView, type FlowGraph } from '../../../../lib/playbooks/graph'
 import { type Point } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
 import { Decision, Edge, End, Entry, Role } from './FlowNodes'
 import { ghostParts } from './ghostParts'
 import playbooksStyles from './Playbooks.module.css'
+import { useCanvasViewport } from './useCanvasViewport'
 
 export { Decision, End, Role } from './FlowNodes'
 
@@ -32,9 +33,7 @@ export function FlowCanvas({
   const svgRef = useRef<SVGSVGElement>(null)
   const graphRef = useRef(graph)
   graphRef.current = graph
-  const [view, setView] = useState<View | null>(null)
-  const viewRef = useRef(view)
-  viewRef.current = view
+  const { view, show, panTo, zoomBy, toWorld, latestView } = useCanvasViewport(svgRef)
   const drag = useRef<Drag | null>(null)
   const [panning, setPanning] = useState(false)
 
@@ -44,53 +43,14 @@ export function FlowCanvas({
     const fit = () => {
       const rect = svg.getBoundingClientRect()
       if (rect.width && rect.height)
-        setView(
-          fitView(graphRef.current, rect.width, rect.height, reserved ? rect.height * 0.45 : 0),
-        )
+        show(fitView(graphRef.current, rect.width, rect.height, reserved ? rect.height * 0.45 : 0))
     }
     fit()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(fit)
     observer.observe(svg)
     return () => observer.disconnect()
-  }, [fitKey, reserved])
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    const onWheel = (event: WheelEvent) => {
-      const current = viewRef.current
-      if (!current) return
-      event.preventDefault()
-      const rect = svg.getBoundingClientRect()
-      setView(
-        zoomAt(
-          current,
-          event.clientX - rect.left,
-          event.clientY - rect.top,
-          current.k * Math.exp(-event.deltaY * 0.0015),
-        ),
-      )
-    }
-    svg.addEventListener('wheel', onWheel, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheel)
-  }, [])
-
-  const toWorld = (clientX: number, clientY: number): [number, number] => {
-    const rect = svgRef.current?.getBoundingClientRect()
-    const current = viewRef.current
-    if (!rect || !current) return [0, 0]
-    return [
-      (clientX - rect.left - current.x) / current.k,
-      (clientY - rect.top - current.y) / current.k,
-    ]
-  }
-
-  const zoomBy = (factor: number) => {
-    const rect = svgRef.current?.getBoundingClientRect()
-    if (!rect || !view) return
-    setView(zoomAt(view, rect.width / 2, rect.height / 2, view.k * factor))
-  }
+  }, [fitKey, reserved, show])
 
   const right = Math.max(...graph.nodes.map((n) => n.x + n.w))
   let lane = 0
@@ -122,23 +82,26 @@ export function FlowCanvas({
           const id = target?.getAttribute('data-node')
           const node = id ? graph.byId[id] : null
           if (node) {
-            const [wx, wy] = toWorld(event.clientX, event.clientY)
+            const point = toWorld(event.clientX, event.clientY)
+            if (!point) return
             drag.current = {
               kind: 'node',
               id: node.id,
-              ox: wx - node.x,
-              oy: wy - node.y,
+              ox: point[0] - node.x,
+              oy: point[1] - node.y,
               sx: event.clientX,
               sy: event.clientY,
               moved: false,
             }
-          } else if (view) {
+          } else {
+            const current = latestView()
+            if (!current) return
             drag.current = {
               kind: 'pan',
               sx: event.clientX,
               sy: event.clientY,
-              vx: view.x,
-              vy: view.y,
+              vx: current.x,
+              vy: current.y,
               moved: false,
             }
             setPanning(true)
@@ -151,17 +114,13 @@ export function FlowCanvas({
             current.moved = true
           if (!current.moved) return
           if (current.kind === 'pan') {
-            const { vx, vy, sx, sy } = current
-            setView((previous) =>
-              previous
-                ? { ...previous, x: vx + event.clientX - sx, y: vy + event.clientY - sy }
-                : previous,
-            )
+            panTo(current.vx + event.clientX - current.sx, current.vy + event.clientY - current.sy)
           } else {
-            const [wx, wy] = toWorld(event.clientX, event.clientY)
+            const point = toWorld(event.clientX, event.clientY)
+            if (!point) return
             onMove(current.id, {
-              x: Math.round((wx - current.ox) / 10) * 10,
-              y: Math.round((wy - current.oy) / 10) * 10,
+              x: Math.round((point[0] - current.ox) / 10) * 10,
+              y: Math.round((point[1] - current.oy) / 10) * 10,
             })
           }
         }}
@@ -228,7 +187,7 @@ export function FlowCanvas({
           onClick={() => {
             const rect = svgRef.current?.getBoundingClientRect()
             if (rect)
-              setView(fitView(graph, rect.width, rect.height, reserved ? rect.height * 0.45 : 0))
+              show(fitView(graph, rect.width, rect.height, reserved ? rect.height * 0.45 : 0))
           }}
         >
           <Maximize2 size={12} />
