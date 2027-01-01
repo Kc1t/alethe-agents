@@ -10,6 +10,7 @@ import {
   needsNodeToolchain,
   NODE_DOWNLOAD_URL,
   nodeInstallMethods,
+  saysAgentInUse,
   stripInstallLogAnsi,
   wslInstallMethodsFor,
 } from '../../lib/agents/agentInstall'
@@ -28,6 +29,8 @@ type Props = {
   open: boolean
   onClose: () => void
   onInstalled?: () => void
+  /** The agent is there already and gets a newer version. */
+  isUpdate?: boolean
   nested?: boolean
   cwd?: string | null
 }
@@ -40,22 +43,38 @@ const METHOD_LABEL_KEY = {
   choco: 'agentInstall.method.choco',
 } as const
 
+const INSTALL_KEYS = {
+  title: 'agentInstall.installTitle',
+  choose: 'agentInstall.chooseMethod',
+  run: 'agentInstall.install',
+  failed: 'agentInstall.failed',
+} as const
+
+const UPDATE_KEYS = {
+  title: 'agentInstall.updateTitle',
+  choose: 'agentInstall.chooseUpdateMethod',
+  run: 'onboarding.agentUpdateAction',
+  failed: 'agentInstall.updateFailed',
+} as const
+
 export function AgentInstallModal({
   agent,
   label,
   open,
   onClose,
   onInstalled,
+  isUpdate = false,
   nested,
   cwd,
 }: Props) {
   const t = useT()
+  const keys = isUpdate ? UPDATE_KEYS : INSTALL_KEYS
   const [toolchain, setToolchain] = useState<InstallToolchain | null>(null)
   const [probing, setProbing] = useState(true)
   const [chosenId, setChosenId] = useState<InstallMethod['id'] | null>(null)
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
   const wslTarget = wslTargetFor(cwd, wslEnabled)
-  const { status, log, install, reset } = useAgentInstall(agent, agent, { cwd })
+  const { status, log, shadowConflict, install, reset } = useAgentInstall(agent, agent, { cwd })
   const nodeInstall = useAgentInstall(agent, 'node-toolchain')
   const busyAgent = useAgentOperationBusy()
   const notifiedRef = useRef(false)
@@ -70,14 +89,18 @@ export function AgentInstallModal({
 
   useEffect(() => {
     if (!open) return
-    notifiedRef.current = false
     reset()
     void probe()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   useEffect(() => {
-    if (status !== 'success' || notifiedRef.current) return
+    // Cleared here and not on open, when the last run still counts as a success for one render.
+    if (status !== 'success') {
+      notifiedRef.current = false
+      return
+    }
+    if (notifiedRef.current) return
     notifiedRef.current = true
     onClose()
     onInstalled?.()
@@ -116,7 +139,7 @@ export function AgentInstallModal({
     <Modal
       open={open}
       onClose={cancel}
-      title={t('agentInstall.installTitle', { agent: label })}
+      title={t(keys.title, { agent: label })}
       width={480}
       nested={nested}
       footer={
@@ -128,11 +151,12 @@ export function AgentInstallModal({
             <Button
               variant="primary"
               type="button"
+              className={styles.runBtn}
               disabled={running || blocked}
               onClick={() => void install(chosen)}
             >
               <Download size={13} />
-              {running ? t('agentInstall.installing') : t('agentInstall.install')}
+              {running ? t('agentInstall.installing') : t(keys.run)}
             </Button>
           ) : null}
         </>
@@ -145,7 +169,7 @@ export function AgentInstallModal({
           <p className={styles.modalText}>
             {wslTarget
               ? t('agentInstall.chooseMethodWsl', { agent: label, distro: wslTarget.distro })
-              : t('agentInstall.chooseMethod', { agent: label })}
+              : t(keys.choose, { agent: label })}
           </p>
           <div className={styles.methodList}>
             {methods.map((method) => (
@@ -207,7 +231,13 @@ export function AgentInstallModal({
       ) : null}
 
       {status === 'failed' ? (
-        <p className={`${styles.modalText} ${styles.statusFailed}`}>{t('agentInstall.failed')}</p>
+        <p className={`${styles.modalText} ${styles.statusFailed}`}>
+          {shadowConflict
+            ? t('agentInstall.updateFailedShadowed', { agent: label, path: shadowConflict.path })
+            : saysAgentInUse(cleanLog)
+              ? t('agentInstall.inUse', { agent: label })
+              : t(keys.failed)}
+        </p>
       ) : null}
 
       {cleanLog.trim() ? <pre className={styles.log}>{cleanLog}</pre> : null}

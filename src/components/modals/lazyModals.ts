@@ -107,3 +107,14 @@ export const RemoteControlModal = lazyNamed(() =>
   import('./remote/RemoteControlModal').then((m) => m.RemoteControlModal),
 )
 export const SyncModal = lazyNamed(() => import('./sync/SyncModal').then((m) => m.SyncModal))
+
+export const ReportModal = lazyNamed(() =>
+  import('./diagnostics/ReportModal').then((m) => m.ReportModal),
+)
+export const HomeUsageModal = lazyNamed(() =>
+  import('./usage/HomeUsageModal').then((m) => m.HomeUsageModal),
+)
+
+export const LearnAletheModal = lazyNamed(() =>
+  import('./onboarding/LearnAletheModal').then((m) => m.LearnAletheModal),
+)

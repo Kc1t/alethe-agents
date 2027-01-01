@@ -8,7 +8,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { Folder, FolderPlus, MoreHorizontal, RefreshCw, Users } from 'lucide-react'
+import { Folder, MoreHorizontal, RefreshCw, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -21,7 +21,6 @@ import { type Group, type Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContributedView } from '../ContributedView'
-import { EmptyState } from '../EmptyState'
 import { SidebarNowPlaying } from '../SidebarNowPlaying'
 import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
@@ -37,6 +36,7 @@ import {
   isNestedSidebarDrag,
   sidebarCollisionDetection,
 } from './sidebarDnd'
+import { NoFiles, NoProjects } from './SidebarEmpty'
 import { createSidebarMenus } from './sidebarMenus'
 import { SidebarMergePanel } from './SidebarMergePanel'
 import { SidebarToolbar } from './SidebarToolbar'
@@ -374,18 +374,7 @@ function CleanProjectSidebar() {
               terminalName={sidebarTerminal.name}
             />
           ) : (
-            <div className={styles.explorerEmpty}>
-              <EmptyState
-                compact
-                icon={<FolderPlus size={18} />}
-                title={t('ui.sidebar.emptyTitle')}
-                description={t('ui.sidebar.emptyDesc')}
-                primaryAction={{
-                  label: t('ui.sidebar.emptyAction'),
-                  onClick: () => openModal('newProject'),
-                }}
-              />
-            </div>
+            <NoFiles projectId={activeProject?.id} />
           )}
         </section>
       ) : null}
@@ -427,18 +416,7 @@ function CleanProjectSidebar() {
             }}
           >
             {projects.length === 0 && groups.length === 0 ? (
-              <div className={styles.emptyWrap}>
-                <EmptyState
-                  compact
-                  icon={<FolderPlus size={18} />}
-                  title={t('ui.sidebar.emptyTitle')}
-                  description={t('ui.sidebar.emptyDesc')}
-                  primaryAction={{
-                    label: t('ui.sidebar.emptyAction'),
-                    onClick: () => openModal('newProject'),
-                  }}
-                />
-              </div>
+              <NoProjects />
             ) : (
               <>
                 {rootItems.map((item) =>

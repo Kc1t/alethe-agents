@@ -49,10 +49,6 @@
   color: var(--fg-muted);
 }
 
-.explorerEmpty {
-  padding: 6px 0 0;
-}
-
 .list {
   flex: 1;
   overflow-y: auto;
@@ -60,13 +56,6 @@
   padding: 4px 5px 8px;
   min-height: 0;
   scrollbar-gutter: stable;
-}
-
-.emptyWrap {
-  min-height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 14px;
 }
 
 .dragSource {

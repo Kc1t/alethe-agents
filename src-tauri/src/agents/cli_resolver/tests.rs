@@ -1,7 +1,7 @@
 use portable_pty::CommandBuilder;
 
 use super::launcher::launcher_file_names;
-use super::models::is_valid_model_id;
+use super::models::{antigravity_models, is_valid_model_id};
 use super::path_env::dedupe_paths;
 #[cfg(windows)]
 use super::path_env::{expand_windows_env_vars, split_windows_path_expanded};
@@ -121,6 +121,24 @@ fn accepts_model_ids_and_rejects_cli_prose() {
     ] {
         assert!(!is_valid_model_id(id), "expected invalid model id: {id}");
     }
+}
+
+#[test]
+fn antigravity_models_keep_the_name_the_cli_gives_them() {
+    let listed = antigravity_models(
+        "gemini-helium-high\tGemini Helium (High)\n\ngpt-oss-120b-medium\nError: sign in first\n",
+    );
+    let models: Vec<_> = listed
+        .iter()
+        .map(|model| (model.id.as_str(), model.label.as_str()))
+        .collect();
+    assert_eq!(
+        models,
+        [
+            ("gemini-helium-high", "Gemini Helium (High)"),
+            ("gpt-oss-120b-medium", "gpt-oss-120b-medium"),
+        ]
+    );
 }
 
 #[test]

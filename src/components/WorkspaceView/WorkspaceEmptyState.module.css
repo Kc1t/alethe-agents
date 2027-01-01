@@ -1,16 +1,8 @@
-.root {
-  width: min(360px, calc(100% - 32px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
-  color: var(--fg-muted);
-  user-select: none;
-}
-
 .actions {
-  width: min(280px, 100%);
+  flex: 0 0 100%;
   display: grid;
+  grid-template-columns: min(280px, 100%);
+  justify-content: center;
   gap: 2px;
 }
 
@@ -61,10 +53,4 @@
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1;
-}
-
-@media (max-width: 520px) {
-  .root {
-    gap: 16px;
-  }
 }

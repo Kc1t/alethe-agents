@@ -19,10 +19,10 @@ const agent = vi.hoisted(() => ({
 }))
 
 const MODELS = [
-  { value: 'opencode/deepseek', name: 'opencode/DeepSeek' },
-  { value: 'opencode/hy4', name: 'opencode/Hy4' },
+  { value: 'opencode/deepseek', name: 'OpenCode Zen / DeepSeek' },
+  { value: 'opencode/hy4', name: 'OpenCode Zen / Hy4' },
 ]
-const COMBO = { value: 'freeway/work', name: 'freeway/Work' }
+const COMBO = { value: 'freeway/work', name: 'Alethe Freeway / Work' }
 const session = { model: 'opencode/deepseek', mode: 'build', effort: 'default' }
 const configOptions = () => [
   { id: 'model', currentValue: session.model, options: MODELS },
@@ -166,6 +166,14 @@ describe('a chat with OpenCode', () => {
     expect(sent('session/prompt')).toEqual([])
     expect(store().errors[id]).toBe('opencode_guard_missing')
     expect(chatStop).toHaveBeenCalledWith(id)
+
+    // By then OpenCode may be another version, which does not have that empty session
+    agent.guard = true
+    await store().send(id, 'hello')
+    expect(sent('session/resume')).toEqual([])
+    expect(sent('session/new')).toHaveLength(2)
+    expect(conversation(id).sessionId).toBe('ses_1')
+    await endTurn(id)
   })
 
   it('takes a new model, effort and mode without starting again', async () => {
@@ -474,7 +482,7 @@ describe('the guard of a chat with OpenCode', () => {
     const id = openChat()
     const sending = store().send(id, 'hello')
     await vi.waitFor(() => expect(store().openCodeCommands['/repo']).toBeDefined())
-    await vi.waitFor(() => expect(conversation(id).sessionId).toBe('ses_1'))
+    await vi.waitFor(() => expect(conversation(id).resolvedModel).toBe('DeepSeek'))
     agent.exit({ code: 3, pid: 1 })
     await sending
     expect(lastReply(id).error).toBe('exit code 3')
@@ -487,7 +495,7 @@ describe('stopping and sending at the same time in a chat with OpenCode', () => 
     agent.guard = false
     const id = openChat()
     const first = store().send(id, 'one')
-    await vi.waitFor(() => expect(conversation(id).sessionId).toBe('ses_1'))
+    await vi.waitFor(() => expect(conversation(id).resolvedModel).toBe('DeepSeek'))
     await store().interrupt(id)
     agent.guard = true
     await store().send(id, 'two')

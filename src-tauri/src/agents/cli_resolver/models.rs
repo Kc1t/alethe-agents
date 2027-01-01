@@ -29,6 +29,19 @@ pub(super) fn is_valid_model_id(id: &str) -> bool {
     true
 }
 
+/// `agy models` prints a model per line, its id and then its name.
+pub(super) fn antigravity_models(stdout: &str) -> Vec<ModelOption> {
+    let lines = stdout.lines().map(str::trim);
+    let models = lines.map(|line| line.split_once(char::is_whitespace).unwrap_or((line, line)));
+    models
+        .filter(|(id, _)| is_valid_model_id(id))
+        .map(|(id, name)| ModelOption {
+            id: id.into(),
+            label: name.trim().into(),
+        })
+        .collect()
+}
+
 pub(super) fn discover_provider_models_inner(
     provider: String,
     folder: Option<&Path>,
@@ -50,39 +63,7 @@ pub(super) fn discover_provider_models_inner(
     match provider_lower.as_str() {
         "antigravity" | "agy" => {
             if let Some(output) = list_models_output(&bin_path) {
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                for line in stdout.lines() {
-                    let trimmed = line.trim();
-                    let id = trimmed
-                        .split_whitespace()
-                        .next()
-                        .unwrap_or(trimmed)
-                        .to_string();
-                    if is_valid_model_id(&id) {
-                        models.push(ModelOption {
-                            label: format!("{id} (Antigravity agy)"),
-                            id,
-                        });
-                    }
-                }
-            }
-            if models.is_empty() {
-                models.push(ModelOption {
-                    id: "gemini-2.5-pro".into(),
-                    label: "Gemini 2.5 Pro (Google DeepMind)".into(),
-                });
-                models.push(ModelOption {
-                    id: "gemini-2.5-flash".into(),
-                    label: "Gemini 2.5 Flash (Google DeepMind)".into(),
-                });
-                models.push(ModelOption {
-                    id: "claude-3.7-sonnet".into(),
-                    label: "Claude 3.7 Sonnet (Anthropic)".into(),
-                });
-                models.push(ModelOption {
-                    id: "deepseek-r1".into(),
-                    label: "DeepSeek R1 (Reasoning)".into(),
-                });
+                models = antigravity_models(&String::from_utf8_lossy(&output.stdout));
             }
         }
         // `cursor-agent models` lists what the signed-in account can actually reach, which is the

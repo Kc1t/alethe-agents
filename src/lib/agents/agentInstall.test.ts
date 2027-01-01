@@ -9,6 +9,7 @@ import {
   type InstallToolchain,
   needsNodeToolchain,
   nodeInstallMethods,
+  saysAgentInUse,
   uninstallMethodsFor,
   wslInstallMethodsFor,
 } from './agentInstall'
@@ -50,6 +51,23 @@ describe('installMethodsFor', () => {
       'npm install -g @github/copilot',
       'winget install --accept-source-agreements --accept-package-agreements GitHub.Copilot',
     ])
+  })
+
+  it('installs OpenCode 2 over an OpenCode 1 that npm has, since both own the same command', () => {
+    const [method] = installMethodsFor('opencode', { ...BARE, npm: true })
+    expect(method.command).toBe('npm uninstall -g opencode-ai; npm install -g @opencode/cli')
+  })
+
+  it('installs OpenCode on a Windows without Node', () => {
+    expect(installMethodsFor('opencode', { ...BARE, winget: true })).toEqual([
+      {
+        id: 'winget',
+        command:
+          'winget install --accept-source-agreements --accept-package-agreements Anomaly.OpenCode',
+        requires: 'winget',
+      },
+    ])
+    expect(needsNodeToolchain('opencode', { ...BARE, winget: true })).toBe(false)
   })
 
   it('falls back to scoop and choco for OpenCode when there is no npm', () => {
@@ -118,9 +136,19 @@ describe('needsNodeToolchain', () => {
 
 describe('uninstallMethodsFor', () => {
   it('derives the uninstall command from the install command', () => {
-    const [method] = uninstallMethodsFor('opencode', { ...BARE, npm: true })
-    expect(method.command).toBe('npm uninstall -g opencode-ai')
+    const [method] = uninstallMethodsFor('freebuff', { ...BARE, npm: true })
+    expect(method.command).toBe('npm uninstall -g freebuff')
     expect(method.verifyAbsent).toBe(true)
+  })
+
+  it('also removes the package an agent used to ship in', () => {
+    const commands = uninstallMethodsFor('opencode', { ...BARE, npm: true, winget: true }).map(
+      (method) => method.command,
+    )
+    expect(commands).toEqual([
+      'npm uninstall -g @opencode/cli opencode-ai',
+      'winget uninstall --accept-source-agreements Anomaly.OpenCode',
+    ])
   })
 
   it('keeps scoped package names intact', () => {
@@ -192,22 +220,20 @@ describe('installCommandLine', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
     // Without this, PowerShell reports success for an installer that failed, and the run is
     // recorded as a working install that is not there.
-    expect(installCommandLine('npm install -g opencode-ai')).toBe(
-      'npm install -g opencode-ai; exit $LASTEXITCODE',
+    expect(installCommandLine('npm install -g freebuff')).toBe(
+      'npm install -g freebuff; exit $LASTEXITCODE',
     )
   })
 
   it('hands a POSIX shell the bare command, whose status is already the shell’s', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' })
-    expect(installCommandLine('npm install -g opencode-ai')).toBe('npm install -g opencode-ai')
+    expect(installCommandLine('npm install -g freebuff')).toBe('npm install -g freebuff')
   })
 })
 
 describe('installShellLine', () => {
   it('closes the shell so the runner can detect completion', () => {
-    expect(installShellLine('npm install -g opencode-ai')).toBe(
-      'npm install -g opencode-ai; exit\r',
-    )
+    expect(installShellLine('npm install -g freebuff')).toBe('npm install -g freebuff; exit\r')
   })
 })
 
@@ -216,9 +242,7 @@ describe('wslInstallMethodsFor', () => {
     expect(wslInstallMethodsFor('claude')).toEqual([
       { id: 'npm', command: 'npm install -g @anthropic-ai/claude-code', requires: 'npm' },
     ])
-    expect(wslInstallMethodsFor('opencode')).toEqual([
-      { id: 'npm', command: 'npm install -g opencode-ai', requires: 'npm' },
-    ])
+    expect(wslInstallMethodsFor('opencode').map((method) => method.id)).toEqual(['npm'])
   })
 
   it('yields nothing when every method is Windows-only', () => {
@@ -243,11 +267,23 @@ describe('installArgv', () => {
   })
 
   it('ignores padding and rejects an empty command', () => {
-    expect(installArgv('  npm   install  -g   opencode-ai ')).toEqual({
+    expect(installArgv('  npm   install  -g   freebuff ')).toEqual({
       program: 'npm',
-      args: ['install', '-g', 'opencode-ai'],
+      args: ['install', '-g', 'freebuff'],
     })
     expect(installArgv('')).toBeNull()
     expect(installArgv('   ')).toBeNull()
+  })
+})
+
+describe('saysAgentInUse', () => {
+  it.each([
+    ['npm error code EBUSY\r\nnpm error syscall rename\r\n', true],
+    ['npm error code EPERM\r\nnpm error syscall unlink\r\n', true],
+    // No rights over the folder of the global packages
+    ['npm error code EPERM\r\nnpm error syscall mkdir\r\n', false],
+    ['npm error code ENOTFOUND\r\nnpm error syscall getaddrinfo\r\n', false],
+  ])('reads it from the codes of npm: %j', (log, expected) => {
+    expect(saysAgentInUse(log)).toBe(expected)
   })
 })

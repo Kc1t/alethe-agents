@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,6 +17,7 @@ import {
   PAID,
   PICKLE,
   refOf,
+  removeFolder,
   stubLists,
   toRef,
 } from './freewayPlugin.testUtils'
@@ -178,7 +179,7 @@ describe('Freeway inside OpenCode', () => {
         },
     )
     stop()
-    rmSync(folder, { recursive: true, force: true })
+    await removeFolder(folder)
     expect(state.current).toBe(HY4)
     expect(state.models.map((entry) => entry.ref)).toEqual([HY4, KILO_AUTO])
     // The chat counts down to the moment the next model gets its turn

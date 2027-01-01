@@ -73,15 +73,20 @@ impl Core {
     }
 
     /// Every vendor's windows already collapsed to the worst one by the caller, so `used` is
-    /// comparable across agents that do not report the same set of windows.
+    /// comparable across agents that do not report the same set of windows. A CLI that is off is
+    /// left out: the room it has left is no reason to ask for it.
     pub(super) fn fitness_block(&self) -> Option<Value> {
+        let off = self.turned_off();
         let fitness = guard(&self.fitness);
-        if fitness.is_empty() {
-            return None;
-        }
         // Sorted, because the source is a HashMap and both the key order the planner reads and the
         // agent picked on a tie have to be the same on every call.
-        let mut entries: Vec<(&String, &Value)> = fitness.iter().collect();
+        let mut entries: Vec<(&String, &Value)> = fitness
+            .iter()
+            .filter(|(agent, _)| !off.has_agent(agent))
+            .collect();
+        if entries.is_empty() {
+            return None;
+        }
         entries.sort_by(|a, b| a.0.cmp(b.0));
         let mut block = Map::new();
         let mut best: Option<(String, f64)> = None;
@@ -157,6 +162,7 @@ impl Core {
             inner.routing = settings.routing;
             inner.planner_instructions = settings.planner_instructions;
             inner.start = settings.start;
+            inner.turned_off = settings.turned_off;
             self.notify(&inner);
         }
         self.persist();

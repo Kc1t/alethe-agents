@@ -1,0 +1,36 @@
+.root {
+  text-align: center;
+}
+.root h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.root p {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.cards > div {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 22px 8px;
+}
+.cards strong {
+  font-weight: 500;
+  font-size: 13px;
+}
+.links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}

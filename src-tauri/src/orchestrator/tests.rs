@@ -77,6 +77,24 @@ fn the_app_keeps_the_skill_settings_it_does_not_show() {
     assert_eq!(policy["maxConcurrent"], json!(3));
 }
 
+// The skill has no switch of its own per agent, so one that is off counts as one to spare.
+#[test]
+fn the_skill_spares_the_agents_that_are_off_for_planners() {
+    let policy = |off: Value| {
+        let settings: OrchestrationSettings = serde_json::from_value(json!({
+            "maxConcurrent": 3,
+            "defaultTimeoutSeconds": 900,
+            "skill": { "conserveProvider": "claude" },
+            "turnedOff": off
+        }))
+        .expect("settings");
+        skill_policy_value(&settings, &json!({ "conserveProviders": ["codex"] }))
+    };
+    let off = json!(["antigravity", "opencode", "claude", "codex:gpt-5.5"]);
+    assert_eq!(policy(off)["conserveProviders"], json!(["claude", "agy"]));
+    assert_eq!(policy(json!([]))["conserveProviders"], json!(["claude"]));
+}
+
 #[test]
 fn an_invalid_local_skill_policy_is_refused_before_writing() {
     let settings: OrchestrationSettings = serde_json::from_value(json!({

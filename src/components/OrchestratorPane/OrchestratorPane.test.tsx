@@ -130,6 +130,7 @@ vi.mock('./OrchestratorInspector', () => ({ OrchestratorInspector: () => null })
 vi.mock('./ShellNode', () => ({ ShellNode: () => null }))
 vi.mock('./WorkerContextMenu', () => ({ WorkerContextMenu: () => null }))
 vi.mock('../XTermView/terminalWrite', () => ({ writePtyChunked: vi.fn() }))
+vi.mock('../CallableTools', () => ({ CallableTools: () => <div>tools of every planner</div> }))
 
 import { OrchestratorPane } from '.'
 
@@ -262,5 +263,50 @@ describe('OrchestratorPane routing notes', () => {
     const note = await screen.findByText('orchestrator.routingRule worker')
     expect(note.textContent).not.toContain('undefined')
     expect(note).toHaveAttribute('data-verdict', 'rule')
+  })
+})
+
+describe('OrchestratorPane tools', () => {
+  const pane = (more = {}) => (
+    <OrchestratorPane
+      projectId="project-1"
+      terminal={{ id: 'board-terminal' } as never}
+      {...more}
+    />
+  )
+  const tools = { name: 'prefs.orchestrationTab.tools' }
+
+  it('shows what planners can call over the board, which keeps the view it had', async () => {
+    render(pane())
+    const task = await screen.findByText('Build a thing')
+    const world = task.closest('[class*="world"]') as HTMLElement
+    const view = world.style.transform
+
+    fireEvent.click(screen.getByRole('tab', tools))
+    expect(await screen.findByText('tools of every planner')).toBeTruthy()
+    expect(screen.getAllByRole('tab', { selected: true })).toEqual([screen.getByRole('tab', tools)])
+    expect(task.closest('[data-covered]')?.getAttribute('data-covered')).toBe('true')
+
+    fireEvent.click(screen.getAllByRole('tab')[0])
+    expect(screen.queryByText('tools of every planner')).toBeNull()
+    expect(screen.getByText('Build a thing')).toBe(task)
+    expect(world.style.transform).toBe(view)
+  })
+
+  it('is there before the first planner, and closes by its own tab', async () => {
+    fixtures.jobs.mockResolvedValue({ ...fixtures.snapshot, jobs: [], planners: [] })
+    render(pane())
+    await screen.findByText('orchestrator.emptyTitle')
+
+    fireEvent.click(screen.getByRole('tab', tools))
+    expect(await screen.findByText('tools of every planner')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', tools))
+    expect(screen.queryByText('tools of every planner')).toBeNull()
+  })
+
+  it('stays in the main window, which is the one that saves settings', async () => {
+    render(pane({ detached: true }))
+    await screen.findByText('Build a thing')
+    expect(screen.queryByRole('tab', tools)).toBeNull()
   })
 })

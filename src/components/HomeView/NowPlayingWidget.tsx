@@ -2,7 +2,6 @@ import { Music } from 'lucide-react'
 
 import { useNowPlaying } from '../../hooks/useNowPlaying'
 import { useT } from '../../lib/i18n'
-import playerDockStyles from './HomePlayerDock.module.css'
 import styles from './NowPlayingWidget.module.css'
 
 type Props = {
@@ -14,15 +13,15 @@ export function NowPlayingWidget({ enabled }: Props) {
   const { current } = useNowPlaying(enabled)
 
   // Keep the dock empty until real playback data is available.
-  if (!current) return null
+  if (!current?.playing) return null
 
   return (
     <button
       type="button"
-      className={`${playerDockStyles.nowPlaying} ${current.playing ? playerDockStyles.nowPlayingActive : ''}`}
+      className={`${styles.nowPlaying} ${current.playing ? styles.nowPlayingActive : ''}`}
       aria-label={current.playing ? t('widget.nowPlaying') : t('widget.lastTrack')}
     >
-      <div className={playerDockStyles.nowPlayingCover}>
+      <div className={styles.nowPlayingCover}>
         {current.cover_url ? (
           <img
             src={current.cover_url}
@@ -36,15 +35,15 @@ export function NowPlayingWidget({ enabled }: Props) {
           <Music size={18} />
         )}
         {current.playing ? (
-          <span className={playerDockStyles.nowPlayingCoverStatus}>
+          <span className={styles.nowPlayingCoverStatus}>
             <Equalizer />
           </span>
         ) : null}
       </div>
-      <div className={playerDockStyles.nowPlayingInfo}>
-        <div className={playerDockStyles.nowPlayingTrack}>{current.track}</div>
+      <div className={styles.nowPlayingInfo}>
+        <div className={styles.nowPlayingTrack}>{current.track}</div>
         <div className={styles.nowPlayingArtistRow}>
-          <span className={playerDockStyles.nowPlayingArtist}>{current.artist}</span>
+          <span className={styles.nowPlayingArtist}>{current.artist}</span>
           {current.playing ? (
             <Equalizer />
           ) : (
@@ -59,9 +58,9 @@ export function NowPlayingWidget({ enabled }: Props) {
 function Equalizer() {
   const heights = [60, 100, 40, 80]
   return (
-    <span className={playerDockStyles.equalizer} aria-hidden="true">
+    <span className={styles.equalizer} aria-hidden="true">
       {heights.map((h, i) => (
-        <span key={i} className={playerDockStyles.eqBar} style={{ height: `${h}%` }} />
+        <span key={i} className={styles.eqBar} style={{ height: `${h}%` }} />
       ))}
     </span>
   )

@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+
+- Home now centers the greeting, seated Alethe character, quick launch and recent project continuation; usage and time open in a separate window.
+- Clicking Alethe opens lessons and bundled release highlights in Learn Alethe.
+- Report a bug opens a Bug/Idea form before continuing to the repository on GitHub.
+
 ### Added
 
 - **The playbooks editor follows the providers of your installed skill.** A newer copy of the
@@ -71,9 +77,23 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   hands a task to OpenCode now knows what it runs on: the free model or combo in use, the model each
   combo is on, and what is paused and for how long. A model that cannot use tools is refused, with
   what to use instead, before a worker starts on it.
+- **Choose what planners can call.** The orchestration board has a new tab, Tools, with a map: the
+  planner, the agents it can hand work to and the models of each one, with a switch on every step.
+  Turn off an agent, one of its models, or everything a provider of OpenCode has. Your Freeway
+  combos are there too, each with the models it goes through. It applies to every planner from its
+  next call, also in a session that is already open: a call to something that is off starts nothing,
+  and the planner hears what it can use instead. Roles, routing rules and playbooks skip what is off.
+  An agent that is missing has the button that installs it. The same map is in Preferences, under
+  Orchestration.
 - **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
   field, switch and window, which follow every theme and both visual styles. The page of a plugin
   shows the icon it chose.
+- **Get OpenCode without leaving Alethe.** When OpenCode is missing, or is still version 1, the notice
+  in the Freeway panel has a button that installs or updates it in Alethe's own window: see the
+  command, click once, and the notice goes away. A chat has the same button when it does not find its
+  agent, and sends your message again as soon as the agent is there. Nothing needs a restart. On a
+  Windows without Node.js it goes through WinGet. When an update fails because the agent is open in a
+  terminal, the window says so.
 - **Install a plugin in one step.** Install shows who made the plugin and what it asks for. Accept it
   and Alethe downloads it and turns it on. The button is also in the list of the right sidebar. When
   a package asks for more than the marketplace showed, it stays off until you accept the real list.
@@ -114,6 +134,20 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **"No reading" instead of sample quota in the playbooks editor.** A provider whose quota Alethe
   cannot read now shows **no reading**, and never counts as low or as having quota to spare, instead
   of showing an example as if it were real. The example values remain in the simulated scenarios.
+- **OpenCode installs as version 2.** Alethe used to install version 1, which Freeway and the chat do
+  not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
+  WinGet. npm removes the old package first, because both versions own the same command. In the setup,
+  an OpenCode that is behind now shows Update.
+- **An empty sidebar shows what will live there.** Without projects, the sidebar draws a faded
+  project with its terminals, a button to create the first one and a link to the sample, instead of
+  a boxed message. The files tab does the same, and says when the project only lacks a terminal.
+- **The other empty screens follow the same idea.** Without a project, the workspace draws faded
+  terminals and asks only which agent starts and for the folder, which opens right away. A folder
+  that already is a project opens that project instead of a second one. The Graphify option left this
+  screen and stays in the settings of the project. A project or group with nothing open says so and
+  puts the next step in a button. The recent projects of the home screen show faded cards.
+- **A cleaner new chat.** The projects to work in are now small buttons under the message box, and
+  they hide when there is no project to choose.
 - **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
   up in a green wave from the middle outwards, and some of them turn into agent logos. The old
   drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app
@@ -129,6 +163,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   takes the new one down with it.
 - **OpenCode with its settings in another folder.** Alethe now follows `OPENCODE_CONFIG_DIR` and
   `XDG_CONFIG_HOME`, so OpenCode finds the file that tells Alethe whether it is working.
+- **Antigravity's models by their names.** The settings of a project show the name Antigravity gives
+  each model, and only the ones it really has.
 
 ## [1.7.12] — 2026-12-27
 

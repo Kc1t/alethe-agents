@@ -163,6 +163,14 @@ export function buildSearchItems(
     },
     {
       category: 'orchestration',
+      target: 'orchestration-tools',
+      label: t('callable.title'),
+      description: t('callable.description'),
+      keywords:
+        'orchestration orquestração tools ferramentas planner agent agente model modelo combo freeway opencode codex claude antigravity turn on off ligar desligar 工具 代理 模型 组合',
+    },
+    {
+      category: 'orchestration',
       target: 'orchestration-routing',
       label: t('prefs.orchestrationProfiles'),
       description: t('prefs.orchestrationProfilesHint'),

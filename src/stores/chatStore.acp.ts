@@ -2,6 +2,7 @@
 import { aletheAction } from '../lib/chat/chatOrchestration'
 import {
   acpModel,
+  acpModelName,
   acpTool,
   applyAcpModel,
   applyAcpUpdate,
@@ -139,7 +140,7 @@ export function createAcpClient({
     set((state) => ({
       openCodeModels: records(list?.options).map((option) => ({
         id: text(option.value),
-        name: text(option.name).slice(text(option.name).indexOf('/') + 1),
+        name: acpModelName(text(option.name)),
       })),
       openCodeEfforts: { ...state.openCodeEfforts, [conv.model]: efforts },
     }))
@@ -259,12 +260,14 @@ export function createAcpClient({
     const sessionId = conv.sessionId ?? text(result.sessionId)
     if (!sessionId) throw new Error('invalid session id')
     link.sessionId = sessionId
-    update(id, (current, live) => ({ conv: { ...current, sessionId }, live }))
     onOptions(id, link, result.configOptions)
     link.firstModel = currentValue(link, 'model')
     link.model = link.firstModel
     link.firstMode = currentValue(link, 'mode') || BUILD_MODE
     await apply(conv)
+    // Not before: one that did not get this far is empty, and the OpenCode of the next try, which
+    // may be a newer version, can fail to find it
+    update(id, (current, live) => ({ conv: { ...current, sessionId }, live }))
   }
 
   const onCommands = (id: string, link: AcpLink, raw: unknown) => {

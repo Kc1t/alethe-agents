@@ -1,0 +1,36 @@
+.root {
+  padding-bottom: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  mask-image: linear-gradient(#000 30%, transparent);
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-md);
+}
+
+.card > svg {
+  flex: none;
+}
+
+.lines {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cards {
+  filter: grayscale(1);
+}

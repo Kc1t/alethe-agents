@@ -59,7 +59,10 @@ export function AgentsSettingsModal({ open, onClose }: Props) {
           hidden={tab !== section.id}
         >
           <p className={styles.intro}>{t(section.description)}</p>
-          <OrchestrationSectionBody id={section.id} onOpenPlaybooks={openPlaybooks} />
+          {/* The tools ask every CLI for its models, which takes seconds: not before they show. */}
+          {section.id !== 'tools' || tab === 'tools' ? (
+            <OrchestrationSectionBody id={section.id} onOpenPlaybooks={openPlaybooks} />
+          ) : null}
         </div>
       ))}
     </Modal>

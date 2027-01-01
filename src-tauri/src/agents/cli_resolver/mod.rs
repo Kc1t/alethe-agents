@@ -67,6 +67,10 @@ pub async fn probe_install_toolchain() -> InstallToolchain {
 pub async fn refresh_cli_launcher(command: String) -> Option<String> {
     tokio::task::spawn_blocking(move || {
         invalidate_rebuilt_path();
+        // OpenCode 2 refuses the plugin written for OpenCode 1, and no chat starts without it.
+        if command == "opencode" {
+            crate::agents::opencode_bridge::ensure_installed();
+        }
         find_windows_cli_launcher(&command).map(|path| path.to_string_lossy().to_string())
     })
     .await

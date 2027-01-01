@@ -115,6 +115,12 @@ pub fn restart_job(core: &Core, job_id: &str) -> Result<Value, String> {
         )
     };
     if active {
+        // Asked first: with its CLI or model off by now, the worker would stop and none would start.
+        let role = resolve_role(core, &arguments, planner.as_deref())?;
+        worker_target(
+            core,
+            role.as_ref().map_or(&arguments, |(resolved, _)| resolved),
+        )?;
         let mut cancel = Map::new();
         cancel.insert("jobIds".into(), json!([job_id]));
         call_tool(core, "alethe_cancel", &cancel, None)?;

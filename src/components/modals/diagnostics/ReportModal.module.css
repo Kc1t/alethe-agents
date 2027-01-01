@@ -1,0 +1,30 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+.switch,
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.actions {
+  justify-content: space-between;
+}
+.form p {
+  color: var(--fg-muted);
+}
+.form textarea {
+  resize: vertical;
+  min-height: 62px;
+}
+.form textarea#report-text {
+  min-height: 88px;
+}
+.metadata {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}

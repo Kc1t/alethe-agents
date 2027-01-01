@@ -5,6 +5,7 @@ import type { InstallMethod } from '../lib/agents/agentInstall'
 
 const tauri = vi.hoisted(() => ({
   agentCliVersion: vi.fn(),
+  findWslCli: vi.fn(),
   killPty: vi.fn(),
   listenPtyData: vi.fn(),
   listenPtyExit: vi.fn(),
@@ -16,6 +17,7 @@ const tauri = vi.hoisted(() => ({
 vi.mock('../lib/tauri', () => tauri)
 vi.mock('../lib/agents/agentProviders', () => ({ resolveAgentCliCommand: () => 'freebuff' }))
 
+import { useProjectsStore } from '../stores/projectsStore'
 import { acquireAgentOperation, releaseAgentOperation, useAgentInstall } from './useAgentInstall'
 
 const NODE_WINGET: InstallMethod = {
@@ -29,12 +31,20 @@ const NATIVE: InstallMethod = {
   command: 'irm https://example.test/install.ps1 | iex',
 }
 
+const TWO_STEPS: InstallMethod = {
+  id: 'npm',
+  command: 'npm uninstall -g old-freebuff; npm install -g freebuff',
+  requires: 'npm',
+}
+const WSL_CWD = '\\\\wsl.localhost\\Ubuntu\\home\\me\\app'
+
 let exitPty: (payload: { code: number | null }) => void
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   tauri.agentCliVersion.mockResolvedValue(null)
   tauri.refreshCliLauncher.mockResolvedValue(null)
+  tauri.findWslCli.mockResolvedValue(null)
   tauri.spawnPty.mockImplementation(async ({ id }: { id: string }) => ({ id }))
   tauri.listenPtyData.mockResolvedValue(() => undefined)
   tauri.listenPtyExit.mockImplementation(async (_id: string, callback: typeof exitPty) => {
@@ -93,6 +103,41 @@ describe('useAgentInstall', () => {
       expect.objectContaining({ env: { PSExecutionPolicyPreference: 'RemoteSigned' } }),
     )
     unmount()
+  })
+
+  it('names the older copy that is still found first after an update', async () => {
+    tauri.refreshCliLauncher.mockResolvedValue('C:\\Users\\me\\scoop\\shims\\freebuff.exe')
+    tauri.agentCliVersion.mockResolvedValue('1.19.6')
+    const { result, unmount } = renderHook(() => useAgentInstall('freebuff'))
+    await act(() => result.current.install(TWO_STEPS))
+    await act(async () => exitPty({ code: 0 }))
+
+    expect(result.current.status).toBe('failed')
+    expect(result.current.shadowConflict).toEqual({
+      path: 'C:\\Users\\me\\scoop\\shims\\freebuff.exe',
+    })
+    unmount()
+  })
+
+  it('runs an installer of two steps in the login shell of a distro, which ends with it', async () => {
+    const { preferences } = useProjectsStore.getState()
+    const enabledFeatures = { ...preferences.enabledFeatures, wsl: true }
+    useProjectsStore.setState({ preferences: { ...preferences, enabledFeatures } })
+    const { result, unmount } = renderHook(() =>
+      useAgentInstall('freebuff', 'freebuff', { cwd: WSL_CWD }),
+    )
+    await act(() => result.current.install(TWO_STEPS))
+
+    expect(tauri.spawnPty).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: WSL_CWD, commandLine: TWO_STEPS.command }),
+    )
+    expect(tauri.writePty).not.toHaveBeenCalled()
+
+    tauri.findWslCli.mockResolvedValue('/usr/bin/freebuff')
+    await act(async () => exitPty({ code: 0 }))
+    expect(result.current.status).toBe('success')
+    unmount()
+    useProjectsStore.setState({ preferences })
   })
 
   it('never starts the installer when the run is cancelled while the shell is starting', async () => {

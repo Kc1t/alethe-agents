@@ -112,7 +112,9 @@ for the key, and no task starts on a request that can only be refused.
 
 - A fix in the OpenCode side ships with Alethe, not with Freeway. The model list does not: it is data
   in the Freeway repository.
-- OpenCode 1 is refused, because its plugins have another format.
+- OpenCode 1 is refused, because its plugins have another format. The panel gets OpenCode 2 through
+  `AgentInstallButton`, a component of the app: Freeway only says which agent, and the commands stay
+  in the app's own list.
 - `experimental.idle` may change in OpenCode. Without it dead answers end the task again; the rest
   keeps working. Without `experimental.model.resolve` a combo keeps to the limits of its providers,
   and the name of a conversation may go to a paid model again.

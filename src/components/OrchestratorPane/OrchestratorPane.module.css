@@ -50,44 +50,37 @@
   min-height: 0;
 }
 
-.addPlanner {
+/* The board keeps its size under the tools, so it comes back with the view it had. */
+.stage {
   display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  color: var(--fg-faint);
-  background: transparent;
-  border: none;
-  border-right: 1px solid var(--border-soft);
-  cursor: pointer;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
 }
 
-.addPlanner:hover {
-  color: var(--fg);
-  background: var(--bg-sunken);
+.stage > * {
+  grid-area: 1 / 1;
+}
+
+.stage > [data-covered='true'] {
+  visibility: hidden;
 }
 
 .split {
   display: flex;
-  flex: 1;
   min-height: 0;
 }
 
-/* ---------- planner tabs ---------- */
-.tabs {
-  display: flex;
-  align-items: stretch;
-  flex: none;
-  min-height: 40px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  border-bottom: 1px solid var(--shape-tabs-lane-border);
-  background: var(--shape-tabs-lane-bg);
+.tools {
+  overflow-y: auto;
+  padding: 16px;
 }
 
-.tabs::-webkit-scrollbar {
-  display: none;
+.tools > p {
+  margin: 0 0 12px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 @media (prefers-reduced-motion: reduce) {

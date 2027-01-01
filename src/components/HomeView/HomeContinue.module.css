@@ -1,0 +1,69 @@
+.list {
+  width: 100%;
+}
+.list header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--fg-faint);
+  font-size: 13px;
+  padding: 0 10px 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 10px;
+}
+.main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  color: var(--fg);
+}
+.tile {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  flex-shrink: 0;
+}
+.copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+  font-size: 14px;
+}
+.copy strong {
+  font-weight: 500;
+}
+.copy > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vacant {
+  background: none;
+  border: 1px dashed var(--border-strong);
+  color: var(--fg-faint);
+}
+.starter {
+  padding: 6px;
+}
+.row.main {
+  width: 100%;
+  font-size: 14px;
+  color: var(--fg-muted);
+}
