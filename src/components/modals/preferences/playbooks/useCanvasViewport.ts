@@ -1,5 +1,4 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 
 import { type Point2, type View, zoomAt } from '../../../../lib/playbooks/graph'
 
@@ -23,8 +22,8 @@ export function useCanvasViewport(svgRef: RefObject<SVGSVGElement>): CanvasViewp
     if (frame.current !== null) return
     frame.current = requestAnimationFrame(() => {
       frame.current = null
-      // A plain setView here would only be painted on the next frame.
-      flushSync(() => setView(latest.current))
+      // Without flushSync: rendering inside the frame callback makes the frame late.
+      setView(latest.current)
     })
   }, [])
 

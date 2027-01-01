@@ -11,7 +11,6 @@ type RafQueue = {
   requestSpy: ReturnType<typeof vi.fn<(cb: FrameRequestCallback) => number>>
   cancelSpy: ReturnType<typeof vi.fn<(id: number) => void>>
   pendingIds: () => number[]
-  runCallbacks: () => void
   flush: () => void
 }
 
@@ -28,17 +27,15 @@ function installRafStub(): RafQueue {
   })
   vi.stubGlobal('requestAnimationFrame', requestSpy)
   vi.stubGlobal('cancelAnimationFrame', cancelSpy)
-  const runCallbacks = () => {
-    const callbacks = Array.from(pending.values())
-    pending.clear()
-    callbacks.forEach((callback) => callback(16))
-  }
   return {
     requestSpy,
     cancelSpy,
     pendingIds: () => Array.from(pending.keys()),
-    runCallbacks,
-    flush: () => act(runCallbacks),
+    flush: () => {
+      const callbacks = Array.from(pending.values())
+      pending.clear()
+      act(() => callbacks.forEach((callback) => callback(16)))
+    },
   }
 }
 
@@ -163,18 +160,6 @@ describe('useCanvasViewport', () => {
 
     expect(h.api().view).toEqual(forced)
     expect(h.api().latestView()).toEqual(forced)
-  })
-
-  it('has rendered the change by the time the frame callback returns', () => {
-    const h = createHarness()
-    act(() => h.api().show({ k: 1, x: 0, y: 0 }))
-    act(() => h.api().panTo(50, 60))
-
-    // act() would flush a late render too, so the callback runs outside it.
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
-    raf.runCallbacks()
-
-    expect(h.api().view).toEqual({ k: 1, x: 50, y: 60 })
   })
 
   it('cancels a pending animation frame on unmount', () => {
