@@ -36,6 +36,12 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): show the quota readings the skill saved, with their age
+  - Files: `src/lib/playbooks/skillUsage.ts`, `src/components/modals/preferences/playbooks/UsageBar.tsx`, `src-tauri/src/orchestrator/skill_usage.rs`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): warn about an old quota reading only on click
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the usage pills on one line
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): take the provider catalog from the installed skill
+  - Files: `src/lib/playbooks/providerCatalog.ts`, `src/lib/playbooks/catalog.ts`, `src-tauri/src/orchestrator/provider_catalog.rs`
 - `pending` · `ui` · feat(home): centered continuation and report windows
   - Files: `src/components/HomeView/`, `src/components/modals/diagnostics/ReportModal.tsx`, `src/lib/platform/report/reportUrl.ts`
   - Mac port: 90 px seated sprite opening Learn Alethe lessons and news, bundled release highlights, four prioritized projects, lazy usage/time window and Bug/Idea report form. The opened news version is device-local; no projects.json or sync change.
@@ -132,6 +138,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
   - Files: `src-tauri/src/projects/backup/import.rs`, `src-tauri/src/system/archive_entry.rs`
   - Contract: a profile folder may hold `import-backups/<yyyymmdd-hhmmss-mmm>/` with the files the last three imports replaced; it never goes into a backup and is ignored when one is imported. The backup format does not change.
   - Mac port: unpack into a temporary folder, check it, move the replaced files into the dated folder, then put the new ones in place with `projects.json` last; put everything back when a step fails, and restore agent transcripts only after that.
+
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): say when a provider has no quota reading
+  - Files: `src/lib/playbooks/state.usage.ts`, `src/components/modals/preferences/playbooks/UsageBar.tsx`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): show OpenCode Go quota in the visual editor
+  - Files: `src/lib/playbooks/liveUsage.ts`, `src/lib/playbooks/catalog.ts`, `src/components/modals/preferences/playbooks/PlaybooksEditor.tsx`
 
 - `pending` · `ui` · feat(onboarding): three-step setup with goals, agents, shared MCP servers, a folder and a summary
   - Files: `src/components/modals/onboarding/`, `src/lib/onboarding/`, `src/lib/projects/openFolder.ts`, `src/lib/i18n/systemLocale.ts`

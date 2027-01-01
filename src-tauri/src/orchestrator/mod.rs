@@ -5,10 +5,12 @@
 
 mod board;
 mod command;
+mod provider_catalog;
 pub(crate) mod setup;
 pub(crate) mod shell_host;
 mod skill_playbooks;
 mod skill_policy;
+mod skill_usage;
 #[cfg(test)]
 mod tests;
 
@@ -23,7 +25,9 @@ use skill_policy::write_skill_policy;
 
 pub use board::*;
 pub use command::*;
+pub use provider_catalog::*;
 pub use skill_playbooks::*;
+pub use skill_usage::*;
 
 const JOBS_EVENT: &str = "orchestrator://jobs";
 const JOB_ACTIVITY_EVENT: &str = "orchestrator://job-activity";

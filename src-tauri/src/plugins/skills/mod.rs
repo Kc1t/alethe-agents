@@ -125,7 +125,8 @@ fn skills_home(segments: &[&str]) -> Option<PathBuf> {
     provider_home_dir(segments)
 }
 
-fn root_for(agent: &str) -> Option<PathBuf> {
+/// A global skills folder.
+pub(crate) fn root_for(agent: &str) -> Option<PathBuf> {
     ROOTS
         .iter()
         .find(|(name, _)| *name == agent)
@@ -260,6 +261,25 @@ fn parse_frontmatter(front: &str) -> BTreeMap<String, String> {
         out.insert(key, value);
     }
     out
+}
+
+pub(crate) fn bundled_version(name: &str) -> Option<u32> {
+    BUNDLED_SKILLS
+        .iter()
+        .find(|skill| skill.name == name)
+        .map(|skill| skill.version)
+}
+
+/// `metadata.version` from the frontmatter of a `SKILL.md`.
+pub(crate) fn skill_metadata_version(raw: &str) -> Option<u32> {
+    let (front, _) = split_frontmatter(raw);
+    front
+        .lines()
+        .skip_while(|line| line.trim_end() != "metadata:")
+        .skip(1)
+        .take_while(|line| line.is_empty() || line.starts_with([' ', '\t']))
+        .find_map(|line| line.trim().strip_prefix("version:"))
+        .and_then(|value| unquote(value).parse().ok())
 }
 
 fn read_skill_file(dir: &Path) -> Option<String> {

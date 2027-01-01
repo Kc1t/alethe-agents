@@ -16,6 +16,7 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   font: 11px var(--font-mono);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -34,8 +35,17 @@
 }
 
 .unread {
+  gap: 4px;
+  padding: 2px 5px;
   border-style: dashed;
   border-color: var(--border-strong);
+}
+
+.noReading {
+  color: var(--text-tertiary);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  white-space: nowrap;
 }
 
 .routePill {
@@ -160,6 +170,13 @@
 .unreadNote {
   margin: 0 0 6px;
   color: var(--status-waiting);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.origin {
+  margin: 0 0 6px;
+  color: var(--text-tertiary);
   font-size: 10px;
   line-height: 1.4;
 }

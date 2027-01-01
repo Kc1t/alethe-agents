@@ -14,11 +14,12 @@ import {
   type QuotaRule,
   type Spare,
   type Tiers,
+  type UsageSource,
 } from './state.types'
 
-export function applyPlanEnds(s: PlaybooksState, today: Date) {
+function applyPlanEnds(s: PlaybooksState, usage: Usage, today: Date): void {
   Object.entries(s.quota.planEnds ?? {}).forEach(([provider, date]) => {
-    if (s.usage[provider]) s.usage[provider].expires = daysUntil(String(date), today)
+    if (usage[provider]) usage[provider].expires = daysUntil(String(date), today)
   })
 }
 
@@ -53,13 +54,24 @@ export const windowsOf = (s: PlaybooksState, provider: string): QuotaWindow[] =>
   s.catalog[provider]?.windows ?? []
 
 export const windowByToken = (s: PlaybooksState, provider: string, token: string) =>
-  windowsOf(s, provider).find((w) => w.token === token) ?? null
+  windowsOf(s, provider).find((w) => w.token === token || w.aliases?.includes(token)) ?? null
 
-export const longWindow = (s: PlaybooksState, provider: string) =>
-  windowsOf(s, provider).find((w) => w.long) ?? null
+export const longWindow = (s: PlaybooksState, provider: string) => {
+  const cycles = windowsOf(s, provider).filter((w) => w.cycle)
+  return cycles.find((w) => windowRead(s, provider, w.key)) ?? cycles[0] ?? null
+}
 
 export const usageOf = (s: PlaybooksState, provider: string, key: string) =>
   s.usage[provider]?.[key] ?? 0
+
+export const windowRead = (s: PlaybooksState, provider: string, key: string): boolean =>
+  typeof s.usage[provider]?.[key] === 'number'
+
+export const hasReading = (s: PlaybooksState, provider: string): boolean =>
+  windowsOf(s, provider).some((w) => windowRead(s, provider, w.key))
+
+export const hasMainReading = (s: PlaybooksState, provider: string): boolean =>
+  windowsOf(s, provider).some((w) => w.main && windowRead(s, provider, w.key))
 
 export const resetOf = (s: PlaybooksState, provider: string) => s.usage[provider]?.reset ?? null
 export const expiresOf = (s: PlaybooksState, provider: string) => s.usage[provider]?.expires ?? null
@@ -77,7 +89,7 @@ export const lowProviders = (s: PlaybooksState) =>
 
 export function spareOf(s: PlaybooksState, provider: string): Spare | null {
   const long = longWindow(s, provider)
-  if (!long) return null
+  if (!long || !windowRead(s, provider, long.key)) return null
   const q = quotaNow(s)
   const left = 100 - usageOf(s, provider, long.key)
   if (lowProviders(s).includes(provider) || left < q.spareMinLeft) return null
@@ -111,12 +123,19 @@ export function usagePresetIds(s: PlaybooksState): UsagePresetId[] {
       return patch === 'all' || Object.keys(patch).every((id) => s.providers.includes(id))
     },
   )
-  return [...(s.liveUsage ? (['now'] as const) : []), ...simulated]
+  return ['now', ...simulated]
 }
 
-export function presetUsage(s: PlaybooksState, key: UsagePresetId): Usage {
-  const patch = key === 'now' ? (s.liveUsage ?? {}) : SIMULATED_USAGE[key]
+export function presetUsage(s: PlaybooksState, key: UsagePresetId, today = new Date()): Usage {
   const usage: Usage = {}
+  if (key === 'now') {
+    s.providers.forEach((id) => {
+      usage[id] = { reset: null, expires: null, ...(s.liveUsage[id] ?? {}) }
+    })
+    applyPlanEnds(s, usage, today)
+    return usage
+  }
+  const patch = SIMULATED_USAGE[key]
   s.providers.forEach((id, n) => {
     usage[id] = { ...(PLENTY[id] ?? { reset: null, expires: null }) }
     if (patch === 'all')
@@ -137,13 +156,32 @@ export function usageKey(s: PlaybooksState): UsagePresetId | 'custom' {
   )
 }
 
-export function applyLiveUsage(s: PlaybooksState, live: Usage, today = new Date()) {
-  const untouched = usageKey(s) === 'plenty'
-  s.liveUsage = Object.keys(live).length ? live : null
-  if (untouched && s.liveUsage) {
-    s.usage = presetUsage(s, 'now')
-    applyPlanEnds(s, today)
+export function applyLiveUsage(
+  s: PlaybooksState,
+  live: Usage,
+  today = new Date(),
+  sources: Record<string, UsageSource> = {},
+) {
+  const key = usageKey(s)
+  const before = presetUsage(s, 'now', today)
+  s.liveUsage = live
+  s.usageSource = sources
+  if (key !== 'now' && key !== 'custom') return
+  const fresh = presetUsage(s, 'now', today)
+  for (const id of s.providers) {
+    if (key === 'now' || JSON.stringify(s.usage[id]) === JSON.stringify(before[id]))
+      s.usage[id] = fresh[id]
   }
+}
+
+/** Where the numbers on screen came from, or null when a scenario or a slider replaced them. */
+export function shownUsageSource(s: PlaybooksState, provider: string): UsageSource | null {
+  const key = usageKey(s)
+  if (key !== 'now' && key !== 'custom') return null
+  const untouched = ['reset', ...windowsOf(s, provider).map((w) => w.key)].every(
+    (key) => (s.usage[provider]?.[key] ?? null) === (s.liveUsage[provider]?.[key] ?? null),
+  )
+  return untouched ? (s.usageSource[provider] ?? null) : null
 }
 
 export function context(s: PlaybooksState): Context {

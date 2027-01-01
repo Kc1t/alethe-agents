@@ -62,10 +62,12 @@ export const tierLabel = (t: TFunction, tier: string | null | undefined) =>
   tier ? (TIER_KEYS[tier] ? t(TIER_KEYS[tier]) : tier) : ''
 
 export const windowLabel = (t: TFunction, w: QuotaWindow) =>
-  t(`playbooks.window.${w.label}` as MessageKey)
+  w.labelKey ? t(`playbooks.window.${w.labelKey}` as MessageKey) : w.label
 
-export const cycleLabel = (t: TFunction, w: QuotaWindow) =>
-  w.cycle ? t(`playbooks.cycle.${w.cycle}` as MessageKey) : windowLabel(t, w)
+export const cycleLabel = (t: TFunction, w: QuotaWindow) => {
+  if (w.cycleKey) return t(`playbooks.cycle.${w.cycleKey}` as MessageKey)
+  return w.cycle ?? windowLabel(t, w)
+}
 
 export const gateWindowLabel = (t: TFunction, window: string) =>
   ['short', 'week', 'opus'].includes(window)
@@ -267,3 +269,9 @@ export const providerOrderText = (s: PlaybooksState) =>
   activeOrder(s)
     .map((id) => providerLabel(s, id))
     .join(' → ')
+
+export function ageText(t: TFunction, minutes: number): string {
+  if (minutes < 60) return t('playbooks.age.minutes', { count: minutes })
+  if (minutes < 24 * 60) return t('playbooks.age.hours', { count: Math.floor(minutes / 60) })
+  return t('playbooks.age.days', { count: Math.floor(minutes / (24 * 60)) })
+}

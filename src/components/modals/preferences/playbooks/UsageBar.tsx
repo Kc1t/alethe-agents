@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { usePolling } from '../../../../hooks/usePolling'
 import { PLAN_DAYS, RESET_HOURS, ROUTES } from '../../../../lib/playbooks/catalog'
 import {
+  ageText,
   hoursText,
   spareWhy,
   usagePresetLabel,
@@ -9,6 +11,8 @@ import {
 } from '../../../../lib/playbooks/labels'
 import {
   expiresOf,
+  hasMainReading,
+  hasReading,
   longWindow,
   lowProviders,
   mainLoad,
@@ -16,10 +20,12 @@ import {
   providerLabel,
   quotaNow,
   resetOf,
+  shownUsageSource,
   spareOf,
   usageKey,
   usageOf,
   usagePresetIds,
+  windowRead,
   windowsOf,
 } from '../../../../lib/playbooks/state'
 import { usePlaybooks } from './context'
@@ -27,21 +33,29 @@ import { Select } from './fields'
 import { ProviderMark } from './ProviderMark'
 import styles from './UsageBar.module.css'
 
+const AGE_REFRESH_MS = 60_000
+const OLD_READING_MS = 30 * 60_000
+
 const withCurrent = (list: number[], value: number | null) =>
   value === null || list.includes(value) ? list : [...list, value].sort((a, b) => a - b)
 
 function Range({
   label,
   value,
+  read,
   hot,
   onCommit,
 }: {
   label: string
   value: number
+  read: boolean
   hot: number
   onCommit: (value: number) => void
 }) {
   const [draft, setDraft] = useState(value)
+  const commit = () => {
+    if (draft !== value) onCommit(draft)
+  }
   return (
     <div className={styles.usageLine}>
       <span>{label}</span>
@@ -53,11 +67,11 @@ function Range({
         value={draft}
         aria-label={label}
         onChange={(event) => setDraft(Number(event.target.value))}
-        onPointerUp={() => onCommit(draft)}
-        onKeyUp={() => onCommit(draft)}
+        onPointerUp={commit}
+        onKeyUp={commit}
       />
       <span className={draft >= hot ? `${styles.usageValue} ${styles.hot}` : styles.usageValue}>
-        {draft}%
+        {read || draft !== value ? `${draft}%` : '—'}
       </span>
     </div>
   )
@@ -69,6 +83,19 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const q = quotaNow(s)
   const low = lowProviders(s)
+  const [now, setNow] = useState(() => Date.now())
+  const fromSkill = Object.values(s.usageSource).some((source) => source.from === 'skill')
+  usePolling(() => setNow(Date.now()), AGE_REFRESH_MS, fromSkill)
+
+  const ageOf = (provider: string) => {
+    const source = shownUsageSource(s, provider)
+    if (source?.from !== 'skill') return null
+    const minutes = Math.max(1, Math.floor((now - source.observedAt) / 60_000))
+    return { text: ageText(t, minutes), old: now - source.observedAt > OLD_READING_MS }
+  }
+  // Alethe does read a provider the skill saved, whatever the catalog says.
+  const isRead = (provider: string) =>
+    Boolean(s.catalog[provider]?.reader) || s.usageSource[provider]?.from === 'skill'
 
   useEffect(() => {
     if (!open) return
@@ -87,6 +114,15 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
   const current = open && s.providers.includes(open) ? open : null
   const def = current ? s.catalog[current] : null
   const spare = current ? spareOf(s, current) : null
+  const age = current ? ageOf(current) : null
+  const source = current ? shownUsageSource(s, current) : null
+  const reason = source?.from === 'none' ? source.reason : null
+  const noReadingNote =
+    reason === 'off'
+      ? t('playbooks.noReadingOffNote')
+      : reason === 'reset'
+        ? t('playbooks.noReadingResetNote')
+        : t('playbooks.noReadingNote')
   const set = (key: string, value: number | null) => {
     if (!current) return
     s.usage[current][key] = value
@@ -97,19 +133,23 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
     <div ref={rootRef} className={styles.usage}>
       {s.providers.map((id) => {
         const load = mainLoad(s, id)
-        const reader = s.catalog[id]?.reader
+        const known = hasMainReading(s, id)
+        const reader = isRead(id)
         const detail = windowsOf(s, id)
-          .filter((w) => w.main)
+          .filter((w) => w.main && windowRead(s, id, w.key))
           .map((w) => `${windowLabel(t, w)} ${usageOf(s, id, w.key)}%`)
           .join(', ')
-        const title = reader
-          ? t('playbooks.usagePillTitle', { provider: providerLabel(s, id), detail })
-          : t('playbooks.usageSimulatedTitle', { provider: providerLabel(s, id), detail })
+        const provider = providerLabel(s, id)
+        const title = !known
+          ? t('playbooks.noReadingTitle', { provider })
+          : reader
+            ? t('playbooks.usagePillTitle', { provider, detail })
+            : t('playbooks.usageSimulatedTitle', { provider, detail })
         return (
           <button
             key={id}
             type="button"
-            className={reader ? styles.usagePill : `${styles.usagePill} ${styles.unread}`}
+            className={reader && known ? styles.usagePill : `${styles.usagePill} ${styles.unread}`}
             data-tone={tone(load)}
             title={title}
             aria-label={title}
@@ -117,7 +157,11 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
             onClick={() => setOpen(open === id ? null : id)}
           >
             <ProviderMark id={id} size={13} />
-            {load}%
+            {known ? (
+              `${load}%`
+            ) : (
+              <span className={styles.noReading}>{t('playbooks.noReading')}</span>
+            )}
             {spareOf(s, id) ? (
               <span className={styles.dot} data-tone="on" />
             ) : low.includes(id) ? (
@@ -191,17 +235,27 @@ export function UsageBar({ onChange }: { onChange: () => void }) {
               </span>
             ) : null}
           </div>
-          {!def.reader ? <p className={styles.unreadNote}>{t('playbooks.unreadNote')}</p> : null}
+          {!hasReading(s, current) ? (
+            <p className={styles.unreadNote}>{noReadingNote}</p>
+          ) : !isRead(current) ? (
+            <p className={styles.unreadNote}>{t('playbooks.unreadNote')}</p>
+          ) : null}
+          {age ? (
+            <p className={age.old ? styles.unreadNote : styles.origin}>
+              {t(age.old ? 'playbooks.skillReadOld' : 'playbooks.skillRead', { age: age.text })}
+            </p>
+          ) : null}
           {windowsOf(s, current).map((w) => (
             <Range
               key={`${current}:${w.key}:${usageOf(s, current, w.key)}`}
               label={windowLabel(t, w)}
               value={usageOf(s, current, w.key)}
+              read={windowRead(s, current, w.key)}
               hot={q.criticalThreshold}
               onCommit={(value) => set(w.key, value)}
             />
           ))}
-          {longWindow(s, current) ? (
+          {longWindow(s, current) && hasReading(s, current) ? (
             <>
               <div className={styles.usageMeta}>
                 <span>{t('playbooks.resets')}</span>
