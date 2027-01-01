@@ -1,3 +1,14 @@
+export {
+  acpModel,
+  acpModelName,
+  type AcpTool,
+  acpTool,
+  applyAcpModel,
+  applyAcpUpdate,
+  finishAcpTurn,
+  replayAcpUpdate,
+  settleAcpDraft,
+} from './chatStream.acp'
 export { applyClaudeEvent } from './chatStream.claude'
 export { applyCodexEvent, codexCommandText } from './chatStream.codex'
 export {

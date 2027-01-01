@@ -185,9 +185,12 @@ export function useAgentInstall(
       if (stale()) return
 
       const ptyId = `agent-install:${lockKey}:${Date.now()}`
-      // Inside a distro a plain command runs as the PTY process itself, so its exit code is the
-      // installer's own.
+      // Inside a distro a plain command runs as the PTY process itself, and one with shell syntax
+      // as the only line of the login shell, so the exit code is the installer's own.
       const argv = wslTarget ? installArgv(method.command) : null
+      const wslRun = argv
+        ? { command: argv.program, extraArgs: argv.args }
+        : { commandLine: method.command }
       try {
         // Otherwise a bare shell, then the command written into it: the native installers
         // are pipelines (`irm ... | iex`), which cannot be expressed as a
@@ -196,9 +199,7 @@ export function useAgentInstall(
           cols: 100,
           rows: 24,
           id: ptyId,
-          ...(wslTarget
-            ? { cwd: targetCwd ?? undefined, command: argv?.program, extraArgs: argv?.args }
-            : { env: INSTALL_SHELL_ENV }),
+          ...(wslTarget ? { cwd: targetCwd ?? undefined, ...wslRun } : { env: INSTALL_SHELL_ENV }),
         })
         if (stale()) {
           void killPty(spawned.id).catch(() => undefined)
@@ -271,7 +272,7 @@ export function useAgentInstall(
           cleanupRef.current.push(() => window.clearInterval(poll))
         }
 
-        if (argv) return
+        if (wslTarget) return
         await new Promise((resolve) => setTimeout(resolve, PROMPT_SETTLE_MS))
         if (stale()) return
         await writePty(spawned.id, installShellLine(method.command))

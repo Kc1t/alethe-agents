@@ -130,10 +130,15 @@ fn consent(core: &Core, planner: Option<&str>) -> Consent {
 /// already chosen what to use, so this is the one place guidance arrives in time. Built from the
 /// live state, so it never names a worker that cannot start.
 pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String {
-    let mut workers: Vec<String> = guard(&core.launchers).keys().cloned().collect();
+    let mut workers = core.callable_agents();
     workers.sort();
     let limit = guard(&core.inner).max_concurrent;
-    let available = if workers.is_empty() {
+    let all_off = core.all_turned_off();
+    let available = if all_off {
+        "- No worker is available: the person turned every agent off for planners, so do the work\n  \
+         yourself and do not offer to split it.\n"
+            .to_string()
+    } else if workers.is_empty() {
         "- No worker is configured yet, so alethe_delegate will fail until one is. Tell the person\n  \
          to set one up in Alethe.\n"
             .to_string()
@@ -141,8 +146,12 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
         format!(
             "- Workers available now: {}. Up to {limit} run at once; the rest wait in line.\n",
             workers.join(", ")
-        )
+        ) + &turned_off_note(core)
     };
+    let free_models = core
+        .free_models()
+        .map(|models| free_models_note(&models))
+        .unwrap_or_default();
     let shells = core.has_shell_host();
     let reach = if shells {
         "Alethe can run work for you in two ways."
@@ -202,11 +211,15 @@ pub(super) fn planner_instructions(core: &Core, planner: Option<&str>) -> String
     } else {
         ""
     };
-    let when = consent(core, planner).section;
+    let when = if all_off {
+        ""
+    } else {
+        consent(core, planner).section
+    };
     format!(
         "{PLANNER_OPENING}\nThis session is a planner: besides your own tools, {reach}\n\
-         {when}{PLANNER_WORKERS}{available}{shells_section}{rules}{side_chats}{PLANNER_PLAYBOOKS}\
-         {PLANNER_WORKING}{own}"
+         {when}{PLANNER_WORKERS}{available}{free_models}{shells_section}{rules}{side_chats}\
+         {PLANNER_PLAYBOOKS}{PLANNER_WORKING}{own}"
     )
 }
 

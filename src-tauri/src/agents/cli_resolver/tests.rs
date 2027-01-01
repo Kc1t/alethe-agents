@@ -1,10 +1,12 @@
 use portable_pty::CommandBuilder;
 
 use super::launcher::launcher_file_names;
-use super::models::is_valid_model_id;
+use super::models::{antigravity_models, is_valid_model_id};
 use super::path_env::dedupe_paths;
 #[cfg(windows)]
 use super::path_env::{expand_windows_env_vars, split_windows_path_expanded};
+#[cfg(unix)]
+use super::probe::list_models_output_in;
 #[cfg(not(windows))]
 use super::search_dirs::fnm_alias_bin_dirs;
 use super::terminal::{default_shell, is_powershell};
@@ -122,6 +124,24 @@ fn accepts_model_ids_and_rejects_cli_prose() {
 }
 
 #[test]
+fn antigravity_models_keep_the_name_the_cli_gives_them() {
+    let listed = antigravity_models(
+        "gemini-helium-high\tGemini Helium (High)\n\ngpt-oss-120b-medium\nError: sign in first\n",
+    );
+    let models: Vec<_> = listed
+        .iter()
+        .map(|model| (model.id.as_str(), model.label.as_str()))
+        .collect();
+    assert_eq!(
+        models,
+        [
+            ("gemini-helium-high", "Gemini Helium (High)"),
+            ("gpt-oss-120b-medium", "gpt-oss-120b-medium"),
+        ]
+    );
+}
+
+#[test]
 fn dedupe_paths_drops_empty_values_and_keeps_first_spelling() {
     let paths = dedupe_paths(vec![
         PathBuf::from("  "),
@@ -183,6 +203,31 @@ fn fnm_aliases_resolve_to_their_bin_dirs_with_the_default_first() {
     assert_eq!(dirs.len(), 3, "{dirs:?}");
     assert_eq!(dirs[0], root.join("aliases").join("default").join("bin"));
     assert!(fnm_alias_bin_dirs(&root.join("missing")).is_empty());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[cfg(unix)]
+#[test]
+fn models_are_asked_for_from_the_folder_of_the_project() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = std::env::temp_dir().join(format!("alethe-models-{}", std::process::id()));
+    let project = root.join("project");
+    std::fs::create_dir_all(&project).expect("create project");
+    let agent = root.join("agent");
+    std::fs::write(&agent, "#!/bin/sh\n[ \"$1\" = models ] && pwd -P\n").expect("write fake agent");
+    std::fs::set_permissions(&agent, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let asked_from = |folder| {
+        let output = list_models_output_in(&agent.to_string_lossy(), folder).expect("run");
+        PathBuf::from(String::from_utf8_lossy(&output.stdout).trim())
+    };
+
+    assert_eq!(
+        asked_from(Some(&project)),
+        project.canonicalize().expect("real path")
+    );
+    // A folder that is gone must not leave the menu without models.
+    assert_eq!(asked_from(Some(&root.join("gone"))), asked_from(None));
     let _ = std::fs::remove_dir_all(&root);
 }
 

@@ -2,18 +2,6 @@
 
 use super::*;
 
-impl Core {
-    /// Who runs a worker when the call does not say: Codex, or the first CLI there is without it.
-    fn default_agent(&self) -> String {
-        let launchers = guard(&self.launchers);
-        ["codex", "claude", "opencode", "antigravity"]
-            .into_iter()
-            .find(|agent| launchers.contains_key(*agent))
-            .unwrap_or("codex")
-            .to_string()
-    }
-}
-
 /// The `alethe_delegate` tool: resolves the call's playbook, routing rule and role, then queues
 /// one worker per task.
 pub(super) fn dispatch_delegate(
@@ -84,15 +72,8 @@ pub(super) fn dispatch_delegate(
         Some(Value::Bool(value)) => *value,
         Some(other) => return Err(format!("readOnly must be true or false, got {other}")),
     };
-    let model = option_name(arguments, "model")?;
     let effort = option_name(arguments, "effort")?;
-    // Not validated here on purpose — an unconfigured agent fails cleanly later, in
-    // `spawn_worker`, through the normal delivery path.
-    let agent = arguments
-        .get("agent")
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-        .map_or_else(|| core.default_agent(), |name| canonical_agent(name).into());
+    let (agent, model) = worker_target(core, arguments)?;
     let backend = Backend::of(&agent);
     // Only Codex has a sandbox to hold a worker to it: the others are launched with permissions
     // bypassed. Dropping readOnly silently would hand a worker meant to only read the right to
@@ -109,6 +90,14 @@ pub(super) fn dispatch_delegate(
         return Err(
             "effort is not available for opencode workers: choose it with the model instead".into(),
         );
+    }
+    if backend == Backend::OpenCode {
+        let refusal = model
+            .as_deref()
+            .and_then(|name| core.refused_free_model(name));
+        if let Some(refusal) = refusal {
+            return Err(refusal);
+        }
     }
     // A read-only worker gives up on a write instead of asking, so it would never ask.
     if read_only && ask {
@@ -320,6 +309,7 @@ pub(super) fn dispatch_delegate(
                     web_search,
                     role: role.clone(),
                     model: model.clone(),
+                    running_model: None,
                     effort: effort.clone(),
                     pending: None,
                     child: None,

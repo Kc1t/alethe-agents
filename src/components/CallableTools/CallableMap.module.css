@@ -1,0 +1,43 @@
+.frame {
+  overflow-x: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-sunken);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border-strong) 40%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+.map {
+  position: relative;
+}
+
+/* Over the cards, so that the ends of a line sit on their borders. */
+.edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Solid colors: the lines of one provider run over each other, and would add up. */
+.edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg-muted) 60%, var(--bg-sunken));
+  stroke-width: 1.3;
+}
+
+.port {
+  fill: color-mix(in srgb, var(--fg-muted) 80%, var(--bg-sunken));
+  stroke: var(--bg-sunken);
+}
+
+.edge[data-on='false'] {
+  stroke: color-mix(in srgb, var(--fg-muted) 26%, var(--bg-sunken));
+  stroke-dasharray: 4 4;
+}
+
+.port[data-on='false'] {
+  fill: color-mix(in srgb, var(--fg-muted) 34%, var(--bg-sunken));
+}

@@ -13,6 +13,15 @@ import { ModalSlot, OnboardingSlot } from './ModalSlot'
 export function AppModals(): ReactElement {
   return (
     <ErrorBoundary label="modals">
+      <ModalSlot kind="learnAlethe">
+        <Modals.LearnAletheModal />
+      </ModalSlot>
+      <ModalSlot kind="report">
+        <Modals.ReportModal />
+      </ModalSlot>
+      <ModalSlot kind="homeUsage">
+        <Modals.HomeUsageModal />
+      </ModalSlot>
       <ModalSlot kind="newProject" keepMounted>
         <Modals.NewProjectModal />
       </ModalSlot>

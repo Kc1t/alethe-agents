@@ -43,17 +43,21 @@ fullscreen; flat mode mixes panes from several projects.
 
 - Turn it on in **Preferences -> Features -> Agent orchestration** (off by default), or turn on
   **Orchestrate** in New session, which turns it on too. The planner is a Claude Code or Codex
-  session, terminal or chat. The style decides where its workers show: **Minimal** inside the
-  session, **Board** on a canvas next to it.
+  session, terminal or chat, or a chat with OpenCode. The style decides where its workers show:
+  **Minimal** inside the session, **Board** on a canvas next to it.
 - Workers run on Codex, Claude Code, OpenCode or Antigravity (`agy`), whichever are installed. Only
   Codex has a read-only sandbox and can stop to ask for approval; OpenCode takes its effort from the
   model's name.
 - **Before using workers**, in **Preferences -> Orchestration**, decides what an agent does when a
   task could be split: ask first (the default), start without asking, or only when the person asks.
   It applies to sessions opened afterwards.
+- **Tools**, a tab of the orchestration board and of **Preferences -> Orchestration**, is a map of
+  the agents and models that planners can call, with a switch on each one. It applies to every
+  planner from its next call. `alethe_status` lists what is off under `turnedOff`. When the person
+  asks for something that is off, tell them where to turn it on.
 - `/orchestrate <task>` splits a task between the agents the person names, or the ones available. It
-  is there in Claude terminals opened while orchestration is on, and in Claude and Codex chats. In a
-  Codex terminal, asking for it in words does the same.
+  is there in Claude terminals opened while orchestration is on, and in every chat. In a Codex
+  terminal, asking for it in words does the same.
 - The **orchestration board** sits next to the planner. It shows each planner as a tab, every run
   and worker as a card, and Claude's own subagents and any shell the planner leaves running in
   the background.
@@ -69,6 +73,16 @@ fullscreen; flat mode mixes panes from several projects.
   stop, restart, run again, open terminal and remove appearing when the person hovers a card.
   Clicking a shell's card opens a panel with its live terminal. Closing that terminal only detaches
   from it; the command keeps running until it is stopped on the board.
+
+## Free models in OpenCode
+
+**Freeway**, a plugin, gives OpenCode free models. Its panel in the right sidebar has the switch,
+the combos and the model in use. A **combo** is a list of models that OpenCode goes through by
+itself: when one runs out of quota, fails, stays silent for too long or cannot use tools, the next
+one takes the task. The settings button of the panel opens a window to edit a combo: its models,
+their order, the wait limit, private mode, and the key of a source that needs one. In a chat with
+OpenCode, the model menu picks a combo or one model for that conversation. Under `opencode`,
+`alethe_status` has the combo in use, the model each combo is on and what is paused.
 
 ## Preferences
 

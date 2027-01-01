@@ -13,7 +13,7 @@ pub(super) fn offer_chat_tool() -> Value {
                 "role": { "type": "string", "description": "What kind of agent the new chat is, in one or two lowercase words in the person's language (frontend, database, tests). Shown as: start a <role> agent in another chat." },
                 "reason": { "type": "string", "description": "One sentence the person reads on why a separate chat is better." },
                 "brief": { "type": "string", "description": "The new chat's first message: self-contained, with the goal, the decisions made so far, the files involved and what is still open. The new chat sees nothing else." },
-                "agent": { "type": "string", "enum": ["claude", "codex"], "description": "The agent for the new chat. Defaults to this chat's agent." }
+                "agent": { "type": "string", "enum": ["claude", "codex", "opencode"], "description": "The agent for the new chat. Defaults to this chat's agent." }
             },
             "required": ["title", "brief"]
         }
@@ -66,7 +66,7 @@ pub fn tools() -> Value {
                     "agent": {
                         "type": "string",
                         "enum": ["codex", "claude", "opencode", "antigravity"],
-                        "description": "Which CLI runs the worker, among the ones installed: your instructions list them. Defaults to codex, or to an installed one without it. Antigravity is the CLI people call agy. Claude, OpenCode and Antigravity workers run without an approval channel (they bypass permissions) and report their diff when a turn ends, not live. Fitness is known for Codex and Claude only. Each vendor meters a different set of windows - Codex a 5 hour and a weekly one, Claude those two plus a separate weekly budget for Opus - so how much room one has left says nothing about the other. Do not reason about that from here: every response these tools return carries a fitness block with the current reading and names the side with room in headroom. Read it and prefer that side when one is running out."
+                        "description": "Which CLI runs the worker, among the ones your instructions list as available. Defaults to codex, or to another of them without it. Antigravity is the CLI people call agy. Claude, OpenCode and Antigravity workers run without an approval channel (they bypass permissions) and report their diff when a turn ends, not live. Fitness is known for Codex and Claude only. Each vendor meters a different set of windows - Codex a 5 hour and a weekly one, Claude those two plus a separate weekly budget for Opus - so how much room one has left says nothing about the other. Do not reason about that from here: every response these tools return carries a fitness block with the current reading and names the side with room in headroom. Read it and prefer that side when one is running out."
                     },
                     "cwd": { "type": "string", "description": "Working directory. Defaults to your own terminal's folder; pass it when Alethe does not know that folder." },
                     "rules": {
@@ -182,7 +182,7 @@ pub fn tools() -> Value {
         },
         {
             "name": "alethe_status",
-            "description": "Your workers and shells without blocking: status, elapsed time, the last plan steps and token usage, with long texts trimmed. Lists the ones still active plus your most recent settled ones; omitted, omittedPlanners and omittedShells say how many were left out. Use alethe_check for what a worker reported.",
+            "description": "Your workers and shells without blocking: status, elapsed time, the last plan steps and token usage, with long texts trimmed. Lists the ones still active plus your most recent settled ones; omitted, omittedPlanners and omittedShells say how many were left out. opencode, when it is there, tells what OpenCode works on: the free model or combo in use, the one each combo is on now and what is paused. Use alethe_check for what a worker reported.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

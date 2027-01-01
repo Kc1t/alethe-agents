@@ -119,7 +119,8 @@ import type { PluginContext, PluginModule } from '../../lib/plugins'
 const plugin: PluginModule = {
   activate(context: PluginContext) {
     context.registerView('git', GitTab)          // implements a declared view
-    context.registerCommand('git.reveal', run)   // implements a declared command
+    context.registerCommand('git.reveal', run)   // implements a declared command; when Alethe runs
+                                                 // it, `run` can get a string saying what for
     context.registerMessages('en', { title: 'My Panel' })
     context.contributes.theme({ /* … */ })       // themes and panes stay imperative
     context.ui.revealView('git')                 // opens its own tab, wherever it is placed
@@ -141,6 +142,7 @@ export default plugin
 | Agent Voice | [`Kc1t/alethe-agent-voice`](https://github.com/Kc1t/alethe-agent-voice) | an **external** plugin on API 3: it reads agent output through `context.terminals`, types spoken replies back, streams audio from a host command through a function argument, and draws the app's own agent icons and dropdowns from `context.components`; the Fish Audio key stays behind narrow `agent_voice_*` commands in the core |
 | Voice | [`Kc1t/alethe-voice`](https://github.com/Kc1t/alethe-voice) | an **external** plugin on API 3, ported from #336: voice conversation with agent tabs through `context.terminals`, `context.agents` and `context.voice`, narration, permission prompts, and the floating HUD the core renders from the state it publishes; its settings sit under Preferences → Voice |
 | Jev | [`Kc1t/alethe-jev`](https://github.com/Kc1t/alethe-jev) | an **external** plugin with a real toolchain: its own repository, TypeScript, React and CSS Modules built by Vite into one IIFE, overlays, settings sections, a sidebar view, the workspace API, `context.voice` for capture and transcription, and a reproducible release zip listed in the catalogue |
+| Freeway | [`Kc1t/alethe-freeway`](https://github.com/Kc1t/alethe-freeway) | an **external** plugin that changes another program without holding that power: the core writes the OpenCode plugin file from its own source and Freeway only sends choices through `opencode_freeway_*` ([ADR 015](adr/015-freeway-opencode-plugin.md)); its model list comes from a JSON file in its repository through `api.github.com` |
 
 Start from Jev's `vite.config.ts` and `scripts/package.mjs` when a plugin outgrows a single
 hand-written `main.js`.
@@ -510,13 +512,25 @@ bundled into the host.
 ### Agents and shared components
 
 `context.agents.label(agent)` and `context.agents.accent(agent)` give an agent's display name and a
-CSS color that follows the active theme. `context.components` hands out two of the app's own
-components, so a plugin does not redraw them by hand:
+CSS color that follows the active theme. `context.components` hands out some of the app's own
+components, so a plugin does not redraw them by hand and follows both visual styles:
 
 | Component | Props |
 |---|---|
 | `AgentIcon` | `agent`, `size?` — the official mark, in the variant for the current theme |
+| `AgentInstallButton` | `agent`, `isUpdate?`, `onInstalled?`, `onOpenChange?` — installs or updates an agent; the words, the window and the command are the app's, and nothing runs before the person confirms |
+| `Button` | those of a native button, plus `variant?` (`primary`, `danger`, `danger-quiet`, `link`) and `size?` (`sm`) |
 | `Dropdown` | `value`, `options: { value, label }[]`, `onChange`, `ariaLabel`, `disabled?` — the themed dropdown used across Preferences |
+| `Input` | those of a native input |
+| `Modal` | `title`, `children`, `footer?`, `width?` — the frame of a modal from `contributes.modal`; the app closes it |
+| `Switch` | `checked`, `label`, `onChange`, `disabled?` |
+
+`AgentInstallButton`, `Button`, `Input`, `Modal` and `Switch` came later than the other two, still in
+API 3: check that they exist when you support an older app.
+
+Keep `AgentInstallButton` on screen while its window is open, which `onOpenChange` tells you: the
+installer stops when the button goes away. `onInstalled` comes once the app found the agent, so read
+again whatever was waiting for it.
 
 They render with the host's React, which a local plugin could not bundle anyway: a second copy of
 `react-dom` would not share the host's tree, so a menu drawn through a portal would never appear.
@@ -666,8 +680,15 @@ in the index pins the bytes to what the reviewer of the pull request saw, so the
 verifiable in a way a hand-dropped folder never was. The power granted is identical either way; only
 the evidence differs.
 
-What installing does *not* do is grant permission to run. The plugin lands disabled, exactly like an
-imported one, and turning it on still goes through the trust dialog listing its capabilities.
+Installing takes one step, and nothing runs without a yes. *Install* opens the trust dialog before
+the download, with the author and the capabilities of the listing; accepting it downloads the plugin
+and turns it on (`installFromCatalog` in `src/lib/plugins/catalogInstall.ts`). What the app enforces
+is the `plugin.json` inside the package, so when that one asks for anything the listing did not show,
+the plugin stays off and the dialog comes back with the real list. In Rust the plugin still lands
+disabled, exactly like an imported one: turning it on is always a separate command.
+
+An update asks nothing and keeps the plugin on or off, as it was. A plugin that is on keeps running
+the old version until the app opens again, or until the plugin is turned off and on.
 
 A listing is dropped, not shown, when its id is not a plain id, its name is empty, its
 `downloadUrl` is not `https`, its `minApiVersion` is above this build, or it carries a `package`
@@ -710,7 +731,7 @@ request against `main` adding one entry to `plugins.json`.
 | `repo` | no | `owner/name`, displayed only — never used to build a path. |
 | `version` | no | Shown next to the name. |
 | `minApiVersion` | no | Defaults to `1`. Older apps hide the entry instead of failing on it. To keep an older release for older apps, list it again under the same `id` after the newer one: each app offers the first entry it can run. |
-| `capabilities` | no | Copy them from `plugin.json` so the list can show what the plugin asks for. |
+| `capabilities` | no | Copy them from `plugin.json`, so the list can show what the plugin asks for. With one missing, installing asks twice. |
 | `package.url` | no | `https` link to a zip. Adding it makes the plugin installable from the app. |
 | `package.sha256` | with `package` | 64 hex characters over the exact zip bytes. |
 
@@ -719,9 +740,9 @@ appears is usually a malformed `id`, an empty `name`, a non-`https` link, or a `
 above the running build. `capabilities` here is a label for the user: the app enforces the ones in
 the installed `plugin.json`, not the ones claimed in the index.
 
-Review is a human reading the pull request. Listing is not an endorsement and not an audit — the
-plugin still arrives switched off and still goes through the trust dialog, which is why the
-catalogue can afford to be an open directory.
+Review is a human reading the pull request. Listing is not an endorsement and not an audit — a plugin
+runs only after the person accepts what it asks for in the trust dialog, which is why the catalogue
+can afford to be an open directory.
 
 An empty `plugins` array is a valid index and the correct thing to publish while nothing is ready:
 the app shows an empty catalogue instead of an error.
@@ -791,6 +812,8 @@ there once Jev 1.1 or newer, which reads the keychain, is installed.
 | `src-tauri/src/plugin_catalog.rs` | the catalogue index: fetch, cache and validation |
 | `src-tauri/src/plugin_package.rs` | download, checksum and safe unpacking of a package |
 | `src/components/modals/preferences/PluginCatalog.tsx` | the catalogue UI |
+| `src/lib/plugins/catalogInstall.ts` | installs what the person accepted and turns it on |
+| `src/components/modals/plugins/useCatalogInstall.tsx` | the question before installing, for every list that offers it |
 | `plugins.json` | the published index |
 | `src/plugins/` | bundled plugins |
 

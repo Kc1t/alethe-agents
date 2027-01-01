@@ -1,0 +1,43 @@
+.agents {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--fg-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.agent:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.picked {
+  border-color: var(--border-strong);
+  background: var(--panel);
+  color: var(--fg);
+}
+
+.form {
+  flex: 0 0 100%;
+  justify-content: center;
+  color: var(--fg-muted);
+}
+
+.form:hover {
+  color: var(--fg);
+}

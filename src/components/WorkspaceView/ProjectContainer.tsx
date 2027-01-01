@@ -8,7 +8,7 @@ import {
   Network,
   Plus,
 } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { type ComponentProps, memo, useMemo } from 'react'
 
 import { useT } from '../../lib/i18n'
 import type { Group, Project, Terminal, WorkspaceContainer } from '../../lib/types'
@@ -77,7 +77,7 @@ export const ProjectContainer = memo(function ProjectContainer({
     storedAccent && CSS.supports('color', storedAccent) ? storedAccent : 'var(--accent)'
   const isRainbow = accent === 'rgb-rainbow'
   const gridTabs = Boolean(project.gridTabs) && project.mode !== 'agentSandbox'
-  const emptyActions = container.gridId
+  const emptyActions: ComponentProps<typeof WorkspaceEmptyState>['actions'] = container.gridId
     ? [
         {
           label: t('projectGrid.newTerminalHere'),
@@ -248,7 +248,11 @@ export const ProjectContainer = memo(function ProjectContainer({
       <div className={styles.body}>
         {terminals.length === 0 ? (
           <div className={styles.emptyShell}>
-            <WorkspaceEmptyState actions={emptyActions} />
+            <WorkspaceEmptyState
+              title={t('ws.emptyContainerTitle')}
+              description={t(container.gridId ? 'ws.emptyGridDesc' : 'ws.emptyContainerDesc')}
+              actions={emptyActions}
+            />
           </div>
         ) : (
           <PaneArea

@@ -1,0 +1,59 @@
+.tabs {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  min-height: 40px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--shape-tabs-lane-border);
+  background: var(--shape-tabs-lane-bg);
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.addPlanner {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  color: var(--fg-faint);
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border-soft);
+  cursor: pointer;
+}
+
+.addPlanner:hover {
+  color: var(--fg);
+  background: var(--bg-sunken);
+}
+
+/* On its own at the other end: it is not a planner, it is what all of them can call. */
+.tools {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+  padding: 0 14px 5px;
+  border: 0;
+  border-left: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--fg-faint);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tools:hover {
+  color: var(--fg-muted);
+}
+
+.tools[aria-selected='true'] {
+  color: var(--fg);
+  font-weight: 700;
+}

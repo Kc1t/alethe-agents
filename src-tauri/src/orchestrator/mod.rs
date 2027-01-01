@@ -95,6 +95,7 @@ fn prepare(app: &AppHandle, state: &OrchestratorState) {
     if let Some(program) = cli_resolver::find_windows_cli_launcher("antigravity") {
         core.set_launcher(Launcher::antigravity_headless(program));
     }
+    core.set_free_models(Arc::new(crate::agents::opencode_freeway::free_models));
     core.set_shell_host(Arc::new(
         crate::orchestrator::shell_host::PtyShellHost::new(app.clone()),
     ));

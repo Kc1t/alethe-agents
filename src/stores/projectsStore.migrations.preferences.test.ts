@@ -106,6 +106,7 @@ describe('preference normalization', () => {
       skill: DEFAULT_PREFERENCES.orchestration.skill,
       plannerInstructions: '',
       start: 'ask',
+      turnedOff: [],
     })
   })
 
@@ -385,6 +386,7 @@ describe('preference normalization', () => {
       skill: DEFAULT_PREFERENCES.orchestration.skill,
       plannerInstructions: '',
       start: 'ask',
+      turnedOff: [],
     })
   })
 

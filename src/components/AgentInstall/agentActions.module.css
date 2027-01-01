@@ -54,8 +54,8 @@
 }
 
 .dangerBtn:hover:not(:disabled) {
-  color: var(--danger);
-  border-color: var(--danger);
+  color: var(--status-offline);
+  border-color: var(--status-offline);
 }
 
 .quietBtn {
@@ -68,6 +68,13 @@
   border-color: var(--border);
 }
 
+/* The large button of the app does not lay out an icon by itself. */
+.runBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .modalText {
   margin: 0 0 10px;
   font-size: 13px;
@@ -78,7 +85,7 @@
   color: var(--status-working);
 }
 .statusFailed {
-  color: var(--danger);
+  color: var(--status-offline);
 }
 
 .command {

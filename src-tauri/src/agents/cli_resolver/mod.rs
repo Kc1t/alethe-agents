@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use crate::agents::provider_common::run_blocking;
 
 mod launcher;
@@ -65,16 +67,24 @@ pub async fn probe_install_toolchain() -> InstallToolchain {
 pub async fn refresh_cli_launcher(command: String) -> Option<String> {
     tokio::task::spawn_blocking(move || {
         invalidate_rebuilt_path();
+        // OpenCode 2 refuses the plugin written for OpenCode 1, and no chat starts without it.
+        if command == "opencode" {
+            crate::agents::opencode_bridge::ensure_installed();
+        }
         find_windows_cli_launcher(&command).map(|path| path.to_string_lossy().to_string())
     })
     .await
     .unwrap_or(None)
 }
 
+/// `folder` is the project the models are for, which only OpenCode takes into account.
 #[tauri::command]
-pub async fn discover_provider_models(provider: String) -> Result<Vec<ModelOption>, String> {
+pub async fn discover_provider_models(
+    provider: String,
+    folder: Option<PathBuf>,
+) -> Result<Vec<ModelOption>, String> {
     run_blocking("discover_provider_models", move || {
-        discover_provider_models_inner(provider)
+        discover_provider_models_inner(provider, folder.as_deref())
     })
     .await
 }

@@ -10,8 +10,90 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+
+- Home now centers the greeting, seated Alethe character, quick launch and recent project continuation; usage and time open in a separate window.
+- Clicking Alethe opens lessons and bundled release highlights in Learn Alethe.
+- Report a bug opens a Bug/Idea form before continuing to the repository on GitHub.
+
 ### Added
 
+- **Chat with OpenCode.** The chat view now runs OpenCode next to Claude Code and Codex: pick it in
+  New session or in the AI menu of a new conversation. Its model menu opens with your Freeway combos
+  and three models that come with OpenCode; See more models has all of them, each under its
+  provider, with a search. The menu asks OpenCode again each time it opens, and has a button that
+  does so on the spot, so a new key, model or combo shows up without a restart. Each conversation
+  keeps its own choice, and one that picked nothing follows the Freeway panel. It asks before an
+  edit or a command, with the change in view, and follows the four permission modes; what your own
+  OpenCode rules forbid stays forbidden, also with Full access. Accept edits covers the files of the
+  project, and still asks for a link that leads out of it, for `.git` and for OpenCode's own
+  settings, which could turn the questions off. Answer its questions with a click, send images, add
+  a message while it works, stop it, change model, effort or mode without starting again, use its
+  slash commands, and move a session between chat and terminal. Going back to an earlier message is
+  not available, because OpenCode does not offer it. Needs OpenCode 2.
+- **See which model is answering, and why it takes long.** A chat with OpenCode names the model on
+  each reply, and the button next to the message box says which combo or model the conversation is
+  on. While you wait it says which model is loading and for how long, and what holds it up: the
+  queue of a free model, a limit with a countdown to the next try, or the error the provider sent,
+  also when it hit a subagent. When a combo is slow or a model fails, a card like the one of an
+  orchestration opens, with a line for each model: the ones that failed, with the reason, the time
+  they took and the error one click away, the ones it skipped because they cannot use tools, the one
+  that is trying, with a countdown to the change, and the ones still in line. The reply keeps the
+  card with the ones that failed and the one that answered. Point at it for a button that opens the
+  combo. On the orchestration board, an OpenCode worker shows the model it is on right now instead
+  of "CLI default".
+- **Free models in OpenCode with one click, through the new Freeway plugin.** Turn it on and
+  OpenCode starts on a free model that needs no account and no key, also when Claude or Codex hands
+  it a task. When a quota ends, a model disappears, cannot use tools, goes silent for two minutes
+  (one on NVIDIA) or answers nothing, the task moves to the next free model and goes on. Past the
+  end of a combo that may leave its list, the ones that did well in our tests come first. With an
+  image in the conversation it prefers a model that sees. A FreeLLMAPI you set up in OpenCode steps
+  in when the others are used up. Private mode, on by default, uses only models that do not train on
+  your code. An account with credit is not charged for the name of a free conversation: OpenCode
+  gives that to a small paid model, and Freeway hands it to the model you are talking to. On
+  Requesty, where one company gives away a model that another one sells, only the first is asked.
+  It starts on a combo of the easiest models. The panel opens on your combos, one click away from
+  each other, and shows the models of the one in use in order, with the ones that still need a key.
+  Save the strategies you use as combos of your own: any models, in the order you want, with a
+  private mode and a wait limit for each combo: with 15 seconds, a slow model is left behind sooner.
+  One without a key may wait in a combo, and OpenCode never calls it until you set the key up. Drag
+  a model to change its place, or move it with the arrow keys; changing the recommended combo makes
+  a copy that is yours. OpenCode lists the combos next to its models, so they also work in the
+  terminal, as `freeway/<name>`.
+  A window lists every free model under its provider, with its context size, whether it sees images
+  and what happens to your code, and one click starts OpenCode on any of them.
+  Providers that need a free key, such as NVIDIA, take it right there: paste it and click once.
+  OpenCode keeps the key, Alethe does not. That goes for AMD Token Lab, OpenRouter, Reflection and
+  Z.ai too, and for providers that OpenCode does not have on its own: Dahl, dl.new and FreeInference.
+  Your `opencode.json` is never changed, and turning it off removes everything. Needs OpenCode 2.
+- **OpenCode on both sides of an orchestration.** A chat with OpenCode can now split a task between
+  other agents, like the ones with Claude Code and Codex: turn Orchestrate on in New session, or
+  type `/orchestrate`. It asks before each hand-off, except with Full access. And the agent that
+  hands a task to OpenCode now knows what it runs on: the free model or combo in use, the model each
+  combo is on, and what is paused and for how long. A model that cannot use tools is refused, with
+  what to use instead, before a worker starts on it.
+- **Choose what planners can call.** The orchestration board has a new tab, Tools, with a map: the
+  planner, the agents it can hand work to and the models of each one, with a switch on every step.
+  Turn off an agent, one of its models, or everything a provider of OpenCode has. Your Freeway
+  combos are there too, each with the models it goes through. It applies to every planner from its
+  next call, also in a session that is already open: a call to something that is off starts nothing,
+  and the planner hears what it can use instead. Roles, routing rules and playbooks skip what is off.
+  An agent that is missing has the button that installs it. The same map is in Preferences, under
+  Orchestration.
+- **Plugins can look like the rest of the app.** A plugin can now draw with Alethe's own button, text
+  field, switch and window, which follow every theme and both visual styles. The page of a plugin
+  shows the icon it chose.
+- **Get OpenCode without leaving Alethe.** When OpenCode is missing, or is still version 1, the notice
+  in the Freeway panel has a button that installs or updates it in Alethe's own window: see the
+  command, click once, and the notice goes away. A chat has the same button when it does not find its
+  agent, and sends your message again as soon as the agent is there. Nothing needs a restart. On a
+  Windows without Node.js it goes through WinGet. When an update fails because the agent is open in a
+  terminal, the window says so.
+- **Install a plugin in one step.** Install shows who made the plugin and what it asks for. Accept it
+  and Alethe downloads it and turns it on. The button is also in the list of the right sidebar. When
+  a package asks for more than the marketplace showed, it stays off until you accept the real list.
+  The warning no longer says that a plugin from the marketplace came from your own disk, and an
+  update says when the new version starts.
 - **New first-launch setup, in three short steps.** The first asks what matters most: spend less, go
   faster, or just explore, with a small picture of what each one changes. Spending less and going
   faster turn on delegation with the matching models; exploring keeps the defaults. The second shows
@@ -47,6 +129,20 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **"No reading" instead of sample quota in the playbooks editor.** A provider whose quota Alethe
   cannot read now shows **no reading**, and never counts as low or as having quota to spare, instead
   of showing an example as if it were real. The example values remain in the simulated scenarios.
+- **OpenCode installs as version 2.** Alethe used to install version 1, which Freeway and the chat do
+  not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
+  WinGet. npm removes the old package first, because both versions own the same command. In the setup,
+  an OpenCode that is behind now shows Update.
+- **An empty sidebar shows what will live there.** Without projects, the sidebar draws a faded
+  project with its terminals, a button to create the first one and a link to the sample, instead of
+  a boxed message. The files tab does the same, and says when the project only lacks a terminal.
+- **The other empty screens follow the same idea.** Without a project, the workspace draws faded
+  terminals and asks only which agent starts and for the folder, which opens right away. A folder
+  that already is a project opens that project instead of a second one. The Graphify option left this
+  screen and stays in the settings of the project. A project or group with nothing open says so and
+  puts the next step in a button. The recent projects of the home screen show faded cards.
+- **A cleaner new chat.** The projects to work in are now small buttons under the message box, and
+  they hide when there is no project to choose.
 - **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
   up in a green wave from the middle outwards, and some of them turn into agent logos. The old
   drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app
@@ -58,6 +154,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.
+- **Stop a chat while it starts and write again at once.** The end of the start you stopped no longer
+  takes the new one down with it.
+- **OpenCode with its settings in another folder.** Alethe now follows `OPENCODE_CONFIG_DIR` and
+  `XDG_CONFIG_HOME`, so OpenCode finds the file that tells Alethe whether it is working.
+- **Antigravity's models by their names.** The settings of a project show the name Antigravity gives
+  each model, and only the ones it really has.
 
 ## [1.7.12] — 2026-12-27
 

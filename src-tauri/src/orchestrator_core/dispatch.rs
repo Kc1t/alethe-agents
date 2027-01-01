@@ -166,16 +166,20 @@ pub(super) fn dispatch_tool(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|id| !id.is_empty());
-            playbooks::listing(&loaded, id)
+            playbooks::listing(&loaded, id, core.turned_off().agents())
         }
-        "alethe_status" => Ok(planner_status(
-            core.snapshot(),
-            planner,
-            arguments
+        "alethe_status" => {
+            let all = arguments
                 .get("all")
                 .and_then(Value::as_bool)
-                .unwrap_or(false),
-        )),
+                .unwrap_or(false);
+            let mut status = planner_status(core.snapshot(), planner, all);
+            if let Some(models) = core.free_models() {
+                status["opencode"] = models.status;
+            }
+            core.turned_off().describe_in(&mut status);
+            Ok(status)
+        }
 
         "alethe_steer" => {
             let job_id = required_str(arguments, "jobId")?;
