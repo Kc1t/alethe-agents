@@ -4444,6 +4444,10 @@ export const ptBR: Record<MessageKey, string> = {
   'playbooks.usageTitle': 'Uso',
   'playbooks.usagePillTitle': '{provider}: {detail}',
   'playbooks.usageSimulatedTitle': '{provider}: {detail}. A Alethe ainda não lê isto; simulado',
+  'playbooks.noReading': 'sem leitura',
+  'playbooks.noReadingTitle': '{provider}: sem leitura de cota',
+  'playbooks.noReadingNote':
+    'Não há leitura real deste provedor. Mova um controle para simular uma.',
   'playbooks.unreadNote': 'A Alethe ainda não lê este uso; os valores abaixo são uma simulação.',
   'playbooks.stateLow': 'baixo',
   'playbooks.stateSpare': 'sobrando',

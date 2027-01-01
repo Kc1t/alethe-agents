@@ -418,7 +418,7 @@ playbooks:
       adapter: 'built-in',
       readOnly: true,
       effort: true,
-      reader: false,
+      reader: true,
     })
     expect(state.catalog.copilot).toMatchObject({
       label: 'Copilot',

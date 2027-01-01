@@ -10,7 +10,7 @@ import {
   type Tiers,
   type Workflow,
 } from './state.types'
-import { activeOrder, applyPlanEnds, presetUsage } from './state.usage'
+import { activeOrder, presetUsage } from './state.usage'
 import { emitPlaybooksYaml, parsePlaybooksYaml } from './yaml'
 
 export {
@@ -73,6 +73,7 @@ export {
   context,
   daysUntil,
   expiresOf,
+  hasReading,
   longWindow,
   lowProviders,
   mainLoad,
@@ -88,6 +89,7 @@ export {
   usageOf,
   usagePresetIds,
   windowByToken,
+  windowRead,
   windowsOf,
 } from './state.usage'
 
@@ -250,7 +252,7 @@ export function createPlaybooksState(text: string, today = new Date()): Playbook
     catalog,
     patterns: buildPatterns(catalog),
     workflows,
-    liveUsage: null,
+    liveUsage: {},
     wf: Object.keys(workflows)[0],
     task: 'all',
     usage: {},
@@ -284,8 +286,7 @@ export function createPlaybooksState(text: string, today = new Date()): Playbook
     layoutEdited: false,
   }
   state.providers = inventory(state)
-  state.usage = presetUsage(state, 'plenty')
-  applyPlanEnds(state, today)
+  state.usage = presetUsage(state, 'now', today)
   return state
 }
 

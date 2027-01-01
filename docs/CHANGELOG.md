@@ -124,6 +124,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **OpenCode Go quota in the playbooks editor.** The editor reads the OpenCode Go 5-hour, weekly and
+  monthly limits when its usage reading is on, instead of always showing a sample 20%.
+- **"No reading" instead of sample quota in the playbooks editor.** A provider whose quota Alethe
+  cannot read now shows **no reading**, and never counts as low or as having quota to spare, instead
+  of showing an example as if it were real. The example values remain in the simulated scenarios.
 - **OpenCode installs as version 2.** Alethe used to install version 1, which Freeway and the chat do
   not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
   WinGet. npm removes the old package first, because both versions own the same command. In the setup,
