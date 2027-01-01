@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, FolderOpen, Send } from 'lucide-react'
+import { ArrowUp, CheckCircle2, ChevronDown, FolderOpen, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -6,10 +6,12 @@ import { resolveUnrestrictedFlag } from '../../lib/agents/agentProviders'
 import { useT } from '../../lib/i18n'
 import { pickDirectory } from '../../lib/platform/dialog'
 import type { AgentType, Project } from '../../lib/types'
+import { useHomeAgentsStore } from '../../stores/homeAgentsStore'
 import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
 import styles from './HomeQuickLaunch.module.css'
+import { useNeedsFirstAgent } from './useHomeAgents'
 
 const QUICK_AGENTS: Array<{ type: AgentType; label: string }> = [
   { type: 'claude', label: 'Claude' },
@@ -21,21 +23,19 @@ const QUICK_AGENTS: Array<{ type: AgentType; label: string }> = [
 ]
 
 function compactWorkspacePath(path: string): string {
-  const homeCollapsed = path.replace(/^[A-Za-z]:[\\/]Users[\\/][^\\/]+/i, '~')
-  const parts = homeCollapsed.split(/[\\/]/).filter(Boolean)
-  if (parts.length <= 4) return homeCollapsed
-  const separator = homeCollapsed.includes('\\') ? '\\' : '/'
-  return `${homeCollapsed.startsWith('~') ? `~${separator}` : ''}…${separator}${parts.slice(-3).join(separator)}`
+  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
 }
 
 type Props = {
   recentProjects: Project[]
 }
 
-/** The terminal-styled prompt on Home: pick an agent, a folder and a mode, then send a first prompt
+/** The prompt on Home: pick an agent, a folder and a mode, then send a first prompt
  *  to a new terminal in the target project. */
 export function HomeQuickLaunch({ recentProjects }: Props) {
   const t = useT()
+  const installed = useHomeAgentsStore((s) => s.installed)
+  const noAgent = useNeedsFirstAgent()
   const { preferences, projects, setActiveProjectOnly, createAgentTerminal } = useProjectsStore(
     useShallow((s) => ({
       preferences: s.preferences,
@@ -53,7 +53,11 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
     })),
   )
 
-  const quickAgents = QUICK_AGENTS.filter((agent) => preferences.enabledAgents[agent.type])
+  const quickAgents = QUICK_AGENTS.filter(
+    (agent) =>
+      preferences.enabledAgents[agent.type] &&
+      (!installed.length || installed.includes(agent.type)),
+  )
   const fallbackQuickTarget = recentProjects[0] ?? projects[0] ?? null
   const [quickProjectId, setQuickProjectId] = useState(() => fallbackQuickTarget?.id ?? '')
   const quickTarget =
@@ -110,19 +114,17 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
   }
 
   return (
-    <form className={styles.quickLaunch} onSubmit={(e) => void submitQuickPrompt(e)}>
-      <div className={styles.quickTerminalBar} aria-hidden="true">
-        <span className={`${styles.quickTerminalDot} ${styles.quickTerminalClose}`} />
-        <span className={`${styles.quickTerminalDot} ${styles.quickTerminalWait}`} />
-        <span className={`${styles.quickTerminalDot} ${styles.quickTerminalReady}`} />
-        <span className={styles.quickTerminalTitle}>{t('home.quickTerminalTitle')}</span>
-      </div>
+    <form
+      data-home-prompt
+      className={styles.quickLaunch}
+      onSubmit={(e) => void submitQuickPrompt(e)}
+    >
       <label className={styles.quickPromptLine}>
-        <span aria-hidden="true">›</span>
         <input
           ref={quickPromptRef}
           className={styles.quickPrompt}
-          placeholder={t('home.quickPromptPlaceholder')}
+          disabled={noAgent}
+          placeholder={t(noAgent ? 'home.installToStart' : 'home.quickPromptPlaceholder')}
           aria-label={t('home.quickPrompt')}
           required
         />
@@ -137,7 +139,6 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
         >
           <summary title={t('home.quickAgent')} aria-label={t('home.quickAgent')}>
             <AgentIcon type={quickAgent} size={15} theme={preferences.uiTheme} />
-            <span className={styles.quickControlLabel}>{t('home.quickAgentShort')}:</span>
             <span>{quickAgentLabel}</span>
             <ChevronDown size={10} />
           </summary>
@@ -169,7 +170,6 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
           aria-label={t('term.chooseFolder')}
         >
           <FolderOpen size={13} />
-          <span className={styles.quickControlLabel}>{t('home.quickPath')}:</span>
           <span className={styles.quickPathValue}>
             {compactWorkspacePath(quickCwd || t('home.quickFolderPlaceholder'))}
           </span>
@@ -183,8 +183,7 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
           }}
         >
           <summary aria-label={t('home.quickPermissions')}>
-            <span className={styles.quickModeDot} aria-hidden="true" />
-            <span className={styles.quickControlLabel}>{t('home.quickMode')}:</span>
+            <Lock size={12} aria-hidden="true" />
             <span>
               {quickUnrestricted ? t('home.quickUnrestricted') : t('home.quickRestricted')}
             </span>
@@ -203,7 +202,7 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
                   quickModeMenuRef.current?.removeAttribute('open')
                 }}
               >
-                <span className={styles.quickModeDot} aria-hidden="true" />
+                <Lock size={12} aria-hidden="true" />
                 <span>
                   {mode === 'unrestricted'
                     ? t('home.quickUnrestricted')
@@ -220,7 +219,7 @@ export function HomeQuickLaunch({ recentProjects }: Props) {
           title={t('home.quickSend')}
           aria-label={t('home.quickSend')}
         >
-          <Send size={14} />
+          <ArrowUp size={16} />
         </button>
       </div>
     </form>

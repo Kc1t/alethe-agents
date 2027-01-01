@@ -161,7 +161,20 @@ export function normalizeOrchestrationSettings(raw: unknown): OrchestrationSetti
         ? source.plannerInstructions.slice(0, MAX_PLANNER_INSTRUCTIONS_LENGTH)
         : '',
     start: ORCHESTRATION_STARTS.find((mode) => mode === source.start) ?? DEFAULTS.start,
+    turnedOff: normalizeTurnedOff(source.turnedOff),
   }
+}
+
+/** Keeps the entries that name a CLI Alethe can run, or a model of one. */
+function normalizeTurnedOff(raw: unknown): string[] {
+  const entries = (Array.isArray(raw) ? raw : []).filter((entry): entry is string => {
+    if (typeof entry !== 'string') return false
+    const colon = entry.indexOf(':')
+    const agent = colon < 0 ? entry : entry.slice(0, colon)
+    const isKnown = WORKER_AGENTS.some((known) => known === agent)
+    return isKnown && (colon < 0 || isOrchestrationName(entry.slice(colon + 1)))
+  })
+  return [...new Set(entries)]
 }
 
 const DELEGATE_KINDS: readonly unknown[] = [

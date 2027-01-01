@@ -1,5 +1,6 @@
 export {
   acpModel,
+  acpModelName,
   type AcpTool,
   acpTool,
   applyAcpModel,

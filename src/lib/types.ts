@@ -492,6 +492,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     },
     plannerInstructions: '',
     start: 'ask',
+    turnedOff: [],
   },
   workersOnScreen: false,
   expandFocusedPane: false,

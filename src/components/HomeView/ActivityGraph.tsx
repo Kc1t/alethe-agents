@@ -52,7 +52,9 @@ function totalAndDelta(days: ActivityDay[]): { total: number; deltaPct: number |
   return { total, deltaPct: ((recent - prev) / prev) * 100 }
 }
 
-export function ActivityGraph() {
+type Props = { emptyMessage?: string }
+
+export function ActivityGraph({ emptyMessage }: Props = {}) {
   const t = useT()
   const language = useProjectsStore((s) => s.preferences.language)
   const weekdayLabels = [
@@ -175,11 +177,14 @@ export function ActivityGraph() {
       </div>
       <div className={usageCardStyles.heroSub}>{t('activity.lastDays')}</div>
 
+      {!loading && total === 0 && emptyMessage && days.length > 0 && <p>{emptyMessage}</p>}
       <div className={styles.heatWrap}>
         {loading ? (
           <div className={styles.activityHeatmapLoading}>{t('activity.loading')}</div>
         ) : days.length === 0 ? (
-          <div className={styles.activityHeatmapLoading}>{t('activity.noData')}</div>
+          <div className={styles.activityHeatmapLoading}>
+            {emptyMessage ?? t('activity.noData')}
+          </div>
         ) : (
           <>
             <div className={styles.activityHeatmap}>

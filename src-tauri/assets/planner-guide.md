@@ -51,6 +51,10 @@ fullscreen; flat mode mixes panes from several projects.
 - **Before using workers**, in **Preferences -> Orchestration**, decides what an agent does when a
   task could be split: ask first (the default), start without asking, or only when the person asks.
   It applies to sessions opened afterwards.
+- **Tools**, a tab of the orchestration board and of **Preferences -> Orchestration**, is a map of
+  the agents and models that planners can call, with a switch on each one. It applies to every
+  planner from its next call. `alethe_status` lists what is off under `turnedOff`. When the person
+  asks for something that is off, tell them where to turn it on.
 - `/orchestrate <task>` splits a task between the agents the person names, or the ones available. It
   is there in Claude terminals opened while orchestration is on, and in every chat. In a Codex
   terminal, asking for it in words does the same.

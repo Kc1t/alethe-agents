@@ -38,9 +38,38 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): show the quota readings the skill saved, with their age
   - Files: `src/lib/playbooks/skillUsage.ts`, `src/components/modals/preferences/playbooks/UsageBar.tsx`, `src-tauri/src/orchestrator/skill_usage.rs`
+- `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): warn about an old quota reading only on click
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · fix(playbooks): keep the usage pills on one line
 - `skip` (web view playbooks editor; the Mac app has none) · `ui` · feat(playbooks): take the provider catalog from the installed skill
   - Files: `src/lib/playbooks/providerCatalog.ts`, `src/lib/playbooks/catalog.ts`, `src-tauri/src/orchestrator/provider_catalog.rs`
+- `pending` · `ui` · feat(home): centered continuation and report windows
+  - Files: `src/components/HomeView/`, `src/components/modals/diagnostics/ReportModal.tsx`, `src/lib/platform/report/reportUrl.ts`
+  - Mac port: 90 px seated sprite opening Learn Alethe lessons and news, bundled release highlights, four prioritized projects, lazy usage/time window and Bug/Idea report form. The opened news version is device-local; no projects.json or sync change.
+
+- `pending` · `ui` · feat(empty): previews in place of the boxed messages of the sidebar, workspace, home and new chat
+  - Files: `src/components/ui/EmptyPreview/`, `src/components/ProjectSidebar/SidebarEmpty.tsx`, `src/components/WorkspaceView/StartProject.tsx`, `src/components/WorkspaceView/GhostPanes.tsx`, `src/components/WorkspaceView/WorkspaceEmptyState.tsx`, `src/components/WorkspaceView/NoWorkspace.tsx`, `src/components/HomeView/NoRecentProjects.tsx`, `src/components/ChatView/ChatPaneDraft.tsx`
+  - Mac port: no command and no stored key. The faded drawings are decoration, hidden from screen readers. Without a project, the chosen folder goes through `projectOfFolder`, so a folder that already is a project opens that one.
+- `pending` · `ui` · feat(orchestrator): map what planners can call, with a switch on each step
+  - Files: `src/components/CallableTools/index.tsx`, `src/lib/orchestrator/callableTools.ts`, `src/lib/orchestrator/callableLayout.ts`
+  - Mac port: the map is one view, on the board, in Preferences and in the agent settings of the sidebar. Every Freeway combo shows; the providers of OpenCode wait behind See more models. It lists the models of a CLI only once it shows, as asking takes seconds. A detached board does not have it, because only the main window saves settings.
+- `pending` · `contract` · feat(orchestrator): let the person turn off what planners can call
+  - Files: `src-tauri/src/orchestrator_core/turned_off.rs`, `src-tauri/src/orchestrator_core/delegate.rs`, `src/lib/orchestrator/orchestrationSettings.ts`
+  - Contract: `preferences.orchestration` gains `turnedOff`, a list of strings: an agent (`claude`) or, after the first colon, one of its models (`codex:gpt-5.5`). Claude's go by family (`claude:opus`), and one that ends in a slash is a whole provider of OpenCode (`opencode:nvidia/`). What is not in the list is on, new models included. `alethe_status` gains the same `turnedOff` when it is not empty, and leaves out the roles that cannot run. In the policy file of the skill, an agent that is off is one of `conserveProviders`.
+  - Mac port: a call without a model is refused while the agent has some model off, as its default may be one of them; OpenCode with Freeway starts on the first combo that is on instead. A restart checks the switches before it stops the worker. Workers already running are left alone.
+- `pending` · `backend` · fix(agents): show the models Antigravity really has
+  - Files: `src-tauri/src/agents/cli_resolver/models.rs`
+  - Mac port: `agy models` prints an id, a tab and a name on each line. When it answers nothing the list is empty, where four made-up models used to be.
+- `pending` · `ui` · feat(chat): install the agent a chat did not find
+  - Files: `src/components/ChatView/ChatErrorBanner.tsx`, `src/components/ChatView/chatErrors.ts`, `src/stores/chatStore.acp.ts`
+  - Mac port: next to `<agent>_not_found` goes the button that installs the agent, and next to `opencode_guard_missing` the one that updates OpenCode; the last message is sent again after either. A new OpenCode session is kept in the chat only once it is ready to take a prompt: OpenCode 2 moves the sessions of version 1 in the background, oldest first, so right after an update it does not find the newest.
+- `pending` · `ui` · feat(plugins): let a plugin ask for an agent to be installed
+  - Files: `src/lib/plugins/presentationComponents.tsx`, `src/components/AgentInstall/AgentInstallModal.tsx`, `docs/PLUGINS.md`
+  - Contract: `context.components` gains `AgentInstallButton` (`agent`, `isUpdate?`, `onInstalled?`, `onOpenChange?`), still in plugin API 3. A plugin only names the agent; the texts and the commands are the app's.
+  - Mac port: the same window installs and updates, with its own title, sentence and button for each. When an update leaves the old version first on `PATH`, the window says which copy it is.
+- `pending` · `ui` · fix(agents): install OpenCode 2, also over version 1
+  - Files: `src/lib/agents/agentInstall.ts`, `src/hooks/useAgentInstall.ts`, `src-tauri/src/agents/cli_resolver/mod.rs`, `src-tauri/src/agents/opencode_bridge.rs`
+  - Contract: the npm package is `@opencode/cli`; `opencode-ai` stayed on version 1. Both own the command `opencode`, so npm stops with `EEXIST` unless the old one is removed first. After every install the bridge file is written again, because OpenCode 2 refuses the format of version 1.
+  - Mac port: the Homebrew formula `opencode` is on version 2 as well.
 - `pending` · `ui` · feat(plugins): install from the marketplace in one step
   - Files: `src/lib/plugins/catalogInstall.ts`, `src/components/modals/plugins/useCatalogInstall.tsx`, `src/components/modals/plugins/PluginTrustModal.tsx`, `src/components/PluginsSidebar/index.tsx`
   - Mac port: Install asks once, before the download, with the author and the capabilities of the listing; a yes downloads the plugin and turns it on. When the manifest of the package asks for more than the listing showed, it stays off and the question comes back with the real list. An update asks nothing and keeps the plugin on or off.

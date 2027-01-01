@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { vi } from 'vitest'
@@ -91,6 +91,10 @@ export async function load(config: Record<string, unknown> = {}): Promise<Freewa
   const url = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
   return (await import(/* @vite-ignore */ url)) as FreewayModule
 }
+
+/** Tries again when a file turns up meanwhile: the plugin may still be writing its state. */
+export const removeFolder = (folder: string) =>
+  vi.waitFor(() => rmSync(folder, { recursive: true, force: true }))
 
 export type Combo = {
   id: string

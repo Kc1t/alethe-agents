@@ -518,14 +518,19 @@ components, so a plugin does not redraw them by hand and follows both visual sty
 | Component | Props |
 |---|---|
 | `AgentIcon` | `agent`, `size?` — the official mark, in the variant for the current theme |
+| `AgentInstallButton` | `agent`, `isUpdate?`, `onInstalled?`, `onOpenChange?` — installs or updates an agent; the words, the window and the command are the app's, and nothing runs before the person confirms |
 | `Button` | those of a native button, plus `variant?` (`primary`, `danger`, `danger-quiet`, `link`) and `size?` (`sm`) |
 | `Dropdown` | `value`, `options: { value, label }[]`, `onChange`, `ariaLabel`, `disabled?` — the themed dropdown used across Preferences |
 | `Input` | those of a native input |
 | `Modal` | `title`, `children`, `footer?`, `width?` — the frame of a modal from `contributes.modal`; the app closes it |
 | `Switch` | `checked`, `label`, `onChange`, `disabled?` |
 
-`Button`, `Input`, `Modal` and `Switch` came later than the other two, still in API 3: check that they
-exist when you support an older app.
+`AgentInstallButton`, `Button`, `Input`, `Modal` and `Switch` came later than the other two, still in
+API 3: check that they exist when you support an older app.
+
+Keep `AgentInstallButton` on screen while its window is open, which `onOpenChange` tells you: the
+installer stops when the button goes away. `onInstalled` comes once the app found the agent, so read
+again whatever was waiting for it.
 
 They render with the host's React, which a local plugin could not bundle anyway: a second copy of
 `react-dom` would not share the host's tree, so a menu drawn through a portal would never appear.

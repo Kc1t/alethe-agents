@@ -166,7 +166,7 @@ pub(super) fn dispatch_tool(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|id| !id.is_empty());
-            playbooks::listing(&loaded, id)
+            playbooks::listing(&loaded, id, core.turned_off().agents())
         }
         "alethe_status" => {
             let all = arguments
@@ -177,6 +177,7 @@ pub(super) fn dispatch_tool(
             if let Some(models) = core.free_models() {
                 status["opencode"] = models.status;
             }
+            core.turned_off().describe_in(&mut status);
             Ok(status)
         }
 

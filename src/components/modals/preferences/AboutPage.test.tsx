@@ -6,6 +6,7 @@ import { installRelease } from '../../../lib/platform/updater'
 import { openInBrowser } from '../../../lib/tauri/filesystem'
 import { EMPTY_PROJECTS_FILE } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
+import { useUiStore } from '../../../stores/uiStore'
 import { AboutPage } from './AboutPage'
 
 vi.mock('@tauri-apps/api/app', () => ({
@@ -63,14 +64,13 @@ describe('AboutPage', () => {
     expect(openInBrowser).toHaveBeenCalledWith('https://www.instagram.com/kc1t_dev')
   })
 
-  it('opens the contribution pages on GitHub', () => {
+  it('opens a pull request on GitHub and a bug in the report window', () => {
     render(<AboutPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Open a pull request' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Report a bug' }))
     expect(openInBrowser).toHaveBeenCalledWith('https://github.com/Kc1t/alethe-agents/compare')
-    expect(openInBrowser).toHaveBeenCalledWith(
-      'https://github.com/Kc1t/alethe-agents/issues/new?template=bug_report.yml',
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Report a bug' }))
+    expect(useUiStore.getState().openModal).toBe('report')
+    expect(openInBrowser).toHaveBeenCalledTimes(1)
   })
 
   it('lists only older releases and asks before installing one', async () => {

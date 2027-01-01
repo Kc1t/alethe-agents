@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -12,6 +12,7 @@ import {
   HY4,
   load,
   model,
+  removeFolder,
   stubLists,
   toRef,
 } from './freewayPlugin.testUtils'
@@ -30,7 +31,7 @@ beforeEach(async () => {
   statePath = join(folder, 'state.json')
   freeway = await load({ statePath })
 })
-afterEach(() => rmSync(folder, { recursive: true, force: true }))
+afterEach(() => removeFolder(folder))
 
 /** What the panel reads: the sources with a model to use, and the models that are paused. */
 function shared() {

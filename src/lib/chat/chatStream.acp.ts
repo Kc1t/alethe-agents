@@ -195,14 +195,18 @@ function isSwitch(block: ChatBlock | undefined): block is ChatModelSwitchBlock {
   return block?.kind === 'notice' && block.notice === 'modelSwitched'
 }
 
+/** OpenCode names a model "opencode/Big Pickle", or "OpenCode Zen / Big Pickle" since 2.4. */
+export function acpModelName(name: string): string {
+  return name.slice(name.indexOf('/') + 1).trim()
+}
+
 /** The name of the model the agent is on, out of the options it reports. */
 export function acpModel(options: unknown): { id: string; name: string } | null {
   const model = records(options).find((option) => option.id === 'model')
   const id = asString(model?.currentValue)
   if (!id) return null
   const name = asString(records(model?.options).find((option) => option.value === id)?.name)
-  // "opencode/Big Pickle": the provider is already in the id.
-  return { id, name: name ? name.slice(name.indexOf('/') + 1) : id.slice(id.lastIndexOf('/') + 1) }
+  return { id, name: name ? acpModelName(name) : id.slice(id.lastIndexOf('/') + 1) }
 }
 
 /**

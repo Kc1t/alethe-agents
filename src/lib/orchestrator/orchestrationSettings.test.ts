@@ -56,6 +56,16 @@ describe('normalizeOrchestrationSettings', () => {
     expect(result.routing).toEqual(DEFAULT_ROUTING_SETTINGS)
   })
 
+  it('keeps what planners may not call, once, and drops what names no agent of Alethe', () => {
+    const turnedOff = ['claude', 'opencode:nvidia/', 'codex:gpt-5.5', 'opencode:a/b:free', 'claude']
+    const junk = ['kimi', 'kimi:k3', 'codex:', 'codex:two words', 'claude:--print', 7, null]
+    expect(
+      normalizeOrchestrationSettings({ turnedOff: [...turnedOff, ...junk] }).turnedOff,
+    ).toEqual(['claude', 'opencode:nvidia/', 'codex:gpt-5.5', 'opencode:a/b:free'])
+    expect(normalizeOrchestrationSettings({}).turnedOff).toEqual([])
+    expect(normalizeOrchestrationSettings({ turnedOff: 'claude' }).turnedOff).toEqual([])
+  })
+
   it('normalizes routing stored alongside the roles', () => {
     const result = normalizeOrchestrationSettings({
       roles: [],

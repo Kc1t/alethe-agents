@@ -1,5 +1,14 @@
-import { Plus } from 'lucide-react'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { useOrchestratorQuotaWarnings } from '../../hooks/useOrchestratorQuotaWarnings'
 import { useT } from '../../lib/i18n'
@@ -50,13 +59,17 @@ import {
 } from './orchestratorPane.helpers'
 import styles from './OrchestratorPane.module.css'
 import type { BindNode, WorkerMenuFn } from './orchestratorPane.types'
-import { PlannerTab } from './PlannerTab'
+import { PlannerTabs } from './PlannerTabs'
 import { SummaryRail } from './SummaryRail'
 import { useBoardViewport } from './useBoardViewport'
 import { useOrchestratorActions } from './useOrchestratorActions'
 import { WorkerContextMenu } from './WorkerContextMenu'
 
 export { ApprovalAsk, type ApprovalAskProps } from './WorkerNode'
+
+const CallableTools = lazy(() =>
+  import('../CallableTools').then((module) => ({ default: module.CallableTools })),
+)
 
 const EMPTY: OrchestratorSnapshot = {
   jobs: [],
@@ -99,6 +112,7 @@ export const OrchestratorPane = memo(function OrchestratorPane({
   const snapshot = useOrchestratorFeedStore((state) => state.snapshot) ?? EMPTY
   const quotaWarnings = useOrchestratorQuotaWarnings()
   const [selectedPlanner, setSelectedPlanner] = useState<string | null>(null)
+  const [showsTools, setShowsTools] = useState(false)
   const [inspecting, setInspecting] = useState<{ kind: 'worker' | 'shell'; id: string } | null>(
     null,
   )
@@ -317,7 +331,14 @@ export const OrchestratorPane = memo(function OrchestratorPane({
   const interruptedAll = groups.reduce((sum, group) => sum + group.counts.interrupted, 0)
   const blockedAll = jobs.filter((job) => job.status === 'blocked').length
 
+  // With no planner there is no tab to leave the tools by, so its own tab also closes them.
+  const toggleTools = () => {
+    setShowsTools((shown) => !shown)
+    setInspecting(null)
+  }
+
   const openPlanner = (key: string) => {
+    setShowsTools(false)
     setSelectedPlanner(key)
     // Re-selecting the active planner changes no layout dependency, so a fit armed here would
     // fire on a later graph change and undo a pan made in between.
@@ -419,103 +440,100 @@ export const OrchestratorPane = memo(function OrchestratorPane({
         t={t}
       />
 
-      {groups.length === 0 && shells.length === 0 ? (
-        <div className={styles.emptyState}>
-          <div className={styles.empty}>
-            <p>{t('orchestrator.emptyTitle')}</p>
-            <small>{t('orchestrator.emptyBody')}</small>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.body}>
-          <div className={styles.tabs} role="tablist" aria-label={t('orchestrator.plannersLabel')}>
-            {groups.map((group) => (
-              <PlannerTab
-                key={plannerKey(group)}
-                group={group}
-                selected={plannerKey(group) === activeKey}
+      <div className={styles.body}>
+        <PlannerTabs
+          groups={groups}
+          shells={snapshot.shells}
+          activeKey={showsTools ? null : activeKey}
+          showsTools={showsTools}
+          detached={detached}
+          theme={theme}
+          onSelect={openPlanner}
+          onAdd={addPlanner}
+          onToggleTools={toggleTools}
+          t={t}
+        />
+
+        <div className={styles.stage}>
+          {groups.length === 0 && shells.length === 0 ? (
+            <div className={styles.emptyState} data-covered={showsTools}>
+              <div className={styles.empty}>
+                <p>{t('orchestrator.emptyTitle')}</p>
+                <small>{t('orchestrator.emptyBody')}</small>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.split} data-covered={showsTools}>
+              <BoardCanvas
+                board={board}
+                world={world}
+                moved={moved}
+                pointerOverBoard={pointerOverBoard}
+                view={view}
+                panning={panning}
+                fit={fit}
+                startPan={startPan}
+                movePan={movePan}
+                endPan={endPan}
+                zoomBy={zoomBy}
+                graph={graph}
+                runs={runs}
+                shells={shells}
+                activeGroup={activeGroup}
+                jobById={jobById}
+                shellById={shellById}
+                mediaByNodeId={mediaByNodeId}
+                inspecting={inspecting}
+                setInspecting={setInspecting}
+                selectedWorkerId={selectedWorkerId}
+                answering={answering}
+                shellBusy={shellBusy}
+                shortcuts={shortcuts}
                 theme={theme}
-                shells={snapshot.shells}
-                onSelect={openPlanner}
+                detached={detached}
+                revealPlanner={revealPlanner}
+                plannerAliveFor={plannerAliveFor}
+                answer={answer}
+                stopJob={stopJob}
+                sendShortcut={sendShortcut}
+                openWorkerMenu={openWorkerMenu}
+                openShellInspector={openShellInspector}
+                controlShell={controlShell}
+                bind={bind}
                 t={t}
               />
-            ))}
-            {!detached && (
-              <button
-                type="button"
-                className={styles.addPlanner}
-                title={t('orchestrator.addPlannerTitle')}
-                aria-label={t('orchestrator.addPlannerTitle')}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={addPlanner}
-              >
-                <Plus size={13} />
-              </button>
-            )}
-          </div>
 
-          <div className={styles.split}>
-            <BoardCanvas
-              board={board}
-              world={world}
-              moved={moved}
-              pointerOverBoard={pointerOverBoard}
-              view={view}
-              panning={panning}
-              fit={fit}
-              startPan={startPan}
-              movePan={movePan}
-              endPan={endPan}
-              zoomBy={zoomBy}
-              graph={graph}
-              runs={runs}
-              shells={shells}
-              activeGroup={activeGroup}
-              jobById={jobById}
-              shellById={shellById}
-              mediaByNodeId={mediaByNodeId}
-              inspecting={inspecting}
-              setInspecting={setInspecting}
-              selectedWorkerId={selectedWorkerId}
-              answering={answering}
-              shellBusy={shellBusy}
-              shortcuts={shortcuts}
-              theme={theme}
-              detached={detached}
-              revealPlanner={revealPlanner}
-              plannerAliveFor={plannerAliveFor}
-              answer={answer}
-              stopJob={stopJob}
-              sendShortcut={sendShortcut}
-              openWorkerMenu={openWorkerMenu}
-              openShellInspector={openShellInspector}
-              controlShell={controlShell}
-              bind={bind}
-              t={t}
-            />
-
-            <SummaryRail
-              summaryOpen={summaryOpen}
-              setSummaryOpen={setSummaryOpen}
-              activeGroup={activeGroup}
-              counts={counts}
-              total={total}
-              donePercent={donePercent}
-              snapshot={snapshot}
-              runs={runs}
-              openRuns={openRuns}
-              selectedWorkerId={selectedWorkerId}
-              needsAttention={needsAttention}
-              theme={theme}
-              toggleRun={toggleRun}
-              reveal={reveal}
-              openWorkerMenu={openWorkerMenu}
-              openPlanner={openPlanner}
-              t={t}
-            />
-          </div>
+              <SummaryRail
+                summaryOpen={summaryOpen}
+                setSummaryOpen={setSummaryOpen}
+                activeGroup={activeGroup}
+                counts={counts}
+                total={total}
+                donePercent={donePercent}
+                snapshot={snapshot}
+                runs={runs}
+                openRuns={openRuns}
+                selectedWorkerId={selectedWorkerId}
+                needsAttention={needsAttention}
+                theme={theme}
+                toggleRun={toggleRun}
+                reveal={reveal}
+                openWorkerMenu={openWorkerMenu}
+                openPlanner={openPlanner}
+                t={t}
+              />
+            </div>
+          )}
+          {showsTools ? (
+            <div className={styles.tools} role="tabpanel" aria-label={t('callable.title')}>
+              <p>{t('callable.description')}</p>
+              <Suspense fallback={null}>
+                <CallableTools />
+              </Suspense>
+            </div>
+          ) : null}
         </div>
-      )}
+      </div>
 
       {inspectorTarget && (
         <OrchestratorInspector

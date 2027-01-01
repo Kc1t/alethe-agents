@@ -52,8 +52,9 @@
 
 .banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 8px 10px 8px 12px;
   border: 1px solid var(--status-offline-soft);
   border-radius: var(--radius-md);
@@ -61,6 +62,15 @@
   font-size: 12.5px;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
+}
+
+.banner > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.banner > button {
+  margin-left: auto;
 }
 
 .dock {

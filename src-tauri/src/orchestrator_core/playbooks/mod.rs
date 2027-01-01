@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use catalog::Catalog;
+pub use resolve::Context;
 pub use tool::{delegation, listing, PhaseRun};
 
 mod catalog;

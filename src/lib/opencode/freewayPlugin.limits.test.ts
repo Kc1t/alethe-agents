@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -12,6 +12,7 @@ import {
   HY4,
   load,
   PAID,
+  removeFolder,
   stubLists,
 } from './freewayPlugin.testUtils'
 
@@ -169,7 +170,7 @@ describe('a model that cannot use tools', () => {
       () => JSON.parse(readFileSync(statePath, 'utf8')) as { current: string; noTools: unknown },
     )
     stop()
-    rmSync(folder, { recursive: true, force: true })
+    await removeFolder(folder)
     expect(state.current).toBe(HY4)
     // Only the ones that a combo wanted
     expect(state.noTools).toEqual([{ ref: DEEPSEEK, name: DEEPSEEK }])

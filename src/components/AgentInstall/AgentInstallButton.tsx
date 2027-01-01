@@ -11,11 +11,20 @@ type Props = {
   agent: AgentType
   label: string
   onInstalled?: () => void
+  /** The agent is there already and gets a newer version. */
+  isUpdate?: boolean
   nested?: boolean
   cwd?: string | null
 }
 
-export function AgentInstallButton({ agent, label, onInstalled, nested, cwd }: Props) {
+export function AgentInstallButton({
+  agent,
+  label,
+  onInstalled,
+  isUpdate = false,
+  nested,
+  cwd,
+}: Props) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const busyAgent = useAgentOperationBusy()
@@ -28,7 +37,8 @@ export function AgentInstallButton({ agent, label, onInstalled, nested, cwd }: P
         disabled={busyAgent !== null && busyAgent !== agent}
         onClick={() => setOpen(true)}
       >
-        <Download size={13} /> {t('agentInstall.install')}
+        <Download size={13} />
+        {t(isUpdate ? 'onboarding.agentUpdateAction' : 'agentInstall.install')}
       </button>
       <AgentInstallModal
         agent={agent}
@@ -36,6 +46,7 @@ export function AgentInstallButton({ agent, label, onInstalled, nested, cwd }: P
         open={open}
         onClose={() => setOpen(false)}
         onInstalled={onInstalled}
+        isUpdate={isUpdate}
         nested={nested}
         cwd={cwd}
       />

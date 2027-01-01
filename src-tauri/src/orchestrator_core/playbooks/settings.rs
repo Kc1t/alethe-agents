@@ -10,6 +10,8 @@ use super::{
 
 pub(super) struct Settings<'a> {
     pub(super) catalog: &'a Catalog,
+    /// The providers the person turned off for planners. None of them is in `order`.
+    pub(super) off: &'a [String],
     pub(super) order: Vec<String>,
     pub(super) tiers: TierTable,
     pub(super) critical: f64,
@@ -26,17 +28,25 @@ pub(super) struct Choice {
     pub(super) effort: Option<String>,
 }
 
-pub(super) fn unsupported(provider: &str) -> &'static str {
-    if WORKERS.contains(&provider) {
-        "a Claude worker cannot be held to read-only here"
-    } else {
-        "only claude and codex run as Alethe workers"
-    }
-}
-
 impl Settings<'_> {
+    fn is_off(&self, provider: &str) -> bool {
+        self.off.iter().any(|id| id == provider)
+    }
+
     pub(super) fn supports(&self, provider: &str, read_only: bool) -> bool {
-        WORKERS.contains(&provider) && !(read_only && provider == "claude")
+        WORKERS.contains(&provider)
+            && !(read_only && provider == "claude")
+            && !self.is_off(provider)
+    }
+
+    pub(super) fn unsupported(&self, provider: &str) -> &'static str {
+        if self.is_off(provider) {
+            "the person turned it off for planners"
+        } else if WORKERS.contains(&provider) {
+            "a Claude worker cannot be held to read-only here"
+        } else {
+            "only claude and codex run as Alethe workers"
+        }
     }
 
     pub(super) fn pin_of(&self, phase: &Phase) -> Option<String> {
@@ -72,15 +82,21 @@ impl Settings<'_> {
         } else {
             self.order.join(", ")
         };
+        let off: Vec<&str> = WORKERS.into_iter().filter(|id| self.is_off(id)).collect();
+        let turned_off = if off.is_empty() {
+            String::new()
+        } else {
+            format!("; the person turned {} off for planners", off.join(" and "))
+        };
         if read_only && self.order.iter().any(|id| id == "claude") {
             format!(
                 "phase {phase_id} runs read-only, which only a codex worker can be held to here, \
-                 and codex is not among the playbook's providers ({listed})"
+                 and codex is not among the playbook's providers ({listed}){turned_off}"
             )
         } else {
             format!(
                 "none of the playbook's providers ({listed}) runs as an Alethe worker; Alethe runs \
-                 claude and codex"
+                 claude and codex{turned_off}"
             )
         }
     }
@@ -99,7 +115,7 @@ impl Settings<'_> {
                 Some(next) => {
                     why.push(format!(
                         "{next} runs it: the phase pins {pinned}, but {}",
-                        unsupported(&pinned)
+                        self.unsupported(&pinned)
                     ));
                     next
                 }
@@ -115,8 +131,8 @@ impl Settings<'_> {
                     if !skipped.is_empty() {
                         let mut reasons: Vec<&str> = Vec::new();
                         for id in skipped {
-                            if !reasons.contains(&unsupported(id)) {
-                                reasons.push(unsupported(id));
+                            if !reasons.contains(&self.unsupported(id)) {
+                                reasons.push(self.unsupported(id));
                             }
                         }
                         why.push(format!(
