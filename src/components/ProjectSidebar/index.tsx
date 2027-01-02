@@ -8,7 +8,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { Folder, MoreHorizontal, RefreshCw, Users } from 'lucide-react'
+import { Folder, MoreHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -21,12 +21,11 @@ import { type Group, type Project } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContributedView } from '../ContributedView'
-import { SidebarNowPlaying } from '../SidebarNowPlaying'
 import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
 import { GroupNode } from './GroupNode'
-import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { LayoutMenuButton, WorkspaceLayoutFooter } from './LayoutFooter'
 import { NormalProjectSidebar } from './NormalProjectSidebar'
 import { ProjectNode } from './ProjectNode'
 import styles from './ProjectSidebar.module.css'
@@ -447,40 +446,9 @@ function CleanProjectSidebar() {
         <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />
       ) : null}
       <WorkspaceLayoutFooter />
-      <LayoutFooter />
-      {preferences.topbarStyle === 'three-areas' ? (
-        <div className={styles.systemFooter}>
-          <span className={styles.systemFooterLabel}>{t('ui.sidebar.system')}</span>
-          <div className={styles.systemFooterActions}>
-            {preferences.topbarShowSync ? (
-              <button
-                type="button"
-                className={styles.systemFooterBtn}
-                onClick={() => openModal('sync')}
-                title={t('sync.title')}
-                aria-label={t('sync.title')}
-              >
-                <RefreshCw size={13} />
-              </button>
-            ) : null}
-            {preferences.topbarShowProfile ? (
-              <button
-                type="button"
-                className={styles.systemFooterBtn}
-                onClick={() => openModal('profiles')}
-                title={t('profile.manageAccounts')}
-                aria-label={t('profile.manageAccounts')}
-              >
-                <Users size={13} />
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-      <div className={styles.sidebarFooter}>
-        <SidebarNowPlaying />
-        <SidebarUpdate />
-        <UserProfile />
+      <div className={styles.sidebarFooter} data-footer="clean">
+        <SidebarUpdate compact />
+        <UserProfile tools={<LayoutMenuButton />} />
       </div>
     </aside>
   )

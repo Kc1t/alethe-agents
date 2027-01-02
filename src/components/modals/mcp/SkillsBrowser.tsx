@@ -37,9 +37,10 @@ import {
   skillsUninstall,
 } from '../../../lib/tauri'
 import { useUiStore } from '../../../stores/uiStore'
-import { EmptyState } from '../../EmptyState'
 import { MarkdownRenderer } from '../../MarkdownPane/MarkdownRenderer'
+import { GhostSkillDoc, GhostSkillRows } from '../../McpPanel/McpGhostArt'
 import { Button } from '../../ui/Button'
+import { EmptyPreview } from '../../ui/EmptyPreview'
 import { Modal } from '../../ui/Modal'
 import styles from './SkillsBrowser.module.css'
 
@@ -202,9 +203,8 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
   if (groups.length === 0 && offers.length === 0) {
     return (
       <div className={styles.emptyWrap}>
-        <EmptyState
-          compact
-          icon={<FileText size={20} />}
+        <EmptyPreview
+          art={<GhostSkillRows />}
           title={t('skills.emptyTitle')}
           description={t('skills.emptyDescription')}
         />
@@ -276,7 +276,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
           />
         ) : (
           <div className={styles.placeholder}>
-            <EmptyState compact icon={<FileText size={20} />} title={t('skills.selectOne')} />
+            <EmptyPreview size="compact" art={<GhostSkillDoc />} title={t('skills.selectOne')} />
           </div>
         )}
       </section>

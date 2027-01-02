@@ -1,0 +1,54 @@
+.apps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app {
+  padding: 4px 8px 14px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--clean-card-radius, 8px);
+}
+
+.app header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.app dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-right: 12px;
+}
+
+.app dl > div {
+  display: flex;
+  gap: 16px;
+  line-height: 1.45;
+}
+
+.app dt {
+  flex: none;
+  width: 116px;
+  color: var(--fg-muted);
+}
+
+.app dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.app[data-off] dl {
+  opacity: 0.45;
+}

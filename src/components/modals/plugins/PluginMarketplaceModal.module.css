@@ -20,7 +20,7 @@
   color: var(--fg);
   background: var(--bg-elevated);
   border: 1px solid var(--border-soft);
-  border-radius: 14px;
+  border-radius: var(--clean-modal-radius, 14px);
   box-shadow: var(--shadow-lg);
 }
 
@@ -248,8 +248,6 @@
   min-height: 0;
   padding: 0 8px;
   overflow-y: auto;
-  scrollbar-color: var(--border-strong) transparent;
-  scrollbar-width: thin;
 }
 .list::-webkit-scrollbar {
   width: 10px;

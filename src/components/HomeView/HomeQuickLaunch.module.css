@@ -20,7 +20,7 @@
   gap: 4px;
   padding: 8px;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--clean-card-radius, 12px);
   background: color-mix(in srgb, var(--fg) 4%, var(--bg));
   box-shadow: 0 14px 36px color-mix(in srgb, var(--bg) 48%, transparent);
   overflow: visible;
@@ -269,7 +269,7 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--clean-control-radius, 8px);
   background: var(--fg);
   color: var(--bg);
   cursor: pointer;

@@ -7,6 +7,8 @@ const tauri = vi.hoisted(() => ({
   homeDirectory: vi.fn(async () => '/Users/ana'),
   mcpScan: vi.fn(async (): Promise<unknown[]> => []),
   skillsScan: vi.fn(async (): Promise<unknown[]> => []),
+  scanOtherApps: vi.fn(async (): Promise<unknown[]> => []),
+  readProjectMarker: vi.fn(async () => null),
 }))
 const mcpSync = vi.hoisted(() => vi.fn(async () => [{ status: 'written', error: null }]))
 const pickDirectory = vi.hoisted(() => vi.fn())
@@ -52,6 +54,19 @@ const snapshot = (agent: string, names: string[]) => ({
   servers: names.map((name) => server(agent, name)),
 })
 
+const found = (app: string, projects: unknown[], settings: Record<string, unknown> = {}) => ({
+  app,
+  projects,
+  settings: {
+    appearance: null,
+    terminalTheme: null,
+    terminalFont: null,
+    defaultAgent: null,
+    customShortcuts: 0,
+    ...settings,
+  },
+})
+
 function installed(...commands: string[]) {
   tauri.findCliLauncher.mockImplementation(async (command) =>
     commands.includes(command) ? `/bin/${command}` : null,
@@ -76,6 +91,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   tauri.mcpScan.mockImplementation(async () => [])
+  tauri.scanOtherApps.mockImplementation(async () => [])
 })
 
 describe('OnboardingModal', () => {
@@ -185,6 +201,101 @@ describe('OnboardingModal', () => {
     await waitFor(() => expect(mcpSync).toHaveBeenCalledTimes(1))
     expect(mcpSync).toHaveBeenCalledWith('claude', ['codex'], 'global', null, 'github')
     expect(preferences().enabledAgents.opencode).toBe(false)
+  })
+
+  it('brings the projects of the apps left on, once per folder', async () => {
+    const shop = { name: 'Shop', path: '/code/shop' }
+    tauri.scanOtherApps.mockResolvedValue([
+      found('orca', [shop, { name: 'Api', path: '/code/api' }]),
+      found('t3', [shop]),
+      found('maestri', [{ name: 'Canvas', path: '/code/canvas' }]),
+    ])
+    await openSetup()
+    fireEvent.click(await screen.findByRole('switch', { name: 'Bring from Maestri' }))
+    click('Bring and continue')
+    click('Continue')
+    screen.getByText('Orca (2), T3 Code (1)')
+    expect(useProjectsStore.getState().projects).toEqual([])
+    click('Start')
+    await waitFor(() => expect(openDemo).toHaveBeenCalledTimes(1))
+    const { projects } = useProjectsStore.getState()
+    expect(projects.map(({ name, defaultCwd }) => `${name} ${defaultCwd}`).sort()).toEqual([
+      'Api /code/api',
+      'Shop /code/shop',
+    ])
+  })
+
+  it('sees one Windows folder written in two ways as the same project', async () => {
+    tauri.scanOtherApps.mockResolvedValue([
+      found('orca', [{ name: 'Shop', path: 'D:\\Code\\Shop' }]),
+      found('t3', [{ name: 'shop', path: 'd:/code/shop' }]),
+    ])
+    await openSetup()
+    await screen.findByRole('switch', { name: 'Bring from Orca' })
+    click('Bring and continue')
+    click('Continue')
+    click('Start')
+    await waitFor(() => expect(openDemo).toHaveBeenCalledTimes(1))
+    expect(useProjectsStore.getState().projects.map(({ name }) => name)).toEqual(['Shop'])
+  })
+
+  it('brings the look and the first agent, and says the shortcuts stay behind', async () => {
+    installed('claude', 'codex')
+    const look = { appearance: 'dark', terminalTheme: 'Dracula', terminalFont: 'Fira Code' }
+    tauri.scanOtherApps.mockResolvedValue([
+      found('orca', [], { ...look, defaultAgent: 'codex', customShortcuts: 2 }),
+    ])
+    await openSetup()
+    await screen.findByText('2 of your own, not brought yet')
+    click('Bring and continue')
+    await screen.findByRole('checkbox', { name: /Codex/ })
+    click('Continue')
+    screen.getByText('Theme: Orca · Terminal: Dracula, Fira Code · First agent: Codex')
+    click('Back')
+    click('Codex', 'checkbox')
+    click('Continue')
+    screen.getByText('Theme: Orca · Terminal: Dracula, Fira Code')
+    click('Back')
+    click('Codex', 'checkbox')
+    click('Continue')
+    expect(preferences().uiTheme).toBe(DEFAULT_PREFERENCES.uiTheme)
+    click('Start')
+    await waitFor(() =>
+      expect(openDemo).toHaveBeenCalledWith(expect.objectContaining({ id: 'codex' })),
+    )
+    expect(preferences()).toMatchObject({
+      uiTheme: 'orca',
+      terminalTheme: 'dracula',
+      terminalFontFamily: 'Fira Code',
+    })
+  })
+
+  it('has the step to bring things only when another app is found', async () => {
+    await openSetup()
+    await screen.findByRole('heading', { name: 'Install your first agent' })
+    screen.getByRole('img', { name: 'Step 2 of 3' })
+    cleanup()
+    tauri.scanOtherApps.mockResolvedValue([found('orca', [{ name: 'Shop', path: '/code/shop' }])])
+    await openSetup()
+    await screen.findByRole('heading', { name: 'Bring your setup from Orca?' })
+    screen.getByRole('img', { name: 'Step 2 of 4' })
+    click('Bring from Orca', 'switch')
+    click('Continue')
+    await screen.findByRole('heading', { name: 'Install your first agent' })
+    click('Continue')
+    click('Start')
+    await waitFor(() => expect(openDemo).toHaveBeenCalledTimes(1))
+    expect(useProjectsStore.getState().projects).toEqual([])
+  })
+
+  it('brings nothing when the setup is skipped', async () => {
+    tauri.scanOtherApps.mockResolvedValue([found('orca', [{ name: 'Shop', path: '/code/shop' }])])
+    await openSetup()
+    await screen.findByRole('switch', { name: 'Bring from Orca' })
+    click('Back')
+    click('Skip')
+    await waitFor(() => expect(preferences().onboardingDone).toBe(true))
+    expect(useProjectsStore.getState().projects).toEqual([])
   })
 
   it('does not touch any MCP file with the switch off', async () => {

@@ -30,8 +30,12 @@ export function isChatAgent(id: AgentType): id is Exclude<ChatAgent, 'opencode'>
 }
 
 /** The agent of the first conversation: one the app can chat with, or the first one there is. */
-export function starterAgent(chosen: readonly StarterAgent[]): StarterAgent | null {
+export function starterAgent(
+  chosen: readonly StarterAgent[],
+  preferred?: AgentType,
+): StarterAgent | null {
   return (
+    chosen.find((agent) => agent.id === preferred) ??
     chosen.find((agent) => agent.id === 'claude') ??
     chosen.find((agent) => agent.id === 'codex') ??
     chosen[0] ??

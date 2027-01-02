@@ -21,7 +21,7 @@
 .placeholder {
   height: 176px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: color-mix(in srgb, var(--panel) 55%, var(--surface-modal));
 }
 

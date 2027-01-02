@@ -41,7 +41,11 @@ import { useWindowOpacitySync } from './hooks/useWindowOpacitySync'
 import { WorkersOnScreenBridge } from './hooks/useWorkersOnScreen'
 import { resumeAgentCanvasMirror } from './lib/agents/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
-import { visibilityFromPanelResize, widthFromPanelResize } from './lib/sidebar/sidebarPanelState'
+import {
+  publishSidebarLiveWidth,
+  visibilityFromPanelResize,
+  widthFromPanelResize,
+} from './lib/sidebar/sidebarPanelState'
 import { useSidebarViews } from './lib/sidebar/viewPlacement'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
@@ -286,6 +290,7 @@ export default function App() {
             collapsible
             groupResizeBehavior="preserve-pixel-size"
             onResize={(size, _id, previous) => {
+              if (!windowHiddenRef.current) publishSidebarLiveWidth('left', size)
               const currentVisible = useProjectsStore.getState().preferences.leftSidebarVisible
               const nextVisible = visibilityFromPanelResize(
                 leftSidebarLayoutReadyRef.current,
@@ -390,6 +395,7 @@ export default function App() {
                 collapsible
                 groupResizeBehavior="preserve-pixel-size"
                 onResize={(size, _id, previous) => {
+                  if (!windowHiddenRef.current) publishSidebarLiveWidth('right', size)
                   const currentVisible = useProjectsStore.getState().preferences.rightSidebarVisible
                   const nextVisible = visibilityFromPanelResize(
                     rightSidebarLayoutReadyRef.current,

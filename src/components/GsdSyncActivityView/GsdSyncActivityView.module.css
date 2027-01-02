@@ -17,7 +17,7 @@
   max-width: 980px;
   background: var(--surface-modal);
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: var(--clean-surface-radius, 10px);
   overflow: hidden;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
 }
@@ -55,7 +55,7 @@
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   background: transparent;
   color: var(--fg-faint);
   cursor: pointer;
@@ -107,7 +107,7 @@
   gap: 8px;
   padding: 10px 12px 10px 14px;
   border-left: 3px solid var(--agent-opencode);
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   background: var(--agent-opencode-soft);
 }
 
@@ -126,7 +126,7 @@
 .instructionBlock {
   border-left: 3px dashed var(--border);
   padding: 6px 12px 6px 14px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
 }
 
 .instructionBlock[open] {
@@ -192,7 +192,7 @@
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--border-soft);
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   background: var(--panel);
 }
 
@@ -220,7 +220,7 @@
   margin: 0;
   padding: 8px;
   background: var(--bg-sunken);
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   font-size: 12px;
   line-height: 1.5;
   color: var(--fg-muted);

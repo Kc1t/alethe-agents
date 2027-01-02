@@ -1,4 +1,5 @@
 import { Bot, ChevronRight, Eraser, FolderX, Maximize2, Settings2 } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useFocusedPlannerPtyId } from '../../hooks/useAgentsSidebarAutoOpen'
@@ -25,10 +26,29 @@ import { selectActiveProject, useProjectsStore } from '../../stores/projectsStor
 import { useUiStore } from '../../stores/uiStore'
 import { AgentGlyph } from '../OrchestratorPane/AgentGlyph'
 import { Monogram } from '../ProjectSidebar/normalSidebarPrimitives'
+import { EmptyPreview, GhostLine } from '../ui/EmptyPreview'
 import { AgentJobRow } from './AgentJobRow'
 import { LIVE_STATUSES } from './agentsPanel.helpers'
 import styles from './AgentsPanel.module.css'
 import { AgentsSettingsModal } from './AgentsSettingsModal'
+
+const GHOST_JOBS = ['64%', '48%', '56%']
+
+function GhostJobs(): ReactElement {
+  return (
+    <div className={styles.ghostJobs}>
+      {GHOST_JOBS.map((width) => (
+        <div key={width} className={styles.ghostJob}>
+          <Bot size={14} />
+          <div className={styles.ghostLines}>
+            <GhostLine width={width} />
+            <GhostLine width="30%" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function useRevealTerminal() {
   const openTerminalWorkspace = useProjectsStore((s) => s.openTerminalWorkspace)
@@ -218,11 +238,13 @@ export function AgentsPanel() {
       ) : null}
 
       {jobs.length === 0 ? (
-        <div className={styles.empty}>
-          <Bot size={20} />
-          <strong>{t('agentsPanel.emptyTitle')}</strong>
-          <span>{t('agentsPanel.emptyBody')}</span>
-        </div>
+        <EmptyPreview
+          size="compact"
+          className={styles.empty}
+          art={<GhostJobs />}
+          title={t('agentsPanel.emptyTitle')}
+          description={t('agentsPanel.emptyBody')}
+        />
       ) : (
         <div className={styles.list}>
           {groups.map((group) => (

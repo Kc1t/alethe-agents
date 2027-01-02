@@ -26,45 +26,57 @@ import chatViewStyles from './ChatView.module.css'
 import { formatTokens } from './format'
 import { ModelTrail, type TrailPhase } from './ModelTrail'
 import { ModelWait } from './ModelWait'
+import { ToolGroup } from './ToolGroup'
+import { groupSteps, type StepItem } from './toolGroups'
 import { PlanStep, ThinkingStep, ToolStep } from './ToolSteps'
 
 const AUTH_ERROR =
   /\/login|not logged in|log in|authenticat|invalid api key|oauth token|unauthorized|401/i
 
 type Segment =
-  | { kind: 'steps'; blocks: ChatBlock[] }
+  | { kind: 'steps'; items: StepItem[] }
   | { kind: 'text'; text: string }
   | { kind: 'notice'; notice: ChatCompactedBlock }
   | { kind: 'switches'; switches: ChatModelSwitchBlock[] }
 
-function segments(blocks: ChatBlock[]): Segment[] {
+function segments(blocks: ChatBlock[], isHidden: (block: ChatBlock) => boolean): Segment[] {
   const out: Segment[] = []
+  let steps: ChatBlock[] = []
+  const flush = () => {
+    const items = groupSteps(steps, isHidden)
+    if (items.length > 0) out.push({ kind: 'steps', items })
+    steps = []
+  }
   for (const block of blocks) {
     if (block.kind === 'text') {
+      flush()
       out.push({ kind: 'text', text: block.text })
-      continue
-    }
-    const last = out[out.length - 1]
-    if (block.kind === 'notice') {
+    } else if (block.kind === 'notice') {
+      flush()
+      const last = out[out.length - 1]
       if (block.notice === 'compacted') out.push({ kind: 'notice', notice: block })
       else if (last?.kind === 'switches') last.switches.push(block)
       else out.push({ kind: 'switches', switches: [block] })
-      continue
+    } else {
+      steps.push(block)
     }
-    if (last?.kind === 'steps') last.blocks.push(block)
-    else out.push({ kind: 'steps', blocks: [block] })
   }
+  flush()
   return out
 }
 
 function layoutOf(blocks: ChatBlock[]) {
   const tools = blocks.filter((block): block is ChatToolBlock => block.kind === 'tool')
   const offers = tools.filter((tool) => aletheAction(tool.name) === 'offer_chat' && !tool.isError)
+  const offerIds = new Set(offers.map((tool) => tool.id))
+  const fold = foldOrchestration(tools)
   return {
-    parts: segments(blocks),
-    fold: foldOrchestration(tools),
+    parts: segments(
+      blocks,
+      (block) => block.kind === 'tool' && (fold.hidden.has(block.id) || offerIds.has(block.id)),
+    ),
+    fold,
     offers,
-    offerIds: new Set(offers.map((tool) => tool.id)),
     tried: blocks.flatMap((block) =>
       block.kind === 'notice' && block.notice === 'modelSwitched' ? [block.from] : [],
     ),
@@ -108,7 +120,7 @@ export const AssistantMessage = memo(function AssistantMessage({
     return () => clearInterval(timer)
   }, [streaming])
 
-  const { parts, fold, offers, offerIds, tried, toolsSettled, fullText } = useMemo(
+  const { parts, fold, offers, tried, toolsSettled, fullText } = useMemo(
     () => layoutOf(message.blocks),
     [message.blocks],
   )
@@ -152,31 +164,27 @@ export const AssistantMessage = memo(function AssistantMessage({
             live={live}
             now={now}
           />
-        ) : part.blocks.every(
-            (block) =>
-              block.kind === 'tool' && (fold.hidden.has(block.id) || offerIds.has(block.id)),
-          ) ? null : (
+        ) : (
           <div key={index} className={styles.steps}>
-            {part.blocks.map((block) =>
-              block.kind === 'tool' ? (
-                fold.hidden.has(block.id) || offerIds.has(block.id) ? null : aletheAction(
-                    block.name,
-                  ) === 'delegate' ? (
-                  <OrchestrationStep
-                    key={block.id}
-                    tool={block}
-                    conversationId={conversationId}
-                    checks={fold.checks.get(block.id) ?? 0}
-                  />
-                ) : (
-                  <ToolStep key={block.id} tool={block} cwd={cwd} now={toolClock(block, now)} />
-                )
-              ) : block.kind === 'thinking' ? (
-                <ThinkingStep key={`th-${index}-${block.durationMs ?? 0}`} block={block} />
-              ) : block.kind === 'plan' ? (
-                <PlanStep key={`plan-${index}`} block={block} />
-              ) : null,
-            )}
+            {part.items.map((item) => {
+              if (item.kind === 'group') {
+                return <ToolGroup key={item.key} group={item} cwd={cwd} now={now} />
+              }
+              const { block, key } = item
+              if (block.kind === 'thinking') return <ThinkingStep key={key} block={block} />
+              if (block.kind === 'plan') return <PlanStep key={key} block={block} />
+              if (block.kind !== 'tool') return null
+              return aletheAction(block.name) === 'delegate' ? (
+                <OrchestrationStep
+                  key={key}
+                  tool={block}
+                  conversationId={conversationId}
+                  checks={fold.checks.get(block.id) ?? 0}
+                />
+              ) : (
+                <ToolStep key={key} tool={block} cwd={cwd} now={toolClock(block, now)} />
+              )
+            })}
           </div>
         ),
       )}

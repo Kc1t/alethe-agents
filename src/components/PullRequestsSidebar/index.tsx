@@ -1,4 +1,5 @@
 import { ExternalLink, GitPullRequest, LoaderCircle, RefreshCw } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -6,7 +7,28 @@ import { githubPrListForProject, type MyPullRequestSummary, openInBrowser } from
 import { getProjectRepoRoot } from '../../lib/terminals/terminalFactory'
 import { useTodosStore } from '../../plugins/todos/store'
 import { useProjectsStore } from '../../stores/projectsStore'
+import { EmptyPreview, GhostLine } from '../ui/EmptyPreview'
 import styles from './PullRequestsSidebar.module.css'
+
+const GHOST_PULL_REQUESTS = ['78%', '62%']
+
+function GhostPullRequests(): ReactElement {
+  return (
+    <div className={styles.ghostCards}>
+      {GHOST_PULL_REQUESTS.map((width) => (
+        <div key={width} className={styles.ghostCard}>
+          <div className={styles.ghostCardTop}>
+            <GitPullRequest size={12} />
+            <GhostLine width="38%" />
+            <GhostLine width="14%" />
+          </div>
+          <GhostLine width={width} />
+          <GhostLine width="44%" />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function PullRequestsSidebar() {
   const t = useT()
@@ -76,13 +98,12 @@ export function PullRequestsSidebar() {
         ) : error ? (
           <div className={styles.error}>{error}</div>
         ) : prs.length === 0 ? (
-          <div className={styles.empty}>
-            <div className={styles.emptyIcon}>
-              <GitPullRequest size={20} />
-            </div>
-            <strong>{t('prs.emptyTitle')}</strong>
-            <span>{scoped ? t('prs.emptyDescriptionProject') : t('prs.emptyDescription')}</span>
-          </div>
+          <EmptyPreview
+            size="compact"
+            art={<GhostPullRequests />}
+            title={t('prs.emptyTitle')}
+            description={scoped ? t('prs.emptyDescriptionProject') : t('prs.emptyDescription')}
+          />
         ) : (
           <div className={styles.list}>
             {prs.map((pr) => {

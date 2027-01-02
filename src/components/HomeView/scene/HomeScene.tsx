@@ -1,5 +1,6 @@
 import { type ReactElement, useRef, useState } from 'react'
 
+import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion'
 import { useT } from '../../../lib/i18n'
 import { SHOWN_RELEASES } from '../../../lib/platform/changelogData'
 import { useChatStore } from '../../../stores/chatStore'
@@ -17,7 +18,7 @@ type Props = { now: Date }
 export function HomeScene({ now }: Props): ReactElement {
   const t = useT()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const reduced = useProjectsStore((s) => s.preferences.motionPreference === 'reduced')
+  const reduced = usePrefersReducedMotion()
   const projects = useProjectsStore((s) => s.projects)
   const noAgent = useNeedsFirstAgent()
   const conversations = useChatStore((s) => s.conversations)

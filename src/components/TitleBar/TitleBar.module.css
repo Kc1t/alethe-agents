@@ -14,12 +14,14 @@
 
 .bar[data-style='three-areas'] {
   display: grid;
-  /* The right column is at least as wide as its fixed buttons (min-content; the widgets
-     contribute nothing to it), so minimize, maximize and close are never clipped. */
-  grid-template-columns: minmax(38px, var(--topbar-left-width)) minmax(0, 1fr) minmax(
-      min-content,
-      var(--topbar-right-width)
-    );
+  border-bottom: 0;
+  overflow: visible;
+  position: relative;
+  z-index: 10;
+  --topbar-control-radius: 8px;
+  grid-template-columns:
+    minmax(max-content, var(--topbar-left-width)) minmax(0, 1fr) auto
+    minmax(min-content, var(--topbar-right-width));
   padding: 0;
 }
 
@@ -124,137 +126,6 @@
   margin-left: 2px;
 }
 
-.usageWidget {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-right: 0;
-}
-
-.usagePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-family: var(--font-mono);
-  color: var(--pill-color, var(--fg-muted));
-  background: var(--bg-sunken);
-  min-height: 22px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  margin-right: 0;
-  font-weight: 600;
-  white-space: pre-line;
-  border: 0;
-  cursor: pointer;
-}
-
-.usagePill:hover {
-  background: var(--panel-hover);
-}
-
-.usagePill[data-stale='true'] {
-  opacity: 0.55;
-}
-
-.usagePill img {
-  object-fit: contain;
-}
-
-.claudeUsage {
-  box-shadow: inset 0 0 0 1px var(--agent-claude-soft);
-}
-.codexUsage {
-  box-shadow: inset 0 0 0 1px var(--agent-codex-soft);
-}
-.antigravityUsage {
-  box-shadow: inset 0 0 0 1px var(--agent-antigravity-soft);
-}
-.openrouterUsage {
-  box-shadow: inset 0 0 0 1px var(--accent-soft);
-}
-
-.usagePopover {
-  position: absolute;
-  top: calc(100% + 7px);
-  right: 0;
-  min-width: 184px;
-  max-width: 300px;
-  padding: 10px 12px;
-  box-sizing: border-box;
-  border-radius: 12px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  pointer-events: none;
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease,
-    visibility 120ms ease;
-  z-index: 20;
-}
-
-.usageWidget:hover .usagePopover,
-.usageWidget:focus-within .usagePopover {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-.usagePopoverTitle {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--fg);
-  margin-bottom: 8px;
-}
-
-.usagePopoverMain,
-.usagePopoverLine {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 11px;
-  color: var(--fg-muted);
-}
-
-.usagePopoverLine > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.usagePopoverLine > strong {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.usagePopoverMain {
-  color: var(--fg);
-  margin-bottom: 4px;
-}
-
-.usagePopoverLine {
-  margin-top: 2px;
-}
-
-.usagePopover strong {
-  color: var(--fg);
-  font-weight: 700;
-}
-
-.usagePopoverFooter {
-  margin-top: 8px;
-  font-size: 10px;
-  color: var(--fg-faint);
-  line-height: 1.3;
-}
-
 /* Collapse the customization action until the status area is engaged so the
    hidden control does not leave an empty slot in the topbar. */
 .editWidgets {
@@ -278,6 +149,7 @@
     color 120ms ease;
 }
 .statusGroup:hover .editWidgets,
+.editWidgets:only-child,
 .editWidgets:focus-visible {
   width: 24px;
   margin-left: 0;
@@ -301,7 +173,7 @@
   background: transparent;
   min-height: 22px;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   margin-right: 0;
   cursor: pointer;
   border: 1px solid transparent;
@@ -325,7 +197,7 @@
   background: transparent;
   min-height: 22px;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   margin-right: 0;
   cursor: pointer;
   border: 1px solid transparent;
@@ -368,7 +240,7 @@
   height: 22px;
   color: var(--fg-muted);
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   margin-right: 0;
   cursor: pointer;
   border: 1px solid transparent;
@@ -414,7 +286,7 @@
   grid-column: 2;
   width: 100%;
   margin-left: 0;
-  padding: 0 8px;
+  padding: 0 6px;
   box-sizing: border-box;
 }
 
@@ -423,11 +295,11 @@
 }
 
 .bar[data-style='three-areas'] .barEnd {
-  grid-column: 3;
+  grid-column: 4;
   min-width: 0;
   justify-content: flex-end;
   padding: 0 8px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .bar[data-style='three-areas'] .widgets {
@@ -448,8 +320,6 @@
   padding-left: 8px;
 }
 
-.bar[data-style='three-areas'] .usageWidget,
-.bar[data-style='three-areas'] .usagePill,
 .bar[data-style='three-areas'] .profilePill,
 .bar[data-style='three-areas'] .syncPill,
 .bar[data-style='three-areas'] .ramPill {
@@ -468,10 +338,15 @@
   width: 28px;
 }
 
+:global([data-visual-style='clean']) .bar {
+  background: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 7%, var(--bg));
+}
+
 :global([data-visual-style='clean']) .iconBtn,
 :global([data-visual-style='clean']) .rightSidebarBtn,
 :global([data-visual-style='clean']) .windowBtn {
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius);
   color: var(--fg-faint);
 }
 
@@ -482,18 +357,16 @@
   transform: none;
 }
 
-:global([data-visual-style='clean']) .usagePill,
 :global([data-visual-style='clean']) .profilePill,
 :global([data-visual-style='clean']) .syncPill,
 :global([data-visual-style='clean']) .ramPill {
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius);
   border-color: transparent;
   background: transparent;
   box-shadow: none;
   font-weight: 500;
 }
 
-:global([data-visual-style='clean']) .usagePill:hover,
 :global([data-visual-style='clean']) .profilePill:hover,
 :global([data-visual-style='clean']) .syncPill:hover,
 :global([data-visual-style='clean']) .ramPill:hover {
@@ -515,8 +388,54 @@
   animation: none;
 }
 
-:global([data-visual-style='clean']) .usagePopover {
-  border-radius: 6px;
-  border-color: var(--border);
-  box-shadow: none;
+.bar[data-style='three-areas'] .leftSidebarBtn {
+  order: 1;
+}
+.bar[data-style='three-areas'] .iconBtn {
+  border-radius: var(--clean-control-radius, var(--topbar-control-radius));
+}
+.brand {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.avatar {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 10px;
+  font-weight: 700;
+}
+.separator {
+  width: 1px;
+  height: 14px;
+  flex-shrink: 0;
+  background: var(--border-strong);
+  margin: 0 2px;
+}
+
+.usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bar[data-style='three-areas'] .rightSidebarBtn {
+  order: -1;
+  margin-right: auto;
+}
+
+.bar[data-style='three-areas'] .usage {
+  grid-column: 3;
+  height: 100%;
+  padding: 0 6px;
 }

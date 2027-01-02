@@ -1,9 +1,14 @@
-import { Network, PanelRight, Workflow } from 'lucide-react'
+import { Check, ChevronDown, Network, PanelRight, Workflow } from 'lucide-react'
 import { type ComponentProps, memo, useEffect, useMemo, useState } from 'react'
 
 import { useFeedJobs } from '../../hooks/useFeedJobs'
 import { openPlannerActivity } from '../../hooks/usePlannerJobs'
-import { DIAGRAM_STYLES, type DiagramStyle, firstLine } from '../../lib/chat/chatOrchestration'
+import {
+  DIAGRAM_STYLES,
+  type DiagramStyle,
+  firstLine,
+  latestDelegateId,
+} from '../../lib/chat/chatOrchestration'
 import { earlierAttempts, retryCandidates } from '../../lib/chat/orchestrationHistory'
 import { useT } from '../../lib/i18n'
 import type { OrchestratorJob } from '../../lib/tauri'
@@ -12,6 +17,7 @@ import { chatPlannerId, useChatStore } from '../../stores/chatStore'
 import { conversationById } from '../../stores/chatStore.records'
 import { retainOrchestratorFeed } from '../../stores/orchestratorFeedStore'
 import styles from './ChatOrchestration.module.css'
+import { ORCHESTRATION_CARD_ATTR, useOrchestrationCard } from './chatOrchestrationCard'
 import { EarlierAttempts, RetryOffer } from './ChatOrchestrationHistory'
 import { WorkerRow } from './ChatOrchestrationWorker'
 import { ChatSpinner } from './ChatSpinner'
@@ -166,9 +172,67 @@ export const OrchestrationStep = memo(function OrchestrationStep({
     })
   const plannerIds = [chatPlannerId(conversationId)]
   const open = () => openPlannerActivity(plannerIds, `chat-${conversationId}`)
+  const latest = useChatStore(
+    (s) =>
+      latestDelegateId(conversationById(s.conversations, conversationId)?.messages ?? []) ===
+      tool.id,
+  )
+  const sharedOpen = useOrchestrationCard((s) => s.open[conversationId] ?? false)
+  const toggleShared = useOrchestrationCard((s) => s.toggle)
+  const [localOpen, setLocalOpen] = useState(false)
+  const blocked = workers.some((worker) => worker.phase === 'blocked')
+  const cardOpen = (latest ? sharedOpen : localOpen) || blocked
+  const toggleCard = latest ? () => toggleShared(conversationId) : () => setLocalOpen((v) => !v)
+  const cardAttrs = latest ? { [ORCHESTRATION_CARD_ATTR]: conversationId } : {}
+
+  if (!cardOpen) {
+    const running = workers.filter((w) => w.phase === 'running' || w.phase === 'queued').length
+    return (
+      <div className={`${styles.card} ${styles.collapsed}`} {...cardAttrs}>
+        <button
+          type="button"
+          className={styles.summary}
+          onClick={toggleCard}
+          aria-expanded={false}
+          title={t('orchestration.card.expand')}
+        >
+          <span className={styles.icon}>
+            <Network size={14} />
+          </span>
+          <span className={styles.title}>{t('orchestration.badge.label')}</span>
+          <span className={styles.summaryLabel}>{label}</span>
+          <span className={styles.summaryStatus}>
+            {workers.length > 0 ? (
+              <span>{t('orchestration.card.workers', { count: workers.length })}</span>
+            ) : null}
+            {workers.length > 0 ? <span>·</span> : null}
+            {tool.isError ? (
+              <span className={styles.failed}>{t('orchestration.chat.failedToStart')}</span>
+            ) : starting ? (
+              <span className={styles.summaryRun}>
+                <ChatSpinner size={11} />
+                {t('orchestration.chat.starting')}
+              </span>
+            ) : busy ? (
+              <span className={styles.summaryRun}>
+                <ChatSpinner size={11} />
+                {t('orchestration.badge.running', { count: running })}
+              </span>
+            ) : (
+              <span className={styles.summaryDone}>
+                <Check size={12} />
+                {t('orchestration.card.done')}
+              </span>
+            )}
+          </span>
+          <ChevronDown size={14} className={styles.chev} />
+        </button>
+      </div>
+    )
+  }
 
   return (
-    <div className={styles.card}>
+    <div className={`${styles.card} ${styles.expandedCard}`} {...cardAttrs}>
       <div className={styles.head}>
         <span className={styles.icon}>
           {busy && !tool.isError ? <ChatSpinner /> : <Network size={14} />}
@@ -212,6 +276,17 @@ export const OrchestrationStep = memo(function OrchestrationStep({
               <PanelRight size={12} />
             </button>
           ) : null}
+          <button
+            type="button"
+            className={styles.collapseBtn}
+            onClick={toggleCard}
+            aria-expanded
+            disabled={blocked}
+            title={t('orchestration.card.collapse')}
+            aria-label={t('orchestration.card.collapse')}
+          >
+            <ChevronDown size={14} className={styles.chevOpen} />
+          </button>
         </span>
       </div>
       {tool.isError && tool.result ? (

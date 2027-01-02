@@ -15,7 +15,7 @@
   margin: 0;
   padding: 4px 20px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
 }
 
 .summary > div {

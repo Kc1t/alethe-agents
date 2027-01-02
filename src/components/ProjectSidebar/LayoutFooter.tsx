@@ -1,4 +1,5 @@
 import {
+  Check,
   Expand,
   Grid3x3,
   Layout,
@@ -6,6 +7,7 @@ import {
   type LucideIcon,
   Sidebar as SidebarIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 
 import { toggleExpandFocusedPane, useFocusEmphasisAvailable } from '../../hooks/useFocusEmphasis'
 import { useT } from '../../lib/i18n'
@@ -16,6 +18,7 @@ import {
   useProjectsStore,
 } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { ContextMenu, type MenuItem } from './ContextMenu'
 import styles from './LayoutFooter.module.css'
 
 const LAYOUTS: { id: LayoutMode; label: string; Icon: LucideIcon }[] = [
@@ -96,5 +99,66 @@ export function WorkspaceLayoutFooter({ forceVisible = false }: { forceVisible?:
         <span>{hasCustom ? t('ui.sidebar.editGrid') : t('ui.sidebar.drawGrid')}</span>
       </button>
     </div>
+  )
+}
+
+export function LayoutMenuButton() {
+  const t = useT()
+  const project = useProjectsStore(selectActiveProject)
+  const container = useProjectsStore(selectActiveContainer)
+  const setLayoutMode = useProjectsStore((s) => s.setLayoutMode)
+  const expanding = useProjectsStore((s) => s.preferences.expandFocusedPane)
+  const canExpand = useFocusEmphasisAvailable()
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const layouts = project && container && container.paneIds.length >= 2 ? container : null
+  if (!layouts && !canExpand) return null
+  const layoutItems: MenuItem[] =
+    project && layouts
+      ? LAYOUTS.map((opt) => {
+          const Icon = layouts.internalLayout === opt.id ? Check : opt.Icon
+          return {
+            kind: 'item',
+            label: opt.label,
+            icon: <Icon size={13} />,
+            onClick: () => setLayoutMode(project.id, opt.id),
+          }
+        })
+      : []
+  const expandItems: MenuItem[] = canExpand
+    ? [
+        ...(layoutItems.length ? [{ kind: 'separator' } as const] : []),
+        {
+          kind: 'item',
+          label: expanding ? t('ui.terminal.stopExpanding') : t('ui.terminal.expandFocused'),
+          icon: expanding ? <Check size={13} /> : <Expand size={13} />,
+          onClick: toggleExpandFocusedPane,
+        },
+      ]
+    : []
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.layoutMenuBtn}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          setMenuAt({ x: rect.left, y: rect.top })
+        }}
+        aria-haspopup="menu"
+        aria-expanded={menuAt !== null}
+        title={t('ui.sidebar.organization')}
+        aria-label={t('ui.sidebar.organization')}
+      >
+        <LayoutGrid size={14} />
+      </button>
+      {menuAt ? (
+        <ContextMenu
+          x={menuAt.x}
+          y={menuAt.y}
+          items={[...layoutItems, ...expandItems]}
+          onClose={() => setMenuAt(null)}
+        />
+      ) : null}
+    </>
   )
 }

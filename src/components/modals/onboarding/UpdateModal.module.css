@@ -10,7 +10,7 @@
   overflow: auto;
   padding: 10px;
   border: 1px solid var(--border-soft);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: var(--bg-elevated);
   font-size: 12px;
   line-height: 1.5;

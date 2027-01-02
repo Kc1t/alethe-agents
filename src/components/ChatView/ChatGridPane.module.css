@@ -39,3 +39,25 @@
 .gripBtn:active {
   cursor: grabbing;
 }
+
+:global([data-visual-style='clean']) .gridPane {
+  border: 0;
+  position: relative;
+  border-radius: var(--clean-surface-radius);
+  overflow: hidden;
+}
+
+:global([data-visual-style='clean']) .gridPane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--clean-hairline);
+  pointer-events: none;
+}
+
+:global([data-visual-style='clean']) .gridPaneDrop {
+  outline: 1px solid var(--clean-focus-border);
+  outline-offset: -1px;
+}

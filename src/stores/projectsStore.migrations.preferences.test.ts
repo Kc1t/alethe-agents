@@ -439,21 +439,23 @@ describe('preference normalization', () => {
     const fresh = normalizePreferences(undefined)
     expect(fresh.uiTheme).toBe('elite-pure-black')
     expect(fresh.visualStyle).toBe('clean')
-    expect(fresh.uiZoom).toBe(0.9)
+    expect(fresh.uiZoom).toBe(1)
     expect(fresh.terminalTheme).toBe('dark-lemon')
-    expect(fresh.leftSidebarWidth).toBe(380)
+    expect(fresh.leftSidebarWidth).toBe(354)
+    expect(fresh.rightSidebarVisible).toBe(false)
+    expect(fresh.viewPlacements).toEqual({ git: 'left' })
     expect(fresh.rightSidebarWidth).toBe(420)
 
     const saved = normalizePreferences({
       ...DEFAULT_PREFERENCES,
       uiTheme: 'nord',
       visualStyle: 'normal',
-      uiZoom: 1,
+      uiZoom: 1.1,
       terminalTheme: null,
     })
     expect(saved.uiTheme).toBe('nord')
     expect(saved.visualStyle).toBe('normal')
-    expect(saved.uiZoom).toBe(1)
+    expect(saved.uiZoom).toBe(1.1)
     expect(saved.terminalTheme).toBeNull()
   })
 
@@ -510,5 +512,12 @@ describe('router9 preference normalization', () => {
     expect(router9.mode).toBe('remote')
     expect(router9.remoteUrl).toBe('https://gw.example.com')
     expect(router9.models).toEqual({ opus: 'cc/opus', sonnet: '', haiku: '', codex: 'cx/sol' })
+  })
+
+  it('starts a profile with no saved topbar in three areas and keeps a chosen classic one', () => {
+    expect(normalizePreferences(undefined).topbarStyle).toBe('three-areas')
+    expect(
+      normalizePreferences({ ...DEFAULT_PREFERENCES, topbarStyle: 'classic' }).topbarStyle,
+    ).toBe('classic')
   })
 })

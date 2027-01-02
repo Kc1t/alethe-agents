@@ -72,7 +72,7 @@
   grid-template-columns: 1fr auto;
   gap: 1px 10px;
   padding: 7px 8px;
-  border-radius: 7px;
+  border-radius: var(--clean-control-radius, 7px);
   cursor: pointer;
   width: 100%;
   text-align: left;

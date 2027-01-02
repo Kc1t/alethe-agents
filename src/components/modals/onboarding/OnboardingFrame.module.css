@@ -17,7 +17,7 @@
   max-height: calc(100vh - 48px);
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--clean-modal-radius, 12px);
   background: var(--surface-modal);
   color: var(--fg);
   font-size: 14px;

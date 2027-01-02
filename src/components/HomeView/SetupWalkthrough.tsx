@@ -1,5 +1,5 @@
-import { ArrowRight, Check, FolderPlus, Palette } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowRight, Check, FolderPlus, Palette, X } from 'lucide-react'
+import type { ReactElement, ReactNode } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { SETUP_WALKTHROUGH_STEPS, type SetupWalkthroughStep } from '../../lib/types'
@@ -8,8 +8,31 @@ import { useUiStore } from '../../stores/uiStore'
 import styles from './SetupWalkthrough.module.css'
 
 const ICONS: Record<SetupWalkthroughStep, ReactNode> = {
-  project: <FolderPlus size={14} />,
-  appearance: <Palette size={14} />,
+  project: <FolderPlus size={13} />,
+  appearance: <Palette size={13} />,
+}
+
+const RING_RADIUS = 14
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS
+
+function ProgressRing({ done, total }: { done: number; total: number }): ReactElement {
+  return (
+    <span className={styles.ring} aria-hidden>
+      <svg viewBox="0 0 34 34">
+        <circle cx="17" cy="17" r={RING_RADIUS} className={styles.ringTrack} />
+        <circle
+          cx="17"
+          cy="17"
+          r={RING_RADIUS}
+          className={styles.ringFill}
+          strokeDasharray={`${(RING_LENGTH * done) / total} ${RING_LENGTH}`}
+        />
+      </svg>
+      <span className={styles.ringLabel}>
+        {done}/{total}
+      </span>
+    </span>
+  )
 }
 
 export function SetupWalkthrough() {
@@ -36,21 +59,21 @@ export function SetupWalkthrough() {
   return (
     <section className={styles.card} aria-label={t('walkthrough.title')}>
       <header className={styles.header}>
+        <ProgressRing done={doneCount} total={total} />
         <div className={styles.headerCopy}>
           <div className={styles.title}>{t('walkthrough.title')}</div>
           <div className={styles.progressText}>
-            {t('walkthrough.progress', { done: doneCount, total })}
+            {t('walkthrough.remaining', { count: total - doneCount })}
           </div>
-        </div>
-        <div className={styles.progressTrack} aria-hidden>
-          <i style={{ width: `${(doneCount / total) * 100}%` }} />
         </div>
         <button
           type="button"
           className={styles.hide}
+          title={t('walkthrough.hide')}
+          aria-label={t('walkthrough.hide')}
           onClick={() => setPreferences({ setupWalkthroughHidden: true })}
         >
-          {t('walkthrough.hide')}
+          <X size={14} />
         </button>
       </header>
 
@@ -65,21 +88,25 @@ export function SetupWalkthrough() {
                 data-done={done ? '' : undefined}
                 onClick={() => start(step)}
               >
-                <span className={styles.box} aria-hidden>
-                  {done ? <Check size={10} /> : ICONS[step]}
+                <span className={styles.check} aria-hidden>
+                  {done ? <Check size={12} strokeWidth={2.6} /> : ICONS[step]}
                 </span>
                 <span className={styles.itemCopy}>
                   <span className={styles.itemTitle}>{t(`walkthrough.${step}Title`)}</span>
-                  <span className={styles.itemDesc}>{t(`walkthrough.${step}Desc`)}</span>
+                  {done ? null : (
+                    <span className={styles.itemDesc}>{t(`walkthrough.${step}Desc`)}</span>
+                  )}
                 </span>
-                <ArrowRight size={13} className={styles.itemGo} />
+                {done ? (
+                  <span className={styles.doneTag}>{t('walkthrough.stepDone')}</span>
+                ) : (
+                  <ArrowRight size={14} className={styles.itemGo} />
+                )}
               </button>
             </li>
           )
         })}
       </ul>
-
-      <footer className={styles.footer}>{t('walkthrough.footer')}</footer>
     </section>
   )
 }

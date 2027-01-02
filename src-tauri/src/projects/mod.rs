@@ -4,6 +4,7 @@ pub(crate) mod contract_check;
 pub(crate) mod demo;
 pub(crate) mod detector;
 pub(crate) mod graphify;
+pub(crate) mod other_apps;
 pub(crate) mod planning;
 pub(crate) mod planning_gate;
 pub(crate) mod profiles;

@@ -1,6 +1,8 @@
-import { Check, GitBranch, RefreshCw } from 'lucide-react'
+import { GitBranch, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { Button } from '../../components/ui/Button'
+import { EmptyPreview } from '../../components/ui/EmptyPreview'
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
 import { readableError } from '../../lib/errors'
 import { useT } from '../../lib/i18n'
@@ -25,6 +27,7 @@ import { changeGroups, uniqueCount } from './gitChanges'
 import { GitCommitPanel } from './GitCommitPanel'
 import { ERROR_KEYS, errorCode } from './gitControl.helpers'
 import styles from './GitControl.module.css'
+import { GhostChanges, GhostClean, GhostGraph } from './GitEmptyArt'
 import { GitGraph } from './GitGraph'
 import { GitRepoBar } from './GitRepoBar'
 import { IncomingOutgoing } from './IncomingOutgoing'
@@ -135,50 +138,54 @@ export function GitControl({ projectId, cwd, ptyId }: GitControlProps) {
   }
 
   if (!liveCwd) {
-    return <GitMessage title={t('git.empty.noFolder')} description={t('git.empty.noFolderDesc')} />
+    return (
+      <GitMessage
+        art={<GhostChanges />}
+        title={t('git.empty.noFolder')}
+        description={t('git.empty.noFolderDesc')}
+      />
+    )
   }
 
   if (repos.repositories === null || (loading && !status)) {
-    return <GitMessage title={t('git.loading')} />
+    return <GitMessage art={<GhostChanges />} title={t('git.loading')} />
   }
 
   if (error && !status) {
     const isNotRepo = error === 'not_a_git_repository'
     return (
       <GitMessage
-        title={t(ERROR_KEYS[error] ?? 'git.error.generic')}
+        art={<GhostGraph />}
+        title={isNotRepo ? t('git.initOffer.title') : t(ERROR_KEYS[error] ?? 'git.error.generic')}
         description={
           isNotRepo
-            ? t('git.initOffer.body')
+            ? t('git.empty.notRepoDesc')
             : error.startsWith('git_command_failed:')
               ? error.slice(error.indexOf(':') + 1)
               : undefined
         }
-        action={
-          <div className={styles.messageActions}>
-            {isNotRepo ? (
-              <button
-                type="button"
-                className={`${styles.retry} ${styles.retryPrimary}`}
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await gitInit(liveCwd)
-                    repos.rediscover()
-                  }, t('git.initOffer.successTitle'))
-                }
-              >
-                <GitBranch size={13} />
-                {busy ? t('git.initOffer.busy') : t('git.initOffer.button')}
-              </button>
-            ) : null}
-            <button type="button" className={styles.retry} onClick={() => void refresh()}>
-              <RefreshCw size={13} />
-              {t('git.refresh')}
-            </button>
-          </div>
-        }
-      />
+      >
+        {isNotRepo ? (
+          <Button
+            type="button"
+            variant="primary"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await gitInit(liveCwd)
+                repos.rediscover()
+              }, t('git.initOffer.successTitle'))
+            }
+          >
+            <GitBranch size={13} aria-hidden />
+            {busy ? t('git.initOffer.busy') : t('git.empty.start')}
+          </Button>
+        ) : null}
+        <Button type="button" onClick={() => void refresh()}>
+          <RefreshCw size={13} aria-hidden />
+          {t('git.empty.refresh')}
+        </Button>
+      </GitMessage>
     )
   }
 
@@ -265,11 +272,13 @@ export function GitControl({ projectId, cwd, ptyId }: GitControlProps) {
             actions={actions}
           />
         ) : (
-          <div className={styles.clean}>
-            <Check size={18} />
-            <strong>{t('git.clean')}</strong>
-            <span>{t('git.cleanDesc')}</span>
-          </div>
+          <EmptyPreview
+            size="compact"
+            className={styles.clean}
+            art={<GhostClean />}
+            title={t('git.clean')}
+            description={t('git.cleanDesc')}
+          />
         )}
         <IncomingOutgoing repoRoot={root} ahead={status.ahead} behind={status.behind} />
         <GitGraph repoRoot={root} onMutated={() => void refresh(true)} />
@@ -279,20 +288,21 @@ export function GitControl({ projectId, cwd, ptyId }: GitControlProps) {
 }
 
 function GitMessage({
+  art,
   title,
   description,
-  action,
+  children,
 }: {
+  art: React.ReactNode
   title: string
   description?: string
-  action?: React.ReactNode
+  children?: React.ReactNode
 }) {
   return (
     <div className={styles.message}>
-      <GitBranch size={22} />
-      <strong>{title}</strong>
-      {description ? <span>{description}</span> : null}
-      {action}
+      <EmptyPreview size="compact" art={art} title={title} description={description}>
+        {children}
+      </EmptyPreview>
     </div>
   )
 }

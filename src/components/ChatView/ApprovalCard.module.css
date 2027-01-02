@@ -1,21 +1,74 @@
 .approval {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   margin-bottom: 10px;
-  padding: 12px;
+  padding: 14px 16px;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
+  border-radius: var(--clean-surface-radius, var(--radius-lg));
   background: var(--bg-elevated);
 }
 
 .approvalHead {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
+}
+
+.approvalDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-waiting);
+}
+
+.approvalTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.approvalServer {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.approvalParams {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: 4px 20px;
+  max-height: min(140px, 22cqh);
+  margin: 0;
+  padding-left: 16px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.approvalParams > div {
+  display: contents;
+}
+
+.approvalParams dt {
+  overflow-wrap: anywhere;
+  color: var(--fg-faint);
+}
+
+.approvalParams dd {
+  margin: 0;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .approvalHead svg {
@@ -23,9 +76,10 @@
 }
 
 .approvalMore {
+  flex: none;
   margin-left: auto;
   color: var(--fg-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -52,12 +106,11 @@
 .approvalAllow,
 .approvalSession,
 .approvalDeny {
-  height: 28px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 14px;
   white-space: nowrap;
   border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: 12px;
+  font: 500 12.5px var(--font-sans);
   cursor: pointer;
 }
 
@@ -89,7 +142,7 @@
 }
 
 .approvalLink {
-  padding: 0 4px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--fg-muted);
@@ -105,7 +158,7 @@
 .approvalNote {
   min-width: 160px;
   flex: 1 1 160px;
-  height: 28px;
+  height: 30px;
   padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -126,4 +179,11 @@
   border-radius: var(--radius-md);
   background: var(--bg);
   font-size: 13px;
+}
+
+@container (max-width: 440px) {
+  .approvalLink {
+    flex-basis: 100%;
+    text-align: left;
+  }
 }

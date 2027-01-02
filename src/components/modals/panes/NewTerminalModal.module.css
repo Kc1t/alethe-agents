@@ -71,7 +71,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border-soft);
-  border-radius: 12px;
+  border-radius: var(--clean-modal-radius, 12px);
   background: var(--bg-sunken);
   color: var(--fg-muted);
   font-size: 12px;
@@ -107,7 +107,7 @@
   margin-top: 12px;
   padding: 12px;
   border: 1px solid var(--border-soft);
-  border-radius: 14px;
+  border-radius: var(--clean-modal-radius, 14px);
   background: var(--bg-sunken);
 }
 
@@ -119,7 +119,7 @@
   gap: 11px;
   padding: 9px 12px;
   border: 1px solid var(--border-soft);
-  border-radius: 12px;
+  border-radius: var(--clean-modal-radius, 12px);
   background: var(--bg-elevated);
   color: var(--fg);
   text-align: left;
@@ -146,7 +146,7 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 26px;
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: var(--panel);
   color: var(--fg-muted);
 }
@@ -202,7 +202,7 @@
   align-self: flex-start;
   padding: 5px 10px;
   border: 1px solid var(--border-soft);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: transparent;
   color: var(--fg-muted);
   font-size: 11px;

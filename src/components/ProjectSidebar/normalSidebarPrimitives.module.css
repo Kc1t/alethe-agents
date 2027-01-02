@@ -2,7 +2,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   color: var(--accent-on);
   font-family: var(--font-mono);
   font-weight: 700;

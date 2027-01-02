@@ -1,8 +1,5 @@
-/** The squares wait this long, so a start that is already quick never shows them. */
-export const BOOT_ENTRANCE_DELAY_MS = 200
-
-/** One turn of a square: lights up, shows its logo and goes away. */
-export const BOOT_WAVE_CYCLE_MS = 2000
+// Even a quick start keeps the screen up this long, so the wave is seen.
+export const BOOT_MIN_VISIBLE_MS = 1000
 
 /** Delay of the wave for each square of distance from the middle. */
 export const BOOT_WAVE_STEP_MS = 75

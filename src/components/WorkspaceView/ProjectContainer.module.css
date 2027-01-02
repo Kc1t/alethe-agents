@@ -42,7 +42,7 @@
 .projectIcon {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -159,7 +159,7 @@
   container-type: size;
 }
 
-/* ----- collapsed: barra vertical fina ----- */
+/* Collapsed vertical strip. */
 
 .collapsed {
   width: 36px;
@@ -205,11 +205,13 @@
 }
 
 :global([data-visual-style='clean']) :is(.box, .collapsed) {
-  border-top-color: var(--border);
+  border: 0;
   border-radius: var(--clean-surface-radius);
 }
 
 :global([data-visual-style='clean']) .tag {
+  margin-bottom: var(--clean-workspace-gap);
+  border-radius: var(--clean-control-radius);
   height: var(--clean-row-height);
   flex-basis: var(--clean-row-height);
 }
@@ -217,4 +219,12 @@
 :global([data-visual-style='clean']) .boxDropTarget {
   outline-width: 1px;
   outline-offset: 0;
+}
+
+:global([data-visual-style='clean']) .tagBtn {
+  border-radius: min(var(--clean-control-radius), 4px);
+}
+
+:global([data-visual-style='clean']) .dragHandle {
+  border-radius: var(--clean-control-radius);
 }

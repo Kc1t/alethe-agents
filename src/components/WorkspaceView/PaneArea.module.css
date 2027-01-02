@@ -11,7 +11,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   background: color-mix(in srgb, var(--panel) 92%, var(--accent) 8%);
 }
 
@@ -38,7 +38,7 @@
   color: var(--text-muted);
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   cursor: pointer;
 }
 
@@ -78,5 +78,11 @@
 }
 
 :global([data-visual-style='clean']) .paneGroup {
-  border-radius: 0;
+  border: 0;
+  border-radius: var(--clean-surface-radius);
+  background: var(--bg);
+}
+
+:global([data-visual-style='clean']) .paneGroupAction {
+  border-radius: var(--clean-control-radius);
 }

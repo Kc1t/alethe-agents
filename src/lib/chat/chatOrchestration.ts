@@ -1,4 +1,4 @@
-import type { ChatToolBlock } from '../types'
+import type { ChatMessage, ChatToolBlock } from '../types'
 
 /** Claude Code, Codex and OpenCode each put the name of the server before that of the tool. */
 export const ALETHE_TOOL = /^(?:mcp__alethe__|alethe[._])alethe_(\w+)$/
@@ -34,4 +34,16 @@ export function foldOrchestration(tools: ChatToolBlock[]) {
     }
   }
   return { checks, hidden }
+}
+
+export function latestDelegateId(messages: readonly ChatMessage[]): string | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]
+    if (message.role !== 'assistant') continue
+    for (let j = message.blocks.length - 1; j >= 0; j--) {
+      const block = message.blocks[j]
+      if (block.kind === 'tool' && aletheAction(block.name) === 'delegate') return block.id
+    }
+  }
+  return null
 }

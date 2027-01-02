@@ -171,6 +171,33 @@ button.step[aria-expanded] {
   font-size: 12.5px;
 }
 
+.groupKey,
+.groupRight {
+  flex-shrink: 0;
+}
+
+.groupFailed {
+  color: var(--status-offline);
+}
+
+.groupBody {
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-sunken);
+}
+
+.groupBody + .step {
+  border-top: 1px solid var(--border-soft);
+}
+
+.groupBody > .step {
+  padding-left: 35px;
+}
+
+.groupBody > .stepDetail,
+.groupBody > .stepOut {
+  padding-left: 58px;
+}
+
 .stepDetail {
   display: flex;
   flex-direction: column;
@@ -309,7 +336,7 @@ button.step[aria-expanded] {
   height: 24px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   color: var(--fg-faint);
   background: none;
   border: 0;
@@ -385,7 +412,7 @@ button.step[aria-expanded] {
   width: 24px;
   height: 22px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   background: none;
   color: var(--fg-faint);
   cursor: pointer;

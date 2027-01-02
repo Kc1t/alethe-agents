@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useGitStatusPolling } from '../../hooks/useGitStatusPolling'
@@ -32,11 +33,37 @@ import {
 } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { EmptyPreview, GhostLine } from '../ui/EmptyPreview'
 import { Modal } from '../ui/Modal'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import styles from './FileExplorer.module.css'
 import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
 import { FileIcon } from './FileIcon'
+
+const GHOST_TREE = [
+  { depth: 0, folder: true, width: '46%' },
+  { depth: 1, folder: true, width: '38%' },
+  { depth: 2, folder: false, width: '52%' },
+  { depth: 2, folder: false, width: '40%' },
+  { depth: 0, folder: false, width: '34%' },
+] as const
+
+function GhostFileTree(): ReactElement {
+  return (
+    <div className={styles.ghostTree}>
+      {GHOST_TREE.map((row) => (
+        <div
+          key={`${row.depth}-${row.width}`}
+          className={styles.ghostTreeRow}
+          style={{ paddingLeft: row.depth * 14 }}
+        >
+          {row.folder ? <Folder size={13} /> : <span className={styles.ghostTreeFile} />}
+          <GhostLine width={row.width} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 type FileExplorerProps = {
   projectId: string
@@ -237,7 +264,7 @@ export function FileExplorer({ projectId, cwd, ptyId, terminalName }: FileExplor
     : []
 
   if (!liveCwd) {
-    return <div className={styles.message}>{t('files.noActiveFolder')}</div>
+    return <EmptyPreview size="compact" art={<GhostFileTree />} title={t('files.noActiveFolder')} />
   }
 
   return (

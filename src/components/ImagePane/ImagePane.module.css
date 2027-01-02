@@ -94,10 +94,6 @@
   background: var(--bg-sunken);
 }
 
-:global([data-visual-style='clean']) .pane {
-  border-radius: var(--clean-surface-radius);
-}
-
 :global([data-visual-style='clean']) .paneFocus {
   border-color: var(--clean-focus-border);
   box-shadow: var(--clean-shadow);
@@ -105,4 +101,47 @@
 
 :global([data-visual-style='clean']) .header {
   min-height: var(--clean-row-height);
+}
+
+:global([data-visual-style='clean']) .pane {
+  border: 0;
+  border-radius: var(--clean-surface-radius);
+}
+
+:global([data-visual-style='clean']) .pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--clean-hairline);
+  pointer-events: none;
+}
+
+:global([data-visual-style='clean']) .pane:is(:focus-within, .paneFocus)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--clean-focus-border);
+  pointer-events: none;
+}
+
+:global([data-visual-style='clean']) .action {
+  border-radius: var(--clean-control-radius);
+}
+
+:global([data-visual-style='clean']) .dropTarget {
+  outline: 1px solid var(--clean-focus-border);
+  outline-offset: -1px;
+}
+
+:global([data-visual-style='clean']) .header {
+  height: var(--clean-pane-header-height);
+  flex-basis: var(--clean-pane-header-height);
+  background: var(--clean-pane-header-bg);
+  border-radius: var(--clean-surface-radius) var(--clean-surface-radius) 0 0;
+  border-bottom: 0;
+  box-shadow: none;
 }

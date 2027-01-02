@@ -1,11 +1,13 @@
-import { GitBranch } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
-import { EmptyState } from '../../components/EmptyState'
+import { Button } from '../../components/ui/Button'
+import { EmptyPreview } from '../../components/ui/EmptyPreview'
 import { useT } from '../../lib/i18n'
 import type { SidebarTabProps } from '../../lib/plugins'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { GitControl } from './GitControl'
+import { GhostChanges } from './GitEmptyArt'
 import styles from './GitTabs.module.css'
 
 /** The shell draws the panel header; this renders the panel body only. */
@@ -24,16 +26,17 @@ export function GitTab({ projectId, cwd, ptyId, terminalName }: SidebarTabProps)
   if (!project || !resolvedCwd) {
     return (
       <div className={styles.empty}>
-        <EmptyState
-          compact
-          icon={<GitBranch size={18} />}
+        <EmptyPreview
+          size="compact"
+          art={<GhostChanges />}
           title={t('git.empty.noTerminal')}
           description={t('git.empty.noTerminalDesc')}
-          primaryAction={{
-            label: t('ui.sidebar.emptyAction'),
-            onClick: () => openModal('newProject'),
-          }}
-        />
+        >
+          <Button type="button" variant="primary" onClick={() => openModal('newProject')}>
+            <Plus size={14} aria-hidden />
+            {t('ui.sidebar.emptyAction')}
+          </Button>
+        </EmptyPreview>
       </div>
     )
   }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { visibilityFromPanelResize, widthFromPanelResize } from './sidebarPanelState'
+import {
+  publishSidebarLiveWidth,
+  SIDEBAR_LIVE_WIDTH_VAR,
+  visibilityFromPanelResize,
+  widthFromPanelResize,
+} from './sidebarPanelState'
 
 describe('sidebar panel persistence', () => {
   it('ignores transient collapsed sizes while the startup layout settles', () => {
@@ -43,5 +48,15 @@ describe('sidebar panel persistence', () => {
     expect(
       widthFromPanelResize(true, true, false, { inPixels: 341.6 }, { inPixels: 300 }, 220, 380),
     ).toBe(342)
+  })
+})
+
+describe('live sidebar width', () => {
+  it('publishes each side as a rounded CSS length with the topbar minimum', () => {
+    publishSidebarLiveWidth('left', { inPixels: 301.6 })
+    publishSidebarLiveWidth('right', { inPixels: 0 })
+    const root = document.documentElement.style
+    expect(root.getPropertyValue(SIDEBAR_LIVE_WIDTH_VAR.left)).toBe('302px')
+    expect(root.getPropertyValue(SIDEBAR_LIVE_WIDTH_VAR.right)).toBe('38px')
   })
 })

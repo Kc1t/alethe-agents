@@ -166,3 +166,12 @@
   background: var(--panel-hover);
   color: var(--fg);
 }
+
+:global([data-visual-style='clean']) .bar:not(.inline) {
+  border-bottom: 0;
+  margin-bottom: var(--clean-workspace-gap);
+}
+
+:global([data-visual-style='clean']) :is(.tab, .iconBtn) {
+  border-radius: var(--clean-control-radius);
+}

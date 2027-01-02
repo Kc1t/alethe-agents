@@ -10,7 +10,7 @@
   min-width: 0;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: color-mix(in srgb, var(--panel) 55%, var(--surface-modal));
   color: var(--fg);
   font-family: inherit;
@@ -62,7 +62,7 @@
   width: 22px;
   height: 22px;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   color: transparent;
 }
 

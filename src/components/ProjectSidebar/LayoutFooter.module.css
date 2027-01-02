@@ -78,5 +78,25 @@
 .layoutBtn {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
+}
+
+.layoutMenuBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--clean-control-radius);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.layoutMenuBtn:hover,
+.layoutMenuBtn:focus-visible,
+.layoutMenuBtn[aria-expanded='true'] {
+  background: var(--panel-hover);
+  color: var(--fg);
 }

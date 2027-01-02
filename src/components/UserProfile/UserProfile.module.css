@@ -234,3 +234,59 @@
   border-radius: var(--clean-row-radius);
   font-size: 12px;
 }
+
+.wrap[data-with-tools='true'] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+}
+
+.wrap[data-with-tools='true'] .button {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: var(--clean-row-radius);
+}
+
+.wrap[data-with-tools='true'] .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.wrap[data-with-tools='true'] .name {
+  font-size: 12px;
+}
+
+.wrap[data-with-tools='true'] .email {
+  font-size: 10.5px;
+  color: var(--fg-muted);
+}
+
+.tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--fg-muted);
+}
+
+.toolBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--clean-control-radius);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.toolBtn:hover,
+.toolBtn:focus-visible {
+  background: var(--panel-hover);
+  color: var(--fg);
+}

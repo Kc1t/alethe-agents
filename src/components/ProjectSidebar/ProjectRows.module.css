@@ -427,3 +427,34 @@
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
+
+:global([data-visual-style='clean']) :is(.projectRow, .terminalRow) {
+  border-radius: var(--clean-row-radius);
+}
+
+:global([data-visual-style='clean']) .projectRow {
+  height: 30px;
+  min-height: 30px;
+  margin-top: 2px;
+  border-radius: var(--clean-row-radius);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:global([data-visual-style='clean']) .terminals {
+  gap: 2px;
+  padding-top: 2px;
+}
+
+:global([data-visual-style='clean']) .terminalRow {
+  height: 28px;
+  min-height: 28px;
+  border-radius: var(--clean-row-radius);
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+:global([data-visual-style='clean']) .terminalRow:hover,
+:global([data-visual-style='clean']) .terminalFocused {
+  color: var(--fg);
+}

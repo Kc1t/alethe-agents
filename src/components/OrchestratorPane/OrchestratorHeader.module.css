@@ -10,7 +10,7 @@
   background: var(--bg-sunken);
   min-height: 22px;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   margin-right: 0;
   font-weight: 600;
   white-space: pre-line;
@@ -166,7 +166,7 @@
   color: var(--fg-faint);
   background: transparent;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   cursor: pointer;
   transition:
     background 0.1s ease,

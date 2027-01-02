@@ -410,39 +410,26 @@
   font-size: 11px;
 }
 
-.empty {
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 24px;
-  color: var(--fg-muted);
-  text-align: center;
-}
-
-.emptyIcon {
-  width: 38px;
-  height: 38px;
+.ghostTodos {
   display: grid;
-  place-items: center;
-  margin-bottom: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  color: var(--fg-faint);
+  gap: 12px;
+  width: 100%;
+  max-width: 220px;
+  mask-image: linear-gradient(#000 30%, transparent);
 }
 
-.empty strong {
-  color: var(--fg);
-  font-size: 12px;
+.ghostTodo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.empty span {
-  max-width: 210px;
-  font-size: 11px;
-  line-height: 1.45;
+.ghostCheck {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
 }
 
 @keyframes todoSidebarEnter {

@@ -1,0 +1,39 @@
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 7px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: var(--clean-control-radius, var(--radius-sm));
+  background: transparent;
+  color: var(--fg-muted);
+  font: 11px var(--font-mono);
+  cursor: pointer;
+}
+
+.indicator:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.done {
+  background: var(--status-active);
+}
+
+.waiting {
+  background: var(--status-waiting);
+}
+
+@container chatpane (max-width: 640px) {
+  .indicator {
+    display: none;
+  }
+}

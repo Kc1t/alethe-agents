@@ -1,0 +1,95 @@
+.frame {
+  display: grid;
+  gap: 9px;
+  width: min(180px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--clean-card-radius, var(--radius-md));
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  width: 12px;
+  flex: none;
+  font: 600 10px var(--font-mono);
+  text-align: center;
+}
+
+.commit {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.rail {
+  position: relative;
+  width: 9px;
+  flex: none;
+}
+
+.rail::before {
+  position: absolute;
+  top: 0;
+  bottom: -9px;
+  left: 4px;
+  width: 1px;
+  background: var(--border-strong);
+  content: '';
+}
+
+.rail[data-first]::before {
+  top: 5px;
+}
+
+.rail::after {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--bg);
+  content: '';
+}
+
+.lines {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+
+.clean {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(160px, 100%);
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--status-working);
+  background: var(--status-working-soft);
+}

@@ -13,7 +13,7 @@
 .modal {
   background: var(--bg);
   border: 1px solid var(--border-soft);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   width: 900px;
   max-width: 95vw;
   height: 620px;
@@ -55,7 +55,7 @@
   flex: 1;
   background: var(--bg);
   border: 1px solid var(--border-soft);
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   color: var(--fg);
   padding: 4px 8px;
   font-size: 12px;
@@ -65,7 +65,7 @@
 .filterBtn {
   background: var(--panel);
   border: 1px solid var(--border-soft);
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   color: var(--fg-muted);
   font-size: 11px;
   padding: 4px 8px;
@@ -87,7 +87,7 @@
   color: var(--fg);
   font-size: 11px;
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   cursor: pointer;
 }
 
@@ -112,7 +112,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   background: var(--panel);
   border-left: 3px solid var(--border);
 }
@@ -159,7 +159,7 @@
   color: var(--status-offline);
   background: rgba(0, 0, 0, 0.3);
   padding: 6px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   white-space: pre-wrap;
   word-break: break-all;
   font-size: 10px;

@@ -1,4 +1,5 @@
 import { ArrowLeft, ClipboardCopy, FileText, PanelRightClose, RefreshCw, X } from 'lucide-react'
+import type { ReactElement } from 'react'
 import {
   type DragEvent,
   lazy,
@@ -19,6 +20,7 @@ import { isMarkdownPath } from '../../lib/sidebar/markdownSidebarHistory'
 import { listProjectPlans, readTextFile, writeClipboardText } from '../../lib/tauri'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { EmptyPreview, GhostLine } from '../ui/EmptyPreview'
 import styles from './RightSidebar.module.css'
 
 const MarkdownRenderer = lazy(() =>
@@ -28,6 +30,24 @@ const MarkdownRenderer = lazy(() =>
 const markdownScrollPositions = new Map<string, number>()
 
 /** The markdown reader of the right sidebar: project READMEs and opened files, as tabs. */
+const GHOST_MARKDOWN_LINES = ['92%', '84%', '64%']
+
+function GhostMarkdown(): ReactElement {
+  return (
+    <div className={styles.ghostMarkdown}>
+      <div className={styles.ghostMarkdownHeading}>
+        <FileText size={14} />
+        <GhostLine width="46%" />
+      </div>
+      {GHOST_MARKDOWN_LINES.map((width) => (
+        <GhostLine key={width} width={width} />
+      ))}
+      <GhostLine width="38%" />
+      <GhostLine width="88%" />
+    </div>
+  )
+}
+
 export function MarkdownSidebarViewer() {
   const t = useT()
   const markdown = useUiStore((state) => state.rightSidebarMarkdown)
@@ -268,15 +288,18 @@ export function MarkdownSidebarViewer() {
     return (
       <section
         ref={panelRef}
-        className={`${styles.emptyMarkdown} ${dropActive ? styles.markdownDropActive : ''}`}
+        className={`${styles.markdownEmptyState} ${dropActive ? styles.markdownDropActive : ''}`}
         onDragEnter={onInternalDragOver}
         onDragOver={onInternalDragOver}
         onDragLeave={onInternalDragLeave}
         onDrop={onInternalDrop}
       >
-        <FileText size={20} />
-        <strong>{t('rightSidebar.markdownEmptyTitle')}</strong>
-        <span>{t('rightSidebar.markdownEmptyDesc')}</span>
+        <EmptyPreview
+          size="compact"
+          art={<GhostMarkdown />}
+          title={t('rightSidebar.markdownEmptyTitle')}
+          description={t('rightSidebar.markdownEmptyDesc')}
+        />
         {dropActive ? (
           <div className={styles.markdownDropOverlay}>{t('rightSidebar.dropMarkdown')}</div>
         ) : null}

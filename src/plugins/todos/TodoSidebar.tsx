@@ -1,6 +1,8 @@
 import { ChevronDown, ListTodo, Plus, Settings, Tag } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import { EmptyPreview, GhostLine } from '../../components/ui/EmptyPreview'
 import { useT } from '../../lib/i18n'
 import { isPlainCtrlOutsideTerminal } from '../../lib/keyboard/appShortcuts'
 import { TODO_TITLE_MAX_LENGTH } from '../../lib/todos'
@@ -13,6 +15,21 @@ import { ProjectPicker } from './ProjectPicker'
 import { useTodosStore } from './store'
 import { TodoRow } from './TodoRow'
 import styles from './TodoSidebar.module.css'
+
+const GHOST_TODOS = ['72%', '54%', '64%', '40%']
+
+function GhostTodos(): ReactElement {
+  return (
+    <div className={styles.ghostTodos}>
+      {GHOST_TODOS.map((width) => (
+        <div key={width} className={styles.ghostTodo}>
+          <span className={styles.ghostCheck} />
+          <GhostLine width={width} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function TodoSidebar() {
   const t = useT()
@@ -311,13 +328,12 @@ export function TodoSidebar() {
       <div className={styles.content}>
         {filter !== 'completed' ? <GsdSyncSection /> : null}
         {todos.length === 0 ? (
-          <div className={styles.empty}>
-            <div className={styles.emptyIcon}>
-              <ListTodo size={20} />
-            </div>
-            <strong>{t('todo.emptyTitle')}</strong>
-            <span>{t('todo.emptyDescription')}</span>
-          </div>
+          <EmptyPreview
+            size="compact"
+            art={<GhostTodos />}
+            title={t('todo.emptyTitle')}
+            description={t('todo.emptyDescription')}
+          />
         ) : (
           <>
             {filter !== 'completed'

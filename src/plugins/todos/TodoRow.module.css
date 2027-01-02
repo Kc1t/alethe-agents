@@ -89,7 +89,7 @@
   width: 17px;
   height: 17px;
   border: 1.5px solid var(--fg-faint);
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   color: var(--fg-faint);
 }
 

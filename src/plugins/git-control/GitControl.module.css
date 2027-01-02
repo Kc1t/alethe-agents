@@ -11,91 +11,15 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
-.clean,
 .message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--fg-muted);
-  text-align: center;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 220px;
 }
 
 .clean {
-  min-height: 120px;
-  gap: 6px;
-  padding: 24px 16px;
-}
-
-.clean svg {
-  color: var(--status-working);
-}
-
-.message {
-  flex: 1;
-  min-height: 180px;
-  gap: 8px;
-  padding: 24px 18px;
-}
-
-.message > svg {
-  color: var(--fg-faint);
-}
-
-.clean strong,
-.message strong {
-  color: var(--fg);
-  font-size: 12.5px;
-}
-
-.clean span,
-.message span {
-  max-width: 240px;
-  color: var(--fg-muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.messageActions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-
-.retry {
-  min-height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  margin-top: 4px;
-  padding: 0 10px;
-  color: var(--fg);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.retry:hover {
-  background: var(--panel-hover);
-}
-
-.retryPrimary {
-  color: var(--accent-on);
-  background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-
-.retryPrimary:hover {
-  color: var(--accent-on);
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  padding-block: 18px;
 }

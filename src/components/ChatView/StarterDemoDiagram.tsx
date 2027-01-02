@@ -13,6 +13,7 @@ import { agentName } from './chatOptions'
 import { ChatWorkerIcon } from './ChatWorkerIcon'
 import diagram from './OrchestrationDiagram.module.css'
 import { SketchBox, SketchDefs, SketchStyle } from './OrchestrationSketch'
+import { SketchText } from './SketchText'
 import styles from './StarterDemoDiagram.module.css'
 
 const WIDTH = 500
@@ -90,14 +91,15 @@ export function StarterDemoDiagram({
 
         <Part on={ms >= DEMO_AT.quote} length={around(QUOTE)}>
           <SketchBox {...QUOTE} seed={3} tone="tone_other" />
-          <text
+          <SketchText
+            maxWidth={QUOTE.w - 16}
             x={QUOTE.x + QUOTE.w / 2}
             y={middle(QUOTE) + 5}
             textAnchor="middle"
             className={diagram.quote}
           >
             {`"${t('onboarding.starter.demo.quote')}"`}
-          </text>
+          </SketchText>
         </Part>
         {arrow(
           'lead',
@@ -109,12 +111,22 @@ export function StarterDemoDiagram({
         <Part on={ms >= DEMO_AT.lead} length={around(LEAD)}>
           <SketchBox {...LEAD} seed={11} tone={agentTone(lead)} fill={hatch(agentTone(lead))} />
           <Tile x={LEAD.x + 11} y={LEAD.y + 11} agent={lead} />
-          <text x={LEAD.x + 58} y={LEAD.y + 26} className={diagram.title}>
+          <SketchText
+            maxWidth={LEAD.w - 68}
+            x={LEAD.x + 58}
+            y={LEAD.y + 26}
+            className={diagram.title}
+          >
             {agentName(t, lead)}
-          </text>
-          <text x={LEAD.x + 58} y={LEAD.y + 45} className={diagram.label}>
+          </SketchText>
+          <SketchText
+            maxWidth={LEAD.w - 68}
+            x={LEAD.x + 58}
+            y={LEAD.y + 45}
+            className={diagram.label}
+          >
             {t('orchestration.diagram.lead')}
-          </text>
+          </SketchText>
         </Part>
         {arrow(
           'plan',
@@ -125,9 +137,14 @@ export function StarterDemoDiagram({
 
         <Part on={ms >= DEMO_AT.wave}>
           <SketchBox {...WAVE} seed={21} tone="tone_other" dashed />
-          <text x={WAVE.x + 14} y={WAVE.y + 22} className={diagram.label}>
+          <SketchText
+            maxWidth={WAVE.w - 28}
+            x={WAVE.x + 14}
+            y={WAVE.y + 22}
+            className={diagram.label}
+          >
             {t('orchestration.diagram.wave', { count: total })}
-          </text>
+          </SketchText>
         </Part>
         {DEMO_WORKERS.map((worker, index) => {
           const box = {
@@ -146,15 +163,30 @@ export function StarterDemoDiagram({
                 fill={hatch(agentTone(helper))}
               />
               <Tile x={box.x + 11} y={box.y + 13} agent={helper} />
-              <text x={box.x + 56} y={box.y + 21} className={diagram.title}>
+              <SketchText
+                maxWidth={CARD.w - 82}
+                x={box.x + 56}
+                y={box.y + 21}
+                className={diagram.title}
+              >
                 {agentName(t, helper)}
-              </text>
-              <text x={box.x + 56} y={box.y + 38} className={diagram.label}>
+              </SketchText>
+              <SketchText
+                maxWidth={CARD.w - 66}
+                x={box.x + 56}
+                y={box.y + 38}
+                className={diagram.label}
+              >
                 {t(`orchestration.chat.phase.${phase}`)}
-              </text>
-              <text x={box.x + 56} y={box.y + 54} className={diagram.note}>
+              </SketchText>
+              <SketchText
+                maxWidth={CARD.w - 66}
+                x={box.x + 56}
+                y={box.y + 54}
+                className={diagram.note}
+              >
                 {wrapText(t(`onboarding.starter.demo.${worker.key}`), 22, 1)[0]}
-              </text>
+              </SketchText>
               <circle
                 cx={box.x + box.w - 15}
                 cy={box.y + 16}
@@ -181,14 +213,15 @@ export function StarterDemoDiagram({
             rx={8}
             className={diagram.stackFace}
           />
-          <text
+          <SketchText
+            maxWidth={RESULT.w - 24}
             x={RESULT.x + RESULT.w / 2}
             y={middle(RESULT) + 5}
             textAnchor="middle"
             className={diagram.mono}
           >
             {`${t('orchestration.diagram.result')} ${done}/${total}`}
-          </text>
+          </SketchText>
         </Part>
         {arrow(
           'loop',
@@ -211,22 +244,24 @@ export function StarterDemoDiagram({
             tone={reportTone}
             fill={hatch(reportTone)}
           />
-          <text
+          <SketchText
+            maxWidth={REPORT.w - 16}
             x={REPORT.x + REPORT.w / 2}
             y={REPORT.y + 23}
             textAnchor="middle"
             className={diagram.title}
           >
             {t('orchestration.chat.report')}
-          </text>
-          <text
+          </SketchText>
+          <SketchText
+            maxWidth={REPORT.w - 16}
             x={REPORT.x + REPORT.w / 2}
             y={REPORT.y + 42}
             textAnchor="middle"
             className={diagram.label}
           >
             {t(settled ? 'orchestration.chat.phase.done' : 'orchestration.chat.waiting')}
-          </text>
+          </SketchText>
         </Part>
       </svg>
     </SketchStyle>

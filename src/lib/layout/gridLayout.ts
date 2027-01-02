@@ -335,7 +335,7 @@ export function gridContainerStyle(layout: GridLayout): CSSProperties {
   return {
     display: 'grid',
     ...gridTrackStyle(layout),
-    gap: 0,
+    gap: 'var(--clean-workspace-gap, 0px)',
     width: '100%',
     height: '100%',
   }

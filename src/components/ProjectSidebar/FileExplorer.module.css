@@ -299,3 +299,31 @@ button.row {
   font-weight: 650;
   border: none;
 }
+
+:global([data-visual-style='clean']) .row {
+  border-radius: var(--clean-row-radius);
+}
+
+.ghostTree {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  max-width: 200px;
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.ghostTreeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ghostTreeRow > svg {
+  flex: none;
+}
+
+.ghostTreeFile {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}

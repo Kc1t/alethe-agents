@@ -6,6 +6,7 @@ import {
   Globe,
   ListChecks,
   type LucideIcon,
+  MessageCircleQuestion,
   Network,
   Search,
   Sparkles,
@@ -40,11 +41,21 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   Patch: FilePen,
   Task: Bot,
   Agent: Bot,
+  AskUserQuestion: MessageCircleQuestion,
+}
+
+const MCP_TOOL = /^mcp__(.+?)__(.+)$/
+
+export function mcpTool(name: string): { server: string; tool: string } | null {
+  const match = MCP_TOOL.exec(name)
+  return match ? { server: match[1].replace(/_/g, ' '), tool: match[2].replace(/_/g, ' ') } : null
 }
 
 export function toolLabel(name: string): string {
   const alethe = ALETHE_TOOL.exec(name)
-  return alethe ? `Alethe ${alethe[1].replace(/_/g, ' ')}` : name
+  if (alethe) return `Alethe ${alethe[1].replace(/_/g, ' ')}`
+  const mcp = mcpTool(name)
+  return mcp ? `${mcp.server} · ${mcp.tool}` : name
 }
 
 export function toolIcon(name: string): LucideIcon {
@@ -81,6 +92,13 @@ export function toolArgument(tool: ChatToolBlock, cwd: string): string {
   const path = input.file_path ?? input.notebook_path ?? input.path
   if (typeof input.command === 'string') return input.command
   if (typeof input.skill === 'string') return input.skill
+  if (tool.name === 'AskUserQuestion' && Array.isArray(input.questions)) {
+    return input.questions
+      .flatMap((item: { question?: unknown } | null) =>
+        typeof item?.question === 'string' ? [item.question] : [],
+      )
+      .join(' · ')
+  }
   if (Array.isArray(input.tasks)) {
     const label = typeof input.label === 'string' ? input.label : String(input.tasks[0] ?? '')
     return `${input.tasks.length} × ${label}`

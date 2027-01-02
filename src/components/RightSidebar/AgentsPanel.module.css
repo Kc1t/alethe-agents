@@ -169,7 +169,7 @@
   place-items: center;
   flex: none;
   border: 1px dashed var(--border-strong);
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   color: var(--fg-faint);
 }
 
@@ -189,7 +189,7 @@
   display: grid;
   place-items: center;
   padding: 0 5px;
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   color: var(--status-waiting);
   background: var(--status-waiting-soft);
   font-size: 10px;
@@ -542,23 +542,34 @@
 
 .empty {
   flex: 1;
-  min-height: 180px;
+  justify-content: center;
+}
+
+.ghostJobs {
   display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  padding: 24px;
-  color: var(--fg-muted);
-  text-align: center;
-  font-size: 11px;
-}
-
-.empty strong {
-  color: var(--fg);
-  font-size: 12px;
-}
-
-.empty span {
+  gap: 6px;
+  width: 100%;
   max-width: 240px;
-  line-height: 1.45;
+  mask-image: linear-gradient(#000 30%, transparent);
+}
+
+.ghostJob {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ghostJob > svg {
+  flex: none;
+}
+
+.ghostLines {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
 }

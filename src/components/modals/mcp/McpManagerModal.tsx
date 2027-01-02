@@ -23,8 +23,9 @@ import { AGENT_TYPE_LABELS } from '../../../lib/types'
 import { useMcpStore } from '../../../stores/mcpStore'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { useUiStore } from '../../../stores/uiStore'
-import { EmptyState } from '../../EmptyState'
+import { GhostServerRows } from '../../McpPanel/McpGhostArt'
 import { Button } from '../../ui/Button'
+import { EmptyPreview } from '../../ui/EmptyPreview'
 import { Modal } from '../../ui/Modal'
 import { Tab, TabList } from '../../ui/Tabs'
 import { AddServerFlow } from './AddServerFlow'
@@ -316,11 +317,23 @@ export function McpManagerModal() {
             />
           ) : (
             <div className={styles.placeholder}>
-              <EmptyState
-                compact
-                icon={<Search size={20} />}
+              <EmptyPreview
+                art={<GhostServerRows />}
                 title={groups.length === 0 ? t('mcp.emptyTitle') : t('mcp.noMatch')}
-              />
+                description={groups.length === 0 ? t('mcp.emptyDescription') : undefined}
+              >
+                {groups.length === 0 ? (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => setAdding(true)}
+                    disabled={writableAgents.length === 0}
+                  >
+                    <Plus size={14} aria-hidden />
+                    {t('mcp.addServer')}
+                  </Button>
+                ) : null}
+              </EmptyPreview>
             </div>
           )}
         </section>

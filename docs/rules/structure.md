@@ -107,7 +107,7 @@ A modal used by one area stays in that area; it moves to `shared/` only when a s
 ## 3. The `ui/` kit
 
 `src/components/ui/` holds the generic building blocks: Button, IconButton, form controls, Toggle,
-Tabs, Badge, Spinner, EmptyState, Modal, Dropdown, Collapse, Avatar, and the like.
+Tabs, Badge, Spinner, EmptyPreview (the one empty-state pattern: a faded preview, a title, one sentence and the next step), Modal, Dropdown, Collapse, Avatar, and the like.
 
 - One folder per component: `ui/Button/index.tsx`, `ui/Button/Button.module.css`,
   `ui/Button/Button.test.tsx`. Import from the folder (`components/ui/Button`).

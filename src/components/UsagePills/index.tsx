@@ -1,4 +1,5 @@
 import { Route } from 'lucide-react'
+import type { ReactElement } from 'react'
 
 import { useT } from '../../lib/i18n'
 import { codexHeadlineWindow, hasCodexWindow } from '../../lib/tauri'
@@ -8,7 +9,7 @@ import { useUiStore } from '../../stores/uiStore'
 import { OpenCodeUsageIcon } from '../HomeView/OpenCodeUsageIcon'
 import { opencodeWindowLabel } from '../HomeView/opencodeUsageLabel'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
-import styles from './TitleBar.module.css'
+import styles from './UsagePills.module.css'
 
 function usagePillColor(utilization: number): string {
   if (utilization >= 80) return 'var(--status-offline)'
@@ -39,8 +40,10 @@ function formatPct(value: number): string {
   return `${value.toFixed(0)}%`
 }
 
-/** The provider usage pills of the top bar, each with a hover popover of its details. */
-export function TitleBarUsagePills() {
+type Props = { placement: 'topbar' | 'sidebar' }
+
+/** The provider usage pills, each with a hover popover of its details. */
+export function UsagePills({ placement }: Props): ReactElement {
   const t = useT()
   const claudeUsage = useUiStore((s) => s.claudeUsage)
   const claudeUsageStale = useUiStore((s) => s.claudeUsageError !== null)
@@ -63,9 +66,8 @@ export function TitleBarUsagePills() {
       : openrouterUsage.key
         ? formatUsd(openrouterUsage.key.usage_monthly)
         : '—'
-
   return (
-    <>
+    <div className={styles.pills} data-placement={placement}>
       {preferences.topbarShowClaudeUsage && claudeUsage !== null ? (
         <div className={styles.usageWidget}>
           <button
@@ -393,6 +395,6 @@ export function TitleBarUsagePills() {
           </div>
         </div>
       ) : null}
-    </>
+    </div>
   )
 }

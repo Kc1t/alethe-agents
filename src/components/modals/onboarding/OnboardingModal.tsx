@@ -2,6 +2,7 @@ import { type ReactElement, useEffect, useMemo, useState } from 'react'
 
 import { useT } from '../../../lib/i18n'
 import { type OnboardingGoal, toggleGoal } from '../../../lib/onboarding/goals'
+import { mergedSettings } from '../../../lib/onboarding/otherAppSettings'
 import { starterAgent } from '../../../lib/onboarding/starter'
 import { mcpShares } from '../../../lib/onboarding/tools'
 import { pickDirectory } from '../../../lib/platform/dialog'
@@ -9,15 +10,19 @@ import { homeDirectory } from '../../../lib/tauri'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { finishOnboarding, personName } from './finishOnboarding'
 import { GoalsStep } from './GoalsStep'
+import { ImportStep } from './ImportStep'
 import { LanguagePicker } from './LanguagePicker'
 import { OnboardingFrame, StepFooter } from './OnboardingFrame'
 import frame from './OnboardingFrame.module.css'
 import { SetupStep } from './SetupStep'
 import { useAgentScan } from './useAgentScan'
+import { useOtherApps } from './useOtherApps'
 import { useSystemLanguage } from './useSystemLanguage'
 import { WelcomeStep } from './WelcomeStep'
 
-const STEPS = ['goals', 'setup', 'welcome'] as const
+const STEPS = ['goals', 'import', 'setup', 'welcome'] as const
+
+type Step = (typeof STEPS)[number]
 
 /**
  * Mounts the first-launch flow only once `projects.json` has loaded and says onboarding is not
@@ -57,14 +62,20 @@ function OnboardingSteps(): ReactElement {
   const enabledAgents = useProjectsStore((s) => s.preferences.enabledAgents)
   const setAgentEnabled = useProjectsStore((s) => s.setAgentEnabled)
 
-  const [index, setIndex] = useState(0)
+  const [step, setStep] = useState<Step>('goals')
+  const [importAccepted, setImportAccepted] = useState(false)
   const [goals, setGoals] = useState<OnboardingGoal[]>([])
   const [shareMcps, setShareMcps] = useState(true)
   const [folder, setFolder] = useState<string | null>(null)
   const [closing, setClosing] = useState(false)
 
   const scan = useAgentScan()
+  const otherApps = useOtherApps()
   const home = useHomeDirectory()
+
+  const steps = STEPS.filter((name) => name !== 'import' || otherApps.found.length > 0)
+  const index = steps.indexOf(step)
+  const imports = importAccepted ? otherApps.chosen : []
 
   const chosen = useMemo(
     () =>
@@ -81,7 +92,7 @@ function OnboardingSteps(): ReactElement {
   const shares = mcpShares(scan.mcpGroups, chosen)
   const chosenAgents = scan.installed.filter((agent) => chosen.has(agent.id))
 
-  const step = STEPS[index]
+  const bringing = step === 'import' && otherApps.chosen.length > 0
   const close = (skipped: boolean) => {
     if (closing) return
     setClosing(true)
@@ -93,14 +104,16 @@ function OnboardingSteps(): ReactElement {
             goals,
             agents,
             shares: shareMcps ? shares : [],
+            imports,
             folder,
-            starter: starterAgent(chosenAgents),
+            starter: starterAgent(chosenAgents, mergedSettings(imports).agent),
           },
     )
   }
   const next = () => {
-    if (step === 'welcome') close(false)
-    else setIndex(index + 1)
+    if (step === 'welcome') return close(false)
+    if (step === 'import') setImportAccepted(true)
+    setStep(steps[index + 1])
   }
   const pickFolder = async () => {
     const directory = await pickDirectory({ defaultPath: folder ?? undefined })
@@ -117,6 +130,8 @@ function OnboardingSteps(): ReactElement {
           agents={agents}
           onToggle={(goal) => setGoals((current) => toggleGoal(current, goal))}
         />
+      ) : step === 'import' ? (
+        <ImportStep {...otherApps} />
       ) : step === 'setup' ? (
         <SetupStep
           scan={scan}
@@ -141,21 +156,26 @@ function OnboardingSteps(): ReactElement {
           goals={goals}
           agents={chosenAgents}
           sameMcps={shares.length > 0 ? shareMcps : null}
+          imports={imports}
           folder={folder}
           home={home}
         />
       )}
       <StepFooter
         step={index + 1}
-        total={STEPS.length}
-        stepLabel={t('onboarding.stepOf', { step: index + 1, total: STEPS.length })}
+        total={steps.length}
+        stepLabel={t('onboarding.stepOf', { step: index + 1, total: steps.length })}
         secondary={
           step === 'goals' ? (
             <button type="button" className={frame.buttonGhost} onClick={() => close(true)}>
               {t('common.skip')}
             </button>
           ) : (
-            <button type="button" className={frame.buttonGhost} onClick={() => setIndex(index - 1)}>
+            <button
+              type="button"
+              className={frame.buttonGhost}
+              onClick={() => setStep(steps[index - 1])}
+            >
               {t('common.back')}
             </button>
           )
@@ -163,7 +183,7 @@ function OnboardingSteps(): ReactElement {
         primary={
           <button type="button" className={frame.buttonPrimary} disabled={closing} onClick={next}>
             {step !== 'welcome'
-              ? t('onboarding.continue')
+              ? t(bringing ? 'onboarding.import.bring' : 'onboarding.continue')
               : t(folder ? 'onboarding.setup.openProject' : 'onboarding.setup.start')}
           </button>
         }

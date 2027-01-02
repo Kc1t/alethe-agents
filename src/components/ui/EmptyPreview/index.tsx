@@ -11,6 +11,7 @@ type Props = {
   /** What to do next: buttons and links. */
   children?: ReactNode
   className?: string
+  size?: 'default' | 'compact'
 }
 
 /** An empty screen with no box around it: what belongs here, one sentence and the way to start. */
@@ -20,9 +21,10 @@ export function EmptyPreview({
   description,
   children,
   className,
+  size = 'default',
 }: Props): ReactElement {
   return (
-    <div className={cx(styles.root, className)}>
+    <div className={cx(styles.root, size === 'compact' && styles.compact, className)}>
       <div className={styles.art} aria-hidden>
         {art}
       </div>

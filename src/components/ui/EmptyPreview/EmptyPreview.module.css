@@ -61,3 +61,34 @@
   background: var(--border-strong);
   opacity: 0.6;
 }
+
+.compact {
+  padding: 28px 16px;
+}
+
+.compact .art {
+  margin-bottom: 16px;
+}
+
+.compact .title {
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.compact .description {
+  max-width: 40ch;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.compact .actions {
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.compact .actions > button {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}

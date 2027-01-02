@@ -1,4 +1,4 @@
-import { Link2, Lock, Plug, Plus, RefreshCw, Search } from 'lucide-react'
+import { Link2, Lock, Plus, RefreshCw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { agentLabel } from '../../lib/agents/agentProviders'
@@ -12,9 +12,10 @@ import { AGENT_TYPE_LABELS, MCP_AGENTS } from '../../lib/types'
 import { useMcpStore } from '../../stores/mcpStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import { EmptyState } from '../EmptyState'
 import { AgentIcon } from '../icons/AgentIcons'
+import { EmptyPreview } from '../ui/EmptyPreview'
 import { IconButton } from '../ui/IconButton'
+import { GhostServerRows, GhostSkillRows } from './McpGhostArt'
 import styles from './McpPanel.module.css'
 import { ScopeSwitch } from './ScopeSwitch'
 import { ServerRow } from './ServerRow'
@@ -205,9 +206,9 @@ export function McpPanel() {
 
       {visibleCount === 0 ? (
         <div className={styles.emptyWrap}>
-          <EmptyState
-            compact
-            icon={<Plug size={20} />}
+          <EmptyPreview
+            size="compact"
+            art={showingServers ? <GhostServerRows /> : <GhostSkillRows />}
             title={
               total === 0
                 ? showingServers

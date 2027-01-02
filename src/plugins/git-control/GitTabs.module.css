@@ -3,7 +3,7 @@
   min-height: 180px;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 8px;
   color: var(--fg-muted);
   text-align: center;
 }

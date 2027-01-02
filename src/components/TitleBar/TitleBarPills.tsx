@@ -2,6 +2,7 @@ import { useRouter9Runtime } from '../../hooks/useRouter9Runtime'
 import { useT } from '../../lib/i18n'
 import { router9IsUp } from '../../lib/router9'
 import { useUiStore } from '../../stores/uiStore'
+import { memoryPressure } from './memoryPressure'
 import styles from './TitleBar.module.css'
 
 export function MemoryPillButton({ ramMb }: { ramMb: number }) {
@@ -11,13 +12,14 @@ export function MemoryPillButton({ ramMb }: { ramMb: number }) {
   const availableMb = memoryStats?.system_available_mb ?? 16384
 
   let pressureClass = ''
-  if (availableMb < 256) {
+  const pressure = memoryPressure(availableMb)
+  if (pressure === 'critical') {
     pressureClass = styles.ramPressureCritical
-  } else if (availableMb < 512) {
+  } else if (pressure === 'high') {
     pressureClass = styles.ramPressureHigh
-  } else if (availableMb < 1024) {
+  } else if (pressure === 'medium') {
     pressureClass = styles.ramPressureMedium
-  } else if (availableMb < 2048) {
+  } else if (pressure === 'low') {
     pressureClass = styles.ramPressureLow
   }
 

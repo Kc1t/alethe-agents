@@ -130,8 +130,8 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
         : 'off',
     expandFocusedPane: raw?.expandFocusedPane === true,
     idleAgentSuspendMinutes: normalizeIdleAgentSuspendMinutes(raw?.idleAgentSuspendMinutes),
-    leftSidebarVisible: raw?.leftSidebarVisible ?? true,
-    rightSidebarVisible: raw?.rightSidebarVisible ?? true,
+    leftSidebarVisible: raw?.leftSidebarVisible ?? DEFAULT_PREFERENCES.leftSidebarVisible,
+    rightSidebarVisible: raw?.rightSidebarVisible ?? DEFAULT_PREFERENCES.rightSidebarVisible,
     leftSidebarWidth: Math.min(
       380,
       Math.max(220, Math.round(raw?.leftSidebarWidth ?? DEFAULT_PREFERENCES.leftSidebarWidth)),

@@ -5,7 +5,7 @@
   gap: 0.6rem;
   padding: 0.75rem;
   border: 1px solid var(--border-soft);
-  border-radius: 14px;
+  border-radius: var(--clean-modal-radius, 14px);
   background: var(--surface-raised);
 }
 .qr {
@@ -13,7 +13,7 @@
   width: 190px;
   height: 190px;
   padding: 0.35rem;
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: white;
 }
 .scanHint {
@@ -39,7 +39,7 @@
   overflow-wrap: anywhere;
   padding: 0.7rem;
   border: 1px solid var(--border-soft);
-  border-radius: 9px;
+  border-radius: var(--clean-card-radius, 9px);
   color: var(--accent);
   background: var(--surface-raised);
   font-size: 0.7rem;

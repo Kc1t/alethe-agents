@@ -27,7 +27,7 @@
   display: grid;
   place-items: center;
   background: var(--panel);
-  border-radius: 9px;
+  border-radius: var(--clean-card-radius, 9px);
 }
 .agentCopy {
   min-width: 0;

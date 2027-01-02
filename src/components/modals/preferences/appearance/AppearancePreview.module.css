@@ -140,11 +140,26 @@
 }
 
 .frame[data-visual-style='clean'] .pane {
-  border-radius: 0;
+  border: 0;
+  border-radius: var(--clean-surface-radius);
+  background: var(--bg-elevated);
   box-shadow: none;
 }
 
 .frame[data-visual-style='clean'] .titlebar,
 .frame[data-visual-style='clean'] .sidebar {
   background: var(--bg);
+}
+
+.frame[data-visual-style='clean'] .workspace {
+  gap: var(--clean-workspace-gap);
+  padding: var(--clean-workspace-inset);
+}
+
+.frame[data-visual-style='clean'] .sidebar {
+  border-right: 0;
+}
+
+.frame[data-visual-style='clean'] :is(.row, .tab) {
+  border-radius: var(--clean-control-radius);
 }

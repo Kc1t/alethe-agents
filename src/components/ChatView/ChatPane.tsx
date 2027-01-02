@@ -31,12 +31,12 @@ import {
   modelSections,
   modeOptions,
 } from './chatOptions'
+import { ChatOrchestrationIndicator } from './ChatOrchestrationIndicator'
 import { targetKey } from './chatPane.helpers'
 import styles from './ChatPane.module.css'
 import { chatPaneCommands } from './chatPaneCommands'
 import { ChatPaneDraft } from './ChatPaneDraft'
 import { ChatPaneHeadActions } from './ChatPaneHeadActions'
-import { ChatPinnedOrchestration } from './ChatPinnedOrchestration'
 import { chatTerminalActions } from './chatTerminalActions'
 import { ChatThread } from './ChatThread'
 import { ChatTodos } from './ChatTodos'
@@ -541,6 +541,11 @@ export function ChatPane({
             </span>
           )}
           <span className={chatViewStyles.spacer} />
+          <ChatOrchestrationIndicator
+            conversationId={conv.id}
+            activity={plannerActivity}
+            scopeRef={rootRef}
+          />
           {headActions}
         </div>
         {findOpen ? (
@@ -567,12 +572,6 @@ export function ChatPane({
             ) : null}
             {limitBanner}
             {errorBanner}
-            <ChatPinnedOrchestration
-              conv={conv}
-              activity={plannerActivity}
-              plannerIds={plannerIds}
-              terminalId={typeof pane === 'string' ? pane : ''}
-            />
             {showTodos ? <ChatTodos todos={todos} /> : null}
             {approvals.length > 0 ? (
               <ApprovalCard

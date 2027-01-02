@@ -387,7 +387,7 @@
 .composer input {
   min-width: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   padding: 6px 7px;
   background: var(--bg-sunken);
   color: var(--fg);

@@ -1,0 +1,63 @@
+.rows {
+  display: grid;
+  gap: 6px;
+  width: min(260px, 100%);
+  mask-image: linear-gradient(#000 35%, transparent);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.row > svg {
+  flex: none;
+}
+
+.lines {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.dots {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.dots > i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+
+.doc {
+  display: grid;
+  gap: 8px;
+  width: min(240px, 100%);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+
+.docHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.docHead > svg {
+  flex: none;
+}

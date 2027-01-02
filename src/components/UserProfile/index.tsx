@@ -1,5 +1,5 @@
 import { LogOut, Settings, Users } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { useOnClickOutside } from '../../hooks/useOnClickOutside'
 import { useOnEscape } from '../../hooks/useOnEscape'
@@ -10,7 +10,9 @@ import { useUiStore } from '../../stores/uiStore'
 import { Avatar } from '../ui/Avatar'
 import styles from './UserProfile.module.css'
 
-export function UserProfile() {
+type Props = { tools?: ReactNode }
+
+export function UserProfile({ tools }: Props) {
   const t = useT()
   const openModal = useUiStore((s) => s.openModal_)
   const preferences = useProjectsStore((s) => s.preferences)
@@ -37,7 +39,7 @@ export function UserProfile() {
   useOnEscape(() => setOpen(false), open)
 
   return (
-    <div ref={ref} className={styles.wrap}>
+    <div ref={ref} className={styles.wrap} data-with-tools={tools ? 'true' : undefined}>
       <button
         type="button"
         className={styles.button}
@@ -50,11 +52,25 @@ export function UserProfile() {
           <span className={styles.name}>{displayName}</span>
           <span className={styles.email}>
             {t('profile.localAccount')}
-            {activeProfile ? ` · ${activeProfile.name}` : ''}
+            {activeProfile && preferences.topbarShowProfile ? ` · ${activeProfile.name}` : ''}
           </span>
         </span>
-        <Settings size={13} className={styles.gear} />
+        {tools ? null : <Settings size={13} className={styles.gear} />}
       </button>
+      {tools ? (
+        <span className={styles.tools}>
+          {tools}
+          <button
+            type="button"
+            className={styles.toolBtn}
+            onClick={() => openModal('preferences')}
+            title={t('profile.preferences')}
+            aria-label={t('profile.preferences')}
+          >
+            <Settings size={14} />
+          </button>
+        </span>
+      ) : null}
 
       {open ? (
         <div className={styles.popover} role="menu">

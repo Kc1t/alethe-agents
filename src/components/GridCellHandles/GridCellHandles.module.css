@@ -101,3 +101,35 @@
   color: var(--accent);
   border-color: var(--border-accent);
 }
+
+:global([data-visual-style='clean']) :is(.left, .right) {
+  width: var(--clean-workspace-gap);
+}
+
+:global([data-visual-style='clean']) :is(.top, .bottom) {
+  height: var(--clean-workspace-gap);
+}
+
+:global([data-visual-style='clean']) .right {
+  right: calc(-1 * var(--clean-workspace-gap));
+}
+
+:global([data-visual-style='clean']) .bottom {
+  bottom: calc(-1 * var(--clean-workspace-gap));
+}
+
+:global([data-visual-style='clean']) .left {
+  left: calc(-1 * var(--clean-workspace-gap));
+}
+
+:global([data-visual-style='clean']) .top {
+  top: calc(-1 * var(--clean-workspace-gap));
+}
+
+:global([data-visual-style='clean']) .handle:hover {
+  background: transparent;
+}
+
+:global([data-visual-style='clean']) .handle::after {
+  background: var(--clean-focus-border);
+}

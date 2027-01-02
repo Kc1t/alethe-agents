@@ -12,6 +12,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **A friendlier "first steps" card on Home.** It now shows a progress ring, how many steps are left,
+  a green "Done" on what is finished instead of crossing it out, and an X to hide it; the footnote is
+  gone.
 - Home now centers the greeting, seated Alethe character, quick launch and recent project continuation; usage and time open in a separate window.
 - Clicking Alethe opens lessons and bundled release highlights in Learn Alethe.
 - Report a bug opens a Bug/Idea form before continuing to the repository on GitHub.
@@ -104,6 +107,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   asks for a name: it uses your computer's user, and you can change it in Preferences. Skip leaves
   everything as it was. Choosing features, usage reading and terminals or chat moved out of the
   setup; they stay in Preferences and in the sidebar, and so does the GitHub sign-in.
+- **Bring your setup from Orca, T3 Code and Maestri.** When the setup finds one of these apps on
+  your computer, it adds a step that lists what comes, with one switch per app. The projects of the ones left on go to the sidebar with
+  their name and folder. Orca also brings light or dark mode, the terminal theme and font, and the
+  agent you start with; T3 Code brings its default light or dark mode and the terminal font. Custom
+  Orca shortcuts are counted but not brought yet. Nothing changes in the other app. Remote projects
+  and folders that no longer exist stay out.
 - **The app opens with something to do.** After the setup you land in a sample project in
   `~/Alethe/demo` with three panes: a terminal with a welcome, a page, and a conversation with the
   agent you chose. Your first message is already written: press Enter and the agent writes on the
@@ -124,6 +133,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ### Changed
 
+- **One look for every empty screen.** Source Control, MCP servers and skills, notifications, pull
+  requests, agents, plugins, todos, the file explorer and the Markdown viewer now show what will live
+  there as a faded preview, with a title, one sentence and the next step, like the empty workspace and
+  Home. Source Control previews its changes list, its commit graph when the folder is not a repository
+  yet, and a quiet check when everything is committed; with no project open it now says so instead of
+  asking for a terminal.
 - **OpenCode installs as version 2.** Alethe used to install version 1, which Freeway and the chat do
   not take. The setup, and a terminal that does not find OpenCode, now bring version 2, also through
   WinGet. npm removes the old package first, because both versions own the same command. In the setup,
@@ -140,12 +155,64 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   they hide when there is no project to choose.
 - **A simpler loading screen.** While Alethe opens, the squares from Home fill the window and light
   up in a green wave from the middle outwards, and some of them turn into agent logos. The old
-  drawing, the text and the row of dots are gone, and the screen now fades into the app. When the app
-  is ready at once, the wave is skipped. With less motion turned on in the system, the squares stand
-  still.
+  drawing, the text and the row of dots are gone, and the screen now fades into the app. It stays up
+  for at least one second, so the wave is seen even when the app is ready at once. With less motion
+  turned on in the system, the squares stand still.
+  The wave no longer freezes while the app opens: it only fades and scales the squares, which the
+  graphics card animates on its own, so it keeps moving while the workspace is being built.
+- **Faster theme changes.** Picking a theme or visual style now swaps the whole window in one
+  short crossfade instead of easing the colors of every element one by one, which made the switch
+  slow on busy workspaces. With less motion turned on in the system, the change is instant.
+- **Rounder, calmer workspace in the Clean style.** Panes, cards, the composer, buttons, rows,
+  menus, popovers, inputs and the cards inside modals, Home and Preferences use a 6px radius
+  (dialogs 12px and the cards inside them 10px), and panes are spaced cards with one soft hairline border each, keeping the terminal
+  theme's background instead of flush panes whose borders doubled up; the pull request cards in the
+  right sidebar and the commit message in Git follow the same look. Every pane header (chat,
+  terminal, browser, Markdown, image, video, diff and worker) sits on a slightly darker band, with
+  no line under it, so it stands apart from what the pane shows, and shares one height and button
+  size with the toolbars at the top of both sidebars, so they line up.
+  Terminals take the interface's background, so a terminal and a chat side by side are the same
+  color; the terminal theme still sets the text colors.
+- **Lighter three-areas topbar.** AI usage shows as small logo pills; memory, Router9, remote,
+  UI-stall, pomodoro and sync moved into one status button; the profile shows only at the bottom
+  of the sidebar, and comes back to the topbar as an avatar while the sidebar is closed; and the
+  stacked lines under the topbar are gone. Its side columns follow both sidebars live while you
+  resize them. Like the left one, the right sidebar toggle sits at the panel's edge, in line with
+  its tabs, while it is open, and moves to the right when it closes. In the Clean style the topbar
+  sits on a lightly filled strip with a thin line under it, so it stands apart from the chats and
+  terminals below.
+  New profiles start with this look: this topbar, the Clean style, the pure black theme, 100% zoom,
+  a 354px left sidebar, the right sidebar closed and Git in the left sidebar. Profiles that already
+  saved their own choices keep them.
+- **Cleaner Projects sidebar.** Compact rows, group names as small labels and folder actions on
+  hover; pane headers and the toolbars at the top of both sidebars share a slimmer 34px height.
+  The list fades out at the bottom like the empty states do. The footer holds a one-line update
+  notice and your profile with a single layout button, which also shows your account name, and
+  Home's footer lines up with it; the music player, the Organization header and the System section
+  left the sidebar. The thin lines between the sidebars and the workspace stay visible.
+- **Orchestration in chat takes less room.** The pinned strip above the composer is gone, the
+  orchestration card sits collapsed under the latest response and expands on click, and wide chat
+  panes show a small orchestration indicator in their header.
+- **Chat steps are grouped by type.** Reads, searches, edits, commands and calls to the same MCP
+  server that come one after the other are now a single line, such as "5 reads" with the file names.
+  Click it to see each one, with the thoughts in between. Thoughts of zero seconds are not shown.
+- **Clearer permission requests in the chat.** A request from an MCP server shows the tool's name,
+  its server and each value on a line, instead of raw code, and the answers sit together on the right.
+- **Lighter question card in the chat.** When an agent asks you something, the steps now sit in the
+  header, each option shows the number key that picks it, and your own answer is the last row of the
+  list. The extra lines, the page count and the key hints are gone.
 
 ### Fixed
 
+- **Alethe moves on Home again.** The little pixel character above the prompt stood still for anyone
+  on reduced motion in Preferences, which is the default. She now only holds still when the system asks
+  for less motion; the app setting still calms the rest of Home.
+- **Orchestration diagrams fit their boxes.** In the sample conversation and in the Diagram view,
+  the hand-drawn words no longer spill out of their boxes on smaller screens or narrow panes; a word
+  that is too long is squeezed to the room it has.
+- **Scrollbars match the app everywhere.** Source Control, the Plugins sidebar, the marketplace,
+  the folder picker and the worker panes showed the system scrollbar, with arrows; they now use the
+  same thin rounded scrollbar as the rest of Alethe.
 - **Importing a backup is safer to interrupt.** The backup is unpacked and checked before anything in
   the profile changes, and an import that fails puts the profile back as it was. The files it
   replaces are kept in `import-backups`, inside the profile's folder, for the last three imports.

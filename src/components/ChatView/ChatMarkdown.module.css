@@ -20,7 +20,7 @@
 .codeHead button {
   height: 22px;
   padding: 0 7px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -92,7 +92,7 @@
   background: var(--bg-sunken);
   border: 1px solid var(--border-soft);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
 }
 
 .prose blockquote {

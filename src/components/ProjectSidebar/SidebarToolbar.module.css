@@ -58,7 +58,7 @@
   min-width: 20px;
   color: var(--fg-faint);
   background: transparent;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   cursor: pointer;
 }
 
@@ -105,4 +105,16 @@
 :global([data-visual-style='normal']) .toolbarButtonActive {
   background: var(--panel-hover);
   color: var(--fg);
+}
+
+:global([data-visual-style='clean']) .sidebarToolbar {
+  min-height: var(--clean-pane-header-height);
+  margin-top: var(--clean-workspace-inset);
+  padding: 0 12px;
+}
+
+:global([data-visual-style='clean']) .toolbarButton {
+  width: var(--clean-header-button);
+  height: var(--clean-header-button);
+  border-radius: var(--clean-control-radius);
 }

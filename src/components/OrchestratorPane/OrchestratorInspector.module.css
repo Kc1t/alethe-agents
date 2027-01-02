@@ -90,7 +90,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--bg-elevated);
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
 }
 
 .headActions {
@@ -324,7 +324,7 @@
   text-align: left;
   background: transparent;
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   cursor: pointer;
 }
 
@@ -368,7 +368,7 @@
   object-fit: contain;
   background: var(--bg-sunken);
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
 }
 
 .mediaPreviewPath {

@@ -10,7 +10,7 @@ import {
   Maximize2,
   PanelRight,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cliPathMatchesAgent } from '../../lib/agents/agentCliPath'
 import { agentLabel, resolveAgentCliCommand } from '../../lib/agents/agentProviders'
@@ -41,6 +41,7 @@ import {
   resolveTerminalFilePath,
 } from './terminalLinks'
 import { applyPromptHistoryInput, loadPromptHistory, PROMPT_HISTORY_KEY } from './terminalWrite'
+import { useUiSurfaceColor } from './useUiSurfaceColor'
 import { useXtermSession } from './useXtermSession'
 import { getMinimumContrastRatio, getXtermTheme, type LinkActionState } from './xtermThemes'
 import styles from './XTermView.module.css'
@@ -412,14 +413,20 @@ export function XTermView({
     navigateHistory,
   })
 
+  const uiSurface = useUiSurfaceColor()
+  const xtermTheme = useMemo(() => {
+    const palette = getXtermTheme(terminalTheme)
+    return uiSurface ? { ...palette, background: uiSurface } : palette
+  }, [terminalTheme, uiSurface])
+
   useEffect(() => {
     const terminal = terminalRef.current
     if (!terminal) return
-    terminal.options.theme = getXtermTheme(terminalTheme)
+    terminal.options.theme = xtermTheme
     terminal.options.minimumContrastRatio = getMinimumContrastRatio(terminalTheme) ?? 1
     // Swapping the palette alone leaves already-painted rows on the previous colours.
     terminal.refresh(0, terminal.rows - 1)
-  }, [terminalTheme])
+  }, [terminalTheme, xtermTheme])
 
   const configurePath = useCallback(
     async (agent: AgentType) => {
@@ -539,7 +546,7 @@ export function XTermView({
       <div
         ref={containerRef}
         className={`${styles.host} ${dropActive ? styles.dropActive : ''}`}
-        style={{ background: getXtermTheme(terminalTheme).background }}
+        style={{ background: xtermTheme.background }}
       />
       {bootLabel && !commandNotFound ? (
         <div className={styles.bootOverlay}>

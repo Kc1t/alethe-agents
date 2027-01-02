@@ -1,4 +1,4 @@
-import { ClipboardList, ShieldQuestion } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 import { useState } from 'react'
 
 import { inputDiffs } from '../../lib/chat/chatDiff'
@@ -10,7 +10,7 @@ import { ChatDiff } from './ChatDiff'
 import { ChatMarkdown } from './ChatMarkdown'
 import { agentName } from './chatOptions'
 import { ChatQuestionCard } from './ChatQuestionCard'
-import { toolLabel } from './chatThreadTools'
+import { mcpTool, toolLabel } from './chatThreadTools'
 import chatViewStyles from './ChatView.module.css'
 
 type Props = {
@@ -99,6 +99,20 @@ function PlanForm({ approval, waiting, onAnswer }: Omit<Props, 'cwd'>) {
   )
 }
 
+function Params({ input }: { input: Record<string, unknown> }) {
+  const entries = Object.entries(input)
+  return entries.length > 0 ? (
+    <dl className={styles.approvalParams}>
+      {entries.map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : null
+}
+
 export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
   const t = useT()
   if (approval.questions) {
@@ -107,27 +121,33 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
   if (approval.tool === 'ExitPlanMode') {
     return <PlanForm approval={approval} waiting={waiting} onAnswer={onAnswer} />
   }
+  const mcp = mcpTool(approval.tool)
   const diffs =
     approval.diffs ??
     (approval.agent === 'claude' ? inputDiffs(approval.tool, approval.input) : undefined)
   return (
     <div className={styles.approval} role="alertdialog" aria-label={t('chatMode.approval.title')}>
       <div className={styles.approvalHead}>
-        <ShieldQuestion size={15} />
-        <span>
+        <span className={styles.approvalDot} />
+        <span className={styles.approvalTitle}>
           {t('chatMode.approval.asks', {
             agent: agentName(t, approval.agent),
-            tool: toolLabel(approval.tool),
+            tool: mcp?.tool ?? toolLabel(approval.tool),
           })}
         </span>
+        {mcp ? <span className={styles.approvalServer}>{mcp.server}</span> : null}
         <Waiting count={waiting} />
       </div>
       {diffs ? (
         <ChatDiff diffs={diffs} cwd={cwd} />
+      ) : mcp ? (
+        <Params input={approval.input} />
       ) : (
         <pre className={styles.approvalDetail}>{approval.detail}</pre>
       )}
       <div className={styles.approvalActions}>
+        <DenyNote onDeny={(message) => onAnswer({ decision: 'deny', message })} />
+        <span className={chatViewStyles.spacer} />
         <button
           type="button"
           className={styles.approvalDeny}
@@ -135,8 +155,6 @@ export function ApprovalCard({ approval, waiting, cwd, onAnswer }: Props) {
         >
           {t('chatMode.approval.deny')}
         </button>
-        <DenyNote onDeny={(message) => onAnswer({ decision: 'deny', message })} />
-        <span className={chatViewStyles.spacer} />
         {approval.agent !== 'claude' || approval.suggestions?.length ? (
           <button
             type="button"

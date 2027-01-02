@@ -8,7 +8,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { Folder, MoreHorizontal, RefreshCw, Users } from 'lucide-react'
+import { Folder, MoreHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -450,35 +450,6 @@ export function NormalProjectSidebar() {
       ) : null}
       <WorkspaceLayoutFooter />
       <LayoutFooter />
-      {preferences.topbarStyle === 'three-areas' ? (
-        <div className={styles.systemFooter}>
-          <span className={styles.systemFooterLabel}>{t('ui.sidebar.system')}</span>
-          <div className={styles.systemFooterActions}>
-            {preferences.topbarShowSync ? (
-              <button
-                type="button"
-                className={styles.systemFooterBtn}
-                onClick={() => openModal('sync')}
-                title={t('sync.title')}
-                aria-label={t('sync.title')}
-              >
-                <RefreshCw size={13} />
-              </button>
-            ) : null}
-            {preferences.topbarShowProfile ? (
-              <button
-                type="button"
-                className={styles.systemFooterBtn}
-                onClick={() => openModal('profiles')}
-                title={t('profile.manageAccounts')}
-                aria-label={t('profile.manageAccounts')}
-              >
-                <Users size={13} />
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
       <SidebarNowPlaying />
       <SidebarUpdate />
       <UserProfile />

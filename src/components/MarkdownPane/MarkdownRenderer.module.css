@@ -68,7 +68,7 @@
   font: 0.88em var(--font-mono);
   background: var(--bg-elevated);
   border: 1px solid var(--border-soft);
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   padding: 0.12em 0.4em;
 }
 

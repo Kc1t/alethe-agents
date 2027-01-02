@@ -5,7 +5,7 @@
   min-height: 22px;
   padding: 2px 8px;
   border: 1px solid var(--status-working);
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   color: var(--status-working);
   background: var(--status-working-soft);
   font-family: var(--font-mono);

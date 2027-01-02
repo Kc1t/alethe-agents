@@ -186,7 +186,6 @@
   min-height: 0;
   padding: 8px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .empty {
@@ -195,6 +194,35 @@
   color: var(--fg-muted);
   font-size: 11px;
   text-align: center;
+}
+
+.ghostPlugins {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 220px;
+  mask-image: linear-gradient(#000 30%, transparent);
+}
+
+.ghostPlugin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ghostPluginLines {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ghostSwitch {
+  flex: none;
+  width: 24px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
 }
 
 .row {

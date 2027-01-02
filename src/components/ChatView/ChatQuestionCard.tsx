@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -6,6 +6,8 @@ import type { ChatApproval, ChatQuestion } from '../../lib/types'
 import type { ApprovalAnswer } from '../../stores/chatStore'
 import { agentName } from './chatOptions'
 import styles from './ChatQuestionCard.module.css'
+
+const MAX_NUMBER_KEY = 9
 
 type Props = {
   approval: ChatApproval
@@ -98,7 +100,6 @@ export function ChatQuestionCard({ approval, waiting, onAnswer }: Props) {
     }
   }
 
-  const optionCount = current ? Math.min(9, current.options.length) : 0
   const onLast = page === lastPage
 
   return (
@@ -119,64 +120,57 @@ export function ChatQuestionCard({ approval, waiting, onAnswer }: Props) {
     >
       <div className={styles.head}>
         <span className={styles.dot} />
-        <span className={styles.title}>{t('chatMode.question.needsYou')}</span>
-        <span className={styles.since}>
-          {minutes > 0
-            ? t('chatMode.question.waitingFor', { minutes })
-            : t('chatMode.question.waitingNow')}
-        </span>
-        <span className={styles.headRight}>
-          {waiting > 0 ? <span>{t('chatMode.approval.more', { count: waiting })}</span> : null}
-          {reviewPage ? (
-            <span>{t('chatMode.question.pageOf', { current: page + 1, total: lastPage + 1 })}</span>
-          ) : null}
-        </span>
-      </div>
-
-      {reviewPage ? (
-        <div className={styles.tabs} role="tablist">
-          {questions.map((question, index) => (
+        {reviewPage ? (
+          <div className={styles.tabs} role="tablist">
+            {questions.map((question, index) => (
+              <button
+                key={question.id}
+                type="button"
+                role="tab"
+                aria-selected={page === index}
+                className={`${styles.tab} ${page === index ? styles.tabOn : ''}`}
+                onClick={() => goTo(index)}
+              >
+                {question.header || t('chatMode.question.number', { index: index + 1 })}
+                {answered(question) && page !== index ? <Check size={12} /> : null}
+              </button>
+            ))}
             <button
-              key={question.id}
               type="button"
               role="tab"
-              aria-selected={page === index}
-              className={`${styles.tab} ${page === index ? styles.tabOn : ''}`}
-              onClick={() => goTo(index)}
+              aria-selected={page === questions.length}
+              className={`${styles.tab} ${page === questions.length ? styles.tabOn : ''}`}
+              onClick={() => goTo(questions.length)}
             >
-              {answered(question) && page !== index ? <Check size={12} /> : null}
-              {question.header || t('chatMode.question.number', { index: index + 1 })}
+              {t('chatMode.question.review')}
             </button>
-          ))}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={page === questions.length}
-            className={`${styles.tab} ${page === questions.length ? styles.tabOn : ''}`}
-            onClick={() => goTo(questions.length)}
-          >
-            {t('chatMode.question.review')}
-          </button>
-        </div>
-      ) : null}
+          </div>
+        ) : (
+          <span className={styles.title}>{t('chatMode.question.needsYou')}</span>
+        )}
+        <span className={styles.headRight}>
+          {minutes > 0 ? (
+            <span className={styles.since}>{t('chatMode.question.waitingFor', { minutes })}</span>
+          ) : null}
+          {waiting > 0 ? <span>{t('chatMode.approval.more', { count: waiting })}</span> : null}
+        </span>
+      </div>
 
       <div className={styles.body}>
         {current ? (
           <div className={styles.page} key={current.id}>
             <div className={styles.prompt}>
               <p className={styles.question}>{current.question}</p>
-              <p className={styles.sub}>
-                {t(
-                  current.multiSelect ? 'chatMode.question.pickMany' : 'chatMode.question.pickOne',
-                )}
-              </p>
+              {current.multiSelect ? (
+                <p className={styles.sub}>{t('chatMode.question.pickMany')}</p>
+              ) : null}
             </div>
             <div
               className={styles.options}
               role={current.multiSelect ? 'group' : 'radiogroup'}
               aria-label={current.question}
             >
-              {current.options.map((option) => {
+              {current.options.map((option, index) => {
                 const on = picked[current.id]?.includes(option.label) ?? false
                 return (
                   <button
@@ -188,11 +182,14 @@ export function ChatQuestionCard({ approval, waiting, onAnswer }: Props) {
                     onClick={() => choose(current, option.label)}
                   >
                     <span
-                      className={`${current.multiSelect ? styles.check : styles.radio} ${
-                        on ? styles.markOn : ''
-                      }`}
+                      className={`${styles.mark} ${on ? styles.markOn : ''}`}
+                      aria-hidden="true"
                     >
-                      {on && current.multiSelect ? <Check size={11} strokeWidth={3} /> : null}
+                      {on && current.multiSelect ? (
+                        <Check size={12} strokeWidth={3} />
+                      ) : index < MAX_NUMBER_KEY ? (
+                        index + 1
+                      ) : null}
                     </span>
                     <span className={styles.optionText}>
                       <span className={styles.label}>{option.label}</span>
@@ -205,23 +202,29 @@ export function ChatQuestionCard({ approval, waiting, onAnswer }: Props) {
               })}
             </div>
             {current.allowOther ? (
-              <input
-                className={styles.other}
-                value={other[current.id] ?? ''}
-                placeholder={t('chatMode.question.other')}
-                onChange={(event) => {
-                  const value = event.target.value
-                  setOther((state) => ({ ...state, [current.id]: value }))
-                  if (!current.multiSelect && value.trim()) {
-                    setPicked((state) => ({ ...state, [current.id]: [] }))
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || !other[current.id]?.trim()) return
-                  event.preventDefault()
-                  advance()
-                }}
-              />
+              <label className={styles.other}>
+                <span className={styles.mark} aria-hidden="true">
+                  <Pencil size={11} />
+                </span>
+                <input
+                  className={styles.otherInput}
+                  value={other[current.id] ?? ''}
+                  placeholder={t('chatMode.question.other')}
+                  aria-label={t('chatMode.question.other')}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    setOther((state) => ({ ...state, [current.id]: value }))
+                    if (!current.multiSelect && value.trim()) {
+                      setPicked((state) => ({ ...state, [current.id]: [] }))
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || !other[current.id]?.trim()) return
+                    event.preventDefault()
+                    advance()
+                  }}
+                />
+              </label>
             ) : null}
           </div>
         ) : (
@@ -252,17 +255,6 @@ export function ChatQuestionCard({ approval, waiting, onAnswer }: Props) {
         >
           {t('chatMode.question.skip')}
         </button>
-        <span className={styles.hint} aria-hidden="true">
-          {current ? (
-            <span>
-              {optionCount > 1 ? `1-${optionCount}` : '1'}{' '}
-              {t(current.multiSelect ? 'chatMode.question.keyToggle' : 'chatMode.question.keyPick')}
-            </span>
-          ) : null}
-          {reviewPage ? (
-            <span>↵ {t(onLast ? 'chatMode.question.keySend' : 'chatMode.question.keyNext')}</span>
-          ) : null}
-        </span>
         {page > 0 ? (
           <button type="button" className={styles.secondary} onClick={() => goTo(page - 1)}>
             {t('chatMode.question.back')}

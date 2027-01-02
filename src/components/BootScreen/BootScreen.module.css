@@ -11,30 +11,8 @@
   animation: bootExit 200ms ease forwards;
 }
 
-/* The canvas paints with these: `fill` is the square, `stroke` its light, `color` the logos. */
-.wave {
-  display: block;
-  width: 100%;
-  height: 100%;
-  color: var(--fg);
-  fill: color-mix(in srgb, var(--fg) 7%, var(--bg));
-  stroke: color-mix(in srgb, var(--boot-light, var(--status-working)) 72%, var(--bg));
-  animation: waveEnter 180ms ease backwards;
-}
-
-/* Ready before the squares showed: they stay hidden instead of flashing on the way out. */
-.boot[data-leaving] .wave {
-  animation-play-state: paused;
-}
-
 @keyframes bootExit {
   to {
-    opacity: 0;
-  }
-}
-
-@keyframes waveEnter {
-  from {
     opacity: 0;
   }
 }

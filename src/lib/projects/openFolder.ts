@@ -1,4 +1,5 @@
 import { useProjectsStore } from '../../stores/projectsStore'
+import { normalizeCwd } from '../platform/platform'
 import { readProjectMarker } from '../tauri'
 import type { Project } from '../types'
 
@@ -42,11 +43,11 @@ async function createFrom(directory: string, name?: string): Promise<Project> {
 
 /** The project of a folder: the one already on it, the one saved inside it, or a new one. */
 export async function projectOfFolder(directory: string, name?: string): Promise<Project> {
+  const folder = normalizeCwd(directory)
   const known = useProjectsStore
     .getState()
     .projects.find(
-      (project) =>
-        !project.archived && trimSlashes(project.defaultCwd ?? '') === trimSlashes(directory),
+      (project) => !project.archived && normalizeCwd(project.defaultCwd ?? '') === folder,
     )
   return known ?? createFrom(directory, name)
 }

@@ -2,7 +2,7 @@
   margin-bottom: 8px;
   overflow: hidden;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
+  border-radius: var(--clean-surface-radius, var(--radius-lg));
   background: var(--bg-elevated);
   font-size: 12px;
 }

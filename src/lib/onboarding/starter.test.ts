@@ -11,6 +11,12 @@ describe('starterAgent', () => {
     expect(starterAgent([agent('opencode'), agent('cursor')])?.id).toBe('opencode')
     expect(starterAgent([])).toBeNull()
   })
+
+  it('starts with the imported agent only when it is one of the chosen', () => {
+    const chosen = [agent('claude'), agent('opencode')]
+    expect(starterAgent(chosen, 'opencode')?.id).toBe('opencode')
+    expect(starterAgent(chosen, 'codex')?.id).toBe('claude')
+  })
 })
 
 describe('welcomeText', () => {

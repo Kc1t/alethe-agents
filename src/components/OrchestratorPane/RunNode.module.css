@@ -7,7 +7,7 @@
   overflow: hidden;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
 }
 
 .run[data-lane='failed'] {
@@ -137,7 +137,7 @@
   overflow: hidden;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
 }
 
 .shellGroup[data-attachment='detached'] {

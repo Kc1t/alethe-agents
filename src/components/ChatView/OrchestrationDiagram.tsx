@@ -11,6 +11,7 @@ import { agentName } from './chatOptions'
 import { ChatWorkerIcon } from './ChatWorkerIcon'
 import styles from './OrchestrationDiagram.module.css'
 import { Arrow, Lines, SketchBox, SketchDefs, SketchStyle } from './OrchestrationSketch'
+import { SketchText } from './SketchText'
 import { workerModelText } from './workerModel'
 
 export type DiagramPhase = 'queued' | 'running' | 'blocked' | 'done' | 'stopped' | 'failed'
@@ -99,9 +100,14 @@ export function OrchestrationDiagram({
               tone="tone_other"
               dashed
             />
-            <text x={EARLIER.x + 12} y={earlierY + 22} className={styles.label}>
+            <SketchText
+              maxWidth={EARLIER.w - 24}
+              x={EARLIER.x + 12}
+              y={earlierY + 22}
+              className={styles.label}
+            >
               {t('orchestration.history.earlierShort', { count: attempts.length })}
-            </text>
+            </SketchText>
             {shownAttempts.map(({ job, reason }, index) => {
               const rowY = earlierY + 32 + index * EARLIER.row
               return (
@@ -111,7 +117,12 @@ export function OrchestrationDiagram({
                       <ChatWorkerIcon agent={job.agent} size={13} />
                     </div>
                   </foreignObject>
-                  <text x={EARLIER.x + 32} y={rowY + 11} className={styles.note}>
+                  <SketchText
+                    maxWidth={EARLIER.w - 40}
+                    x={EARLIER.x + 32}
+                    y={rowY + 11}
+                    className={styles.note}
+                  >
                     {
                       wrapText(
                         `${workerModelText(t, job)} · ${t(`orchestration.history.reason.${reason}`)}`,
@@ -119,7 +130,7 @@ export function OrchestrationDiagram({
                         1,
                       )[0]
                     }
-                  </text>
+                  </SketchText>
                 </g>
               )
             })}
@@ -143,12 +154,24 @@ export function OrchestrationDiagram({
           tone={agentTone(conv.agent)}
           fill={hatch(agentTone(conv.agent))}
         />
-        <text x={LEAD.x + LEAD.w / 2} y={leadY + 44} textAnchor="middle" className={styles.title}>
+        <SketchText
+          maxWidth={LEAD.w - 24}
+          x={LEAD.x + LEAD.w / 2}
+          y={leadY + 44}
+          textAnchor="middle"
+          className={styles.title}
+        >
           {agentName(t, conv.agent)}
-        </text>
-        <text x={LEAD.x + LEAD.w / 2} y={leadY + 66} textAnchor="middle" className={styles.label}>
+        </SketchText>
+        <SketchText
+          maxWidth={LEAD.w - 24}
+          x={LEAD.x + LEAD.w / 2}
+          y={leadY + 66}
+          textAnchor="middle"
+          className={styles.label}
+        >
           {t('orchestration.diagram.lead')}
-        </text>
+        </SketchText>
         {explain ? (
           <Lines
             x={LEAD.x + LEAD.w / 2}
@@ -169,9 +192,9 @@ export function OrchestrationDiagram({
         />
 
         <SketchBox x={WAVE.x} y={WAVE.y} w={WAVE.w} h={waveH} seed={21} tone="tone_other" dashed />
-        <text x={WAVE.x + 18} y={WAVE.y + 28} className={styles.label}>
+        <SketchText maxWidth={WAVE.w - 36} x={WAVE.x + 18} y={WAVE.y + 28} className={styles.label}>
           {t('orchestration.diagram.wave', { count: workers.length })}
-        </text>
+        </SketchText>
         {workers.map((worker, index) => {
           const y = WAVE.y + 44 + index * (WAVE.card + WAVE.gap)
           const cx = WAVE.x + 20
@@ -204,17 +227,17 @@ export function OrchestrationDiagram({
                   <ChatWorkerIcon agent={worker.agent} size={22} />
                 </div>
               </foreignObject>
-              <text x={cx + 62} y={y + 26} className={styles.title}>
+              <SketchText maxWidth={WAVE.w - 132} x={cx + 62} y={y + 26} className={styles.title}>
                 {worker.agent === 'claude' || worker.agent === 'codex'
                   ? agentName(t, worker.agent)
                   : agentLabel(worker.agent)}
-              </text>
-              <text x={cx + 62} y={y + 46} className={styles.label}>
+              </SketchText>
+              <SketchText maxWidth={WAVE.w - 112} x={cx + 62} y={y + 46} className={styles.label}>
                 {wrapText(meta, 30, 1)[0]}
-              </text>
-              <text x={cx + 62} y={y + 66} className={styles.note}>
+              </SketchText>
+              <SketchText maxWidth={WAVE.w - 112} x={cx + 62} y={y + 66} className={styles.note}>
                 {wrapText(worker.spec, 28, 1)[0]}
-              </text>
+              </SketchText>
               <circle
                 cx={cx + WAVE.w - 56}
                 cy={y + 18}
@@ -290,14 +313,15 @@ export function OrchestrationDiagram({
           tone={settled ? 'tone_done' : 'tone_other'}
           fill={hatch(settled ? 'tone_done' : 'tone_other')}
         />
-        <text
+        <SketchText
+          maxWidth={REPORT.w - 20}
           x={REPORT.x + REPORT.w / 2}
           y={reportY + 40}
           textAnchor="middle"
           className={styles.title}
         >
           {t('orchestration.chat.report')}
-        </text>
+        </SketchText>
         <Lines
           x={REPORT.x + REPORT.w / 2}
           y={reportY + 66}

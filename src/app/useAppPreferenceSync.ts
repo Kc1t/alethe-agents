@@ -1,11 +1,11 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { rememberBootAppearance } from '../lib/appearance/bootAppearance'
 import { loadThemeIconBytes } from '../lib/appearance/themeIcons'
 import { useAppliedTheme } from '../lib/appearance/themes'
-import { markThemeSwitch } from '../lib/appearance/themeSwitch'
+import { switchAppearance } from '../lib/appearance/themeSwitch'
 import { intlLocale } from '../lib/i18n'
 import { applyGitControlDefaults, applyLegacyPluginMigrations } from '../lib/plugins'
 import { setWslIntegrationEnabled } from '../lib/tauri'
@@ -24,16 +24,20 @@ export function useAppPreferenceSync(hydrated: boolean): void {
   const language = useProjectsStore((s) => s.preferences.language)
   const spawnConcurrency = useProjectsStore((s) => s.preferences.spawnConcurrency)
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
+  const appearanceAppliedRef = useRef(false)
 
   useEffect(() => {
     // Before hydration the preferences are defaults; keep the boot theme applied.
     if (!hydrated) return
     const root = document.documentElement
-    if (root.dataset.theme !== appliedTheme || root.dataset.visualStyle !== visualStyle)
-      markThemeSwitch(root)
-    document.documentElement.dataset.theme = appliedTheme
-    document.documentElement.dataset.visualStyle = visualStyle
-    rememberBootAppearance({ theme: appliedTheme, visualStyle })
+    const apply = () => {
+      root.dataset.theme = appliedTheme
+      root.dataset.visualStyle = visualStyle
+      rememberBootAppearance({ theme: appliedTheme, visualStyle })
+    }
+    if (appearanceAppliedRef.current) switchAppearance(apply)
+    else apply()
+    appearanceAppliedRef.current = true
   }, [appliedTheme, hydrated, visualStyle])
 
   useEffect(() => {

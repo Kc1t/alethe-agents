@@ -178,7 +178,7 @@
   color: var(--fg-faint);
   background: transparent;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   cursor: pointer;
   transition:
     background var(--anim-fast) ease,
@@ -195,7 +195,6 @@
   flex: none;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
   align-items: center;
   gap: 4px 6px;
   padding: 6px 10px;
@@ -342,7 +341,6 @@
   min-height: 0;
   overflow: auto;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
 }
 
 .report {
@@ -350,7 +348,6 @@
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .reportInner {
@@ -420,7 +417,7 @@
   color: var(--fg-muted);
   background: transparent;
   border: 1px solid var(--border-soft);
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   cursor: pointer;
   transition:
     background var(--anim-fast) ease,
@@ -532,4 +529,13 @@
   .foot[data-asking='true'] {
     min-height: 48px;
   }
+}
+
+:global([data-visual-style='clean']) .head {
+  height: var(--clean-pane-header-height);
+  flex-basis: var(--clean-pane-header-height);
+  background: var(--clean-pane-header-bg);
+  border-radius: var(--clean-surface-radius) var(--clean-surface-radius) 0 0;
+  border-bottom: 0;
+  box-shadow: none;
 }

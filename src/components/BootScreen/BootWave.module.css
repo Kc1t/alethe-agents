@@ -1,0 +1,107 @@
+/* Only opacity and transform animate, so the compositor keeps the wave moving while the app mounts. */
+.wave {
+  position: absolute;
+  inset: 0;
+  color: var(--fg);
+  animation: waveEnter 180ms ease backwards;
+}
+
+.cell {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+}
+
+.square,
+.light,
+.logo {
+  animation-duration: 2000ms;
+  animation-delay: var(--boot-delay);
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+}
+
+.square {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg));
+  animation-name: squareWave;
+}
+
+.light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--boot-light, var(--status-working)) 72%, var(--bg));
+  opacity: 0;
+  animation-name: lightWave;
+}
+
+.logo {
+  position: relative;
+  display: grid;
+  opacity: 0.9;
+  animation-name: logoWave;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .square,
+  .light,
+  .logo {
+    animation: none;
+  }
+}
+
+@keyframes waveEnter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes squareWave {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+    animation-timing-function: ease-out;
+  }
+  12%,
+  48% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes lightWave {
+  0%,
+  8% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes logoWave {
+  0%,
+  10% {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: ease-out;
+  }
+  28%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}

@@ -1,4 +1,5 @@
 import { Check, CloudOff, ListFilter, RefreshCw, Search } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { useMemo, useRef, useState } from 'react'
 
 import { useOnClickOutside } from '../../hooks/useOnClickOutside'
@@ -14,9 +15,28 @@ import {
 import { useUiStore } from '../../stores/uiStore'
 import { useCatalogInstall } from '../modals/plugins/useCatalogInstall'
 import { Button } from '../ui/Button'
+import { EmptyPreview, GhostLine } from '../ui/EmptyPreview'
 import { Switch } from '../ui/Switch'
 import styles from './PluginsSidebar.module.css'
 import { useCatalog } from './useCatalog'
+
+const GHOST_PLUGINS = ['58%', '44%', '66%']
+
+function GhostPlugins(): ReactElement {
+  return (
+    <div className={styles.ghostPlugins}>
+      {GHOST_PLUGINS.map((width) => (
+        <div key={width} className={styles.ghostPlugin}>
+          <div className={styles.ghostPluginLines}>
+            <GhostLine width={width} />
+            <GhostLine width="82%" />
+          </div>
+          <span className={styles.ghostSwitch} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 type Page = 'installed' | 'explore'
 
@@ -163,15 +183,15 @@ export function PluginsSidebar() {
   const openMarketplace = (pluginId?: string) =>
     openModal('pluginMarketplace', pluginId ? { pluginId } : undefined)
 
+  const loadingCatalog = explore && loading && !catalogDown
+  const searching = Boolean(query) || filter !== 'installed'
   const emptyText = catalogDown
     ? t('market.error')
-    : explore && loading
-      ? t('pluginsTab.loading')
-      : query || filter !== 'installed'
-        ? t('pluginsTab.empty')
-        : explore
-          ? t('pluginsTab.exploreEmpty')
-          : t('pluginsTab.installedEmpty')
+    : searching
+      ? t('pluginsTab.empty')
+      : explore
+        ? t('pluginsTab.exploreEmpty')
+        : t('pluginsTab.installedEmpty')
 
   return (
     <aside className={styles.sidebar} aria-label={t('pluginsTab.title')}>
@@ -230,8 +250,16 @@ export function PluginsSidebar() {
       ) : null}
 
       <div className={styles.content}>
-        {rows.length === 0 || catalogDown ? (
-          <p className={styles.empty}>{emptyText}</p>
+        {loadingCatalog && rows.length === 0 ? (
+          <p className={styles.empty}>{t('pluginsTab.loading')}</p>
+        ) : rows.length === 0 || catalogDown ? (
+          <EmptyPreview size="compact" art={<GhostPlugins />} title={emptyText}>
+            {!explore && !searching ? (
+              <Button type="button" onClick={() => setPage('explore')}>
+                {t('market.browse')}
+              </Button>
+            ) : null}
+          </EmptyPreview>
         ) : (
           rows.map((row) => (
             <PluginRow

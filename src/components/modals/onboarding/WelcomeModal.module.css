@@ -133,7 +133,7 @@
 
 .actions button {
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--clean-modal-radius, 12px);
   padding: 12px 16px;
   cursor: pointer;
   font-weight: 600;

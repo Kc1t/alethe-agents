@@ -208,7 +208,7 @@
   opacity: 0;
 }
 
-/* Clean mode overlays an invisible resize hit area so adjacent panes remain flush. */
+/* The separator occupies the card gap and remains the resize target. */
 :global([data-visual-style='clean']) .sepH,
 :global([data-visual-style='clean']) .sepV {
   z-index: 4;
@@ -216,13 +216,11 @@
 }
 
 :global([data-visual-style='clean']) .sepH {
-  width: 8px;
-  margin-inline: -4px;
+  width: var(--clean-workspace-gap);
 }
 
 :global([data-visual-style='clean']) .sepV {
-  height: 8px;
-  margin-block: -4px;
+  height: var(--clean-workspace-gap);
 }
 
 :global([data-visual-style='clean']) .sepH::before,
@@ -243,4 +241,21 @@
   background: var(--bg);
   color: var(--text-tertiary);
   font-size: 13px;
+}
+
+:global([data-visual-style='clean']) .area {
+  padding: var(--clean-workspace-inset);
+}
+
+:global([data-visual-style='clean']) .gridCell {
+  overflow: visible;
+}
+
+:global([data-visual-style='clean']) :is(.sepH, .sepV)::after {
+  background: var(--clean-focus-border);
+}
+
+:global([data-visual-style='clean']) .paneLoading {
+  border-radius: var(--clean-surface-radius);
+  background: var(--bg-elevated);
 }

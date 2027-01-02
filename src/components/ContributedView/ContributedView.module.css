@@ -46,3 +46,7 @@
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+:global([data-visual-style='clean']) :is(.loading, .failed) {
+  border-radius: var(--clean-surface-radius);
+}

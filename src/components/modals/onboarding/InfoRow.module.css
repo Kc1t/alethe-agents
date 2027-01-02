@@ -23,11 +23,6 @@
   min-width: 0;
 }
 
-.copy[data-stacked] {
-  flex-direction: column;
-  gap: 2px;
-}
-
 .copy strong {
   flex: none;
   max-width: 100%;
@@ -46,10 +41,6 @@
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.copy[data-stacked] span {
-  white-space: normal;
 }
 
 .rowButton {

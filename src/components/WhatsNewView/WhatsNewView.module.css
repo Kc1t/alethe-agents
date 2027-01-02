@@ -97,7 +97,7 @@
 
 .part code {
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   background: var(--bg-elevated);
   color: var(--fg);
   font-family: var(--font-mono);
@@ -108,7 +108,7 @@
   overflow: hidden;
   margin: 18px 0 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--clean-surface-radius, 10px);
 }
 
 .part figure img {
@@ -148,7 +148,7 @@
   gap: 9px;
   padding: 9px 14px 9px 11px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--clean-surface-radius, 9px);
   background: var(--bg-elevated);
   font-size: 14px;
   font-weight: 500;

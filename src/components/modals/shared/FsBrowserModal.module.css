@@ -59,7 +59,7 @@
   font-size: 12px;
   font-weight: 500;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   border: 1px solid var(--border-subtle);
   background: var(--accent-faint);
   color: var(--fg);
@@ -93,7 +93,7 @@
   gap: 6px;
   background: var(--bg-sunken);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   padding: 6px 10px;
   overflow: hidden;
   transition: border-color 0.15s ease;
@@ -109,7 +109,7 @@
   color: var(--fg-muted);
   cursor: pointer;
   padding: 5px;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -149,7 +149,7 @@
   border: none;
   cursor: pointer;
   padding: 3px 6px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
@@ -195,7 +195,7 @@
   padding: 8px 90px 8px 34px;
   background: var(--bg-sunken);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   font-size: 13px;
   color: var(--fg);
   outline: none;
@@ -234,7 +234,7 @@
   color: var(--fg-faint);
   cursor: pointer;
   padding: 4px;
-  border-radius: 4px;
+  border-radius: var(--clean-control-radius, 4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -266,13 +266,11 @@
   -webkit-overflow-scrolling: touch;
   contain: content;
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: var(--clean-card-radius, 8px);
   background: var(--bg-sunken);
   display: flex;
   flex-direction: column;
   outline: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
 .listContainer::-webkit-scrollbar {
@@ -306,7 +304,7 @@
 
 .skeletonRow {
   height: 38px;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--fg) 3%, transparent) 0%,
@@ -447,7 +445,7 @@
 
 .cancelBtn {
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   border: 1px solid var(--border);
   background: transparent;
   color: var(--fg);
@@ -466,7 +464,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 18px;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   border: none;
   background: var(--accent);
   color: var(--accent-on);

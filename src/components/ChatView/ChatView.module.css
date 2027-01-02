@@ -73,7 +73,7 @@
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   border: 0;
   background: none;
   color: var(--fg-faint);
@@ -146,7 +146,7 @@
   align-items: center;
   gap: 6px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--clean-control-radius, 6px);
   color: var(--fg-muted);
   font: 12px var(--font-sans);
   white-space: nowrap;
@@ -200,7 +200,7 @@
 .send {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--clean-surface-radius, 8px);
   display: grid;
   place-items: center;
   background: var(--fg);
@@ -245,7 +245,7 @@
   overscroll-behavior: contain;
   background: var(--surface-modal);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--clean-surface-radius, 12px);
   box-shadow: var(--shadow-lg);
   padding: 6px;
   z-index: 20;
@@ -401,7 +401,7 @@
 .attIcon {
   width: 28px;
   height: 32px;
-  border-radius: 5px;
+  border-radius: var(--clean-control-radius, 5px);
   background: var(--panel);
   display: grid;
   place-items: center;
@@ -458,7 +458,7 @@
   overscroll-behavior: contain;
   background: var(--surface-modal);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--clean-surface-radius, 12px);
   box-shadow: var(--shadow-lg);
   padding: 6px;
   z-index: 20;
@@ -472,7 +472,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--clean-control-radius, 7px);
   background: none;
   color: var(--fg);
   text-align: left;
@@ -540,4 +540,35 @@
   height: 100%;
   max-height: none;
   object-fit: cover;
+}
+
+:global([data-visual-style='clean']) .view {
+  padding: var(--clean-workspace-inset);
+}
+
+:global([data-visual-style='clean']) .paneSeparator {
+  width: var(--clean-workspace-gap);
+  flex-basis: var(--clean-workspace-gap);
+  background: transparent;
+}
+
+:global([data-visual-style='clean']) .panesStacked .paneSeparator {
+  width: auto;
+  height: var(--clean-workspace-gap);
+}
+
+:global([data-visual-style='clean']) .paneSeparator:is(:hover, [data-separator='active']) {
+  background: var(--panel-hover);
+}
+
+:global([data-visual-style='clean']) .composer {
+  border-radius: var(--clean-surface-radius);
+}
+
+:global([data-visual-style='clean']) :is(.iconBtn, .pill, .send, .slashOpt) {
+  border-radius: var(--clean-control-radius);
+}
+
+:global([data-visual-style='clean']) :is(.pop, .slashPop) {
+  border-radius: var(--clean-popover-radius);
 }
